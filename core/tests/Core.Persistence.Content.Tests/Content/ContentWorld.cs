@@ -188,7 +188,11 @@ internal sealed class ContentWorld : IAsyncDisposable
 
     /// <summary>The first value of the first row of the statement, as the application and under the domain.</summary>
     public Task<object?> InDomainAsync(int domainId, string statement, params (string Name, object Value)[] parameters) =>
-        InDomainAsync(Database.AppConnectionString, Actor, domainId, (null, statement), parameters);
+        InDomainAsync(Actor, domainId, statement, parameters);
+
+    /// <summary>As the statement of <c>InDomainAsync</c>, declared by the actor given.</summary>
+    public Task<object?> InDomainAsync(ContentActor actor, int domainId, string statement, params (string Name, object Value)[] parameters) =>
+        InDomainAsync(Database.AppConnectionString, actor, domainId, (null, statement), parameters);
 
     /// <summary>As the statement of <c>InDomainAsync</c>, in the transaction in which the statement <paramref name="before"/> ran first, such as the event a change needs.</summary>
     public Task<object?> InDomainAfterAsync(string before, int domainId, string statement, params (string Name, object Value)[] parameters) =>

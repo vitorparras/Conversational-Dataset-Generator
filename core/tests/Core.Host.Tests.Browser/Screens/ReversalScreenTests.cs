@@ -154,7 +154,7 @@ public sealed class ReversalScreenTests(BrowserFixture browser, ReversalHostFixt
 
         await Expect(tab.Page.Locator(".rows a")).ToHaveCountAsync(5);
         await Expect(tab.Page.Locator(".more > summary")).ToHaveTextAsync("Filtrar por situação");
-        await Expect(tab.Page.Locator("#cabecalho-menu .nav a:visible")).ToHaveCountAsync(13);
+        await Expect(tab.Page.Locator("#cabecalho-menu .nav a:visible")).ToHaveCountAsync(14);
         Assert.Equal((0d, 0), (await tab.Page.EvaluateAsync<double>(Scrolled), await tab.Page.EvaluateAsync<int>(EmptyingPages.Overflow)));
         var ends = await tab.Page.EvaluateAsync<double[]>("() => [...document.querySelectorAll('.rows a, .more > summary')].map(shown => shown.getBoundingClientRect().bottom)");
         Assert.Equal(6, ends.Length);
@@ -175,7 +175,7 @@ public sealed class ReversalScreenTests(BrowserFixture browser, ReversalHostFixt
 
         await Expect(tab.Page.Locator("#autorizar")).ToHaveTextAsync("Autorizar");
         await Expect(tab.Page.Locator("#recusar")).ToHaveTextAsync("Recusar");
-        await Expect(tab.Page.Locator("#cabecalho-menu .nav a:visible")).ToHaveCountAsync(13);
+        await Expect(tab.Page.Locator("#cabecalho-menu .nav a:visible")).ToHaveCountAsync(14);
         Assert.Equal((0d, 0), (await tab.Page.EvaluateAsync<double>(Scrolled), await tab.Page.EvaluateAsync<int>(EmptyingPages.Overflow)));
         var ends = await tab.Page.EvaluateAsync<double[]>("() => [...document.querySelectorAll('#autorizar, #recusar')].map(shown => shown.getBoundingClientRect().bottom)");
         Assert.Equal(2, ends.Length);

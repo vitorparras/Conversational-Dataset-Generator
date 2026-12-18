@@ -18,6 +18,7 @@ internal static class ClearTypes
         [ClearKind.Steps] = "text",
         [ClearKind.Counts] = "integer[]",
         [ClearKind.Flag] = "boolean",
+        [ClearKind.Day] = "date",
     }.ToFrozenDictionary();
 
     internal static string Of(ClearKind kind) =>

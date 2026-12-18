@@ -44,6 +44,8 @@ public sealed class AssignedItemsTests
         var before = await ListsAsync(world);
 
         await world.AcceptReviewedAsync(batch);
+        await SeededAnnotations.VersionAsync(world.DataSource, SubmissionWorld.Domain);
+        await SeededCampaigns.CoverAsync(world.Database.AppConnectionString, SubmissionWorld.Domain);
 
         var items = string.Join(',', await world.StoredAsync("SELECT item_id::text FROM content.item_listing ORDER BY item_id"));
         Assert.NotEqual(string.Empty, items);
@@ -65,6 +67,7 @@ public sealed class AssignedItemsTests
         var (inBoth, mine) = (await MaterialAsync(shared), await MaterialAsync(alone));
         await SeededAnnotations.VersionAsync(shared.Submissions.DataSource, SubmissionWorld.Domain);
         await SeededAnnotations.VersionAsync(alone.Submissions.DataSource, SubmissionWorld.Domain);
+        await SeededCampaigns.CoverAsync(alone.Submissions.Database.AppConnectionString, SubmissionWorld.Domain);
         _ = await SeededAnnotations.RecordAsync(shared.Submissions.DataSource, SubmissionWorld.Domain, other, inBoth);
 
         var lists = new[] { await ListAsync(shared.Submissions, ReversalScreensWorld.Annotator), await ListAsync(alone.Submissions, ReversalScreensWorld.Annotator) };

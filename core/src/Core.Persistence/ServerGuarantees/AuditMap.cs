@@ -90,6 +90,8 @@ public static class AuditMap
             "a confirmação altera o relato, em tabela que o mapa não compara, e troca o pseudonimizado uma vez para todos os relatos do item: os comandos do log não casam com os eventos",
         [CustodyStep.ReportRejected] = "a rejeição do relato altera uma linha em tabela que o mapa não compara: a cadeia guarda o evento da decisão",
         [CustodyStep.TaxonomyChangeDeclared] = "a versão da taxonomia grava uma linha com um evento por categoria declarada, em tabela que o mapa não compara: a cadeia guarda os eventos",
+        [CustodyStep.CampaignOpened] = "a abertura grava a campanha, as pessoas e os itens em tabelas que o mapa não compara: a cadeia guarda o evento da abertura",
+        [CustodyStep.CampaignClosed] = "o encerramento altera uma linha em tabela que o mapa não compara: a cadeia guarda o evento do encerramento",
         [CustodyStep.MetricsRead] = "a leitura das contagens é um SELECT de agregados em tabelas de conteúdo, sem nenhuma coluna de texto: a cadeia guarda o evento da leitura",
     };
 }

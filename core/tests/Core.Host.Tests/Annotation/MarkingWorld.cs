@@ -11,6 +11,7 @@ using Core.Host.Screens;
 using Core.Host.Tests.Submissions;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Assigning;
+using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Drafting;
 using Core.Persistence.Content.Reporting;
 using Core.Persistence.Content.Writing;
@@ -115,7 +116,7 @@ internal sealed class MarkingWorld : IAsyncDisposable
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
                 .AddSingleton(new DomainListing(source)).AddSingleton<DomainGrants>(new RegisteredDomainGrants(source))
                 .AddSingleton(new AnnotationDrafts(source, DraftLifetime))
-                .AddSingleton(new Annotations(source, TimeProvider.System)).AddSingleton(new Assignments(source, TimeProvider.System))
+                .AddSingleton(new Annotations(source, TimeProvider.System)).AddSingleton(new Assignments(source, TimeProvider.System)).AddSingleton(new Campaigns(source, TimeProvider.System))
                 .AddSingleton(new PersonalDataReports(source, TimeProvider.System)).AddSingleton(new ItemReports(source, TimeProvider.System))
                 .AddSingleton(new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(world.Key).BuildServiceProvider()).AddSingleton(TimeProvider.System).AddSingleton(ReadingDesk.Of)
                 .AddTransient(_ => new MarkingDesk(world.kept, world.Mechanism, world.Forms)).AddTransient(_ => world.Opened)
@@ -138,14 +139,18 @@ internal sealed class MarkingWorld : IAsyncDisposable
     {
         Taxonomy = new RehearsalTaxonomy(rehearsal);
         Assert.Equal(CheckStatus.Passed, (await StartAsync(Taxonomy.Folder)).Status);
+        await SeededCampaigns.CoverAsync(submissions.Database.AppConnectionString, SubmissionWorld.Domain);
     }
 
-    /// <summary>The check of the start over the folder given, which loads, compares and records the taxonomy of the domain of the session.</summary>
-    internal Task<CheckResult> StartAsync(string folder) =>
-        new TaxonomyCheck(
+    /// <summary>The check of the start over the folder given, which loads, compares and records the taxonomy of the domain of the session; the campaign open is closed first, since it holds the version.</summary>
+    internal async Task<CheckResult> StartAsync(string folder)
+    {
+        await SeededCampaigns.CloseAsync(submissions.Database.AppConnectionString, SubmissionWorld.Domain);
+        return await new TaxonomyCheck(
                 _ => Task.FromResult<IReadOnlyList<TaxonomyDomain>>([new(SubmissionWorld.Domain, SubmissionWorld.NameOf(SubmissionWorld.Domain))]), folder,
                 CodebookParts.RecorderOf(submissions.DataSource), kept)
             .RunAsync(Token);
+    }
 
     /// <summary>Takes the digests of the categories from the versions recorded, as one recorded before they were kept; only the owner can, without the trigger that keeps a version.</summary>
     internal Task ForgetTheDigestsAsync() => submissions.Database.RunAsOwnerAsync(

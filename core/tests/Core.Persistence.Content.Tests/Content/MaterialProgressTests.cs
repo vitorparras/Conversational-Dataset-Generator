@@ -42,8 +42,6 @@ public sealed class MaterialProgressTests
     [InlineData("document", 1, null, MaterialAnnotationState.Concluded)]
     [InlineData("comment", 2, null, MaterialAnnotationState.Concluded)]
     [InlineData("comment", 1, null, MaterialAnnotationState.Concluded)]
-    [InlineData("labeled_sequence", 2, null, MaterialAnnotationState.Concluded)]
-    [InlineData("labeled_sequence", 1, null, MaterialAnnotationState.Concluded)]
     public async Task EveryItemDecidedConcludesOnlyTheMaterialNotAnnotatedAsAWhole(string form, int parts, int? whole, MaterialAnnotationState state)
     {
         await using var world = await AssignmentWorld.CreateAsync();

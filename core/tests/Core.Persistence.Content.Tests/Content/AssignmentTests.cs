@@ -200,6 +200,7 @@ public sealed class AssignmentTests
         };
 
         Assert.All(outcomes, outcome => Assert.Equal(DomainGrantOutcome.Granted, outcome));
+        await SeededCampaigns.CoverAsync(world.Content.Database.AppConnectionString, 1);
         var all = string.Join(',', items);
         Assert.Equal((all, all), (await world.MineAsync(byCommand), await world.MineAsync(byCurator)));
         Assert.Equal(string.Empty, await world.MineAsync(await world.Content.PersonAsync("zqx-nova-arbitra")));

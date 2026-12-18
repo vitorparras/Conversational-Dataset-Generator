@@ -655,6 +655,15 @@ public sealed record CustodyEvent
         return new CustodyEvent(CustodyAuthor.System, new CustodyItem(CustodyItemKind.Domain, domainId), CustodyStep.TaxonomyChangeDeclared, CustodyReason.AdministrativeAct) { Reference = change };
     }
 
+    /// <summary>The event of a campaign opened by the person; the item is the campaign, and the event says nothing of who is in it.</summary>
+    internal static CustodyEvent CampaignOpened(long personId, long campaignId) => AboutCampaign(personId, campaignId, CustodyStep.CampaignOpened);
+
+    /// <summary>The event of the open campaign closed by the person, about the same campaign.</summary>
+    internal static CustodyEvent CampaignClosed(long personId, long campaignId) => AboutCampaign(personId, campaignId, CustodyStep.CampaignClosed);
+
+    private static CustodyEvent AboutCampaign(long personId, long campaignId, CustodyStep step) =>
+        new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Campaign, campaignId), step, CustodyReason.AdministrativeAct);
+
     private static CustodyEvent AboutReport(long personId, long reportId, long itemId, CustodyStep step) =>
         new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Report, reportId), step, CustodyReason.AdministrativeAct)
         {

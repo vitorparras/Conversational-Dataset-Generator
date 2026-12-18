@@ -30,7 +30,7 @@ public sealed class AnnotationSupportStepTests
         await database.ExecuteAsSuperuserAsync("INSERT INTO public.domain (name) VALUES ('zqx-dominio-a')");
         await database.ExecuteAsSuperuserAsync(Annotated);
 
-        var result = await database.MigrateAsync(EmbeddedMigrations.Load());
+        var result = await database.MigrateAsync([.. EmbeddedMigrations.Load().Where(step => step.Version <= Adding.Version)]);
         var refused = await Assert.ThrowsAsync<PostgresException>(() => database.ExecuteAsSuperuserAsync(Annotated));
 
         Assert.Equal((MigrationOutcome.Applied, true), (result.Outcome, result.Applied.Contains(Step)));

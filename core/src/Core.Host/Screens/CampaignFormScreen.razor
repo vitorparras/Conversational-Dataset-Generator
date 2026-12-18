@@ -1,0 +1,125 @@
+@using System.Globalization
+@using Core.Host.Campaigning
+@using Core.Host.Endpoints
+@using Core.Persistence.Content.Campaigning
+
+<h1>@Title</h1>
+<form class="form" method="post" action="@ScreenPaths.CampaignReview" data-wait="conferir-espera" novalidate>
+    <PageDomain />
+    @if (Refusal is not null)
+    {
+        <Notice Kind="Notice.Tone.Error">@Refusal</Notice>
+    }
+    <p class="field__hint">Todos os campos são obrigatórios.</p>
+    <ChoiceGroup Name="@CampaignTyped.FormField" Legend="Forma do material" Options="FormOptions" Value="@Typed[CampaignTyped.FormField]" Required="true" Inline="true"
+                 Error="@ErrorIn(CampaignDefect.FormMissing, CampaignDefect.LabeledSequence, CampaignDefect.NoItems)" Autofocus="@(Defects.Count == 0 || Leads(CampaignTyped.FormField))" />
+    <CheckGroup Name="@CampaignTyped.WhoField" Legend="Quem anota, com treino e qualificação" Options="WhoOptions()" Chosen="Has(CampaignTyped.WhoField)"
+                Nothing="Ninguém tem a função Anotação neste domínio." Autofocus="@Leads(CampaignTyped.WhoField)"
+                Error="@ErrorIn(CampaignDefect.PeopleMissing, CampaignDefect.PersonNotAnnotating, CampaignDefect.PairNeedsTwoPeople)" />
+    <div class="pair">
+        @Number(CampaignTyped.PairField, "Itens em dupla (%)", CampaignDefect.PairPercent)
+        @Number(CampaignTyped.FloorField, "Piso de concordância", CampaignDefect.Floor)
+    </div>
+    <div class="pair">
+        @Number(CampaignTyped.RepeatField, "Itens que voltam (%)", CampaignDefect.RepeatPercent)
+        @Number(CampaignTyped.DaysField, "Voltam depois de (dias)", CampaignDefect.RepeatDays)
+    </div>
+    <CheckGroup Name="@CampaignTyped.CountsField" Legend="Conta como divergência" Options="CountsOptions" Chosen="Has(CampaignTyped.CountsField)"
+                Error="@ErrorIn(CampaignDefect.DivergenceMissing)" Autofocus="@Leads(CampaignTyped.CountsField)" />
+    <ChoiceGroup Name="@CampaignTyped.SuggestionField" Legend="Sugestão na tela" Options="SuggestionOptions" Value="@Typed[CampaignTyped.SuggestionField]" Required="true" Inline="true"
+                 Error="@ErrorIn(CampaignDefect.SuggestionMissing, CampaignDefect.SuggestionWithoutMechanism)" Autofocus="@Leads(CampaignTyped.SuggestionField)" />
+    <ChoiceGroup Name="@CampaignTyped.StopField" Legend="Termina" Options="StopOptions" Value="@Typed[CampaignTyped.StopField]" Required="true" Inline="true"
+                 Error="@ErrorIn(CampaignDefect.StopMissing)" Autofocus="@Leads(CampaignTyped.StopField)" />
+    <Field Id="@CampaignTyped.StopOnField" Caption="Data do término" Type="date" Hint="Só para a campanha que termina numa data." Value="@Typed[CampaignTyped.StopOnField]"
+           Error="@ErrorIn(CampaignDefect.StopDateMissing)" Autofocus="@Leads(CampaignTyped.StopOnField)" />
+    <WaitNotice Id="conferir-espera" Text="Conferindo a declaração; a resposta pode levar alguns segundos." />
+    <div class="actions actions--foot">
+        <Button Id="conferir" Kind="Button.Look.Primary">Conferir</Button>
+        <Button Href="@ScreenPaths.Campaign" Kind="Button.Look.Quiet">Voltar</Button>
+    </div>
+</form>
+
+@code {
+    internal const string Title = "Declarar campanha";
+
+    private static readonly IReadOnlyList<ChoiceGroup.Option> FormOptions = [.. CampaignRule.Forms.Select(form => new ChoiceGroup.Option(form, BatchDetailTexts.FormNameOf(form)))];
+
+    private static readonly IReadOnlyList<ChoiceGroup.Option> CountsOptions =
+        [new(CampaignTyped.Kinds, "Categorias"), new(CampaignTyped.Principal, "Principal"), new(CampaignTyped.Axes, "Dimensões")];
+
+    private static readonly IReadOnlyList<ChoiceGroup.Option> SuggestionOptions = [new(CampaignTyped.No, "Não"), new(CampaignTyped.Yes, "Sim")];
+
+    private static readonly IReadOnlyList<ChoiceGroup.Option> StopOptions = [new(CampaignTyped.AllDecided, "Com todos os itens decididos"), new(CampaignTyped.OnDate, "Numa data")];
+
+    /// <summary>The declaration as typed, given back when it is refused.</summary>
+    [Parameter, EditorRequired]
+    public CampaignTyped Typed { get; set; } = null!;
+
+    /// <summary>Who can be chosen to annotate.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<CampaignPerson> Readers { get; set; } = [];
+
+    /// <summary>Everything that kept the campaign from opening, in the order the form asks it; none when the form was just asked for.</summary>
+    [Parameter]
+    public IReadOnlyList<CampaignDefect> Defects { get; set; } = [];
+
+    /// <summary>Whether the declaration could not be recorded, though nothing of it was wrong.</summary>
+    [Parameter]
+    public bool NotRecorded { get; set; }
+
+    private string? Refusal => this switch
+    {
+        { NotRecorded: true } => "a campanha não pôde ser gravada, e nada foi aberto; tente de novo em instantes.",
+        { Defects: [] } => null,
+        { Defects: [CampaignDefect.AnotherOpen, ..] } => "a campanha não abriu: já há uma aberta neste domínio. Encerre-a antes.",
+        { Defects: [CampaignDefect.TaxonomyMissing, ..] } => "a campanha não abriu: o domínio não tem taxonomia em vigor.",
+        { Defects: [_] } => "a campanha não abriu: falta 1 ponto.",
+        _ => $"a campanha não abriu: faltam {Defects.Count} pontos.",
+    };
+
+    private IReadOnlyList<ChoiceGroup.Option> WhoOptions() =>
+        [.. Readers.Select(person => new ChoiceGroup.Option(person.Id.ToString(CultureInfo.InvariantCulture), person.Name))];
+
+    private Func<string, bool> Has(string field) => choice => Typed.Has(field, choice);
+
+    private RenderFragment Number(string field, string caption, CampaignDefect defect) =>
+        @<Field Id="@field" Caption="@caption" InputMode="@(defect == CampaignDefect.Floor ? "decimal" : "numeric")" Autocomplete="off" Value="@Typed[field]" Required="true"
+                Error="@ErrorIn(defect)" Autofocus="@Leads(field)" />;
+
+    private bool Leads(string field) => Defects.Select(FieldOf).FirstOrDefault(refused => refused is not null) == field;
+
+    private string? ErrorIn(params CampaignDefect[] defects) => Defects.FirstOrDefault(defects.Contains) is var found && defects.Contains(found) ? SaidOf(found) : null;
+
+    private static string? FieldOf(CampaignDefect defect) => defect switch
+    {
+        CampaignDefect.AnotherOpen or CampaignDefect.TaxonomyMissing => null,
+        CampaignDefect.FormMissing or CampaignDefect.LabeledSequence or CampaignDefect.NoItems => CampaignTyped.FormField,
+        CampaignDefect.PeopleMissing or CampaignDefect.PersonNotAnnotating or CampaignDefect.PairNeedsTwoPeople => CampaignTyped.WhoField,
+        CampaignDefect.PairPercent => CampaignTyped.PairField,
+        CampaignDefect.Floor => CampaignTyped.FloorField,
+        CampaignDefect.RepeatPercent => CampaignTyped.RepeatField,
+        CampaignDefect.RepeatDays => CampaignTyped.DaysField,
+        CampaignDefect.DivergenceMissing => CampaignTyped.CountsField,
+        CampaignDefect.SuggestionMissing or CampaignDefect.SuggestionWithoutMechanism => CampaignTyped.SuggestionField,
+        CampaignDefect.StopMissing => CampaignTyped.StopField,
+        _ => CampaignTyped.StopOnField,
+    };
+
+    private static string SaidOf(CampaignDefect defect) => defect switch
+    {
+        CampaignDefect.FormMissing => "Escolha a forma do material.",
+        CampaignDefect.LabeledSequence => "Esta forma só abre quando a tela de anotação marcar trecho.",
+        CampaignDefect.NoItems => "O domínio não tem item aceito desta forma, com texto para ler.",
+        CampaignDefect.PeopleMissing => "Escolha quem anota.",
+        CampaignDefect.PersonNotAnnotating => "Uma das pessoas já não anota neste domínio; confira a escolha.",
+        CampaignDefect.PairNeedsTwoPeople => "Escolha ao menos duas pessoas, porque há dupla.",
+        CampaignDefect.PairPercent or CampaignDefect.RepeatPercent => "Diga a porcentagem, de 0 a 100.",
+        CampaignDefect.Floor => "Diga o piso, de 0 a 1, com até duas casas, como 0,70.",
+        CampaignDefect.RepeatDays => "Diga os dias, de 0 a 365.",
+        CampaignDefect.DivergenceMissing => "Escolha ao menos um.",
+        CampaignDefect.SuggestionMissing => "Diga se a sugestão aparece.",
+        CampaignDefect.SuggestionWithoutMechanism => "Não há mecanismo de sugestão configurado; escolha Não.",
+        CampaignDefect.StopMissing => "Diga quando a campanha termina.",
+        _ => "Diga a data em que ela termina.",
+    };
+}

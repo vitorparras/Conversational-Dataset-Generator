@@ -223,4 +223,10 @@ public enum CustodyStep
 
     /// <summary>A new version of the taxonomy declared what became of a category: by the system, about the domain, with the kind of the change and the category as the reference.</summary>
     TaxonomyChangeDeclared,
+
+    /// <summary>A campaign was declared and opened by who curates the domain; the item is the campaign.</summary>
+    CampaignOpened,
+
+    /// <summary>The open campaign was closed by who curates the domain; the item is the campaign.</summary>
+    CampaignClosed,
 }

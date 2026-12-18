@@ -11,10 +11,11 @@ public static partial class ContentQueries
     internal const string InsertAnnotation =
         "INSERT INTO content.annotation (domain_id, author_id, taxonomy_version, target_kind, item_id, batch_id, span_start, span_end, span_unit, outcome, undecided_reason, "
         + "categories, principal, principal_derived, axis_values, provenance, suggestion_version, corrects, not_independent, scope_first_item, scope_last_item, scope_neighbour_read, "
-        + "scope_items_read, support_whole) "
+        + "scope_items_read, support_whole, campaign_id) "
         + "SELECT @domain, @author, @version, CASE WHEN @batch::bigint IS NOT NULL THEN 'batch' WHEN @start::integer IS NOT NULL THEN 'span' ELSE 'item' END, @item, @batch, @start, "
         + "@end, @unit, CASE WHEN @reason::text IS NULL THEN 'decided' ELSE 'undecided' END, @reason, @categories, @principal, @derived, "
-        + "@axes, @provenance, @suggestion, @corrects, @corrects::bigint IS NOT NULL, @first, @last, @neighbour, @read, @whole "
+        + "@axes, @provenance, @suggestion, @corrects, @corrects::bigint IS NOT NULL, @first, @last, @neighbour, @read, @whole, "
+        + "(SELECT o.id FROM content.campaign o WHERE o.taxonomy_version = @version AND o.closed_at IS NULL) "
         + "WHERE @clearance::bigint IS NULL OR EXISTS (SELECT 1 FROM content.item_cleared c WHERE c.id = @clearance AND c.item_id = @item) RETURNING id";
 
     /// <summary>

@@ -137,6 +137,12 @@
 
         /// <summary>Another page of the person marked the item since this one was shown, and the form comes back with the marks of both.</summary>
         OtherPageMarked,
+
+        /// <summary>No campaign is open in the domain, and outside one nothing is recorded.</summary>
+        NoCampaign,
+
+        /// <summary>The item is a labelled sequence, which is annotated on a span of it.</summary>
+        SpanMissing,
     }
 
     /// <summary>The form of one item: the taxonomy in force, the opening the page is sent back with, and what it gives back when it was refused.</summary>
@@ -259,7 +265,8 @@
     internal static string AxisFieldOf(string axis) => $"eixo-{axis}";
 
     // A refusal no group answers takes the focus to the title, right above the notice that says it.
-    private bool Unplaced => Shown?.Refused is Problem.Unfit or Problem.Expired or Problem.NotRecorded or Problem.SupportChanged or Problem.SupportOutside or Problem.SupportTooLong or Problem.AnotherRecorded or Problem.OtherPageMarked;
+    private bool Unplaced => Shown?.Refused is Problem.Unfit or Problem.Expired or Problem.NotRecorded or Problem.SupportChanged or Problem.SupportOutside or Problem.SupportTooLong or Problem.AnotherRecorded or Problem.OtherPageMarked
+        or Problem.NoCampaign or Problem.SpanMissing;
 
     private string Refusal => Shown!.Refused switch
     {
@@ -271,6 +278,8 @@
         Problem.SupportTooLong => $"Nada foi gravado: o apoio passa de {MarkingSupport.Most} trechos. Tire alguns da lista e grave de novo.",
         Problem.AnotherRecorded => AnotherRecorded,
         Problem.OtherPageMarked => "Nada foi gravado: chegaram marcas de outra página deste item; confira e grave de novo.",
+        Problem.NoCampaign => "Nada foi gravado: nenhuma campanha está aberta. O que você marcou continua aqui; a curadoria é quem abre.",
+        Problem.SpanMissing => "Nada foi gravado: este item se anota por trecho, e esta tela ainda não marca trecho.",
         _ => "Nada foi gravado: corrija o campo apontado.",
     };
 

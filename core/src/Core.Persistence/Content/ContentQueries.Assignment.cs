@@ -34,13 +34,15 @@ public static partial class ContentQueries
     internal const string RemoveAssignments =
         "UPDATE content.assignment a SET removed_by = @by WHERE a.person_id = @person AND (@item::bigint IS NULL OR a.item_id = @item) AND " + InForce;
 
-    /// <summary>What the person still has to annotate: assigned, not emptied and with no annotation of theirs on the item; each with whether a draft of theirs stands on it.</summary>
+    /// <summary>What the person still has to annotate in the campaign open: assigned, not emptied and with no annotation of theirs on the item in it; each with whether a draft of theirs stands on it.</summary>
     internal const string ReadMyAssignments =
         "SELECT a.item_id, COALESCE(l.accommodated_into, b.declared_form) AS form, a.made_at, EXISTS (SELECT 1 FROM content.annotation_draft d "
         + "WHERE d.person_id = a.person_id AND d.item_id = a.item_id AND " + DraftStands + ") AS drafted "
         + "FROM content.assignment a JOIN content.item_listing l ON l.item_id = a.item_id JOIN content.ingestion_batch b ON b.id = l.batch_id "
+        + "JOIN content.campaign_item i ON i.item_id = a.item_id JOIN content.campaign c ON c.id = i.campaign_id AND c.closed_at IS NULL "
+        + "JOIN content.campaign_person m ON m.campaign_id = c.id AND m.person_id = a.person_id "
         + "WHERE a.person_id = @person AND " + InForce + "AND NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = a.item_id) "
-        + "AND NOT EXISTS (SELECT 1 FROM content.annotation n WHERE n.item_id = a.item_id AND n.author_id = a.person_id AND n.target_kind = 'item')";
+        + "AND NOT EXISTS (SELECT 1 FROM content.annotation n WHERE n.campaign_id = c.id AND n.item_id = a.item_id AND n.author_id = a.person_id AND n.target_kind = 'item')";
 
     /// <summary>A page of <see cref="ReadMyAssignments"/>, the longest assigned first; only the items with a draft, or only those without, when one is asked.</summary>
     internal const string ReadMyWork =

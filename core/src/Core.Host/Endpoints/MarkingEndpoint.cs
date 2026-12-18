@@ -79,6 +79,7 @@ internal static class MarkingEndpoint
         AnnotationDefect.SpanOutside or AnnotationDefect.SpanInverted or AnnotationDefect.SpanInsidePair =>
             "os limites do trecho não marcam um pedaço inteiro do texto; selecione de novo, nada foi gravado",
         AnnotationDefect.SupportNotAdmitted => "o apoio se marca só na tela de anotação; tire o campo support e a anotação grava o conjunto por apoio, nada foi gravado",
+        AnnotationDefect.SpanMissing => "sequência rotulada se anota por trecho; envie o campo span, nada foi gravado",
         AnnotationDefect.TextChanged => "o texto do item mudou depois que o formulário foi aberto; abra o formulário de novo, nada foi gravado",
         _ => "a anotação não cabe na taxonomia em vigor; nada foi gravado",
     };
@@ -95,6 +96,8 @@ internal static class MarkingEndpoint
         AnnotationOutcome.Recorded when row is not null => Results.Created((string?)null, new RecordedMarking(result.Id!.Value, row.TaxonomyVersion, row.Principal, row.PrincipalDerived)),
         AnnotationOutcome.ItemNotFound => TargetNotFound(),
         AnnotationOutcome.TextChanged => Refused(AnnotationDefect.TextChanged),
+        AnnotationOutcome.SpanRequired => Refused(AnnotationDefect.SpanMissing),
+        AnnotationOutcome.NoOpenCampaign => Results.Problem("nenhuma campanha está aberta no domínio da sessão; nada foi gravado", statusCode: StatusCodes.Status409Conflict),
         AnnotationOutcome.CorrectedNotFound => Results.Problem(
             "a anotação a corrigir não existe neste alvo do domínio da sessão; nada foi gravado", statusCode: StatusCodes.Status404NotFound),
         AnnotationOutcome.AlreadyCorrected => Results.Problem("a anotação a corrigir já foi corrigida; nada foi gravado", statusCode: StatusCodes.Status409Conflict),

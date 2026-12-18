@@ -12,7 +12,7 @@ public enum ClearKind
     /// <summary>The domain the row belongs to.</summary>
     Domain = 1,
 
-    /// <summary>A date or an instant.</summary>
+    /// <summary>An instant.</summary>
     Moment = 2,
 
     /// <summary>A whole number the table checks: the number of the epoch whose secret wraps the key of a row (decision 0049), or the position and the length of a message, in code points.</summary>
@@ -39,4 +39,7 @@ public enum ClearKind
 
     /// <summary>A yes or no about the row: whether the marker of an item stands for an author.</summary>
     Flag = 3,
+
+    /// <summary>A day of the calendar, with no hour: the one a campaign stops on.</summary>
+    Day = 10,
 }

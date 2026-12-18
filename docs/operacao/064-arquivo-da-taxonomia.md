@@ -108,7 +108,9 @@ A partida para, e a recusa nomeia o domínio, o arquivo e o defeito, quando:
 - falta em `changes` uma mudança, o tipo não cabe, ou a categoria declarada não mudou: a recusa traz
   todas as categorias de uma vez, com os tipos que servem;
 - o domínio tem anotação, o arquivo é de versão nova e a última gravada ainda não tem o resumo das
-  categorias: a recusa diz a versão gravada. Suba uma vez com o arquivo dela, e depois com o novo.
+  categorias: a recusa diz a versão gravada. Suba uma vez com o arquivo dela, e depois com o novo;
+- o domínio tem campanha aberta em outra versão: a recusa diz qual. Volte o arquivo anterior e só
+  suba o novo depois de encerrar a campanha.
 
 Com um domínio recusado, nenhum sobe. A partida que carrega diz, por domínio, a versão, o arquivo e
 o resumo, e a rota `GET /taxonomy` ([060](060-configuracao-do-nucleo.md)) devolve o que carregou.

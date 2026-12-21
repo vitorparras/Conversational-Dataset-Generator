@@ -41,4 +41,18 @@ public sealed class KnownAnswerTests
         Assert.Equal((known.Expected.Dimensions ?? []).Select(dimension => dimension.WithoutValue), dimensions.Axes.Select(result => result.WithoutValue));
         Assert.Equal(known.Expected.Boundary?.Stale, boundary?.Stale);
     }
+
+    [Theory]
+    [MemberData(nameof(Cases))]
+    public void WithoutTheAcceptedSuggestionsTheKnownValueIsLeft(string name)
+    {
+        var known = KnownAnswers.Of(name);
+
+        var measured = known.MeasuredWhole().WithoutAccepted.Observed;
+
+        var left = known.Expected.Remainder();
+        Assert.Equal(
+            (left.Items, KnownAnswers.Exact(left.Total), KnownAnswers.Exact(left.Partial), KnownAnswers.Exact(left.Principal)),
+            (measured.Base.Items, measured.Total.Value, measured.Partial.Value, measured.Principal.Observed.Value));
+    }
 }

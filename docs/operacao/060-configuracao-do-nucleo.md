@@ -298,8 +298,10 @@ atual do serviço de linguagem, quando as conferências terminaram e o resultado
 de inicialização; com sessão de outro papel, a mesma 404 da rota inexistente. O resultado de cada
 conferência também sai no log da partida, uma linha por conferência, com o nome e o resultado. Se
 o processo do serviço termina, `languageService` passa a `Unavailable` e `ready` a falso, e o
-núcleo não o reinicia sozinho. Com `fake`, nenhum serviço é vigiado: `languageService`
-é `null`, e `ready` depende só das conferências.
+núcleo não o reinicia sozinho: enquanto isso, o verbete e a decisão de critério não são gravados. A
+saída é encerrar o núcleo e iniciá-lo de novo, como na [023](023-iniciar-o-nucleo-publicado.md); a
+partida sobe o serviço outra vez, e todos entram de novo. Com `fake`, nenhum serviço é vigiado:
+`languageService` é `null`, e `ready` depende só das conferências.
 A tela `/estado-do-sistema` mostra, em Versões, a versão do núcleo, o commit de que ele foi
 construído e, quando a árvore tinha mudança não registrada, que há alterações fora do commit;
 versão que o núcleo não obteve aparece como "Não obtida", nunca vazia. As versões do serviço de

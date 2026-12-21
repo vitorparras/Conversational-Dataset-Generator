@@ -186,6 +186,7 @@ public sealed partial class DoubtRouteTests
         var (_, items) = await world.MaterialAsync("conversation", Texts);
         await world.RemoveAssignmentAsync(items[1]);
         var listed = await ListedAsync(world, items[0]);
+        var opened = await world.ReadDraftsAsync(Readings);
 
         var forged = await RaiseAsync(world, items[0], listed, $"{items[1]}:0");
         var afterForged = await world.ReadDraftsAsync(Raised);
@@ -193,6 +194,7 @@ public sealed partial class DoubtRouteTests
 
         Assert.Contains("zqxbeta", listed.Page, StringComparison.Ordinal);
         Assert.DoesNotContain("zqxgama", listed.Page, StringComparison.Ordinal);
+        Assert.Equal($"{items[0]}", opened);
         Assert.Equal((HttpStatusCode.BadRequest, "", HttpStatusCode.SeeOther), (forged.Status, afterForged, raised.Status));
         Assert.Equal("zqxbeta", Assert.Single(await OpenAsync(world)).Term);
     }

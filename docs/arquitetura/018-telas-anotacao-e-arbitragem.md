@@ -56,10 +56,11 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - O botão "Glossário", tecla "G", faz o mesmo com os verbetes (`/anotar/itens/{id}/glossario`). A
   busca no glossário vai por POST, e o termo não entra no endereço.
 - Na mesma região, "Escolher a palavra" abre as palavras dos itens da pessoa no bloco, agrupadas
-  por item, e a leitura de cada item do bloco é registrada; consultar os verbetes segue sem abrir
+  por item, e só a leitura desses itens é registrada; consultar os verbetes segue sem abrir
   texto. A escolha envia o número do item e o da palavra, nunca o texto: o servidor recorta de novo
-  e guarda a dúvida para a Curadoria. Se o texto mudou, nada é registrado e a lista volta atualizada;
-  quem deixou de ser da Anotação do domínio até o envio recebe a recusa, e nada é registrado.
+  e guarda a dúvida para a Curadoria. Se o texto mudou, nada é registrado e a lista volta
+  atualizada; quem deixou de ser da Anotação do domínio até o envio recebe a recusa, e nada é
+  registrado.
 - O material vem em blocos de 4 itens, com "Bloco 2 de 5" no título da região. A estrutura sai da
   ingestão: posição, resposta, momento e o marcador do autor da mensagem ou do comentário, nunca o
   nome ([dado pessoal](../privacidade/001-dado-pessoal.md)). Item ingerido antes diz que a estrutura
@@ -185,8 +186,8 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 ## O relato de dado pessoal na N2 (#131)
 
 - "Relatar dado pessoal" troca a região do texto pelas frases dos itens da pessoa no bloco aberto,
-  cada uma com uma caixa, e por um motivo da lista fechada, sem campo livre. O formulário da anotação
-  fica como está.
+  cada uma com uma caixa, e por um motivo da lista fechada, sem campo livre. O formulário da
+  anotação fica como está.
 - Cada frase marcada vira um relato aberto na fila da Curadoria, a U2
   ([017](017-telas-reversao-esvaziamento-e-relatos.md)); o item não muda. Reenviar o mesmo não cria
   outro.

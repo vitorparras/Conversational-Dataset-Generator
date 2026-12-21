@@ -249,7 +249,10 @@ internal static class MarkingScreensEndpoint
             : await MarkingSupport.ClearancesAsync(sources, target, await desk.MineAmongAsync(reader, domain, MarkingSupport.ShownIn(view), context.RequestAborted), context.RequestAborted);
         var (first, last) = view.Searched ? view.Reach : (view.Block, view.Block);
         var opened = Enumerable.Range(first, last - first + 1).SelectMany(block => MaterialBlocks.In(view.Parts, block));
-        var read = await desk.OpenAsync(reader, domain, [.. opened.Where(part => !part.Emptied).Select(part => part.ItemId)], context.RequestAborted);
+
+        // The words of a doubt are shown without the texts beside them, and what is not shown is neither opened nor recorded as read.
+        var asked = opened.Where(part => !part.Emptied && (shown.Doubt is null || offered.ContainsKey(part.ItemId))).Select(part => part.ItemId);
+        var read = await desk.OpenAsync(reader, domain, [.. asked], context.RequestAborted);
         shown.Form?.Read.Add(read?.Items.Where(item => item.Text is not null).Select(item => item.RowId) ?? []);
         var texts = (read?.Items ?? []).ToDictionary(item => item.RowId);
         if (read is not null && shown.Form is { } form)
@@ -277,7 +280,7 @@ internal static class MarkingScreensEndpoint
             ContentReadOutcome.Read => Shown(context, shown with
             {
                 View = view with { Readings = await desk.ReadingsAsync(reader, domain, shown.Items, context.RequestAborted) },
-                Texts = shown.Doubt is null ? texts : texts.Where(text => offered.ContainsKey(text.Key)).ToDictionary(),
+                Texts = texts,
                 Term = read.Term
             }),
             _ => throw new ArgumentOutOfRangeException(nameof(context), read.Outcome, "The reading of the block ended in a way the screen does not answer."),

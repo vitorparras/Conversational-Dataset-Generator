@@ -87,6 +87,7 @@ public sealed class AccessSeries
                         Term = TextOf(reader, 8),
                         Grantee = TextOf(reader, 9),
                         ReportedItem = reader.IsDBNull(10) ? null : reader.GetInt64(10),
+                        Label = TextOf(reader, 11),
                     });
                 }
 

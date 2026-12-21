@@ -49,6 +49,26 @@ public sealed class CampaignRuleTests
         Assert.Equal([CampaignDefect.NoItems], CampaignRule.DefectsOf(Whole, Ground with { Items = 0 }));
     }
 
+    [Fact]
+    public void WhatChangedSinceTheReviewIsNamed()
+    {
+        var reviewed = Whole with { Reviewed = new CampaignReviewed("zqx-1", 3) };
+
+        Assert.Empty(CampaignRule.DefectsOf(reviewed, Ground));
+        Assert.Equal([CampaignDefect.TaxonomyChanged], CampaignRule.DefectsOf(reviewed, Ground with { Setting = new CampaignSetting("zqx-2", Suggests: true) }));
+        Assert.Equal([CampaignDefect.ItemsChanged], CampaignRule.DefectsOf(reviewed, Ground with { Items = 2 }));
+        Assert.Equal([CampaignDefect.ItemsChanged], CampaignRule.DefectsOf(reviewed, Ground with { Items = 4 }));
+    }
+
+    [Fact]
+    public void WhatIsGoneSinceTheReviewIsNamedAsMissingAndNotAsChanged()
+    {
+        var reviewed = Whole with { Reviewed = new CampaignReviewed("zqx-1", 3) };
+
+        Assert.Equal([CampaignDefect.TaxonomyMissing], CampaignRule.DefectsOf(reviewed, Ground with { Setting = new CampaignSetting(TaxonomyVersion: null, Suggests: true) }));
+        Assert.Equal([CampaignDefect.NoItems], CampaignRule.DefectsOf(reviewed, Ground with { Items = 0 }));
+    }
+
     [Theory]
     [InlineData("conversation")]
     [InlineData("comment")]

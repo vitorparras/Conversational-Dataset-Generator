@@ -43,6 +43,7 @@ public sealed class AssignmentScreenTests(BrowserFixture browser, ReversalHostFi
         await using var tab = await LeftAsync(mode.Slug);
         var page = tab.Page;
         await AssertAccessibleAsync(page, mode, "atribuicao-saiu");
+        await TargetSize.AssertTallEnoughAsync(page.GetByRole(AriaRole.Link, new() { Name = "Ver quem é" }).First);
 
         _ = await page.GotoAsync(ScreenPaths.CampaignRedistribution);
         await Expect(page.Locator("#repartir")).ToBeVisibleAsync();

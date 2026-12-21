@@ -24,6 +24,11 @@ public static partial class ContentQueries
     internal const string ReadCampaignReaders =
         "SELECT m.person_id, m.label FROM content.campaign_person m WHERE m.campaign_id = @campaign AND public.function_in(m.person_id, m.domain_id) IS NOT DISTINCT FROM @annotation";
 
+    /// <summary>The last grant of each person of the campaign who no longer annotates in the domain, whether the daily round has already removed what they had or not.</summary>
+    internal const string ReadEndedReaderGrants =
+        "SELECT pg_catalog.max(g.id) FROM content.campaign_person m JOIN public.domain_grant g ON g.person_id = m.person_id AND g.domain_id = m.domain_id "
+        + "WHERE m.campaign_id = @campaign AND public.function_in(m.person_id, m.domain_id) IS DISTINCT FROM @annotation GROUP BY m.person_id";
+
     /// <summary>
     /// Under each code of the campaign, by code: whether the person still annotates, the items they cover or left, the ones of these drawn for two people, the ones they annotated and the ones
     /// they left. Of the people who no longer cover an item, the last to have it are the ones who left what it lacks, so that the sum over the codes is what the campaign lacks.
@@ -56,7 +61,9 @@ public static partial class ContentQueries
         + "SELECT a.seed, pg_catalog.min(a.made_at), 1 FROM content.assignment a JOIN content.campaign c ON c.id = a.campaign_id AND c.seed <> a.seed "
         + "WHERE a.campaign_id = @campaign AND a.passage = 1 GROUP BY a.seed) d ORDER BY d.place, d.at";
 
-    /// <summary>Who the code of the campaign is of, and the moment of the reading; no row for a code the campaign does not have.</summary>
+    /// <summary>Who the code of the campaign is of, the moment of the reading and how many times the person who asks looked it up; no row for a code the campaign does not have.</summary>
     internal const string ReadLabelHolder =
-        "SELECT m.person_id, p.name, pg_catalog.clock_timestamp() FROM content.campaign_person m JOIN public.person p ON p.id = m.person_id WHERE m.campaign_id = @campaign AND m.label = @label";
+        "SELECT m.person_id, p.name, pg_catalog.clock_timestamp(), (SELECT count(*) FROM public.custody_event e WHERE e.item_kind = 'campaign' AND e.item_id = m.campaign_id "
+        + "AND e.step = 'campaign_label_read' AND e.reference = 'pessoa/' || m.person_id AND e.actor_person_id = @asker) "
+        + "FROM content.campaign_person m JOIN public.person p ON p.id = m.person_id WHERE m.campaign_id = @campaign AND m.label = @label";
 }

@@ -142,6 +142,27 @@ public sealed class RedistributionTests
     }
 
     [DatabaseFact]
+    public async Task WhoComesBackBeforeTheDailyRoundHoldsNothingThatWasDrawnToAnother()
+    {
+        await using var left = await RedistributionCase.CreateAsync();
+        var campaign = await left.OpenAsync(0);
+        var had = await left.GivenAsync(left.First, await left.SeedAsync(campaign));
+        Assert.Equal(AnnotationOutcome.Recorded, await CampaignCase.AnnotateAsync(left.Ready.World, had[0], left.First));
+        var label = await left.LabelAsync(campaign, left.First);
+
+        var ended = await left.ExpireAsync(left.First);
+        Assert.Equal(CampaignOutcome.Done, (await left.RedistributeAsync(campaign)).Outcome);
+        await SeededGrants.GrantAsync(left.Ready.World.Content.Database, left.First, "zqx-domain-a", "Anotação");
+
+        var back = (await left.BoardAsync()).Shares.Single(share => share.Label == label);
+        Assert.Equal((true, 1, 1, 0), (back.Annotates, back.Items, back.Decided, back.Left));
+        Assert.Equal(
+            "0",
+            await left.ReadAsync("SELECT count(*)::text FROM (SELECT a.item_id FROM content.assignment a WHERE a.removed_at IS NULL GROUP BY a.item_id HAVING count(*) > 1) d"));
+        Assert.Equal([$"domain_grant|{ended}|assignment_removed|administrative_act|pessoa/{left.First}"], await left.EventsAsync("assignment_removed"));
+    }
+
+    [DatabaseFact]
     public async Task WithNobodyElseToReceiveNothingIsWritten()
     {
         await using var left = await RedistributionCase.CreateAsync(morePeople: 0, moreItems: 0);
@@ -178,6 +199,22 @@ public sealed class RedistributionTests
 
         Assert.Equal([CampaignOutcome.Changed, CampaignOutcome.NotOpen, CampaignOutcome.NotCuration], refused);
         Assert.Equal((CampaignOutcome.Done, CampaignOutcome.Changed, CampaignOutcome.NotOpen), (drawn.Outcome, again.Outcome, closed.Outcome));
+        Assert.Single(await left.EventsAsync("campaign_redistributed"));
+    }
+
+    [DatabaseFact]
+    public async Task OfTwoRedistributionsAtOnceOnlyOneIsDrawn()
+    {
+        await using var left = await RedistributionCase.CreateAsync();
+        var campaign = await left.OpenAsync(50);
+        await LeaveAsync(left);
+        var seen = (await left.BoardAsync()).Division;
+
+        var drawn = await Task.WhenAll(
+            left.Assignments.RedistributeAsync(left.Ready.Curator, campaign, seen, Token), left.Assignments.RedistributeAsync(left.Ready.Curator, campaign, seen, Token));
+
+        Assert.Equal([CampaignOutcome.Done, CampaignOutcome.Changed], drawn.Select(result => result.Outcome).Order());
+        Assert.Equal(2, (await left.BoardAsync()).Draws.Count);
         Assert.Single(await left.EventsAsync("campaign_redistributed"));
     }
 

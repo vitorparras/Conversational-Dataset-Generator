@@ -49,8 +49,10 @@ quê. O que foi anotado antes de existir campanha fica como ensaio, sem campanha
 A Curadoria declara tudo antes e confere numa tela o que congela: a forma do material, quem anota, o
 que se lê em dupla, a reapresentação, o que conta como divergência, a sugestão, o critério de parada
 e o piso, que só informa. Entram os itens aceitos, com texto e da forma escolhida no momento da
-abertura, e vale a versão da taxonomia em vigor. Ponto que falta é recusado pelo nome. Declarar quem
-anota é afirmar que a pessoa foi treinada e qualificada.
+abertura, e vale a versão da taxonomia em vigor. Ponto que falta é recusado pelo nome. Se entre a
+conferência e a abertura muda a versão da taxonomia, o número de itens ou quem anota, nada abre: a
+tela diz o que mudou e devolve o declarado. Declarar quem anota é afirmar que a pessoa foi treinada
+e qualificada.
 
 Cada domínio tem uma campanha aberta por vez. Aberta, ela não muda: o banco recusa por gatilho a
 alteração, a remoção e a entrada de pessoa ou item, e a única mudança é encerrar, uma vez. Abrir e
@@ -60,15 +62,19 @@ A gravação que cruza o encerramento espera por ele e é recusada.
 
 A correção fica na campanha do que ela corrige: o que foi anotado no ensaio, ou numa campanha
 encerrada, não se corrige dentro da aberta, e a pessoa marca o item de novo. O formulário guarda a
-campanha em que foi aberto: se ela já não é a aberta, nada é gravado e a tela devolve o marcado.
+campanha em que foi aberto: se ela já não é a aberta, nada é gravado e a tela devolve o marcado. Se
+a nova campanha não deu o item à pessoa, ela recebe só o que marcou, sem o texto e sem saber de
+quem o item é. Isso vale enquanto o servidor guarda a abertura do formulário; depois, o endereço
+não existe.
 
 O critério de parada avisa, e quem encerra é a Curadoria, que vê antes quantos itens faltam.
 
 ## Quem anota cada item
 
 Abrir a campanha atribui os itens dela, na mesma transação, por sorteio: quais itens são dupla e de
-quem, quem recebe cada um dos outros e a ordem de cada pessoa. Todo item sai para alguém, e a carga
-difere em no máximo um item, salvo quando o que já foi lido obriga a mais. Cada pessoa ganha um
+quem, quem recebe cada um dos outros e a ordem de cada pessoa. Todo item sai para alguém. Sem item
+já lido, a carga difere em no máximo um item. Com itens já lidos, a diferença pode passar disso, e
+às vezes passa do mínimo possível: o sorteio não procura a divisão mais igual. Cada pessoa ganha um
 código sorteado, que vale só naquela campanha e não deriva dela. A conta é do `Core.Agreement`
 (`CampaignDraw`): só usa a semente, os códigos, os itens e quem já leu cada um, e a semente fica
 gravada em cada atribuição, para que qualquer pessoa a refaça por fora. Aceitar lote e conceder
@@ -95,10 +101,14 @@ Atribuição, entre quem ainda anota: vai a quem não tem o item nem o leu, para
 um. O que ela anotou fica. A semente é o SHA-256 de `<semente da campanha>/redistribution/<n>`, com
 `n` igual ao número de sorteios já feitos: sai da campanha, e ninguém escolhe um sorteio pedindo
 outro. O item que falta a duas pessoas passa duas vezes pela mesma conta. Sem quem possa receber, a
-tela diz quantos ficam sem par, e nada é gravado por eles.
+tela diz quantos ficam sem par, e nada é gravado por eles. Repartir remove também, na mesma
+transação e sem esperar a rodada diária, as atribuições de quem não anota mais: quem volta a ter
+concessão não encontra o que já saiu para outra pessoa. De duas confirmações ao mesmo tempo, só uma
+reparte, e a outra é avisada de que a divisão já foi feita.
 
 A Atribuição mostra as pessoas pelo código. O nome sai um código por vez, a pedido da Curadoria, na
-transação que registra a consulta: sem o registro não há nome.
+transação que registra a consulta: sem o registro não há nome. Recarregar a página do nome não
+consulta de novo. A tela de eventos diz qual código foi consultado, e não de quem ele é.
 
 A lista de cada pessoa traz, na ordem sorteada para ela, o que é dela e ela ainda não anotou; "não
 foi possível decidir" também é decisão e tira o item da lista. Item não atribuído responde como

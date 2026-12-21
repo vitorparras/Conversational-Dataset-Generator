@@ -59,6 +59,15 @@ internal sealed class RedistributionCase : IAsyncDisposable
     internal async Task<CampaignResult> RedistributeAsync(long campaign) =>
         await Assignments.RedistributeAsync(Ready.Curator, campaign, (await BoardAsync()).Division, Token);
 
+    /// <summary>Puts the end of the grant of the person in the past, as the time does, with the daily round still to come; answers the grant.</summary>
+    internal async Task<string> ExpireAsync(long person)
+    {
+        _ = await Ready.World.Content.AsSuperuserAsync(
+            "ALTER TABLE public.domain_grant DISABLE TRIGGER domain_grant_only_revoked; UPDATE public.domain_grant SET granted_at = now() - interval '2 days', expires_at = now() - interval '1 day' "
+            + $"WHERE person_id = {person} AND domain_id = 1; ALTER TABLE public.domain_grant ENABLE ALWAYS TRIGGER domain_grant_only_revoked");
+        return await ReadAsync($"SELECT max(id)::text FROM public.domain_grant WHERE person_id = {person} AND domain_id = 1");
+    }
+
     /// <summary>The items the person was given under the seed, or under every one but it, in the order of their work.</summary>
     internal async Task<IReadOnlyList<long>> GivenAsync(long person, string seed, bool under = true)
     {

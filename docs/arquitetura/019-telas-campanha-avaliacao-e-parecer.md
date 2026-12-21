@@ -23,7 +23,8 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
 - A campanha são quatro telas: a situação (`/campanha`), a declaração (`/campanha/nova`), a
   conferência do que congela (`/campanha/conferir`) e o encerramento (`/campanha/encerrar`), que diz
   quantos itens faltam e, sem número, se há divergência por resolver. Declarar e abrir são um ato
-  só, e cada domínio tem uma aberta por vez.
+  só, e cada domínio tem uma aberta por vez. O endereço da conferência, aberto direto, leva à
+  declaração. O total de itens da situação é o da abertura; os esvaziados depois são ditos à parte.
 - A atribuição são três telas, sem nome de ninguém nas duas primeiras: a situação
   (`/campanha/atribuicao`), a confirmação do novo sorteio (`/campanha/atribuicao/redistribuir`), que
   diz quanto cada código recebe e quantos itens ficam sem par, e a consulta de um código

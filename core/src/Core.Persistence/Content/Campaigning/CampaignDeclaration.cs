@@ -38,4 +38,7 @@ public sealed record CampaignDeclaration
 
     /// <summary>The floor of agreement in hundredths, from 0 to 100; it only informs.</summary>
     public int? FloorPercent { get; init; }
+
+    /// <summary>What was shown of the domain when it was reviewed; null when no review came before, or for a campaign read back.</summary>
+    public CampaignReviewed? Reviewed { get; init; }
 }

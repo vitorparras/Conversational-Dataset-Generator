@@ -178,6 +178,21 @@ public sealed partial class DoubtRouteTests
         Assert.Equal("", await world.ReadDraftsAsync(Raised));
     }
 
+    // The word is of no place of the text, so the list would come back, of a block with nothing of the person left.
+    [DatabaseFact]
+    public async Task WhoLosesTheOnlyItemOfTheBlockWhileTheListOpensGetsAnAddressThatDoesNotExist()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", ["zqxalfa zqxbeta"]);
+        var listed = await ListedAsync(world, items[0]);
+        BeforeTheKey(world, 2, () => world.RemoveAssignmentAsync(items[0]));
+
+        var lost = await RaiseAsync(world, items[0], listed, $"{items[0]}:9");
+
+        Assert.Equal(HttpStatusCode.NotFound, lost.Status);
+        Assert.Equal("", await world.ReadDraftsAsync(Raised));
+    }
+
     // The conversation is read whole by who has one item of it, and only the words of the items of the person are theirs to doubt.
     [DatabaseFact]
     public async Task ItemOfAnotherIsNeverOfferedToADoubt()

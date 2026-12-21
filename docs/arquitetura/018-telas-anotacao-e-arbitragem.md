@@ -46,7 +46,7 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - `/anotar/itens/{id}`, só da Anotação do domínio de trabalho; outra função, item não atribuído a
   quem abre e item fora do acervo aceito do domínio recebem o endereço que não existe. O item que a
   pessoa já anotou segue aberto a ela. A conversa abre inteira a quem tem ao menos um item dela; os
-  itens de outra pessoa são só leitura.
+  itens de outra pessoa são só leitura, e cada um traz essa marca, sem dizer de quem é.
 - A tela tem três peças: a página, a região do texto (`texto`) e o formulário ao lado, fora da
   região. O endereço mostra o contorno do bloco e não abre texto. Bloco, busca, ordem e autoria vão
   por POST, como no acervo, e a região é trocada. O POST reenviado responde 409 e não lê nada.
@@ -60,7 +60,7 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   texto. A escolha envia o número do item e o da palavra, nunca o texto: o servidor recorta de novo
   e guarda a dúvida para a Curadoria. Se o texto mudou, nada é registrado e a lista volta
   atualizada; quem deixou de ser da Anotação do domínio até o envio recebe a recusa, e nada é
-  registrado.
+  registrado. Quem perde o item enquanto a lista abre recebe o endereço que não existe.
 - O material vem em blocos de 4 itens, com "Bloco 2 de 5" no título da região. A estrutura sai da
   ingestão: posição, resposta, momento e o marcador do autor da mensagem ou do comentário, nunca o
   nome ([dado pessoal](../privacidade/001-dado-pessoal.md)). Item ingerido antes diz que a estrutura

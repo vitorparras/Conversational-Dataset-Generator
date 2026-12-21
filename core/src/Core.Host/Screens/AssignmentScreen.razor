@@ -3,6 +3,10 @@
 
 <h1>@TitleOf(Board)</h1>
 <p class="status">@CampaignFacts.ItemsOf(Board.Items), @CampaignFacts.Number(Board.Pairs) em dupla, repartidos por sorteio</p>
+@if (AlreadyDrawn)
+{
+    <Notice>@AlreadyDrawnNote</Notice>
+}
 @if (Board.Open)
 {
     @foreach (var share in Board.Shares.Where(share => share.Left > 0))
@@ -46,11 +50,17 @@
 </details>
 
 @code {
+    internal const string AlreadyDrawnNote = "a divisão já tinha sido feita quando você confirmou, e nada foi repartido de novo; abaixo, como ficou.";
+
     private static readonly string[] Columns = ["Código", "Itens", "Em dupla", "Decididos", "Situação", "Pessoa"];
 
     /// <summary>The campaign, by code: no name comes to this page.</summary>
     [Parameter, EditorRequired]
     public AssignmentBoard Board { get; set; } = null!;
+
+    /// <summary>Whether the page answers a confirmation that came after another had already drawn.</summary>
+    [Parameter]
+    public bool AlreadyDrawn { get; set; }
 
     internal static string TitleOf(AssignmentBoard board) => $"Atribuição da campanha {board.Number}";
 }

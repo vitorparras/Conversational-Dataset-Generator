@@ -88,13 +88,13 @@ ALTER TABLE content.measurement ENABLE ALWAYS TRIGGER measurement_never_changes;
 ALTER TABLE content.measurement ENABLE ALWAYS TRIGGER measurement_is_never_truncated;
 ALTER TABLE content.measurement ENABLE ALWAYS TRIGGER measurement_needs_event;
 
--- The chain learns the measurement: by the person who measured, about it, naming only their grant. Only the lists grow, from the 202612181300 (kinds of item) and the 202612182000 (steps).
+-- The chain learns the measurement: by the person who measured, about it, naming only their grant. Only the lists grow, from the 202612211400.
 ALTER TABLE public.custody_event
     DROP CONSTRAINT custody_event_item_kind_listed,
     DROP CONSTRAINT custody_event_step_listed,
     ADD CONSTRAINT custody_event_item_kind_listed CHECK (item_kind IN
         ('person', 'item_text', 'reversal_map', 'custody_chain', 'content_epoch', 'domain', 'sign_in_attempt', 'master_key', 'ingestion_batch', 'configuration_change',
-         'sanitization_rerun', 'reversal_request', 'reversal_authorization', 'reversal_revelation', 'domain_grant', 'custodian', 'annotation', 'report', 'campaign', 'measurement')),
+         'sanitization_rerun', 'reversal_request', 'reversal_authorization', 'reversal_revelation', 'domain_grant', 'custodian', 'annotation', 'report', 'campaign', 'divergence', 'measurement')),
     ADD CONSTRAINT custody_event_step_listed CHECK (step IN
         ('person_created', 'person_deactivated', 'person_function_changed', 'person_password_set', 'correction',
          'raw_text_read', 'sanitized_text_read', 'reversal_entries_read', 'verify_chain', 'item_emptied', 'item_emptying_refused', 'epoch_rotated',
@@ -109,13 +109,13 @@ ALTER TABLE public.custody_event
          'access_refused', 'custodian_declared', 'metrics_read', 'annotation_recorded',
          'assignment_made', 'assignment_removed', 'assignment_refused', 'glossary_example_refused',
          'report_recorded', 'report_confirmed', 'report_rejected', 'taxonomy_change_declared',
-         'campaign_opened', 'campaign_closed', 'free_text_confirmed', 'measurement_recorded')),
+         'campaign_opened', 'campaign_closed', 'free_text_confirmed', 'divergence_opened', 'divergence_resolved', 'measurement_recorded')),
     ADD CONSTRAINT custody_event_measurement_shape CHECK (
         (step = 'measurement_recorded') = (item_kind = 'measurement')
         AND (item_kind <> 'measurement'
             OR (reason = 'administrative_act' AND actor_person_id IS NOT NULL AND corrects IS NULL AND coalesce(reference ~ '^concessao/[1-9][0-9]{0,17}$', false))));
 
--- Where the item of an event lives, as the 202612181300 had it, with the measurement.
+-- Where the item of an event lives, as the 202612211400 had it, with the measurement.
 CREATE OR REPLACE FUNCTION public.event_item_sources() RETURNS TABLE (kind text, relation text, key_column text, domain_column text, probed boolean)
 LANGUAGE sql
 IMMUTABLE
@@ -132,6 +132,7 @@ AS $sources$
            ('annotation', 'content.annotation', 'id', 'domain_id', true),
            ('report', 'content.personal_data_report', 'id', 'domain_id', true),
            ('campaign', 'content.campaign', 'id', 'domain_id', true),
+           ('divergence', 'content.divergence', 'id', 'domain_id', true),
            ('measurement', 'content.measurement', 'id', 'domain_id', true)
 $sources$;
 
@@ -157,7 +158,7 @@ BEGIN
 END
 $grant$;
 
--- The load of a restore, as the 202612181300 had it, with the measurements among the tables it puts back.
+-- The load of a restore, as the 202612211400 had it, with the measurements among the tables it puts back.
 CREATE OR REPLACE FUNCTION public.restore_load(table_name text, rows jsonb) RETURNS bigint LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $load$
 DECLARE
     target regclass;
@@ -176,7 +177,7 @@ BEGIN
                               'content.reversal_request', 'content.reversal_authorization', 'content.reversal_revelation',
                               'content.taxonomy_version', 'content.annotation', 'content.annotation_stale', 'content.annotation_support', 'content.assignment', 'content.criterion_decision',
                               'content.glossary_entry', 'content.personal_data_report', 'content.glossary_doubt',
-                              'content.campaign', 'content.campaign_person', 'content.campaign_item', 'content.measurement') THEN
+                              'content.campaign', 'content.campaign_person', 'content.campaign_item', 'content.divergence', 'content.resolution', 'content.measurement') THEN
             RAISE EXCEPTION 'the table is not one the load puts back' USING ERRCODE = 'CE005';
         END IF;
 

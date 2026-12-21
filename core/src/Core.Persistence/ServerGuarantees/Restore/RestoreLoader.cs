@@ -21,7 +21,7 @@ public sealed class RestoreLoader
     /// (each request before its items), the shift of the dates, the reversal (each request before its authorizations, each authorization before its revelation), the versions of the taxonomy, and the annotations
     /// after the versions they name (each correction after what it corrects, by the order of the identifiers), then the marks of the stale ones, the spans of their support,
     /// the decisions of criterion and the entries of the glossary (each after the one it replaces, by the order of the identifiers), the reports of personal data,
-    /// and the doubts after the entries that answered them.
+    /// the doubts after the entries that answered them, and the divergences after the annotations they are between, each before its resolution.
     /// </summary>
     private static readonly IEnumerable<string> Tables = Enumerable.Repeat("public.domain", 1).Append("public.derivation_label").Append("public.derivation_label_revocation")
         .Append("public.person").Append("public.person_credential").Append("public.person_change").Append("public.domain_grant").Append("public.custodian")
@@ -34,7 +34,7 @@ public sealed class RestoreLoader
         .Append("content.taxonomy_version").Append("content.campaign").Append("content.campaign_person").Append("content.campaign_item")
         .Append("content.annotation").Append("content.annotation_stale").Append("content.measurement").Append("content.annotation_support").Append("content.assignment")
         .Append("content.criterion_decision").Append("content.glossary_entry").Append("content.personal_data_report")
-        .Append("content.glossary_doubt");
+        .Append("content.glossary_doubt").Append("content.divergence").Append("content.resolution");
 
     private readonly NpgsqlDataSource dataSource;
     private readonly GuaranteeVerifier guarantees;

@@ -1,6 +1,6 @@
 using Core.Persistence.Content.Measuring;
 
-namespace Core.Persistence.Tests.Measuring;
+namespace Core.Persistence.Tests.Campaigning;
 
 /// <summary>Each point that differs between two measurements is named, one by one, and what does not change the number prevents nothing.</summary>
 public sealed class MeasurementComparisonTests

@@ -321,7 +321,7 @@ internal static class CompositionRoot
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new PersonEmails(source) : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new PersonRegistry(source) : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
-                ? new Annotations(source, provider.GetRequiredService<TimeProvider>())
+                ? new Annotations(source, provider.GetRequiredService<TimeProvider>(), DivergenceReading.Compare)
                 : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
                 ? new Assignments(source, provider.GetRequiredService<TimeProvider>())

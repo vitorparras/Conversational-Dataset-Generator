@@ -6,6 +6,9 @@ public static class PersonFunctions
     /// <summary>The function that reads the items of the domain and annotates them.</summary>
     public static string Annotation => "Anotação";
 
+    /// <summary>The function that resolves the divergences between the readings of others.</summary>
+    public static string Arbitration => "Arbitragem";
+
     /// <summary>The function that empties an item of the content: the curation of the collection.</summary>
     public static string Curation => "Curadoria do acervo";
 
@@ -19,15 +22,7 @@ public static class PersonFunctions
     public static string Audit => "Auditoria";
 
     /// <summary>The six functions of the policy, by the name the policy gives each.</summary>
-    public static IReadOnlyList<string> Accepted =>
-    [
-        Annotation,
-        "Arbitragem",
-        Curation,
-        Evaluation,
-        Audit,
-        Administration,
-    ];
+    public static IReadOnlyList<string> Accepted => [Annotation, Arbitration, Curation, Evaluation, Audit, Administration];
 
     /// <summary>Whether the name is one of the accepted that work in a domain: all but the administration of the system and the audit, which hold no domain.</summary>
     public static bool HoldsADomain(string? function) =>

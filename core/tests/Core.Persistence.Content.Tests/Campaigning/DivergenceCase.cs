@@ -1,0 +1,106 @@
+using System.Diagnostics.CodeAnalysis;
+using Core.Agreement;
+using Core.Persistence.Content;
+using Core.Persistence.Content.Arbitrating;
+using Core.Persistence.Content.Campaigning;
+using Core.Persistence.Content.Emptying;
+using Core.Persistence.Custody.Chain;
+using Core.Persistence.Tests.Content;
+using Core.Persistence.Tests.Fixtures;
+
+namespace Core.Persistence.Tests.Campaigning;
+
+/// <summary>A campaign open over two comments, each drawn for the same two people, and the piece of production that resolves what they diverge in.</summary>
+internal sealed class DivergenceCase : IAsyncDisposable
+{
+    internal const string CategoryA = "zqx-cat-a";
+    internal const string CategoryB = "zqx-cat-b";
+
+    private readonly CampaignCase opened;
+
+    private DivergenceCase(CampaignCase opened, Campaign campaign)
+    {
+        (this.opened, Campaign) = (opened, campaign);
+        Divergences = new Divergences(World.Content.DataSource, TimeProvider.System);
+    }
+
+    internal Campaign Campaign { get; }
+
+    internal Divergences Divergences { get; }
+
+    internal AssignmentWorld World => opened.World;
+
+    /// <summary>The item the two people read.</summary>
+    internal long Item => opened.Comments[0];
+
+    /// <summary>The item nobody read yet.</summary>
+    internal long Other => opened.Comments[1];
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    private static ContentActor Assigning => ContentActor.Of(SystemWork.Assignment);
+
+    [SuppressMessage("Reliability", "CA2000", Justification = "The case of the campaign goes to the one that is returned, which disposes it.")]
+    internal static async Task<DivergenceCase> CreateAsync(CampaignStop stop = CampaignStop.OnDate)
+    {
+        var opened = await CampaignCase.CreateAsync();
+        var declared = opened.Declared with { Stop = stop, StopOn = stop == CampaignStop.OnDate ? opened.Declared.StopOn : null };
+        Assert.Equal(CampaignOutcome.Done, (await opened.OpenAsync(declared)).Outcome);
+        return new DivergenceCase(opened, await opened.LatestAsync());
+    }
+
+    /// <summary>Records the reading of the item by the person, and answers its identifier.</summary>
+    internal async Task<long> ReadAsync(long item, long person, string category = CategoryA)
+    {
+        var result = await CampaignCase.RecordAsync(World, SeededAnnotations.Row(1, person, item, category));
+        Assert.Equal(AnnotationOutcome.Recorded, result.Outcome);
+        return Assert.IsType<long>(result.Id);
+    }
+
+    /// <summary>Records the two readings of the item, in different categories, and answers them with the divergence they opened.</summary>
+    internal async Task<(long First, long Second, long Divergence)> DivergeAsync()
+    {
+        var (first, second) = (await ReadAsync(Item, World.First), await ReadAsync(Item, World.Second, CategoryB));
+        return (first, second, Assert.IsType<long>((await StandingOfAsync(Item)).DivergenceId));
+    }
+
+    internal Task<IReadOnlyList<CampaignItemStanding>> StandingsAsync() => Divergences.StandingsAsync(1, Campaign.Id, Token);
+
+    internal async Task<CampaignItemStanding> StandingOfAsync(long item) => Assert.Single(await StandingsAsync(), standing => standing.ItemId == item);
+
+    /// <summary>Resolves the divergence by the person who arbitrates in the world, or by the one given.</summary>
+    internal async Task<ResolutionOutcome> ResolveAsync(long divergence, ResolutionMotive motive, long? chosen = null, string? reason = null, long? person = null) =>
+        (await Divergences.ResolveAsync(new DivergenceResolution(1, person ?? World.Arbiter, divergence, motive) { ChosenAnnotationId = chosen, UndecidedReason = reason }, Token)).Outcome;
+
+    /// <summary>The campaign, as its screen reads it.</summary>
+    internal Task<Campaign> LatestAsync() => opened.LatestAsync();
+
+    internal Task<CampaignOutcome> CloseAsync() => opened.CloseAsync(Campaign.Id);
+
+    /// <summary>Empties the item the two people read.</summary>
+    internal async Task EmptyAsync()
+    {
+        var emptied = await World.Content.Emptier.EmptyAsync(
+            new ItemEmptying(ContentActor.Person(World.Curator), 1, Item, EmptyingMotive.ContractRequirement, "PROT-2026/0042"), Token);
+        Assert.Equal(EmptyingOutcome.Emptied, emptied.Outcome);
+    }
+
+    /// <summary>The value the statement answers to the work of the system in the domain.</summary>
+    internal async Task<string?> SeenAsync(string statement) => await World.AsAsync(Assigning, statement) as string;
+
+    /// <summary>The independent readings of the campaign, as the measures of the agreement take them.</summary>
+    internal async Task<IReadOnlyList<ItemReading>> MeasuredAsync()
+    {
+        await using var transaction = await ContentTransaction.BeginAsync(World.Content.DataSource, Assigning, 1, Token);
+        CustodyScope scope = transaction.AsCustodyScope();
+        List<ItemReading> readings = [];
+        foreach (var item in opened.Comments)
+        {
+            readings.AddRange((await DivergenceOpening.ReadingsAsync(scope, Campaign.Id, item, Token)).Select(reading => CampaignCase.ReadingOf(reading, item)));
+        }
+
+        return readings;
+    }
+
+    public ValueTask DisposeAsync() => opened.DisposeAsync();
+}

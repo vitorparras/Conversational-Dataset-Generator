@@ -233,6 +233,12 @@ public enum CustodyStep
     /// <summary>Who curates confirmed that what looked like personal data in the text of an entry of the glossary or of a criterion is not: the item is the domain, and nothing says which text.</summary>
     FreeTextConfirmed,
 
+    /// <summary>The second independent reading of an item did not agree with the first: by the system, in the transaction that writes the reading, about the divergence; nothing says what differed.</summary>
+    DivergenceOpened,
+
+    /// <summary>A divergence was resolved by who arbitrates and wrote neither reading; the item is the divergence, and nothing says which reading was chosen.</summary>
+    DivergenceResolved,
+
     /// <summary>A campaign was measured and the measurement kept, under the grant the reference names; the item is the measurement, and nothing says what it gave.</summary>
     MeasurementRecorded,
 }

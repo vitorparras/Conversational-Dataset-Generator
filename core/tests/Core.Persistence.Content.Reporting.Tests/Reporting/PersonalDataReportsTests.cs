@@ -262,7 +262,7 @@ public sealed class PersonalDataReportsTests
     }
 
     private static async Task<long> ClearanceAsync(AssignmentWorld world, long item) =>
-        Assert.NotNull(await new Annotations(world.Content.DataSource, TimeProvider.System).ClearanceOfAsync(world.First, 1, item, Token));
+        Assert.NotNull(await new Annotations(world.Content.DataSource, TimeProvider.System, SeededAnnotations.Alike).ClearanceOfAsync(world.First, 1, item, Token));
 
     private static async Task<ReportOutcome> RecordAsync(AssignmentWorld world, long person, long item, ReportMotive motive, params (int Start, int End)[] spans)
     {

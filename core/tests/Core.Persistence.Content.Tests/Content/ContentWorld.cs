@@ -161,7 +161,7 @@ internal sealed class ContentWorld : IAsyncDisposable
 
     /// <summary>The clearance of the item of the first domain, as who annotates in it reads it before the text.</summary>
     public async Task<long> ClearanceAsync(long item) =>
-        Assert.NotNull(await new Annotations(DataSource, TimeProvider.System).ClearanceOfAsync(1, 1, item, TestContext.Current.CancellationToken));
+        Assert.NotNull(await new Annotations(DataSource, TimeProvider.System, SeededAnnotations.Alike).ClearanceOfAsync(1, 1, item, TestContext.Current.CancellationToken));
 
     /// <summary>Raises a doubt about the term on an assigned item, one of its own, as who annotates in the first domain, and answers the identifier of the doubt.</summary>
     public async Task<long> RaiseDoubtAsync(string term) => await RaiseDoubtAsync(term, await AssignedItemAsync());

@@ -21,6 +21,7 @@ public sealed class EventsOfTheirOwnTests
         CustodyStep.ReportRecorded, CustodyStep.ReportConfirmed, CustodyStep.ReportRejected,
         CustodyStep.TaxonomyChangeDeclared,
         CustodyStep.CampaignOpened, CustodyStep.CampaignClosed,
+        CustodyStep.DivergenceOpened, CustodyStep.DivergenceResolved,
         CustodyStep.MeasurementRecorded
     ];
 

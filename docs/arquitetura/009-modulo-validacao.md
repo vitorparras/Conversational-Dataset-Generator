@@ -2,9 +2,10 @@
 
 > Descrição. 2026-10-04.
 > Estado no código: `core/src/Core.Agreement` calcula a concordância observada, por dimensão e de
-> fronteira, o kappa de cada par de pessoas e o alfa da campanha, e sorteia a dupla ao abrir a
-> campanha; `core/src/Core.Persistence/Content/Measuring` mede uma campanha e guarda o resultado em
-> `content.measurement`. Nenhuma tela pede nem mostra a medição ainda, e a fronteira não entra nela.
+> fronteira, o kappa de cada par de pessoas e o alfa da campanha. O sorteio da dupla, também dele,
+> roda ao abrir a campanha, e a regra da divergência, ao gravar a segunda leitura.
+> `core/src/Core.Persistence/Content/Measuring` mede uma campanha e guarda o resultado em
+> `content.measurement`, sem a fronteira. A resolução e a medição são serviço, ainda sem tela.
 > O resto vem com a [concordância](../roadmap/008-concordancia.md).
 
 Este módulo responde a uma pergunta: este recorte de anotação está bom o suficiente para sair? Ele
@@ -75,9 +76,10 @@ redefinir a categoria — mudança cujo efeito sobre o que já foi anotado tem d
 ([0016](../decisoes/0016-mudanca-de-taxonomia-com-anotacao-existente.md)), porque anotação não se
 reescreve nem se converte em lote.
 
-A arbitragem é de uma terceira pessoa, que decide e registra o motivo, e não apaga as duas anotações
-originais: as três ficam. São elas que produziram a medida, e é nelas que está a evidência de onde a
-taxonomia é ambígua.
+A arbitragem é de uma terceira pessoa, que escolhe uma das duas leituras, inteira, ou diz que o item
+não é decidível, e registra o motivo. Não apaga as duas anotações originais: elas e a resolução
+ficam. São as duas que produziram a medida, que não muda com a resolução, e é nelas que está a
+evidência de onde a taxonomia é ambígua.
 
 ## Guardar a medição, e deixá-la refazível
 

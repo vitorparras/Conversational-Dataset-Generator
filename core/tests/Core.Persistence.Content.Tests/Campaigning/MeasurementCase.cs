@@ -3,11 +3,10 @@ using Core.Host.Campaigning;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Measuring;
-using Core.Persistence.Tests.Campaigning;
 using Core.Persistence.Tests.Content;
 using Core.Persistence.Tests.Fixtures;
 
-namespace Core.Persistence.Tests.Measuring;
+namespace Core.Persistence.Tests.Campaigning;
 
 /// <summary>A campaign open over four comments, each drawn for the same two people, a person who evaluates the domain, and the piece of production that measures.</summary>
 internal sealed class MeasurementCase : IAsyncDisposable

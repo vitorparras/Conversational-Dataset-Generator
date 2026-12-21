@@ -3,8 +3,8 @@
 > Descrição. 2026-10-04.
 > Estado no código: o esquema em `core/src/Core.Persistence/Migrations/Sql` guarda o domínio, a
 > pessoa e a concessão por domínio, o evento de custódia, o lote, o item com o texto e o mapa de
-> reversão e a anotação de um item, de um trecho ou de uma conversa e a medição de uma
-> campanha; exportação ainda não existe. Ver o [roadmap](../roadmap/README.md).
+> reversão, a anotação de um item, de um trecho ou de uma conversa, a divergência e a resolução e a
+> medição de uma campanha; exportação ainda não existe. Ver o [roadmap](../roadmap/README.md).
 
 As entidades do sistema e o que as liga, em nível conceitual — sem tabela nem coluna.
 
@@ -42,8 +42,14 @@ A **anotação** liga uma pessoa, um item ou uma parte, um conjunto de categoria
 principal, os valores das dimensões e um momento ([0022](../decisoes/0022-forma-do-rotulo.md)).
 Guarda também a versão da taxonomia sob a qual foi feita — anotações de taxonomias diferentes não se
 somam ([0004](../decisoes/0004-taxonomia-configuravel.md)) — e a origem do rótulo: sugestão aceita,
-corrigida, ou criada pela pessoa. Duas anotações do mesmo alvo que discordam produzem uma
-divergência, que pode ter resolução: outra anotação, com autoria própria, não um apagamento.
+corrigida, ou criada pela pessoa.
+
+A **divergência** liga as duas leituras independentes de um item numa campanha que diferem no que
+ela declarou que conta, e diz em quê. Nasce na transação em que a segunda é gravada, uma por item e
+campanha, e não muda. Fica aberta até ter uma **resolução**: quem arbitrou, quando, a leitura
+escolhida e a recusada, ou que o item não é decidível, e o motivo, de lista fechada. É registro
+próprio, não outra anotação nem um apagamento: escreve-se uma vez, por quem não fez nenhuma das
+duas, e as duas ficam como estavam.
 
 A **campanha** é de um domínio: o que se declarou antes de anotar — a forma do material, as pessoas,
 a dupla, a reapresentação, o que conta como divergência e como ela se arbitra, a sugestão, a parada

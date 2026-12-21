@@ -26,6 +26,7 @@ internal static class CustodyNames
         [CustodyItemKind.Annotation] = "annotation",
         [CustodyItemKind.Report] = "report",
         [CustodyItemKind.Campaign] = "campaign",
+        [CustodyItemKind.Divergence] = "divergence",
         [CustodyItemKind.Measurement] = "measurement",
     }.ToFrozenDictionary();
 
@@ -103,6 +104,8 @@ internal static class CustodyNames
         [CustodyStep.CampaignOpened] = "campaign_opened",
         [CustodyStep.CampaignClosed] = "campaign_closed",
         [CustodyStep.FreeTextConfirmed] = "free_text_confirmed",
+        [CustodyStep.DivergenceOpened] = "divergence_opened",
+        [CustodyStep.DivergenceResolved] = "divergence_resolved",
         [CustodyStep.MeasurementRecorded] = "measurement_recorded",
     }.ToFrozenDictionary();
 

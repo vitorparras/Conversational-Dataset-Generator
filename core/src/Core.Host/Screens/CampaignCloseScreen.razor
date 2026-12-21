@@ -12,6 +12,10 @@
     <Fact Term="Itens sem todas as leituras">@CampaignFacts.Number(Open.Progress.Lacking)</Fact>
     <Fact Term="Critério de término">@(Reached ? "atingido" : "não atingido")</Fact>
 </FactList>
+@if (Open.HeldByDivergence)
+{
+    <p>Ainda há divergência por resolver.</p>
+}
 <form class="form" method="post" action="@ScreenPaths.CampaignClose" data-wait="encerrar-espera">
     <PageDomain />
     <input type="hidden" name="@CampaignField" value="@Open.Id.ToString(CultureInfo.InvariantCulture)" />

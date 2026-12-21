@@ -4,7 +4,7 @@ using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Measuring;
 using Core.Persistence.Tests.Fixtures;
 
-namespace Core.Persistence.Tests.Measuring;
+namespace Core.Persistence.Tests.Campaigning;
 
 /// <summary>A campaign measured is kept with the base it was measured over, again only when enough changed, and only by who evaluates (docs/requisitos/013-concordancia-comparavel.md).</summary>
 [Trait("Category", "Database")]

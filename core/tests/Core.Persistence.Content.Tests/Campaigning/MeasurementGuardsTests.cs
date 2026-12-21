@@ -4,7 +4,7 @@ using Core.Persistence.Content.Measuring;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
 
-namespace Core.Persistence.Tests.Measuring;
+namespace Core.Persistence.Tests.Campaigning;
 
 /// <summary>What the database itself refuses of a measurement, whoever asks: one changed after it was kept, one by who does not evaluate, one without its event and one that carries text.</summary>
 [Trait("Category", "Database")]

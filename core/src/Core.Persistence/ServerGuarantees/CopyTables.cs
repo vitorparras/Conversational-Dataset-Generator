@@ -86,6 +86,8 @@ internal static class CopyTables
             new Table("content.glossary_entry", ContentQueries.ReadCopyGlossaryEntry, InDomain: true),
             new Table("content.personal_data_report", ContentQueries.ReadCopyPersonalDataReport, InDomain: true),
             new Table("content.glossary_doubt", ContentQueries.ReadCopyGlossaryDoubt, InDomain: true),
+            new Table("content.divergence", ContentQueries.ReadCopyDivergence, InDomain: true),
+            new Table("content.resolution", ContentQueries.ReadCopyResolution, InDomain: true),
         };
         return tables;
     }

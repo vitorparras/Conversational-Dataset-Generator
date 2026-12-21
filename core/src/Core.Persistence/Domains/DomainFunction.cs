@@ -15,6 +15,10 @@ internal static class DomainFunction
     internal static Task<bool> IsAnnotationAsync(CustodyScope scope, long personId, int domainId, CancellationToken cancellationToken) =>
         IsAsync(scope, (personId, domainId), PersonFunctions.Annotation, cancellationToken);
 
+    /// <summary>Whether the person arbitrates in the domain by a grant valid there.</summary>
+    internal static Task<bool> IsArbitrationAsync(CustodyScope scope, long personId, int domainId, CancellationToken cancellationToken) =>
+        IsAsync(scope, (personId, domainId), PersonFunctions.Arbitration, cancellationToken);
+
     /// <summary>Whether the person evaluates the domain by a grant valid there.</summary>
     internal static Task<bool> IsEvaluationAsync(CustodyScope scope, long personId, int domainId, CancellationToken cancellationToken) =>
         IsAsync(scope, (personId, domainId), PersonFunctions.Evaluation, cancellationToken);

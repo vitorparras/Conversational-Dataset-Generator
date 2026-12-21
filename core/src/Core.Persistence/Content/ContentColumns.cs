@@ -81,6 +81,12 @@ public static class ContentColumns
     /// <summary>The table of the items of each campaign.</summary>
     public static string CampaignItem => "campaign_item";
 
+    /// <summary>The table of the divergences: the two readings of an item that do not agree and the codes of what they differ in, never a word of the material.</summary>
+    public static string Divergence => "divergence";
+
+    /// <summary>The table of the resolutions of the divergences: the reading chosen and the one refused, or none, and a motive of a closed list.</summary>
+    public static string Resolution => "resolution";
+
     /// <summary>The table of the measurements of the campaigns: numbers, codes and the digest of the readings, never a word of the material.</summary>
     public static string Measurement => "measurement";
 
@@ -419,6 +425,23 @@ public static class ContentColumns
         new(CampaignItem, "domain_id", ClearKind.Domain),
         new(CampaignItem, "campaign_id", ClearKind.Identifier),
         new(CampaignItem, "item_id", ClearKind.Identifier),
+        new(Divergence, "id", ClearKind.Identifier),
+        new(Divergence, "domain_id", ClearKind.Domain),
+        new(Divergence, "campaign_id", ClearKind.Identifier),
+        new(Divergence, "item_id", ClearKind.Identifier),
+        new(Divergence, "first_annotation_id", ClearKind.Identifier),
+        new(Divergence, "second_annotation_id", ClearKind.Identifier),
+        new(Divergence, "differs", ClearKind.Motive),
+        new(Divergence, "opened_at", ClearKind.Moment),
+        new(Resolution, "id", ClearKind.Identifier),
+        new(Resolution, "domain_id", ClearKind.Domain),
+        new(Resolution, "divergence_id", ClearKind.Identifier),
+        new(Resolution, "chosen_annotation_id", ClearKind.Identifier),
+        new(Resolution, "refused_annotation_id", ClearKind.Identifier),
+        new(Resolution, "motive", ClearKind.Motive),
+        new(Resolution, "undecided_reason", ClearKind.Motive),
+        new(Resolution, "arbitrated_by", ClearKind.Identifier),
+        new(Resolution, "resolved_at", ClearKind.Moment),
         new(Measurement, "id", ClearKind.Identifier),
         new(Measurement, "domain_id", ClearKind.Domain),
         new(Measurement, "campaign_id", ClearKind.Identifier),

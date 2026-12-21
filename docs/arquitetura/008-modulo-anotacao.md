@@ -67,8 +67,9 @@ O critério de parada avisa, e quem encerra é a Curadoria, que vê antes quanto
 ## Quem anota cada item
 
 Abrir a campanha atribui os itens dela, na mesma transação, por sorteio: quais itens são dupla e de
-quem, quem recebe cada um dos outros e a ordem de cada pessoa. Todo item sai para alguém, e a carga
-difere em no máximo um item, salvo quando o que já foi lido obriga a mais. Cada pessoa ganha um
+quem, quem recebe cada um dos outros e a ordem de cada pessoa. Todo item sai para alguém. Sem item já
+lido, a carga difere em no máximo um item. Com itens já lidos, a diferença pode passar disso, e às
+vezes passa do mínimo possível: o sorteio não procura a divisão mais igual. Cada pessoa ganha um
 código sorteado, que vale só naquela campanha e não deriva dela. A conta é do `Core.Agreement`
 (`CampaignDraw`): só usa a semente, os códigos, os itens e quem já leu cada um, e a semente fica
 gravada em cada atribuição, para que qualquer pessoa a refaça por fora. Aceitar lote e conceder

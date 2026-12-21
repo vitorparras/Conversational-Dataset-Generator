@@ -13,8 +13,8 @@ public static partial class ContentQueries
     /// <summary>Assigns the items of the campaign to the person, in the order given and after the ones the person already has in it, as a first reading; a campaign out of reach is refused, never skipped.</summary>
     internal const string InsertAssignments =
         "INSERT INTO content.assignment (domain_id, person_id, item_id, made_by, campaign_id, position, passage, seed) SELECT @domain, @person, i.item_id, @by, @campaign, "
-        + "i.place::integer + COALESCE((SELECT pg_catalog.max(p.position) FROM content.assignment p WHERE p.campaign_id = @campaign AND p.person_id = @person), 0), 1, "
-        + "(SELECT c.seed FROM content.campaign c WHERE c.id = @campaign) FROM pg_catalog.unnest(@items::bigint[]) WITH ORDINALITY AS i (item_id, place)";
+        + "i.place::integer + COALESCE((SELECT pg_catalog.max(p.position) FROM content.assignment p WHERE p.campaign_id = @campaign AND p.person_id = @person), 0), 1, @seed "
+        + "FROM pg_catalog.unnest(@items::bigint[]) WITH ORDINALITY AS i (item_id, place)";
 
     /// <summary>Whether the item is assigned to the person in the last campaign of the domain declared; no row when it is not.</summary>
     internal const string ReadAssignmentsInForce =

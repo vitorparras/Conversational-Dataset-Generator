@@ -14,11 +14,9 @@ namespace Core.Persistence.Content.Campaigning;
 /// </summary>
 public sealed class Campaigns
 {
-    private const int Attempts = 3;
-    private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(200);
     private readonly NpgsqlDataSource dataSource;
-    private readonly RetryPlan plan;
     private readonly CampaignDrawing drawing;
+    private readonly CampaignWriting writing;
 
     /// <summary>The campaigns over the source with the credential of the application.</summary>
     /// <param name="dataSource">The source of the connections.</param>
@@ -31,7 +29,7 @@ public sealed class Campaigns
         ArgumentNullException.ThrowIfNull(drawing);
         this.dataSource = dataSource;
         this.drawing = drawing;
-        plan = new RetryPlan(Attempts, cancellationToken => Task.Delay(Pause, time, cancellationToken));
+        writing = new CampaignWriting(dataSource, time);
     }
 
     /// <summary>What the domain has now for the campaign declared to open on.</summary>
@@ -101,7 +99,7 @@ public sealed class Campaigns
         ArgumentNullException.ThrowIfNull(setting);
         IReadOnlyList<CampaignDefect> defects = [];
         CustodyResult? refused = null;
-        return WritingAsync(
+        return writing.RunAsync(
             act,
             async scope =>
             {
@@ -127,7 +125,7 @@ public sealed class Campaigns
     {
         ArgumentNullException.ThrowIfNull(act);
         Bound closing = new("campaign", NpgsqlDbType.Bigint, campaign);
-        return WritingAsync(
+        return writing.RunAsync(
             act,
             async scope =>
             {
@@ -142,40 +140,6 @@ public sealed class Campaigns
             },
             () => new CampaignResult(CampaignOutcome.NotOpen),
             cancellationToken);
-    }
-
-    private Task<CampaignResult> WritingAsync(CampaignAct act, Func<CustodyScope, Task<CustodyEvent?>> write, Func<CampaignResult> unwritten, CancellationToken cancellationToken) =>
-        ConflictRetry.RunAsync(() => OnceAsync(act, write, unwritten, cancellationToken), result => result.Refusal?.Outcome == CustodyOutcome.Conflict, plan, cancellationToken);
-
-    private async Task<CampaignResult> OnceAsync(CampaignAct act, Func<CustodyScope, Task<CustodyEvent?>> write, Func<CampaignResult> unwritten, CancellationToken cancellationToken)
-    {
-        var curates = false;
-        try
-        {
-            var recorded = await CustodyTransaction.AppendAfterAsync(
-                dataSource,
-                async scope =>
-                {
-                    await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
-                    curates = await DomainFunction.IsCurationAsync(scope, act.PersonId, act.DomainId, cancellationToken).ConfigureAwait(false);
-                    return curates ? await write(scope).ConfigureAwait(false) : null;
-                },
-                cancellationToken).ConfigureAwait(false);
-            return recorded switch
-            {
-                null => curates ? unwritten() : new CampaignResult(CampaignOutcome.NotCuration),
-                { Outcome: CustodyOutcome.Appended } => new CampaignResult(CampaignOutcome.Done),
-                _ => new CampaignResult(CampaignOutcome.NotRecorded) { Refusal = recorded },
-            };
-        }
-        catch (PostgresException failed) when (failed.SqlState == CustodyStatements.ChainBrokenSqlState)
-        {
-            return new CampaignResult(CampaignOutcome.NotRecorded) { Refusal = CustodyRefusals.ChainBroken() };
-        }
-        catch (PostgresException failed) when (failed.ConstraintName == "campaign_open_once")
-        {
-            return new CampaignResult(CampaignOutcome.Defective) { Defects = [CampaignDefect.AnotherOpen] };
-        }
     }
 
     private static async Task<CampaignProgress> ProgressAsync(CustodyScope scope, Bound campaign, CancellationToken cancellationToken) =>

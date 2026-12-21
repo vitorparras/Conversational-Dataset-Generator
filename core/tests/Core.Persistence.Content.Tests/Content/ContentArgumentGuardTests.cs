@@ -18,7 +18,7 @@ public sealed class ContentArgumentGuardTests
         using var dataSource = Unreachable();
 
         Assert.Equal(
-            ["dataSource", "time", "dataSource", "dataSource", "time", "drawing", "dataSource", "dataSource"],
+            ["dataSource", "time", "dataSource", "dataSource", "time", "drawing", "dataSource", "time", "drawing", "dataSource", "dataSource"],
             [
                 Assert.Throws<ArgumentNullException>(() => new Annotations(null!, TimeProvider.System)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Annotations(dataSource, null!)).ParamName,
@@ -26,6 +26,9 @@ public sealed class ContentArgumentGuardTests
                 Assert.Throws<ArgumentNullException>(() => new Campaigns(null!, TimeProvider.System, CampaignCase.Drawing)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Campaigns(dataSource, null!, CampaignCase.Drawing)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Campaigns(dataSource, TimeProvider.System, null!)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new CampaignAssignments(null!, TimeProvider.System, CampaignCase.Drawing)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new CampaignAssignments(dataSource, null!, CampaignCase.Drawing)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new CampaignAssignments(dataSource, TimeProvider.System, null!)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new WorkList(null!, TimeSpan.FromDays(1))).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new AnnotationDrafts(null!, TimeSpan.FromDays(1))).ParamName,
             ]);
@@ -84,6 +87,21 @@ public sealed class ContentArgumentGuardTests
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => campaigns.CloseAsync(null!, 1, Token))).ParamName,
                 Assert.Throws<ArgumentNullException>(() => CampaignRule.DefectsOf(null!, new CampaignGround(setting, [], 0, AnotherOpen: false))).ParamName,
                 Assert.Throws<ArgumentNullException>(() => CampaignRule.DefectsOf(declared, null!)).ParamName,
+            ]);
+    }
+
+    [Fact]
+    public async Task AssignmentOfACampaignIsAskedOnlyWithEverythingItNeeds()
+    {
+        using var dataSource = Unreachable();
+        var assignments = new CampaignAssignments(dataSource, TimeProvider.System, CampaignCase.Drawing);
+
+        Assert.Equal(
+            ["act", "act", "label"],
+            [
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => assignments.RedistributeAsync(null!, 1, 1, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => assignments.LookUpAsync(null!, 1, "AAA-AAA", Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => assignments.LookUpAsync(new CampaignAct(1, 1), 1, null!, Token))).ParamName,
             ]);
     }
 

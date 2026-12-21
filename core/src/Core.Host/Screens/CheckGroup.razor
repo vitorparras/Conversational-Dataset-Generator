@@ -1,7 +1,11 @@
 <fieldset class="choices choices--inline" aria-describedby="@DescribedBy">
     <legend class="field__label">
-        @Legend
+        @Legend<span class="visually-hidden">, @Required</span>
     </legend>
+    @if (Error is not null)
+    {
+        <p id="@ErrorId" class="field__error" role="alert" tabindex="@(Options.Count == 0 ? "-1" : null)" autofocus="@(Autofocus && Options.Count == 0)">@Error</p>
+    }
     @foreach (var option in Options)
     {
         <label class="choices__option">
@@ -13,13 +17,12 @@
     {
         <p class="field__hint">@Nothing</p>
     }
-    @if (Error is not null)
-    {
-        <p id="@ErrorId" class="field__error" role="alert">@Error</p>
-    }
 </fieldset>
 
 @code {
+    /// <summary>What the group says to who hears the page, since a group of boxes has no attribute for it; to who sees it, the form says so once.</summary>
+    internal const string Required = "obrigatório: marque ao menos um";
+
     /// <summary>The name the form sends every choice under, which also names the error.</summary>
     [Parameter, EditorRequired]
     public string Name { get; set; } = "";
@@ -42,7 +45,7 @@
     [Parameter]
     public string? Error { get; set; }
 
-    /// <summary>Whether the group takes the focus, on its first choice.</summary>
+    /// <summary>Whether the group takes the focus, on its first choice or, with nothing to choose, on what was refused.</summary>
     [Parameter]
     public bool Autofocus { get; set; }
 

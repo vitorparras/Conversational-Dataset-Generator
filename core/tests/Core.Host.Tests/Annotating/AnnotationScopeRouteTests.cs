@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
+using AngleSharp.Html.Parser;
 using Core.Annotation;
 using Core.Host.Marking;
 using Core.Host.Screens;
@@ -37,6 +38,19 @@ public sealed partial class AnnotationScopeRouteTests
         Assert.Contains("Conversa inteira", page.Page, StringComparison.Ordinal);
         Assert.Equal(HttpStatusCode.SeeOther, sent.Status);
         Assert.Equal([$"batch|{batch}|-|-|-|0"], await world.ReadAsync(Scopes));
+    }
+
+    [DatabaseFact]
+    public async Task OnlyTheItemOfAnotherPersonIsMarkedAsOnlyRead()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", parts: 3);
+        await world.RemoveAssignmentAsync(items[1]);
+
+        var page = await new HtmlParser().ParseDocumentAsync((await world.ScreenAsync(items[0], leaving: Token)).Page, Token);
+
+        var marked = page.QuerySelectorAll(".paged-list > li").Select(item => item.TextContent.Contains(MaterialText.OnlyRead, StringComparison.Ordinal));
+        Assert.Equal([false, true, false], marked);
     }
 
     [DatabaseFact]

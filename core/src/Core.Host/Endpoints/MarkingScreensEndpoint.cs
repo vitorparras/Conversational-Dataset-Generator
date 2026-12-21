@@ -121,7 +121,10 @@ internal static class MarkingScreensEndpoint
     {
         var (desk, asked, outline) = reached;
         var all = outline.Parts.Select(part => part.ItemId).ToList();
-        var view = MarkingAsked.ViewOf(asked.Item ?? 0, outline, form) with { Readings = await desk.ReadingsAsync(asked.Reader, asked.Domain, all, cancellationToken) };
+        var view = MarkingAsked.ViewOf(asked.Item ?? 0, outline, form);
+        var shown = MarkingSupport.ShownIn(view).ToList();
+        var mine = await desk.MineAmongAsync(asked.Reader, asked.Domain, shown, cancellationToken);
+        view = view with { Readings = await desk.ReadingsAsync(asked.Reader, asked.Domain, all, cancellationToken), ReadOnly = [.. shown.Except(mine)] };
         return (asked with { Material = WholeMaterialRule.Admits(view.Form, view.Total) ? view.BatchId : null }, new Page(view, null, all));
     }
 

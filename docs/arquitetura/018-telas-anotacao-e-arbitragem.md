@@ -46,7 +46,7 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - `/anotar/itens/{id}`, só da Anotação do domínio de trabalho; outra função, item não atribuído a
   quem abre e item fora do acervo aceito do domínio recebem o endereço que não existe. O item que a
   pessoa já anotou segue aberto a ela. A conversa abre inteira a quem tem ao menos um item dela; os
-  itens de outra pessoa são só leitura.
+  itens de outra pessoa são só leitura, e cada um traz essa marca, sem dizer de quem é.
 - A tela tem três peças: a página, a região do texto (`texto`) e o formulário ao lado, fora da
   região. O endereço mostra o contorno do bloco e não abre texto. Bloco, busca, ordem e autoria vão
   por POST, como no acervo, e a região é trocada. O POST reenviado responde 409 e não lê nada.

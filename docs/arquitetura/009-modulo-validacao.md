@@ -114,6 +114,10 @@ Uma medição nova só é guardada quando a base mudou o bastante desde a últim
 o que o limite do recorte pequeno esconde. Sobre as mesmas leituras, só se guarda outra para contar
 os replicados do outro modo.
 
+As partes pesadas são, em cada modo de contar o replicado, os itens medidos, os medidos sem as
+sugestões aceitas e a diferença entre os dois. As demais contagens da medição ficam guardadas sem
+peso na regra, e a tela que as mostrar esconde a contagem pequena ou pouco mudada.
+
 Guardar não basta. Toda métrica que acompanha um dataset precisa ser refazível por quem o recebe, a
 partir do que está no artefato ([requisito 016](../requisitos/016-metricas-recalculaveis.md)).
 Métrica que o artefato não permita recalcular não é publicada — é afirmação, e quem recebe só

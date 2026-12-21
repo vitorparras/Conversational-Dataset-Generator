@@ -88,11 +88,12 @@ ALTER TABLE content.measurement ENABLE ALWAYS TRIGGER measurement_never_changes;
 ALTER TABLE content.measurement ENABLE ALWAYS TRIGGER measurement_is_never_truncated;
 ALTER TABLE content.measurement ENABLE ALWAYS TRIGGER measurement_needs_event;
 
--- The chain learns the measurement: by the person who measured, about it, naming only their grant. Only the lists grow, from the 202612211500 (steps, and the steps that carry a reference) and the 202612211400 (kinds of item).
+-- The chain learns the measurement: by the person who measured, about it, naming only their grant, and the reading of the counts may name a campaign, as it named a batch. The rest only grows, from the 202612211500 (steps, and the steps that carry a reference) and the 202612211400 (kinds of item).
 ALTER TABLE public.custody_event
     DROP CONSTRAINT custody_event_item_kind_listed,
     DROP CONSTRAINT custody_event_step_listed,
     DROP CONSTRAINT custody_event_emptying_shape,
+    DROP CONSTRAINT custody_event_metrics_read_shape,
     ADD CONSTRAINT custody_event_item_kind_listed CHECK (item_kind IN
         ('person', 'item_text', 'reversal_map', 'custody_chain', 'content_epoch', 'domain', 'sign_in_attempt', 'master_key', 'ingestion_batch', 'configuration_change',
          'sanitization_rerun', 'reversal_request', 'reversal_authorization', 'reversal_revelation', 'domain_grant', 'custodian', 'annotation', 'report', 'campaign', 'divergence', 'measurement')),
@@ -134,6 +135,11 @@ ALTER TABLE public.custody_event
         AND (step = 'item_emptied') = (reason IN ('removal_requested_by_subject', 'contract_requirement'))
         AND (step = 'item_emptying_refused') = (reason IN ('author_without_function', 'item_already_emptied'))
         AND (step <> 'item_emptied' OR actor_person_id IS NOT NULL)),
+    ADD CONSTRAINT custody_event_metrics_read_shape CHECK (
+        (step = 'metrics_read') = (reason = 'counts_read')
+        AND (step <> 'metrics_read'
+            OR (item_kind = 'domain' AND actor_person_id IS NOT NULL AND corrects IS NULL
+                AND coalesce(reference ~ '^concessao/[1-9][0-9]{0,17}(/(lote|campanha)/[1-9][0-9]{0,17})?$', false)))),
     ADD CONSTRAINT custody_event_measurement_shape CHECK (
         (step = 'measurement_recorded') = (item_kind = 'measurement')
         AND (item_kind <> 'measurement'
@@ -160,7 +166,7 @@ AS $sources$
            ('measurement', 'content.measurement', 'id', 'domain_id', true)
 $sources$;
 
--- The grant an event names is of its person and in force in its domain, as the 202612140500 had it, with the measurement.
+-- The grant an event names is of its person and in force in its domain, as the 202612140500 had it, with the measurement and the campaign read.
 CREATE OR REPLACE FUNCTION public.custody_event_read_under_grant() RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
@@ -169,7 +175,7 @@ AS $grant$
 BEGIN
     IF NEW.actor_person_id IS NOT NULL
         AND NEW.step IN ('raw_text_read', 'sanitized_text_read', 'pseudonymized_text_read', 'occurrences_read', 'origin_read', 'metrics_read', 'measurement_recorded')
-        AND (NEW.reference IS NULL OR NEW.reference ~ '^concessao/[1-9][0-9]{0,17}(/lote/[1-9][0-9]{0,17})?$')
+        AND (NEW.reference IS NULL OR NEW.reference ~ '^concessao/[1-9][0-9]{0,17}(/(lote|campanha)/[1-9][0-9]{0,17})?$')
         AND NOT public.restore_window_is_open()
         AND NOT EXISTS (SELECT 1 FROM public.domain_grant g
                         WHERE split_part(NEW.reference, '/', 2) = g.id::text AND g.person_id = NEW.actor_person_id AND g.revoked_at IS NULL AND g.expires_at > now()

@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using Core.Host.Campaigning;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Campaigning;
@@ -77,9 +78,25 @@ internal sealed class MeasurementCase : IAsyncDisposable
     internal async Task<MeasurementOutcome> MeasureAsync(long campaign, bool everyReplicated = false, long? person = null) =>
         (await Measurements.MeasureAsync(new CampaignAct(1, person ?? Evaluator), new MeasurementRequest([campaign], everyReplicated, Limit), Token)).Outcome;
 
-    /// <summary>The measurements kept of the campaign, the last first.</summary>
-    internal Task<IReadOnlyList<Measurement>> KeptAsync(long campaign, long? person = null) =>
-        Measurements.OfCampaignAsync(new CampaignAct(1, person ?? Evaluator), campaign, Token);
+    /// <summary>The measurements kept of the campaign, the last first, read by who evaluates.</summary>
+    internal async Task<IReadOnlyList<Measurement>> KeptAsync(long campaign)
+    {
+        var series = await SeriesAsync(campaign, Evaluator);
+        Assert.Equal(SeriesOutcome.Read, series.Outcome);
+        return series.Measurements;
+    }
+
+    internal Task<MeasurementSeries> SeriesAsync(long campaign, long person) => Measurements.OfCampaignAsync(new CampaignAct(1, person), campaign, Token);
+
+    /// <summary>The number of the grant of the person in the domain of the case.</summary>
+    internal async Task<long> GrantAsync(long person) => long.Parse(
+        Assert.Single(await World.Content.Database.FirstColumnAsOwnerAsync(
+            string.Create(CultureInfo.InvariantCulture, $"SELECT max(id)::text FROM public.domain_grant WHERE person_id = {person} AND domain_id = 1"))),
+        CultureInfo.InvariantCulture);
+
+    /// <summary>The events of the readings of the counts and of the measurements the chain holds, in order: the domain, the reason, the grant with the slice and who read.</summary>
+    internal Task<IReadOnlyList<string>> ReadingsAsync() => World.Content.Database.FirstColumnAsOwnerAsync(
+        "SELECT concat_ws('|', item_kind, item_id, reason, reference, actor_person_id) FROM public.custody_event WHERE step = 'metrics_read' ORDER BY sequence");
 
     /// <summary>The events of the measurements the chain holds, in order: the measurement, the step, the reason, the grant and who acted.</summary>
     internal Task<IReadOnlyList<string>> EventsAsync() => World.Content.Database.FirstColumnAsOwnerAsync(

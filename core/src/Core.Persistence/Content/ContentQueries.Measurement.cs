@@ -29,6 +29,9 @@ public static partial class ContentQueries
         "SELECT m.parts, m.base_digest, EXISTS (SELECT 1 FROM content.measurement o WHERE o.campaign_id = m.campaign_id AND o.base_digest = m.base_digest AND o.replicated = @replicated) "
         + "FROM content.measurement m WHERE m.campaign_id = @campaign ORDER BY m.id DESC LIMIT 1";
 
+    /// <summary>The campaign, when the domain declared has it.</summary>
+    internal const string ReadCampaignIdentity = "SELECT c.id FROM content.campaign c WHERE c.id = @campaign";
+
     /// <summary>The measurements of the campaign, the last first, each with what the campaign declared.</summary>
     internal const string ReadMeasurements =
         "SELECT m.id, m.domain_id, m.campaign_id, c.taxonomy_version, c.form, m.replicated = 'every', c.credit, c.distance, c.suggestion, m.decimal_places, "

@@ -528,6 +528,18 @@ public sealed record CustodyEvent
         };
     }
 
+    /// <summary>The event of a reading of the measurements of a campaign, by the person who read, about the domain: the reference is the grant it happened under and the campaign.</summary>
+    /// <param name="personId">The person who read.</param>
+    /// <param name="domainId">The domain of the campaign.</param>
+    /// <param name="grantId">The grant of the person in the domain, in force when the measurements were read.</param>
+    /// <param name="campaignId">The campaign.</param>
+    internal static CustodyEvent MeasurementsRead(long personId, int domainId, long grantId, long campaignId)
+    {
+        var read = MetricsRead(personId, domainId, grantId, batchId: null);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(campaignId);
+        return read with { Reference = string.Create(CultureInfo.InvariantCulture, $"{read.Reference}/campanha/{campaignId}") };
+    }
+
     /// <summary>The event of the declaration of who answers for a keep of the custody, written by the system: the item is the declaration and the reference the role, never a name.</summary>
     /// <param name="custodianId">The identifier of the declaration.</param>
     /// <param name="role">The role, as the table of the custodians names it.</param>

@@ -1,0 +1,75 @@
+using System.Globalization;
+using Core.Persistence.Content.Measuring;
+using Core.Persistence.Custody;
+using Core.Persistence.Custody.Chain;
+using Core.Persistence.Tests.Fixtures;
+
+namespace Core.Persistence.Tests.Campaigning;
+
+/// <summary>Reading the measurements of a campaign (docs/requisitos/029-metrica-sem-texto.md): each reading enters the chain with who read, under which grant and of which campaign.</summary>
+[Trait("Category", "Database")]
+public sealed class MeasurementReadingTests
+{
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [DatabaseFact]
+    public async Task ReadingTheMeasurementsIsRecordedWithTheGrantAndTheCampaign()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = await ready.OpenAsync();
+        await ready.AgreeAsync(0);
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id));
+        Assert.Empty(await ready.ReadingsAsync());
+
+        var read = await ready.SeriesAsync(campaign.Id, ready.Evaluator);
+
+        Assert.Equal((SeriesOutcome.Read, 1), (read.Outcome, read.Measurements.Count));
+        Assert.Equal(
+            [string.Create(CultureInfo.InvariantCulture, $"domain|1|counts_read|concessao/{await ready.GrantAsync(ready.Evaluator)}/campanha/{campaign.Id}|{ready.Evaluator}")],
+            await ready.ReadingsAsync());
+    }
+
+    [DatabaseFact]
+    public async Task WhoDoesNotEvaluateReadsNoMeasurementAndLeavesNoReading()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = await ready.OpenAsync();
+        await ready.AgreeAsync(0);
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id));
+
+        var (curator, annotator) = (await ready.SeriesAsync(campaign.Id, ready.World.Curator), await ready.SeriesAsync(campaign.Id, ready.World.First));
+        var missing = await ready.SeriesAsync(campaign.Id + 1, ready.Evaluator);
+
+        Assert.Equal((SeriesOutcome.NotEvaluation, SeriesOutcome.NotEvaluation, SeriesOutcome.NotFound), (curator.Outcome, annotator.Outcome, missing.Outcome));
+        Assert.Equal((0, 0, 0), (curator.Measurements.Count, annotator.Measurements.Count, missing.Measurements.Count));
+        Assert.Empty(await ready.ReadingsAsync());
+    }
+
+    [DatabaseFact]
+    public async Task MeasurementsAreNotHandedOverWhenTheChainRefusesTheReading()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = await ready.OpenAsync();
+        await ready.AgreeAsync(0);
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id));
+        await ready.World.Content.BreakTheChainAsync();
+
+        var read = await ready.SeriesAsync(campaign.Id, ready.Evaluator);
+
+        Assert.Equal((SeriesOutcome.NotRecorded, 0), (read.Outcome, read.Measurements.Count));
+        Assert.Empty(await ready.ReadingsAsync());
+    }
+
+    [DatabaseFact]
+    public async Task ReadingUnderTheGrantOfAnotherIsRefused()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = await ready.OpenAsync();
+
+        var refused = await new CustodyChain(ready.World.Content.DataSource).AppendAsync(
+            CustodyEvent.MeasurementsRead(ready.Evaluator, 1, await ready.GrantAsync(ready.World.Curator), campaign.Id), Token);
+
+        Assert.Equal(CustodyOutcome.WithoutGrant, refused.Outcome);
+        Assert.Empty(await ready.ReadingsAsync());
+    }
+}

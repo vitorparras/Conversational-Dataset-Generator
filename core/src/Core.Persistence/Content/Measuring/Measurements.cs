@@ -56,18 +56,14 @@ public sealed class Measurements
         };
     }
 
-    /// <summary>The measurements kept of the campaign, the last first; none for who does not evaluate the domain.</summary>
+    /// <summary>The measurements kept of the campaign, read by who evaluates the domain; the reading enters the chain with them, or nothing is handed over.</summary>
     /// <param name="act">Who asks, and where.</param>
     /// <param name="campaign">The campaign.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public async Task<IReadOnlyList<Measurement>> OfCampaignAsync(CampaignAct act, long campaign, CancellationToken cancellationToken)
+    public Task<MeasurementSeries> OfCampaignAsync(CampaignAct act, long campaign, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(act);
-        var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
-        await using (transaction.ConfigureAwait(false))
-        {
-            return await RowsAsync(transaction.AsCustodyScope(), ContentQueries.ReadMeasurements, [Of(campaign)], MeasurementOf, cancellationToken).ConfigureAwait(false);
-        }
+        return ConflictRetry.RunAsync(() => SeriesAsync(act, campaign, cancellationToken), series => series.Refusal?.Outcome == CustodyOutcome.Conflict, plan, cancellationToken);
     }
 
     private static Bound Of(long campaign) => new("campaign", NpgsqlDbType.Bigint, campaign);
@@ -76,6 +72,14 @@ public sealed class Measurements
         last.BaseDigest == measured.BaseDigest
             ? last.CountedThatWay
             : !SuccessiveCountsRule.Replaces([.. last.Parts.Select(part => (long)part)], [.. measured.Parts.Select(part => (long)part)], limit);
+
+    /// <summary>Declares the person and answers their grant in force; none when they do not evaluate the domain.</summary>
+    private static async Task<long?> GrantAsync(CustodyScope scope, CampaignAct act, CancellationToken cancellationToken)
+    {
+        await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
+        var grant = await DomainGrantRegistry.InForceAsync(scope.CreateCommand, act.PersonId, act.DomainId, cancellationToken).ConfigureAwait(false);
+        return await DomainFunction.IsEvaluationAsync(scope, act.PersonId, act.DomainId, cancellationToken).ConfigureAwait(false) ? grant : null;
+    }
 
     private static async Task<long> KeepAsync(CustodyScope scope, CampaignAct act, Material material, MeasuredCampaign measured, CancellationToken cancellationToken)
     {
@@ -160,48 +164,81 @@ public sealed class Measurements
     private async Task<MeasurementResult> OnceAsync(CampaignAct act, MeasurementRequest request, long campaign, CancellationToken cancellationToken)
     {
         var unwritten = MeasurementOutcome.NotEvaluation;
+        var recorded = await AppendedAsync(
+            async scope =>
+            {
+                if (await GrantAsync(scope, act, cancellationToken).ConfigureAwait(false) is not { } grant)
+                {
+                    return null;
+                }
+
+                // The system reads, since an annotation of another is hidden from a person, and the person keeps the measurement.
+                await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Of(SystemWork.Assignment), act.DomainId, cancellationToken).ConfigureAwait(false);
+                if (await MaterialAsync(scope, request, campaign, cancellationToken).ConfigureAwait(false) is not { } material)
+                {
+                    unwritten = MeasurementOutcome.NotFound;
+                    return null;
+                }
+
+                var measured = measuring(material.Readings);
+                if (await LastAsync(scope, material, cancellationToken).ConfigureAwait(false) is { } last && IsTooClose(last, measured, request.Limit))
+                {
+                    unwritten = MeasurementOutcome.TooCloseToTheLast;
+                    return null;
+                }
+
+                await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
+                return CustodyEvent.MeasurementRecorded(act.PersonId, await KeepAsync(scope, act, material, measured, cancellationToken).ConfigureAwait(false), grant);
+            },
+            cancellationToken).ConfigureAwait(false);
+        return recorded switch
+        {
+            null => new MeasurementResult(unwritten),
+            { Outcome: CustodyOutcome.Appended } => new MeasurementResult(MeasurementOutcome.Kept),
+            _ => new MeasurementResult(MeasurementOutcome.NotRecorded) { Refusal = recorded },
+        };
+    }
+
+    private async Task<MeasurementSeries> SeriesAsync(CampaignAct act, long campaign, CancellationToken cancellationToken)
+    {
+        var unread = SeriesOutcome.NotEvaluation;
+        IReadOnlyList<Measurement> kept = [];
+        var recorded = await AppendedAsync(
+            async scope =>
+            {
+                if (await GrantAsync(scope, act, cancellationToken).ConfigureAwait(false) is not { } grant)
+                {
+                    return null;
+                }
+
+                if (await ScalarAsync(scope, (ContentQueries.ReadCampaignIdentity, [Of(campaign)]), cancellationToken).ConfigureAwait(false) is null)
+                {
+                    unread = SeriesOutcome.NotFound;
+                    return null;
+                }
+
+                kept = await RowsAsync(scope, ContentQueries.ReadMeasurements, [Of(campaign)], MeasurementOf, cancellationToken).ConfigureAwait(false);
+                return CustodyEvent.MeasurementsRead(act.PersonId, act.DomainId, grant, campaign);
+            },
+            cancellationToken).ConfigureAwait(false);
+        return recorded switch
+        {
+            null => new MeasurementSeries(unread),
+            { Outcome: CustodyOutcome.Appended } => new MeasurementSeries(SeriesOutcome.Read) { Measurements = kept },
+            _ => new MeasurementSeries(SeriesOutcome.NotRecorded) { Refusal = recorded },
+        };
+    }
+
+    /// <summary>Appends what the act answers in the transaction of the act; a chain already broken is a refusal like the others.</summary>
+    private async Task<CustodyResult?> AppendedAsync(Func<CustodyScope, Task<CustodyEvent?>> act, CancellationToken cancellationToken)
+    {
         try
         {
-            var recorded = await CustodyTransaction.AppendAfterAsync(
-                dataSource,
-                async scope =>
-                {
-                    await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
-                    if (await DomainGrantRegistry.InForceAsync(scope.CreateCommand, act.PersonId, act.DomainId, cancellationToken).ConfigureAwait(false) is not { } grant
-                        || !await DomainFunction.IsEvaluationAsync(scope, act.PersonId, act.DomainId, cancellationToken).ConfigureAwait(false))
-                    {
-                        return null;
-                    }
-
-                    // The system reads, since an annotation of another is hidden from a person, and the person keeps the measurement.
-                    await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Of(SystemWork.Assignment), act.DomainId, cancellationToken).ConfigureAwait(false);
-                    if (await MaterialAsync(scope, request, campaign, cancellationToken).ConfigureAwait(false) is not { } material)
-                    {
-                        unwritten = MeasurementOutcome.NotFound;
-                        return null;
-                    }
-
-                    var measured = measuring(material.Readings);
-                    if (await LastAsync(scope, material, cancellationToken).ConfigureAwait(false) is { } last && IsTooClose(last, measured, request.Limit))
-                    {
-                        unwritten = MeasurementOutcome.TooCloseToTheLast;
-                        return null;
-                    }
-
-                    await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
-                    return CustodyEvent.MeasurementRecorded(act.PersonId, await KeepAsync(scope, act, material, measured, cancellationToken).ConfigureAwait(false), grant);
-                },
-                cancellationToken).ConfigureAwait(false);
-            return recorded switch
-            {
-                null => new MeasurementResult(unwritten),
-                { Outcome: CustodyOutcome.Appended } => new MeasurementResult(MeasurementOutcome.Kept),
-                _ => new MeasurementResult(MeasurementOutcome.NotRecorded) { Refusal = recorded },
-            };
+            return await CustodyTransaction.AppendAfterAsync(dataSource, act, cancellationToken).ConfigureAwait(false);
         }
         catch (PostgresException failed) when (failed.SqlState == CustodyStatements.ChainBrokenSqlState)
         {
-            return new MeasurementResult(MeasurementOutcome.NotRecorded) { Refusal = CustodyRefusals.ChainBroken() };
+            return CustodyRefusals.ChainBroken();
         }
     }
 

@@ -99,7 +99,7 @@ na consulta. A conta é exata até o fim e se arredonda uma vez, para seis casas
 das leituras não a altera, e as mesmas leituras dão os mesmos bytes. Não há texto nela, nem nome ou
 identificador de quem anotou: cada par de pessoas sai pelos códigos sorteados da campanha, e quem
 mede não alcança o nome. Ela não se edita nem se apaga. Medir deixa um evento na cadeia, com a
-concessão de quem mediu.
+concessão de quem mediu; ler as medições de uma campanha deixa outro, e sem ele nada é entregue.
 
 O replicado conta uma vez, no item de menor número, a menos que se peça para contar todos. Replicado
 é o item em que toda mensagem repete um mesmo item anterior.

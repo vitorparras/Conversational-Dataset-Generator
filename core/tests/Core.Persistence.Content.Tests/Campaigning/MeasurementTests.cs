@@ -179,8 +179,7 @@ public sealed class MeasurementTests
         await using var ready = await MeasurementCase.CreateAsync();
         var campaign = await ready.OpenAsync();
         await ready.AgreeAsync(0);
-        var grant = Assert.Single(await ready.World.Content.Database.FirstColumnAsOwnerAsync(
-            string.Create(CultureInfo.InvariantCulture, $"SELECT max(id)::text FROM public.domain_grant WHERE person_id = {ready.Evaluator} AND domain_id = 1")));
+        var grant = await ready.GrantAsync(ready.Evaluator);
 
         Assert.Equal(MeasurementOutcome.NotEvaluation, await ready.MeasureAsync(campaign.Id, person: ready.World.Curator));
         Assert.Equal(MeasurementOutcome.NotEvaluation, await ready.MeasureAsync(campaign.Id, person: ready.World.First));
@@ -191,7 +190,6 @@ public sealed class MeasurementTests
 
         var kept = Assert.Single(await ready.KeptAsync(campaign.Id));
         Assert.Equal([string.Create(CultureInfo.InvariantCulture, $"{kept.Id}|measurement_recorded|administrative_act|concessao/{grant}|{ready.Evaluator}")], await ready.EventsAsync());
-        Assert.Empty(await ready.KeptAsync(campaign.Id, ready.World.Curator));
     }
 
     private static int ItemsOf(JsonDocument results, string result) =>

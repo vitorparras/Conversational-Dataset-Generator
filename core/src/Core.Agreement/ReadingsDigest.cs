@@ -11,9 +11,9 @@ public static class ReadingsDigest
         Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(
             readings.Select(Canonical).OrderBy(reading => reading.Item).ThenBy(reading => reading.Person, StringComparer.Ordinal).ThenBy(reading => JsonSerializer.Serialize(reading), StringComparer.Ordinal))));
 
-    private static ItemReading Canonical(ItemReading reading) => reading with
+    private static ItemReading Canonical(ItemReading reading)
     {
-        Categories = [.. reading.Categories.Order(StringComparer.Ordinal)],
-        Dimensions = new SortedDictionary<string, string>(reading.Dimensions.ToDictionary(), StringComparer.Ordinal),
-    };
+        string[] categories = [.. reading.Categories.Order(StringComparer.Ordinal)];
+        return reading with { Categories = categories, Dimensions = new SortedDictionary<string, string>(reading.Dimensions.ToDictionary(), StringComparer.Ordinal) };
+    }
 }

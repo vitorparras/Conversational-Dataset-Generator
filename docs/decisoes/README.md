@@ -102,6 +102,7 @@ deliberada e justificada.
 | [0085](0085-a-curadoria-decide-o-relato.md) | A Curadoria decide o relato de dado pessoal | Decisão vigente |
 | [0086](0086-cookie-do-ultimo-envio-do-rascunho.md) | O que a camada de cliente faz, com o cookie do último envio do rascunho | Substituída por 0087 quanto ao rascunho único da pessoa no item |
 | [0087](0087-rascunho-por-nivel.md) | O rascunho da anotação é um por pessoa, item e nível | Decisão vigente |
+| [0088](0088-contagem-escondida-entre-leituras.md) | A contagem escondida segue escondida entre leituras em momentos diferentes | Decisão vigente |
 
 ## Formato
 

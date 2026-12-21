@@ -84,8 +84,9 @@ resto da cadeia. A finalidade não é copiada para cada evento: o evento de leit
 `concessao/<id>` da concessão vigente da pessoa, e o banco recusa a leitura sem ela.
 
 A consulta de métrica grava na cadeia o passo de leitura de métrica, com a concessão e, quando há,
-o lote, na mesma transação da leitura das contagens; sem concessão não lê nada nem grava nada.
+o lote ou a campanha, na mesma transação da leitura; sem concessão não lê nada nem grava nada.
 Provam isso os testes de banco `ProgressCountsTests` (a transação única, em
-`MetricsReadAndItsRecordAreOneTransaction`) e `ProgressScreensRouteTests`;
+`MetricsReadAndItsRecordAreOneTransaction`) e `ProgressScreensRouteTests`, e, pela campanha,
+`MeasurementReadingTests`;
 `ReadSweepTests.EvaluationReachesNoTextByAnyRoute` prova que a avaliação é recusada em toda via de
 texto.

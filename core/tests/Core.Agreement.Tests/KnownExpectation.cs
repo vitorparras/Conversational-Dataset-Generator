@@ -10,8 +10,12 @@ internal sealed record KnownExpectation(
     KnownAlpha? AlphaUniform,
     KnownAlpha? AlphaOverlap,
     IReadOnlyList<KnownDimension>? Dimensions,
-    KnownBoundary? Boundary)
+    KnownBoundary? Boundary,
+    KnownRemainder? WithoutAccepted)
 {
+    /// <summary>What is left without the suggestions accepted unchanged; in a case that has none of them, everything is.</summary>
+    public KnownRemainder Remainder() => WithoutAccepted ?? new KnownRemainder(Base.Items, Total.Value, Partial.Value, Principal.Value);
+
     public IReadOnlyList<KnownValue> Values() =>
     [
         Credited("total", Base.Items, Total.Credit, Total.Value),
@@ -43,5 +47,7 @@ internal sealed record KnownKappa(IReadOnlyList<string> People, int Items, strin
 internal sealed record KnownAlpha(string ObservedDisagreement, string ChanceDisagreement, string? Value);
 
 internal sealed record KnownDimension(string Axis, string Credit, int Items, string? Value, int WithoutValue);
+
+internal sealed record KnownRemainder(int Items, string? Total, string? Partial, string? Principal);
 
 internal sealed record KnownBoundary(int Tolerance, string Credit, int Items, string? Value, int Stale);

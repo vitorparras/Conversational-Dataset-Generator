@@ -21,7 +21,8 @@ public sealed class EventsOfTheirOwnTests
         CustodyStep.ReportRecorded, CustodyStep.ReportConfirmed, CustodyStep.ReportRejected,
         CustodyStep.TaxonomyChangeDeclared,
         CustodyStep.CampaignOpened, CustodyStep.CampaignClosed, CustodyStep.CampaignRedistributed, CustodyStep.CampaignLabelRead,
-        CustodyStep.DivergenceOpened, CustodyStep.DivergenceResolved
+        CustodyStep.DivergenceOpened, CustodyStep.DivergenceResolved,
+        CustodyStep.MeasurementRecorded
     ];
 
     public static TheoryData<CustodyStep> EveryStep => [.. Enum.GetValues<CustodyStep>()];

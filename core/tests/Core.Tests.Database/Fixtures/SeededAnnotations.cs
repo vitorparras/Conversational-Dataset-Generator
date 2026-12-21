@@ -38,6 +38,16 @@ internal static class SeededAnnotations
         var token = TestContext.Current.CancellationToken;
         await SeededCampaigns.CoverAsync(app.ConnectionString, domainId);
         await using var transaction = await ContentTransaction.BeginAsync(app, ContentActor.Person(author), domainId, token);
+        var annotation = await WriteAsync(transaction, domainId, author, item, category);
+        await transaction.CommitAsync(token);
+        return annotation;
+    }
+
+    /// <summary>Writes, in the transaction of its author, the annotation of the item with the category given and its event, and answers its identifier; nothing is recorded until the transaction commits.</summary>
+    public static async Task<long> WriteAsync(ContentTransaction transaction, int domainId, long author, long item, string category = "zqx-cat-a")
+    {
+        ArgumentNullException.ThrowIfNull(transaction);
+        var token = TestContext.Current.CancellationToken;
         await using var insert = transaction.CreateCommand(Insert);
         _ = insert.Parameters.AddWithValue("domain", domainId);
         _ = insert.Parameters.AddWithValue("author", author);
@@ -48,7 +58,6 @@ internal static class SeededAnnotations
         _ = recorded.Parameters.AddWithValue("author", author);
         _ = recorded.Parameters.AddWithValue("annotation", annotation);
         _ = await recorded.ExecuteNonQueryAsync(token);
-        await transaction.CommitAsync(token);
         return annotation;
     }
 

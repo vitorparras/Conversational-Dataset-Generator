@@ -15,7 +15,7 @@ internal static class CodebookParts
         async token => [.. (await new DomainListing(source).ListAsync(token).ConfigureAwait(false)).Select(domain => new TaxonomyDomain(domain.Id, domain.Name))];
 
     /// <summary>
-    /// The writing of the versions the check of the start loaded, each once, after each new one is compared with the last of its domain; a change not declared and a database that fails
+    /// The writing of the versions the check of the start loaded, each once, after each new one is compared with the ones of its domain; a change not declared and a database that fails
     /// refuse the start, as any other refusal of the writing.
     /// </summary>
     internal static Func<IReadOnlyList<TaxonomyInForce>, CancellationToken, Task<string?>> RecorderOf(NpgsqlDataSource source) =>
@@ -23,24 +23,18 @@ internal static class CodebookParts
         {
             try
             {
-                var versions = new TaxonomyVersions(source);
-                var defects = new List<string>();
-                foreach (var one in loaded)
-                {
-                    if (await versions.PreviousAsync(one.Domain.Id, one.Taxonomy.Version, token).ConfigureAwait(false) is { } previous)
-                    {
-                        defects.AddRange(TaxonomyComparison.DefectsOf(one.Taxonomy, previous.Version, previous.CategoryDigests, previous.Annotated)
-                            .Select(defect => $"domínio '{one.Domain.Name}', arquivo '{one.File}': {defect}"));
-                    }
-                }
-
-                return defects.Count > 0 ? string.Join("; ", defects) : await versions.RecordAsync([.. loaded.Select(RowOf)], token).ConfigureAwait(false);
+                return await new TaxonomyVersions(source).RecordAsync(
+                    [.. loaded.Select(RowOf)], (row, recorded) => DefectsOf(loaded.Single(one => one.Domain.Id == row.DomainId), recorded), token).ConfigureAwait(false);
             }
             catch (NpgsqlException failed)
             {
                 return $"o banco não gravou as versões da taxonomia{(failed.SqlState is { } state ? $" (SQLSTATE {state})" : null)}; confira o banco e inicie de novo";
             }
         };
+
+    private static IEnumerable<string> DefectsOf(TaxonomyInForce loaded, IReadOnlyList<PreviousTaxonomyVersion> recorded) =>
+        TaxonomyComparison.DefectsOf(loaded.Taxonomy, [.. recorded.Select(one => new RecordedCategories(one.Version, one.CategoryDigests))], recorded[0].Annotated)
+            .Select(defect => $"domínio '{loaded.Domain.Name}', arquivo '{loaded.File}': {defect}");
 
     /// <summary>The domains as the list shows them, each with the version it works under; the dimensions are declared in the same file, so they share its version.</summary>
     internal static IReadOnlyList<ListedDomain> Versioned(IEnumerable<ListedDomain> listed, TaxonomiesInForce? kept) =>

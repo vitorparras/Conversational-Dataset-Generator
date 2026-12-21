@@ -8,8 +8,8 @@ using Npgsql;
 namespace Core.Host.Tests.Annotation;
 
 /// <summary>
-/// The start under a new version of the taxonomy: in a domain with annotations, a category redefined or gone must be declared, and the refusal names it; what is declared goes to the
-/// chain with the version; and a version recorded without the digests of its categories asks for one start with its own file.
+/// The start under a new version of the taxonomy: in a domain with annotations, a category redefined, gone or back with another meaning must be declared, and the refusal names it;
+/// what is declared goes to the chain with the version; and a version recorded without the digests of its categories asks for one start with its own file.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class TaxonomyChangeStartTests : IDisposable
@@ -38,6 +38,36 @@ public sealed class TaxonomyChangeStartTests : IDisposable
                 + "declare-a em \"changes\" como 'esclarecida', 'redefinida' ou 'dividida'"),
             (check.Status, check.Message));
         Assert.Equal(["ensaio-1"], await world.ReadAsync(Versions));
+    }
+
+    /// <summary>The removal was declared, but what comes back under the same identifier is another category: the annotations of the first version would be read as of the new one.</summary>
+    [DatabaseFact]
+    public async Task RemovedCategoryThatComesBackWithAnotherMeaningRefusesStartUntilDeclared()
+    {
+        await using var world = await AnnotatedAsync();
+        Write(file =>
+        {
+            file["categories"]!.AsArray().RemoveAt(2);
+            file["changes"] = new JsonArray(Change("zqx-cat-b", "removida"));
+        });
+        Assert.Equal(CheckStatus.Passed, (await world.StartAsync(folder)).Status);
+
+        Write(ComeBack);
+        var undeclared = await world.StartAsync(folder);
+        Write(file =>
+        {
+            ComeBack(file);
+            file["changes"] = new JsonArray(Change("zqx-cat-b", "redefinida"));
+        });
+        var declared = await world.StartAsync(folder);
+
+        Assert.Equal(CheckStatus.Failed, undeclared.Status);
+        Assert.Contains("categoria 'zqx-cat-b' mudou de definição, \"includes\" ou \"excludes\" desde a versão 'ensaio-1'", undeclared.Message, StringComparison.Ordinal);
+        Assert.Equal(CheckStatus.Passed, declared.Status);
+        Assert.Equal(["ensaio-1", "ensaio-2", "ensaio-3"], await world.ReadAsync(Versions));
+        Assert.Equal(["domain|1|removed/zqx-cat-b", "domain|1|redefined/zqx-cat-b"], await world.ReadAsync(Declared));
+
+        static void ComeBack(JsonNode file) => (file["version"], file["categories"]![2]!["definition"]) = ("ensaio-3", "Terceira definição sintética de ensaio.");
     }
 
     [DatabaseFact]

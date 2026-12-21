@@ -9,10 +9,18 @@ public static partial class ContentQueries
     /// <summary>When the start first wrote the version of the domain declared, which is since when it is in force; no row when it never wrote it.</summary>
     internal const string ReadTaxonomyVersionLoadedAt = "SELECT loaded_at FROM content.taxonomy_version WHERE domain_id = @domain AND version = @version";
 
-    /// <summary>The last version recorded in the domain declared and whether the domain has an annotation; no row when the version given is recorded already, or none is.</summary>
-    internal const string ReadTaxonomyVersionBefore =
+    /// <summary>
+    /// Holds the versions recorded in the domain declared until the transaction ends, unless the version given is recorded already: every annotation and every campaign names one of them,
+    /// so the ones being written are waited for and no other is written meanwhile.
+    /// </summary>
+    internal const string ReadTaxonomyVersionsToHold =
+        "SELECT t.id FROM content.taxonomy_version t WHERE t.domain_id = @domain "
+        + "AND NOT EXISTS (SELECT 1 FROM content.taxonomy_version w WHERE w.domain_id = @domain AND w.version = @version) ORDER BY t.id FOR UPDATE OF t";
+
+    /// <summary>The versions recorded in the domain declared, the last first, and whether the domain has an annotation; no row when the version given is recorded already, or none is.</summary>
+    internal const string ReadTaxonomyVersionsBefore =
         "SELECT t.version, t.category_digests, EXISTS (SELECT 1 FROM content.annotation a WHERE a.domain_id = @domain) FROM content.taxonomy_version t "
-        + "WHERE t.domain_id = @domain AND NOT EXISTS (SELECT 1 FROM content.taxonomy_version w WHERE w.domain_id = @domain AND w.version = @version) ORDER BY t.id DESC LIMIT 1";
+        + "WHERE t.domain_id = @domain AND NOT EXISTS (SELECT 1 FROM content.taxonomy_version w WHERE w.domain_id = @domain AND w.version = @version) ORDER BY t.id DESC";
 
     /// <summary>Gives the digests of the categories to the version recorded without them, from the file the digest proves to be its own; the one change a version takes.</summary>
     internal const string CloseTaxonomyVersionDigests =

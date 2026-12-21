@@ -22,12 +22,18 @@ public sealed class TaxonomyVersions
         this.dataSource = dataSource;
     }
 
-    /// <summary>Writes the versions not yet written; says why it refused, and writes none, or null when every version is written.</summary>
+    /// <summary>
+    /// Compares each version not yet written with the ones its domain has, and writes them all; says why it refused, and writes none, or null when every version is written. No annotation is
+    /// made under the versions compared until the end of the writing; one that another start writes at the same time is compared, but not held.
+    /// </summary>
     /// <param name="rows">The versions, one per domain.</param>
+    /// <param name="defectsOf">What keeps a version from coming after the ones recorded, given the last first; it is asked only of a version not written in a domain that has others.</param>
     /// <param name="cancellationToken">Cancels the writing.</param>
-    public async Task<string?> RecordAsync(IReadOnlyList<TaxonomyVersionRow> rows, CancellationToken cancellationToken)
+    public async Task<string?> RecordAsync(
+        IReadOnlyList<TaxonomyVersionRow> rows, Func<TaxonomyVersionRow, IReadOnlyList<PreviousTaxonomyVersion>, IEnumerable<string>> defectsOf, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(rows);
+        ArgumentNullException.ThrowIfNull(defectsOf);
         if (rows.Count == 0)
         {
             return null;
@@ -36,6 +42,12 @@ public sealed class TaxonomyVersions
         var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Of(SystemWork.Taxonomy), rows[0].DomainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
+            var defects = await DefectsAsync(transaction, rows, defectsOf, cancellationToken).ConfigureAwait(false);
+            if (defects.Count > 0)
+            {
+                return string.Join("; ", defects);
+            }
+
             try
             {
                 foreach (var row in rows)
@@ -77,34 +89,58 @@ public sealed class TaxonomyVersions
         }
     }
 
-    /// <summary>The last version recorded in the domain, which the one given is compared with; null when there is none, or when the one given is recorded already.</summary>
-    /// <param name="domainId">The identifier of the domain.</param>
-    /// <param name="version">The version the file declares.</param>
-    /// <param name="cancellationToken">Cancels the reading.</param>
-    public async Task<PreviousTaxonomyVersion?> PreviousAsync(int domainId, string version, CancellationToken cancellationToken)
+    /// <summary>Holds and compares the versions of every domain before the first event goes to the chain: who annotates holds a version and then asks for the chain, and the other order would lock both.</summary>
+    private static async Task<List<string>> DefectsAsync(
+        ContentTransaction transaction,
+        IReadOnlyList<TaxonomyVersionRow> rows,
+        Func<TaxonomyVersionRow, IReadOnlyList<PreviousTaxonomyVersion>, IEnumerable<string>> defectsOf,
+        CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(version);
-        var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Of(SystemWork.Taxonomy), domainId, cancellationToken).ConfigureAwait(false);
-        await using (transaction.ConfigureAwait(false))
+        var defects = new List<string>();
+        foreach (var row in rows)
         {
-            var read = transaction.CreateCommand(ContentQueries.ReadTaxonomyVersionBefore);
-            await using (read.ConfigureAwait(false))
+            await transaction.ChangeDomainAsync(row.DomainId, cancellationToken).ConfigureAwait(false);
+            var hold = OfVersion(transaction, ContentQueries.ReadTaxonomyVersionsToHold, row);
+            await using (hold.ConfigureAwait(false))
             {
-                _ = read.Parameters.AddWithValue("domain", domainId);
-                _ = read.Parameters.AddWithValue("version", version);
-                var reader = await read.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
-                await using (reader.ConfigureAwait(false))
-                {
-                    if (!await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
-                    {
-                        return null;
-                    }
+                _ = await hold.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+            }
 
-                    var digests = reader.IsDBNull(1) ? null : reader.GetString(1);
-                    return new PreviousTaxonomyVersion(reader.GetString(0), digests, reader.GetBoolean(2));
-                }
+            // Read by another statement, which sees what was committed while the first one waited.
+            if (await BeforeAsync(transaction, row, cancellationToken).ConfigureAwait(false) is { Count: > 0 } recorded)
+            {
+                defects.AddRange(defectsOf(row, recorded));
             }
         }
+
+        return defects;
+    }
+
+    private static async Task<List<PreviousTaxonomyVersion>> BeforeAsync(ContentTransaction transaction, TaxonomyVersionRow row, CancellationToken cancellationToken)
+    {
+        var read = OfVersion(transaction, ContentQueries.ReadTaxonomyVersionsBefore, row);
+        await using (read.ConfigureAwait(false))
+        {
+            var reader = await read.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
+            await using (reader.ConfigureAwait(false))
+            {
+                var recorded = new List<PreviousTaxonomyVersion>();
+                while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
+                {
+                    recorded.Add(new PreviousTaxonomyVersion(reader.GetString(0), reader.IsDBNull(1) ? null : reader.GetString(1), reader.GetBoolean(2)));
+                }
+
+                return recorded;
+            }
+        }
+    }
+
+    private static NpgsqlCommand OfVersion(ContentTransaction transaction, string statement, TaxonomyVersionRow row)
+    {
+        var command = transaction.CreateCommand(statement);
+        _ = command.Parameters.AddWithValue("domain", row.DomainId);
+        _ = command.Parameters.AddWithValue("version", row.Version);
+        return command;
     }
 
     private static async Task<string?> WriteAsync(ContentTransaction transaction, TaxonomyVersionRow row, CancellationToken cancellationToken)
@@ -188,11 +224,9 @@ public sealed class TaxonomyVersions
 
     private static async Task<(string Digest, bool HasCategoryDigests)?> WrittenAsync(ContentTransaction transaction, TaxonomyVersionRow row, CancellationToken cancellationToken)
     {
-        var read = transaction.CreateCommand(ContentQueries.ReadTaxonomyVersionDigest);
+        var read = OfVersion(transaction, ContentQueries.ReadTaxonomyVersionDigest, row);
         await using (read.ConfigureAwait(false))
         {
-            _ = read.Parameters.AddWithValue("domain", row.DomainId);
-            _ = read.Parameters.AddWithValue("version", row.Version);
             var reader = await read.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             await using (reader.ConfigureAwait(false))
             {

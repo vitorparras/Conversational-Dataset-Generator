@@ -1965,7 +1965,7 @@
           }
         },
         "additionalProperties": false,
-        "description": "A change the file of a new version declares of a category the version before had."
+        "description": "A change the file of a new version declares of a category a version before had."
       },
       "TaxonomyChangeKind": {
         "enum": [

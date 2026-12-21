@@ -69,6 +69,7 @@ public sealed class WorkListScreenTests(BrowserFixture browser, WorkListHostFixt
         Assert.Equal(["\"Item\"", "\"Forma\"", "\"Situação\""], labels);
         Assert.Equal("block", await tab.Page.Locator(Rows).First.EvaluateAsync<string>("(row) => getComputedStyle(row).display"));
         Assert.True(overflow <= 0, $"The page is {overflow} px wider than the phone.");
+        await TargetSize.AssertTallEnoughAsync(tab.Page.Locator(Rows).First.GetByRole(AriaRole.Link));
         await AccessibilityCheck.AssertNoViolationsAsync(tab.Page);
         await RealBackgroundContrast.AssertAaAsync(tab.Page);
         await ModeCapture.SaveAsync(tab.Page, "celular", "lista-de-trabalho");

@@ -122,7 +122,7 @@ internal static class DivergenceScreensEndpoint
     // The posts of the person on the material go one at a time: of two of the same page at once, the second finds the readings of the first, answers 409 and reads nothing.
     private static Task<IResult> ReadingAsync(HttpContext context, Reached reached, IFormCollection form, OpenedForms? opened)
     {
-        return opened is null ? StepAsync() : opened.ReadingAsync(reached.Of.Person, reached.Outline.BatchId, StepAsync);
+        return opened is null ? StepAsync() : opened.ReadingAsync(reached.Of.Reader, reached.Outline.BatchId, StepAsync);
         async Task<IResult> StepAsync()
         {
             var current = await CountedAsync(context, reached);
@@ -160,7 +160,7 @@ internal static class DivergenceScreensEndpoint
     private static async Task<Reached> CountedAsync(HttpContext context, Reached reached)
     {
         long[] items = [.. reached.Outline.Parts.Select(part => part.ItemId)];
-        return reached with { Readings = await reached.Desk.ReadingsAsync(reached.Of.Person, reached.Of.Domain, items, context.RequestAborted) };
+        return reached with { Readings = await reached.Desk.ReadingsAsync(reached.Of.Reader, reached.Of.Domain, items, context.RequestAborted) };
     }
 
     private static int BlockIn(IFormCollection form, Reached reached)
@@ -192,7 +192,7 @@ internal static class DivergenceScreensEndpoint
     }
 
     // The divergence the person reached, the outline of the material of its item and how many times they opened its texts.
-    private sealed record Reached(DivergenceDesk Desk, (int Domain, long Person, long Divergence) Of, BlindDivergence Read, MaterialOutline Outline)
+    private sealed record Reached(DivergenceDesk Desk, (int Domain, long Reader, long Divergence) Of, BlindDivergence Read, MaterialOutline Outline)
     {
         public long Readings { get; init; }
     }

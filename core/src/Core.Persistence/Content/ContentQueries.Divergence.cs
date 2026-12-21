@@ -64,13 +64,20 @@ public static partial class ContentQueries
         + "FROM content.campaign_item i LEFT JOIN content.divergence d ON d.campaign_id = i.campaign_id AND d.item_id = i.item_id LEFT JOIN content.resolution r ON r.divergence_id = d.id "
         + "WHERE i.campaign_id = @campaign AND NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = i.item_id) ORDER BY i.item_id";
 
-    private const string CampaignOfDivergence = "(SELECT pg_catalog.count(*) FROM content.campaign o WHERE o.id <= d.campaign_id)::integer";
+    /// <summary>Each campaign of the domain with its number, counted from the first one.</summary>
+    internal const string ReadCampaignNumbers = "SELECT o.id, (pg_catalog.row_number() OVER (ORDER BY o.id))::integer AS number FROM content.campaign o";
 
-    private const string DivergenceTold = "d.id, d.item_id, " + CampaignOfDivergence + ", d.differs, d.opened_at";
+    /// <summary>The items that lost their text.</summary>
+    internal const string ReadEmptiedItems = "SELECT e.item_id FROM content.item_emptied e";
 
-    private const string DivergenceKeepsItsText = "NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = d.item_id)";
+    /// <summary>The items the person annotated.</summary>
+    internal const string ReadItemsAnnotatedBy = "SELECT n.item_id FROM content.annotation n WHERE n.author_id = @person AND n.item_id IS NOT NULL";
 
-    private const string DivergenceOfAnItemNotAnnotated = "NOT EXISTS (SELECT 1 FROM content.annotation n WHERE n.item_id = d.item_id AND n.author_id = @person)";
+    private const string DivergenceTold = "d.id, d.item_id, (SELECT o.number FROM (" + ReadCampaignNumbers + ") o WHERE o.id = d.campaign_id), d.differs, d.opened_at";
+
+    private const string DivergenceKeepsItsText = "d.item_id NOT IN (" + ReadEmptiedItems + ")";
+
+    private const string DivergenceOfAnItemNotAnnotated = "d.item_id NOT IN (" + ReadItemsAnnotatedBy + ")";
 
     /// <summary>Every divergence of the domain declared, for the copy of the data.</summary>
     internal const string ReadCopyDivergence = "SELECT pg_catalog.to_jsonb(t)::text FROM content.divergence t ORDER BY id";

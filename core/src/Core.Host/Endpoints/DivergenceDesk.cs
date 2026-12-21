@@ -16,11 +16,11 @@ internal sealed class DivergenceDesk
     private readonly IServiceProvider startup;
     private readonly NpgsqlDataSource source;
     private readonly DomainListing domains;
-    private readonly TaxonomiesInForce taxonomies;
+    private readonly Func<int, Taxonomy?> loaded;
 
-    private DivergenceDesk(IServiceProvider startup, NpgsqlDataSource source, TaxonomiesInForce taxonomies, TimeProvider time)
+    private DivergenceDesk(IServiceProvider startup, NpgsqlDataSource source, Func<int, Taxonomy?> loaded, TimeProvider time)
     {
-        (this.startup, this.source, this.taxonomies, Time) = (startup, source, taxonomies, time);
+        (this.startup, this.source, this.loaded, Time) = (startup, source, loaded, time);
         domains = new DomainListing(source);
         Divergences = new Divergences(source, time);
     }
@@ -33,7 +33,7 @@ internal sealed class DivergenceDesk
     {
         var startup = provider.GetRequiredService<ServiceProvider>();
         return startup.GetService<NpgsqlDataSource>() is { } source
-            ? new DivergenceDesk(startup, source, provider.GetRequiredService<TaxonomiesInForce>(), provider.GetRequiredService<TimeProvider>())
+            ? new DivergenceDesk(startup, source, domainId => provider.GetRequiredService<TaxonomiesInForce>().Of(domainId)?.Taxonomy, provider.GetRequiredService<TimeProvider>())
             : null!;
     }
 
@@ -41,7 +41,7 @@ internal sealed class DivergenceDesk
     internal Task<int?> DomainIdOfAsync(string name, CancellationToken cancellationToken) => GrantedDomains.IdOfAsync(domains, name, cancellationToken);
 
     /// <summary>The taxonomy whose labels name what was read; none for a domain the start did not load.</summary>
-    internal Taxonomy? InForce(int domainId) => taxonomies.Of(domainId)?.Taxonomy;
+    internal Taxonomy? InForce(int domainId) => loaded(domainId);
 
     /// <summary>The outline of the material of the item of a divergence the person already reached.</summary>
     internal Task<MaterialOutline?> OutlineAsync(long reader, int domainId, long itemId, CancellationToken cancellationToken) =>

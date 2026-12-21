@@ -7,7 +7,7 @@ namespace Core.Host.Endpoints;
 internal static class DivergenceAnswer
 {
     /// <summary>The form as it was sent, with the error of each field; and the resolution it asks for, none while there is an error.</summary>
-    internal static (DivergenceScreen.Given Given, DivergenceResolution? Asked) Of(IFormCollection form, (int Domain, long Person, long Divergence) of)
+    internal static (DivergenceScreen.Given Given, DivergenceResolution? Asked) Of(IFormCollection form, (int Domain, long Reader, long Divergence) of)
     {
         var (decision, motive) = (form[DivergenceScreen.DecisionField].ToString(), form[DivergenceScreen.MotiveField].ToString());
         int? chosen = decision switch
@@ -30,6 +30,6 @@ internal static class DivergenceAnswer
         };
         return given.Refused || read is not { } asked
             ? (given, null)
-            : (given, new DivergenceResolution(of.Domain, of.Person, of.Divergence, asked.Motive) { ChosenReading = chosen, UndecidedReason = asked.Reason });
+            : (given, new DivergenceResolution(of.Domain, of.Reader, of.Divergence, asked.Motive) { ChosenReading = chosen, UndecidedReason = asked.Reason });
     }
 }

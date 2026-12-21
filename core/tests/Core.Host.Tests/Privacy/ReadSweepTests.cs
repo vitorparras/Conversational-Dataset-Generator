@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.RegularExpressions;
 using Core.Boundary.Text;
+using Core.Host.Campaigning;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
 using Core.Host.Tests.Submissions;
@@ -37,7 +38,8 @@ public sealed partial class ReadSweepTests
     /// The reads swept whose every address answers the same and never a page, and how: no rerun is ever started there, since no step of the sanitization changed its version; and the
     /// revelation opens only for a request authorized, which a person with no authorization of reversal never holds, so it leads to the request, whose page is read in its place; the
     /// reading of an item to annotate answers only the annotation of the domain, and the curator who sweeps reads it as an address that does not exist, so
-    /// <see cref="WhoAnnotatesReadsNoSeededValueInTheItemToAnnotate"/> reads it by who annotates. Every other read answers a page at least at one of its addresses, so that the sweep reads a page and not a refusal nor a way to another one.
+    /// <see cref="WhoAnnotatesReadsNoSeededValueInTheItemToAnnotate"/> reads it by who annotates; and the two readings of a divergence answer only the arbitration, so
+    /// <see cref="WhoArbitratesReadsNoSeededValueInTheTwoReadings"/> reads them. Every other read answers a page at least at one of its addresses, so that the sweep reads a page and not a refusal nor a way to another one.
     /// </summary>
     private static readonly Dictionary<string, HttpStatusCode> Fixed = new(StringComparer.Ordinal)
     {
@@ -46,6 +48,7 @@ public sealed partial class ReadSweepTests
         ["/anotar/itens/{id:long}"] = HttpStatusCode.NotFound,
         ["/anotar/itens/{id:long}/criterios"] = HttpStatusCode.NotFound,
         ["/anotar/itens/{id:long}/glossario"] = HttpStatusCode.NotFound,
+        ["/arbitragem/{id:long}"] = HttpStatusCode.NotFound,
     };
 
     /// <summary>
@@ -229,6 +232,30 @@ public sealed partial class ReadSweepTests
         Assert.NotEmpty(ReadSweepWorld.Marker().Matches(opened.Page));
     }
 
+    // The curator who sweeps reads the two readings as an address that does not exist, so who arbitrates reads them here, with the block opened too.
+    [DatabaseFact]
+    public async Task WhoArbitratesReadsNoSeededValueInTheTwoReadings()
+    {
+        await using var world = await ReadSweepWorld.StartAsync(planted: DivergenceScreensEndpoint.Map);
+        var (arbiter, divergence) = await DivergedAsync(world);
+        var decision = ScreenPaths.DivergenceOf(divergence);
+        string[] addresses = [ScreenPaths.Divergences, decision];
+
+        var read = new List<(string Name, Reply Reply)>();
+        foreach (var (address, browser) in addresses.SelectMany(address => new[] { (address, true), (address, false) }))
+        {
+            read.Add(($"GET {address} ({(browser ? "page" : "interface")})", await world.ReadAsync(address, browser, arbiter)));
+        }
+
+        var seen = SeenOnThePage().Match(Answer(read, $"GET {decision} (page)").Page).Groups[1].Value;
+        var opened = await world.PostAsAsync(arbiter, decision, [(MaterialText.SeenKey, seen), (MaterialText.BlockKey, "1")]);
+        read.Add(($"POST {decision} (page)", opened));
+
+        Assert.All(read, answer => Assert.Equal((answer.Name, HttpStatusCode.OK), (answer.Name, answer.Reply.Status)));
+        Assert.Empty(Leaks(read));
+        Assert.NotEmpty(ReadSweepWorld.Marker().Matches(opened.Page));
+    }
+
     [Fact]
     public void ContentReadOutsideTheInventoryFailsTheCheck()
     {
@@ -321,6 +348,27 @@ public sealed partial class ReadSweepTests
                 Scope = SeededAnnotations.ScopeOf(world.Item),
             });
         Assert.Equal(AnnotationOutcome.Recorded, recorded.Outcome);
+    }
+
+    // Two people of the annotation read the item of the world into different categories, by the rule the application composes, and a third person arbitrates.
+    private static async Task<(long Arbiter, long Divergence)> DivergedAsync(ReadSweepWorld world)
+    {
+        var (database, source) = (world.Submissions.Database, world.Submissions.DataSource);
+        await database.RunAsOwnerAsync("INSERT INTO public.person (name, function_name) VALUES ('zqx-anotadora-b', 'Anotação'), ('zqx-arbitra', 'Arbitragem')");
+        var people = await database.FirstColumnAsOwnerAsync("SELECT id::text FROM public.person WHERE name IN ('zqx-anotadora-b', 'zqx-arbitra') ORDER BY name");
+        var (other, arbiter) = (long.Parse(people[0], System.Globalization.CultureInfo.InvariantCulture), long.Parse(people[1], System.Globalization.CultureInfo.InvariantCulture));
+        await SeededGrants.GrantAsync(database, other, SubmissionWorld.NameOf(SubmissionWorld.Domain), PersonFunctions.Annotation);
+        await SeededGrants.GrantAsync(database, arbiter, SubmissionWorld.NameOf(SubmissionWorld.Domain), PersonFunctions.Arbitration);
+        await SeededAssignments.EveryoneAsync(database, SubmissionWorld.Domain);
+        var annotations = new Annotations(source, TimeProvider.System, DivergenceReading.Compare);
+        foreach (var (author, category) in new[] { (SubmissionWorld.Person, "zqx-cat-a"), (other, "zqx-cat-b") })
+        {
+            var row = await SeededAnnotations.InOpenCampaignAsync(source, SeededAnnotations.Row(SubmissionWorld.Domain, author, world.Item, category));
+            Assert.Equal(AnnotationOutcome.Recorded, (await annotations.RecordAsync(row, TestContext.Current.CancellationToken)).Outcome);
+        }
+
+        var opened = Assert.Single(await world.Submissions.StoredAsync("SELECT id::text FROM content.divergence"));
+        return (arbiter, long.Parse(opened, System.Globalization.CultureInfo.InvariantCulture));
     }
 
     private static Reply Answer(IEnumerable<(string Name, Reply Reply)> read, string name) => read.Single(answer => answer.Name == name).Reply;

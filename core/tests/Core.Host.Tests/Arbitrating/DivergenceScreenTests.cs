@@ -8,6 +8,7 @@ using Core.Persistence.Content;
 using Core.Persistence.Content.Arbitrating;
 using Core.Persistence.Content.Reading;
 using Core.Tests.Support.Annotation;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Core.Host.Tests.Arbitrating;
 

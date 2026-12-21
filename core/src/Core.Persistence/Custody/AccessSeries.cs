@@ -5,8 +5,8 @@ using NpgsqlTypes;
 namespace Core.Persistence.Custody;
 
 /// <summary>
-/// The chain read as a series of accesses, for the audit: the readings, the refusals, the reversals revealed, the grants with their revocations and the reports of personal data with
-/// their decisions, the newest first. The domain of each line comes from the function of the database that answers only the domain of an item, so nothing of the content is read. Reads only; adds no event.
+/// The chain read as a series of accesses, for the audit: the readings, the refusals, the reversals revealed, the grants with their revocations, the reports of personal data with
+/// their decisions and the codes of a campaign looked up, the newest first. The domain of each line comes from the function of the database that answers only the domain of an item, so nothing of the content is read. Reads only; adds no event.
 /// </summary>
 public sealed class AccessSeries
 {
@@ -24,7 +24,7 @@ public sealed class AccessSeries
     [
         CustodyStep.RawTextRead, CustodyStep.SanitizedTextRead, CustodyStep.PseudonymizedTextRead, CustodyStep.OccurrencesRead, CustodyStep.OriginRead,
         CustodyStep.ReversalEntriesRead, CustodyStep.ReversalRequestRead, CustodyStep.ReversalRevealed, CustodyStep.DomainGranted, CustodyStep.DomainGrantRevoked,
-        CustodyStep.ReportRecorded, CustodyStep.ReportConfirmed, CustodyStep.ReportRejected, .. Refusals
+        CustodyStep.ReportRecorded, CustodyStep.ReportConfirmed, CustodyStep.ReportRejected, CustodyStep.CampaignLabelRead, .. Refusals
     ];
 
     private static readonly FrozenDictionary<string, CustodyStep> Steps = Enum.GetValues<CustodyStep>().ToFrozenDictionary(CustodyNames.Of, StringComparer.Ordinal);

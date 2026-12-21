@@ -232,4 +232,10 @@ public enum CustodyStep
 
     /// <summary>Who curates confirmed that what looked like personal data in the text of an entry of the glossary or of a criterion is not: the item is the domain, and nothing says which text.</summary>
     FreeTextConfirmed,
+
+    /// <summary>What the people who left an open campaign had not annotated was drawn again among the others, by who curates the domain; the item is the campaign.</summary>
+    CampaignRedistributed,
+
+    /// <summary>Who curates the domain opened the name behind one code of a campaign: the item is the campaign, and the reference is the person, never the code nor the name.</summary>
+    CampaignLabelRead,
 }

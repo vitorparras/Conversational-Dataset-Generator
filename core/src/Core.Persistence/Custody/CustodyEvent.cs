@@ -657,6 +657,13 @@ public sealed record CustodyEvent
     /// <summary>The event of the open campaign closed by the person, about the same campaign.</summary>
     internal static CustodyEvent CampaignClosed(long personId, long campaignId) => AboutCampaign(personId, campaignId, CustodyStep.CampaignClosed);
 
+    /// <summary>The event of what was left in the open campaign drawn again by the person, about the same campaign; who received is told by the event of each assignment.</summary>
+    internal static CustodyEvent CampaignRedistributed(long personId, long campaignId) => AboutCampaign(personId, campaignId, CustodyStep.CampaignRedistributed);
+
+    /// <summary>The event of the name behind a code of the campaign opened to the person; the reference is the identifier of whom the code is of.</summary>
+    internal static CustodyEvent CampaignLabelRead(long personId, long campaignId, long lookedUpId) =>
+        AboutCampaign(personId, campaignId, CustodyStep.CampaignLabelRead) with { Reference = PersonReference(lookedUpId) };
+
     private static CustodyEvent AboutCampaign(long personId, long campaignId, CustodyStep step) =>
         new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Campaign, campaignId), step, CustodyReason.AdministrativeAct);
 

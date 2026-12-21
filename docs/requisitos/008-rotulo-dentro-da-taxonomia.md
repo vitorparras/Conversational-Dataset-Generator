@@ -48,10 +48,13 @@ ela contém a versão de ensaio por acaso.
 Mudar a taxonomia depois de haver anotação também tem prova. Em
 `core/tests/Core.Host.Tests/Annotation/TaxonomyChangeStartTests.cs`,
 `UndeclaredRedefinitionRefusesStartNamingTheCategory` falha se a partida aceitar uma categoria
-redefinida sem declaração. Em
+redefinida sem declaração. `RemovedCategoryThatComesBackWithAnotherMeaningRefusesStartUntilDeclared`
+falha se aceitar a que foi removida e volta com outro texto. Em
 `core/tests/Core.Persistence.Content.Tests/Content/TaxonomyChangeRecordTests.cs`,
-`AnnotationsStayUnderTheirVersion` e `NoStatementRewritesALabel` falham se uma anotação mudar com a
-versão nova, ou se algum comando da aplicação reescrever um rótulo.
+`AnnotationsStayUnderTheirVersion` falha se uma anotação mudar com a versão nova, e
+`FirstAnnotationBeingRecordedIsWaitedForAndSeen` se a comparação ignorar a anotação que está sendo
+gravada. Em `core/tests/Core.Tests.Architecture/Boundaries/AnnotationRewriteTests.cs`,
+`NoStatementRewritesALabel` falha se algum comando de `core/src` reescrever um rótulo.
 
 ## O que não exige
 

@@ -104,6 +104,32 @@ public sealed class GlossaryScreenTests(BrowserFixture browser, ReversalHostFixt
         await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Dark, "verbete-recusado");
     }
 
+    [Fact]
+    public async Task RefusalKeepsWhatWasTypedAndFocusesTheField()
+    {
+        await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Host.Curator, ScreenPaths.Glossary);
+        var page = tab.Page;
+        await FillAsync(page, "zqx-termo-conferido");
+        var context = FieldOf(page, GlossaryEntryScreen.ContextField);
+        await context.FillAsync(NamedPersonRecognizer.Name);
+
+        await page.Locator("#registrar").ClickAsync();
+
+        await Expect(page.GetByText("Parece ter nome de pessoa. Reescreva, ou confirme que não é.")).ToBeVisibleAsync();
+        await Expect(context).ToBeFocusedAsync();
+        await Expect(context).ToHaveValueAsync(NamedPersonRecognizer.Name);
+        await Expect(FieldOf(page, GlossaryEntryScreen.TermField)).ToHaveValueAsync("zqx-termo-conferido");
+        await Expect(FieldOf(page, GlossaryEntryScreen.ExampleField)).ToHaveValueAsync("zqx-exemplo");
+        Assert.DoesNotContain(NamedPersonRecognizer.Name, page.Url, StringComparison.Ordinal);
+        await ScreenAccessibility.AssertAccessibleAsync(page, MediaMode.Light, "verbete-dado-pessoal");
+        await ScreenAccessibility.AssertAccessibleAsync(page, MediaMode.Dark, "verbete-dado-pessoal");
+
+        await page.GetByRole(AriaRole.Checkbox, new() { Name = "Conferi: não é dado pessoal" }).CheckAsync();
+        await page.Locator("#registrar").ClickAsync();
+
+        await Expect(page.GetByText("Verbete registrado")).ToBeVisibleAsync();
+    }
+
     // An entry is never erased, so a double click that recorded it twice would leave the copy there for good.
     [Fact]
     public async Task DoubleClickSendsTheEntryOnce()

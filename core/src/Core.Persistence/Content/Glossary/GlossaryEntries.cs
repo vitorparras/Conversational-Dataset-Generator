@@ -93,7 +93,8 @@ public sealed class GlossaryEntries
 
         try
         {
-            return new GlossaryRecording(await AsCurationAsync(domainId, personId, draft, cancellationToken).ConfigureAwait(false));
+            return new GlossaryRecording(
+                await FreeTextConfirmation.WritingAsync(() => AsCurationAsync(domainId, personId, draft, cancellationToken), cancellationToken).ConfigureAwait(false));
         }
         catch (PostgresException refused) when (refused.SqlState == PostgresErrorCodes.InsufficientPrivilege)
         {
@@ -135,6 +136,11 @@ public sealed class GlossaryEntries
             {
                 // Nothing is committed. Who left the curation reads no doubt, so the function tells them apart from a doubt that is not open.
                 return await DomainFunction.IsCurationAsync(scope, by.Person, by.Domain, cancellationToken).ConfigureAwait(false) ? GlossaryOutcome.DoubtNotOpen : GlossaryOutcome.NotCuration;
+            }
+
+            if (draft.Confirmed)
+            {
+                await FreeTextConfirmation.AppendAsync(scope, by.Domain, by.Person, cancellationToken).ConfigureAwait(false);
             }
         }
         catch (PostgresException refused) when (refused.SqlState == CustodyStatements.ChainBrokenSqlState)

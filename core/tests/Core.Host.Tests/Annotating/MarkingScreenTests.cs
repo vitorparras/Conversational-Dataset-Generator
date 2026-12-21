@@ -43,6 +43,17 @@ public sealed class MarkingScreenTests
     }
 
     [Fact]
+    public async Task ItemThatIsNotOfThePersonSaysItIsOnlyRead()
+    {
+        var page = await ScreenPattern.DocumentAsync(typeof(MaterialText), new Dictionary<string, object?>
+        {
+            [nameof(MaterialText.Shown)] = new MaterialText.View(7, null, [new(7, null, null, Emptied: false), new(8, null, null, Emptied: false), new(9, null, null, Emptied: false)], 1) { ReadOnly = [9] },
+        });
+
+        Assert.Equal([false, false, true], page.QuerySelectorAll(".paged-list > li").Select(item => item.TextContent.Contains(MaterialText.OnlyRead, StringComparison.Ordinal)));
+    }
+
+    [Fact]
     public async Task ScopeIsAnnouncedWhenItChanges()
     {
         var page = await ScreenPattern.DocumentAsync(

@@ -26,6 +26,7 @@ else if (Showing == Shown.NotRecorded)
     <PageDomain />
     <input type="hidden" name="@CampaignField" value="@Board.Campaign.ToString(CultureInfo.InvariantCulture)" />
     <input type="hidden" name="@DivisionField" value="@Board.Division" />
+    <input type="hidden" name="@DrawsField" value="@Board.Draws.Count.ToString(CultureInfo.InvariantCulture)" />
     <WaitNotice Id="repartir-espera" Text="Repartindo os itens; a resposta pode levar alguns segundos." />
     <div class="actions">
         @if (Board.Receives.Count > 0)
@@ -44,6 +45,9 @@ else if (Showing == Shown.NotRecorded)
 
     /// <summary>What the page said each code would receive, so that nobody confirms a division they did not see.</summary>
     internal const string DivisionField = "divisao";
+
+    /// <summary>How many draws the campaign had when the page was opened, so that whoever confirms after another is told so.</summary>
+    internal const string DrawsField = "sorteios";
 
     /// <summary>Why the page is shown.</summary>
     public enum Shown

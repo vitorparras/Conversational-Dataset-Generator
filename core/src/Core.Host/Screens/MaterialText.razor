@@ -75,6 +75,10 @@
                             {
                                 <StateMark Kind="StateMark.Tone.Good"><span class="mark__shape" aria-hidden="true">◆</span>Alvo</StateMark>
                             }
+                            else if (Shown.ReadOnly.Contains(part.ItemId))
+                            {
+                                <StateMark>@OnlyRead</StateMark>
+                            }
                         </p>
                         @if (Texts?.GetValueOrDefault(part.ItemId) is { Outcome: ContentReadOutcome.Read, Text: { } text })
                         {
@@ -144,6 +148,9 @@
 
     internal const string RepeatedNote = "O bloco já foi aberto desta página; para ler de novo, use o botão.";
 
+    /// <summary>What an item of the material that is not of the person says; never whose it is.</summary>
+    internal const string OnlyRead = "Só leitura";
+
     /// <summary>What the page says when the server did not keep the last draft sent, whose marks are still on the page.</summary>
     internal const string Unkept = "O servidor não guardou o rascunho do que você marcou por último. As marcas continuam nesta página, e o envio é refeito na próxima mudança.";
 
@@ -178,6 +185,9 @@
 
         /// <summary>Whether the post was sent again, and so read nothing.</summary>
         public bool Repeated { get; init; }
+
+        /// <summary>The items of the block that are not of the person, which they read and do not annotate.</summary>
+        public IReadOnlyCollection<long> ReadOnly { get; init; } = [];
 
         public string? Opening { get; init; }
 

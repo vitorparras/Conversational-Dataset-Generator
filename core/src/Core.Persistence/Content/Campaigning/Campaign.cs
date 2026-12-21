@@ -22,7 +22,10 @@ public sealed record Campaign(long Id, int Number, string TaxonomyVersion, Campa
     /// <summary>Who annotates in it, by name.</summary>
     public IReadOnlyList<CampaignPerson> People { get; init; } = [];
 
-    /// <summary>How far its reading went.</summary>
+    /// <summary>How many items it opened with, which an item emptied later does not change.</summary>
+    public int Items { get; init; }
+
+    /// <summary>How far its reading went, over the items that still have their text.</summary>
     public CampaignProgress Progress { get; init; } = new(0, 0);
 
     /// <summary>Whether a divergence nobody resolved keeps it from its end, or kept it when it was closed; never so for one that ends on a day.</summary>

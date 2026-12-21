@@ -24,7 +24,11 @@ else
         else
         {
             <StateMark Kind="StateMark.Tone.Waiting">Aberta em @ReversalMark.DayOf(Latest.OpenedAt)</StateMark>
-            <span>@CampaignFacts.Number(Latest.Progress.Decided) de @CampaignFacts.ItemsOf(Latest.Progress.Items) @(Latest.Progress.Items == 1 ? "decidido" : "decididos")</span>
+            <span>@CampaignFacts.Number(Latest.Progress.Decided) de @CampaignFacts.ItemsOf(Latest.Items) @(Latest.Items == 1 ? "decidido" : "decididos")</span>
+            @if (Latest.Items - Latest.Progress.Items is > 0 and var emptied)
+            {
+                <span>@EmptiedOf(emptied)</span>
+            }
         }
     </p>
     @if (Latest.ClosedAt is null)
@@ -43,7 +47,7 @@ else
             <Button Href="@ScreenPaths.CampaignAssignment" Kind="Button.Look.Quiet">Ver atribuição</Button>
         }
     </div>
-    <CampaignFacts Declared="Latest.Declared" Version="@Latest.TaxonomyVersion" Items="Latest.Progress.Items" Who="[.. Latest.People.Select(person => person.Name)]" Folded />
+    <CampaignFacts Declared="Latest.Declared" Version="@Latest.TaxonomyVersion" Items="Latest.Items" Who="[.. Latest.People.Select(person => person.Name)]" Folded />
 }
 
 @code {
@@ -52,6 +56,9 @@ else
 
     /// <summary>The only way to change what is declared, said while the campaign is open.</summary>
     internal const string HowToChange = "Para mudar o que foi declarado, encerre esta campanha e declare outra.";
+
+    /// <summary>How many items lost their text since the opening, and so are read by nobody else.</summary>
+    internal static string EmptiedOf(int count) => $"{CampaignFacts.ItemsOf(count)} {(count == 1 ? "esvaziado" : "esvaziados")} depois da abertura, fora da conta";
 
     /// <summary>The campaign open in the domain, or the last one closed; none when the domain never had one.</summary>
     [Parameter]

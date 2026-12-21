@@ -5,7 +5,7 @@
 <FactList>
     <Fact Term="Taxonomia">versão @Version</Fact>
     <Fact Term="Forma">@BatchDetailTexts.FormNameOf(Declared.Form!)</Fact>
-    <Fact Term="Itens">@Number(Items)</Fact>
+    <Fact Term="Itens">@Number(Items)@OnlyOfTheForm</Fact>
     @if (!Folded)
     {
         @Rules
@@ -22,6 +22,9 @@
 </details>
 
 @code {
+    /// <summary>What the count of the items says of itself: the domain may hold others, of another form.</summary>
+    internal const string OnlyOfTheForm = ", só os da forma escolhida";
+
     private static readonly NumberFormatInfo Format = new() { NumberGroupSeparator = ".", NumberDecimalSeparator = "," };
 
     /// <summary>What is declared, whole: no point of it is missing here.</summary>

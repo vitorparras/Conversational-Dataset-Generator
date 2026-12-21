@@ -157,10 +157,11 @@ internal static class DivergenceScreensEndpoint
             : await NotReachedAsync(context);
     }
 
-    private static async Task<Reached> CountedAsync(HttpContext context, Reached reached) => reached with
+    private static async Task<Reached> CountedAsync(HttpContext context, Reached reached)
     {
-        Readings = await reached.Desk.ReadingsAsync(reached.Of.Person, reached.Of.Domain, [.. reached.Outline.Parts.Select(part => part.ItemId)], context.RequestAborted),
-    };
+        long[] items = [.. reached.Outline.Parts.Select(part => part.ItemId)];
+        return reached with { Readings = await reached.Desk.ReadingsAsync(reached.Of.Person, reached.Of.Domain, items, context.RequestAborted) };
+    }
 
     private static int BlockIn(IFormCollection form, Reached reached)
     {

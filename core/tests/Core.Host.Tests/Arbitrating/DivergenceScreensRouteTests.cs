@@ -35,14 +35,14 @@ public sealed class DivergenceScreensRouteTests
         Assert.DoesNotContain(DivergenceWorld.Words, closed.Page, StringComparison.Ordinal);
         Assert.All([closed.Page, opened.Page], page =>
         {
-            var main = Main(page);
+            var main = MainOf(page);
             Assert.Equal($"Item {item}", main.QuerySelector("h1")?.TextContent);
             Assert.Equal(["Leitura 1", "Leitura 2"], main.QuerySelectorAll(".leitura > h2").Select(head => head.TextContent));
             Assert.DoesNotContain("zqx-active", main.OuterHtml, StringComparison.Ordinal);
             Assert.Null(main.QuerySelector("time"));
             Assert.DoesNotContain("ZQX-", page, StringComparison.Ordinal);
         });
-        Assert.Equal(["zqx-um", "zqx-dois"], Main(opened.Page).QuerySelectorAll("mark").Select(mark => mark.TextContent));
+        Assert.Equal(["zqx-um", "zqx-dois"], MainOf(opened.Page).QuerySelectorAll("mark").Select(mark => mark.TextContent));
         Assert.Equal(
             [("Categoria ZQX A", "zqx-um"), ("Categoria ZQX B", "zqx-dois")],
             Readings(opened.Page).Select(reading => (reading["Categorias"], reading["Apoio"])).Order());
@@ -83,7 +83,7 @@ public sealed class DivergenceScreensRouteTests
         Assert.Equal((HttpStatusCode.SeeOther, $"{ScreenPaths.Divergences}?{DivergenceScreensEndpoint.RecordedMark}"), (decided.Status, decided.Location));
         Assert.Contains(DivergencesScreen.RecordedNote, list.Page, StringComparison.Ordinal);
         Assert.Contains(DivergencesScreen.Nothing, list.Page, StringComparison.Ordinal);
-        Assert.Equal([("Campanha 1", $"{CaptionOfTheReason}: 1")], Facts(Assert.Single(Main(list.Page).QuerySelectorAll("#nao-decidiveis"))).Select(fact => (fact.Key, fact.Value)));
+        Assert.Equal([("Campanha 1", $"{CaptionOfTheReason}: 1")], Facts(Assert.Single(MainOf(list.Page).QuerySelectorAll("#nao-decidiveis"))).Select(fact => (fact.Key, fact.Value)));
         Assert.Equal(
             [$"nothing,taxonomy_reason,{FirstReason}"],
             await world.Marking.ReadAsync("SELECT coalesce(chosen_annotation_id::text, 'nothing') || ',' || motive || ',' || undecided_reason FROM content.resolution"));
@@ -114,7 +114,7 @@ public sealed class DivergenceScreensRouteTests
 
         var opened = await world.OpenAsync(divergence);
 
-        Assert.Equal(["zqx-um"], Main(opened.Page).QuerySelectorAll("mark").Select(mark => mark.TextContent));
+        Assert.Equal(["zqx-um"], MainOf(opened.Page).QuerySelectorAll("mark").Select(mark => mark.TextContent));
         Assert.Equal(["zqx-um", DivergenceScreen.Stale], Readings(opened.Page).OrderBy(reading => reading["Categorias"]).Select(reading => reading["Apoio"]));
     }
 
@@ -171,7 +171,7 @@ public sealed class DivergenceScreensRouteTests
 
         Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
         Assert.Contains(DivergenceScreen.MotiveOfTheOther, refused.Page, StringComparison.Ordinal);
-        Assert.NotNull(Main(refused.Page).QuerySelector($"input[name='{DivergenceScreen.DecisionField}'][value='{DivergenceTexts.First}'][checked]"));
+        Assert.NotNull(MainOf(refused.Page).QuerySelector($"input[name='{DivergenceScreen.DecisionField}'][value='{DivergenceTexts.First}'][checked]"));
         Assert.Equal(["0"], await world.Marking.ReadAsync("SELECT count(*)::text FROM content.resolution"));
     }
 
@@ -197,11 +197,11 @@ public sealed class DivergenceScreensRouteTests
 
     private static string Text(long number) => number.ToString(CultureInfo.InvariantCulture);
 
-    private static IElement Main(string page) => Assert.Single(new HtmlParser().ParseDocument(page).QuerySelectorAll("main"));
+    private static IElement MainOf(string page) => Assert.Single(new HtmlParser().ParseDocument(page).QuerySelectorAll("main"));
 
-    private static string[][] Rows(string page) => ScreenPattern.RowsOf(Main(page));
+    private static string[][] Rows(string page) => ScreenPattern.RowsOf(MainOf(page));
 
-    private static Dictionary<string, string>[] Readings(string page) => [.. Main(page).QuerySelectorAll(".leitura").Select(Facts)];
+    private static Dictionary<string, string>[] Readings(string page) => [.. MainOf(page).QuerySelectorAll(".leitura").Select(Facts)];
 
     private static Dictionary<string, string> Facts(IElement within) =>
         within.QuerySelectorAll(".facts__item").ToDictionary(fact => fact.QuerySelector("dt")!.TextContent.Trim(), fact => fact.QuerySelector("dd")!.TextContent.Trim());

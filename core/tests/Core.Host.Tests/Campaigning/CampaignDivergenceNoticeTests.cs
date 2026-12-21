@@ -33,6 +33,19 @@ public sealed class CampaignDivergenceNoticeTests
     }
 
     [Theory]
+    [InlineData(0, "nenhuma")]
+    [InlineData(1, "1, que ainda se arbitra")]
+    [InlineData(31, "31, que ainda se arbitram")]
+    public async Task ClosingPageSaysHowManyDivergencesAreOpen(int diverging, string said)
+    {
+        var open = Declared(stopOn: null) with { Progress = new CampaignProgress(40, 40 - diverging, diverging) };
+
+        var page = await RenderAsync<CampaignCloseScreen>(new() { ["Open"] = open, ["Reached"] = open.ReachedStop(At) });
+
+        Assert.Matches($"<dt>Divergências abertas</dt>\\s*<dd>{said}</dd>", page);
+    }
+
+    [Theory]
     [InlineData(true, null, true)]
     [InlineData(false, null, false)]
     [InlineData(true, "2026-12-31", false)]

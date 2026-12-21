@@ -78,7 +78,7 @@ internal static class MarkingFormEndpoint
             Suggestion = suggestion,
             Version = suggestion is null ? null : desk.Mechanism.Version,
             Clearance = clearance,
-            Campaign = open?.Id,
+            Campaign = open?.Id
         });
         return Results.Ok(new OpenedMarking(load, suggestion));
     }

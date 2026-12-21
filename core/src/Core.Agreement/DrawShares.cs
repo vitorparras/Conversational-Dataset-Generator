@@ -1,11 +1,17 @@
 namespace Core.Agreement;
 
 /// <summary>What each person has been given so far: the next item goes to whoever has the least, and the next pair is the one that met the least.</summary>
-internal sealed class DrawShares(IReadOnlyDictionary<long, string> people)
+internal sealed class DrawShares
 {
-    private readonly List<long> order = [.. people.OrderBy(person => person.Value, StringComparer.Ordinal).Select(person => person.Key)];
-    private readonly Dictionary<long, List<long>> given = people.Keys.ToDictionary(person => person, _ => new List<long>());
+    private readonly List<long> order;
+    private readonly Dictionary<long, List<long>> given;
     private readonly Dictionary<(long One, long Other), int> met = [];
+
+    public DrawShares(IReadOnlyDictionary<long, string> people)
+    {
+        order = [.. people.OrderBy(person => person.Value, StringComparer.Ordinal).Select(person => person.Key)];
+        given = people.Keys.ToDictionary(person => person, _ => new List<long>());
+    }
 
     public IReadOnlyList<long> Of(long person) => given[person];
 

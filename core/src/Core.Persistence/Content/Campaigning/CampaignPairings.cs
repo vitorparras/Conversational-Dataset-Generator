@@ -5,9 +5,18 @@ using static Core.Persistence.Content.Rerun.RerunRows;
 namespace Core.Persistence.Content.Campaigning;
 
 /// <summary>What two people read in each campaign and how the categories came out of the draw, for who curates and never for who annotates.</summary>
-/// <param name="dataSource">The source of the connections, with the application's credential.</param>
-public sealed class CampaignPairings(NpgsqlDataSource dataSource)
+public sealed class CampaignPairings
 {
+    private readonly NpgsqlDataSource dataSource;
+
+    /// <summary>Reads through the connections given.</summary>
+    /// <param name="dataSource">The source of the connections, with the application's credential.</param>
+    public CampaignPairings(NpgsqlDataSource dataSource)
+    {
+        ArgumentNullException.ThrowIfNull(dataSource);
+        this.dataSource = dataSource;
+    }
+
     /// <summary>What two people read in the campaign; null for one the domain does not hold.</summary>
     /// <param name="domainId">The domain of the campaign.</param>
     /// <param name="campaign">The campaign, open or closed.</param>

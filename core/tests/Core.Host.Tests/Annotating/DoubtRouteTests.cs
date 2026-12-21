@@ -108,7 +108,7 @@ public sealed partial class DoubtRouteTests
         Assert.DoesNotContain(world.Log.Lines, line => line.Contains("zqxbeta", StringComparison.Ordinal));
     }
 
-    // Consulting the glossary opens no text; asking for the list opens every text of the block, and raising the doubt opens the one of its item again.
+    // Consulting the glossary opens no text; asking for the list opens the text of each item of the person in the block, and raising the doubt opens the one of its item again.
     [DatabaseFact]
     public async Task ListOfWordsIsAReadingOfEachItemOfTheBlock()
     {

@@ -74,7 +74,7 @@ internal static class MarkingScreensEndpoint
     });
 
     // The glossary in the place of the text of the item, as the decisions are; what is searched in it is posted, and the form the page already has is then named by the post. Only the list
-    // of words asked for a doubt opens the texts of the block, and a post of it sent again raises nothing.
+    // of words asked for a doubt opens the texts of the items of the person in the block, and a post of it sent again raises nothing.
     private static Task<IResult> GlossaryAsync(long id, HttpContext context, [AsParameters] MarkingSources sources) => ReachingAsync(id, context, sources, async reached =>
     {
         var form = await RequestReader.FormAsync(context);

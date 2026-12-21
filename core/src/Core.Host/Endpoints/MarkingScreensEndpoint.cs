@@ -244,9 +244,13 @@ internal static class MarkingScreensEndpoint
     private static async Task<IResult> OpenedAsync(HttpContext context, MarkingSources sources, ServedForm target, Page shown)
     {
         var (reader, domain, view, desk) = (target.Reader, target.Domain, shown.View, sources.Desk!);
-        var offered = shown is { Report: null, Doubt: null }
-            ? await MarkingSupport.OfferedAsync(sources, target, view, context.RequestAborted)
-            : await MarkingSupport.ClearancesAsync(sources, target, await desk.MineAmongAsync(reader, domain, MarkingSupport.ShownIn(view), context.RequestAborted), context.RequestAborted);
+        var offered = shown switch
+        {
+            { Report: not null } => await MarkingSupport.ClearancesAsync(sources, target, MarkingSupport.ShownIn(view), context.RequestAborted),
+            { Doubt: not null } => await MarkingSupport.ClearancesAsync(
+                sources, target, await desk.MineAmongAsync(reader, domain, MarkingSupport.ShownIn(view), context.RequestAborted), context.RequestAborted),
+            _ => await MarkingSupport.OfferedAsync(sources, target, view, context.RequestAborted),
+        };
         var (first, last) = view.Searched ? view.Reach : (view.Block, view.Block);
         var opened = Enumerable.Range(first, last - first + 1).SelectMany(block => MaterialBlocks.In(view.Parts, block));
 

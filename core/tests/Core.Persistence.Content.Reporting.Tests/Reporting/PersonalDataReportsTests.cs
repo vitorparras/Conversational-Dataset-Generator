@@ -87,16 +87,33 @@ public sealed class PersonalDataReportsTests
     {
         await using var world = await AssignmentWorld.CreateAsync();
         var item = await AssignedAsync(world);
-        var unassigned = await world.ItemAsync();
+        var (_, outside) = await world.ConversationAsync();
         var clearance = await ClearanceAsync(world, item);
         AnnotationSupport shown = new(item, 1, 0, 6, clearance);
 
         var changed = await Reports(world).RecordAsync(new(world.First, 1, [shown, shown with { Start = 7, End = 10, Clearance = clearance + 1 }], ReportMotive.Name), Token);
-        var notTheirs = await Reports(world).RecordAsync(new(world.First, 1, [shown, shown with { ItemId = unassigned }], ReportMotive.Name), Token);
+        var notTheirs = await Reports(world).RecordAsync(new(world.First, 1, [shown, new(outside, 1, 0, 6, await ClearanceAsync(world, outside))], ReportMotive.Name), Token);
 
         Assert.Equal((ReportOutcome.TextChanged, ReportOutcome.ItemNotFound), (changed, notTheirs));
         Assert.Equal(string.Empty, await world.Content.AsSuperuserInDomainAsync(1, Rows));
         Assert.Empty(await world.Content.Database.FirstColumnAsOwnerAsync(Events));
+    }
+
+    [DatabaseFact]
+    public async Task ItemOfAnotherInTheConversationIsReportedInTheNameOfWhoReadsIt()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", 2);
+        _ = (await world.AssignAsync(items[0], world.First), await world.AssignAsync(items[1], world.Second));
+        var before = await world.Content.AsSuperuserInDomainAsync(1, ItemAsItIs);
+
+        var first = await RecordAsync(world, world.First, items[1], ReportMotive.Name, (0, 6));
+        var again = await RecordAsync(world, world.First, items[1], ReportMotive.Name, (0, 6));
+
+        Assert.Equal((ReportOutcome.Recorded, ReportOutcome.Recorded), (first, again));
+        Assert.Equal($"1:{items[1]}:0:6:code-point:name:{world.First}:open", await world.Content.AsSuperuserInDomainAsync(1, Rows));
+        Assert.Equal([$"report|1|report_recorded|administrative_act|item/{items[1]}|{world.First}"], await world.Content.Database.FirstColumnAsOwnerAsync(Events));
+        Assert.Equal(before, await world.Content.AsSuperuserInDomainAsync(1, ItemAsItIs));
     }
 
     [DatabaseFact]

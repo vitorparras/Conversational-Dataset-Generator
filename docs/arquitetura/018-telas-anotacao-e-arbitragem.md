@@ -185,16 +185,19 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 
 ## O relato de dado pessoal na N2 (#131)
 
-- "Relatar dado pessoal" troca a região do texto pelas frases dos itens da pessoa no bloco aberto,
-  cada uma com uma caixa, e por um motivo da lista fechada, sem campo livre. O formulário da
-  anotação fica como está.
+- "Relatar dado pessoal" troca a região do texto pelas frases de todos os itens do bloco aberto, os
+  da pessoa e os de outra, cada uma com uma caixa, e por um motivo da lista fechada, sem campo
+  livre. O formulário da anotação fica como está.
+- A tela e a resposta não dizem de quem é o item, nem se ele é dupla. O item de outra pessoa
+  continua sem poder ser marcado, e a dúvida de termo continua só nos itens da pessoa.
 - Cada frase marcada vira um relato aberto na fila da Curadoria, a U2
   ([017](017-telas-reversao-esvaziamento-e-relatos.md)); o item não muda. Reenviar o mesmo não cria
   outro.
-- Montar as frases lê o bloco, e a leitura é registrada. Envio incompleto devolve as marcas e o erro
-  no grupo que falta. Item não atribuído a quem relata responde como endereço que não existe; quem
-  deixou de ser da Anotação do domínio até o envio recebe a recusa, e nada é relatado.
-- Com o item a anotar esvaziado, o relato continua para os outros itens da pessoa no bloco.
+- Montar as frases lê o bloco, e a leitura de cada item mostrado é registrada. Envio incompleto
+  devolve as marcas e o erro no grupo que falta. Item de conversa em que a pessoa não tem nenhum
+  item responde como endereço que não existe; quem deixou de ser da Anotação do domínio até o envio
+  recebe a recusa, e nada é relatado.
+- Com o item a anotar esvaziado, o relato continua para os outros itens do bloco.
 
 ## Observações
 

@@ -22,7 +22,8 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   só do domínio. O estado da campanha ainda não aparece nele.
 - A campanha são quatro telas: a situação (`/campanha`), a declaração (`/campanha/nova`), a
   conferência do que congela (`/campanha/conferir`) e o encerramento (`/campanha/encerrar`), que diz
-  quantos itens faltam e, sem número, se há divergência por resolver. Declarar e abrir são um ato só, e cada domínio tem uma aberta por vez.
+  quantos itens faltam e, sem número, se há divergência por resolver. Declarar e abrir são um ato
+  só, e cada domínio tem uma aberta por vez.
 - O que o andamento esconde segue a [0080](../decisoes/0080-supressao-complementar-do-recorte-pequeno.md).
 - A campanha congelada não se edita: mudar a regra é declarar outra (decisão
   [0017](../decisoes/0017-dupla-anotacao-e-arbitragem.md)).

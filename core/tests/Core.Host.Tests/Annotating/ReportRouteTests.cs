@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.RegularExpressions;
+using Core.Host.Marking;
 using Core.Host.Screens;
 using Core.Host.Tests.Annotation;
 using Core.Host.Tests.Submissions;
@@ -215,6 +216,37 @@ public sealed partial class ReportRouteTests
     }
 
     [DatabaseFact]
+    public async Task ReportOfAnotherBlockReadsAndOffersOnlyThatBlock()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", [.. Enumerable.Repeat("zqx inteiro", MaterialBlocks.Size + 1)]);
+        await world.RemoveAssignmentAsync(items[^1]);
+
+        var asked = await world.ScreenAsync(items[0], Fields(await world.ScreenAsync(items[0], leaving: Token), ReportRegion.OpenAct, block: "2"), leaving: Token);
+        var read = await world.ReadDraftsAsync(ItemsRead);
+        var sent = await SendAsync(world, items[0], asked, "nome", $"{items[^1]}:0");
+
+        Assert.Equal([$"{items[^1]}:0"], Pieces().Matches(FormOf(asked)).Select(found => found.Groups[1].Value));
+        Assert.Equal($"{items[^1]}", read);
+        Assert.Equal(HttpStatusCode.SeeOther, sent.Status);
+        Assert.Equal($"{items[^1]}|0|11|name|open", await world.ReadDraftsAsync(Recorded));
+    }
+
+    [DatabaseFact]
+    public async Task WhoLosesTheConversationBeforeTheRecordingIsToldTheAddressDoesNotExist()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Texts);
+        await world.RemoveAssignmentAsync(items[1]);
+        var asked = await AskedAsync(world, items[0]);
+
+        var sent = await WhileDraftsAreHeldAsync(world, () => SendAsync(world, items[0], asked, "nome", $"{items[1]}:0"), () => world.RemoveAssignmentAsync(items[0]));
+
+        Assert.Equal(HttpStatusCode.NotFound, sent.Status);
+        Assert.Equal("", await world.ReadDraftsAsync(Recorded));
+    }
+
+    [DatabaseFact]
     public async Task ReportAnswersTheSameBytesWhoeverHasTheItem()
     {
         await using var ofBoth = await MarkingWorld.CreateAsync();
@@ -244,9 +276,12 @@ public sealed partial class ReportRouteTests
         var sent = await SendAsync(world, outside[0], asked, "nome", $"{outside[0]}:1");
         var missing = await SendAsync(world, 999_999, asked, "nome", $"{outside[0]}:1");
         var forged = await SendAsync(world, items[0], asked, "nome", $"{outside[0]}:1");
+        var unknown = await SendAsync(world, items[0], forged, "nome", "999999:1");
 
         Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound), (opened.Status, sent.Status, missing.Status));
-        Assert.Equal(HttpStatusCode.BadRequest, forged.Status);
+        Assert.Equal(Drawn().Replace(missing.Page, ""), Drawn().Replace(sent.Page, ""));
+        Assert.Equal((HttpStatusCode.BadRequest, HttpStatusCode.BadRequest), (forged.Status, unknown.Status));
+        Assert.Equal(Readings().Replace(FormOf(unknown), ""), Readings().Replace(FormOf(forged), ""));
         Assert.DoesNotContain($"{outside[0]}:", FormOf(forged), StringComparison.Ordinal);
         Assert.Equal("", await world.ReadDraftsAsync(Recorded));
     }
@@ -296,9 +331,9 @@ public sealed partial class ReportRouteTests
         .. pieces.Select(piece => new KeyValuePair<string, string>(ReportRegion.PieceField, piece)),
     ];
 
-    /// <summary>What every form of the region posts: the opening its button sends, the first block, the readings the page saw and the act of its button.</summary>
-    private static List<KeyValuePair<string, string>> Fields(Reply page, string act) =>
-        [new(MaterialText.OpeningKey, OpeningOf(page)), new(MaterialText.BlockKey, "1"), new(MaterialText.SeenKey, Readings().Match(page.Page).Groups[1].Value), new(MaterialText.ActKey, act)];
+    /// <summary>What every form of the region posts: the opening its button sends, the block, the first unless told, the readings the page saw and the act of its button.</summary>
+    private static List<KeyValuePair<string, string>> Fields(Reply page, string act, string block = "1") =>
+        [new(MaterialText.OpeningKey, OpeningOf(page)), new(MaterialText.BlockKey, block), new(MaterialText.SeenKey, Readings().Match(page.Page).Groups[1].Value), new(MaterialText.ActKey, act)];
 
     private static string OpeningOf(Reply page) => Assert.Single(Opening().Matches(page.Page)).Groups[1].Value;
 

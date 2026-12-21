@@ -5,8 +5,10 @@ public static partial class ContentQueries
 {
     private const string InForce = "a.removed_at IS NULL ";
 
-    /// <summary>Of the last campaign of the domain, open or closed: one that another followed gives nobody anything any more.</summary>
-    private const string OfLastCampaign = "a.campaign_id = (SELECT pg_catalog.max(c.id) FROM content.campaign c) ";
+    /// <summary>The last campaign of the domain, open or closed: one that another followed gives nobody anything any more.</summary>
+    internal const string ReadLastCampaign = "SELECT c.id FROM content.campaign c ORDER BY c.id DESC LIMIT 1";
+
+    private const string OfLastCampaign = "a.campaign_id = (" + ReadLastCampaign + ") ";
 
     /// <summary>The campaign open that has the item and the person; no row with none.</summary>
     internal const string ReadCampaignOfItem =

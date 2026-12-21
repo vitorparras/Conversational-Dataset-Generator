@@ -18,7 +18,7 @@ public sealed class Campaigns
     private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(200);
     private readonly NpgsqlDataSource dataSource;
     private readonly RetryPlan plan;
-    private readonly CampaignOpening opening;
+    private readonly CampaignDrawing drawing;
 
     /// <summary>The campaigns over the source with the credential of the application.</summary>
     /// <param name="dataSource">The source of the connections.</param>
@@ -30,7 +30,7 @@ public sealed class Campaigns
         ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(drawing);
         this.dataSource = dataSource;
-        opening = new CampaignOpening(drawing);
+        this.drawing = drawing;
         plan = new RetryPlan(Attempts, cancellationToken => Task.Delay(Pause, time, cancellationToken));
     }
 
@@ -45,7 +45,7 @@ public sealed class Campaigns
         var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
-            return await opening.GroundAsync(transaction.AsCustodyScope(), act, declared, setting, cancellationToken).ConfigureAwait(false);
+            return await CampaignOpening.GroundAsync(transaction.AsCustodyScope(), drawing, act, declared, setting, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -105,14 +105,14 @@ public sealed class Campaigns
             act,
             async scope =>
             {
-                var ground = await opening.GroundAsync(scope, act, declared, setting, cancellationToken).ConfigureAwait(false);
+                var ground = await CampaignOpening.GroundAsync(scope, drawing, act, declared, setting, cancellationToken).ConfigureAwait(false);
                 defects = CampaignRule.DefectsOf(declared, ground);
                 if (defects.Count > 0)
                 {
                     return null;
                 }
 
-                (var campaign, refused) = await opening.WriteAsync(scope, act, declared, ground, cancellationToken).ConfigureAwait(false);
+                (var campaign, refused) = await CampaignOpening.WriteAsync(scope, drawing, act, declared, ground, cancellationToken).ConfigureAwait(false);
                 return refused is null ? CustodyEvent.CampaignOpened(act.PersonId, campaign) : null;
             },
             () => defects.Count > 0 ? new CampaignResult(CampaignOutcome.Defective) { Defects = defects } : new CampaignResult(CampaignOutcome.NotRecorded) { Refusal = refused },

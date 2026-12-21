@@ -12,7 +12,7 @@ namespace Core.Persistence.Content.Campaigning;
 /// The opening of a campaign in the transaction of the caller: what the domain has for it, and then the campaign, its people under their codes, its items and who annotates what, drawn from the seed
 /// kept with it.
 /// </summary>
-internal sealed class CampaignOpening(CampaignDrawing drawing)
+internal static class CampaignOpening
 {
     private const NpgsqlDbType TextArray = (NpgsqlDbType)((int)NpgsqlDbType.Array + (int)NpgsqlDbType.Text);
     private const int SeedSize = 32;
@@ -21,7 +21,8 @@ internal sealed class CampaignOpening(CampaignDrawing drawing)
     private const string CodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
     /// <summary>What the domain has now for what was declared, or for nothing yet.</summary>
-    internal async Task<CampaignGround> GroundAsync(CustodyScope scope, CampaignAct act, CampaignDeclaration? declared, CampaignSetting setting, CancellationToken cancellationToken)
+    internal static async Task<CampaignGround> GroundAsync(
+        CustodyScope scope, CampaignDrawing drawing, CampaignAct act, CampaignDeclaration? declared, CampaignSetting setting, CancellationToken cancellationToken)
     {
         var annotators = await RowsAsync(
             scope,
@@ -42,8 +43,8 @@ internal sealed class CampaignOpening(CampaignDrawing drawing)
     }
 
     /// <summary>Writes the campaign, and gives its identifier with the answer of the chain that refused an assignment, or none.</summary>
-    internal async Task<(long Campaign, CustodyResult? Refused)> WriteAsync(
-        CustodyScope scope, CampaignAct act, CampaignDeclaration declared, CampaignGround ground, CancellationToken cancellationToken)
+    internal static async Task<(long Campaign, CustodyResult? Refused)> WriteAsync(
+        CustodyScope scope, CampaignDrawing drawing, CampaignAct act, CampaignDeclaration declared, CampaignGround ground, CancellationToken cancellationToken)
     {
         var seed = Convert.ToHexStringLower(RandomNumberGenerator.GetBytes(SeedSize));
         Bound[] values = [.. Values(act, declared, ground), new("seed", NpgsqlDbType.Text, seed)];

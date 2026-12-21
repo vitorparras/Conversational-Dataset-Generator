@@ -192,6 +192,24 @@ public sealed partial class ReportRouteTests
         Assert.Equal($"{items[1]}|0|11|name|open", await world.ReadDraftsAsync(Recorded));
     }
 
+    // The conversation is read whole by who has one item of it, and only the items of the person are theirs to report.
+    [DatabaseFact]
+    public async Task ItemOfAnotherIsReadBesideAndNeverOfferedToReport()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Texts);
+        await world.RemoveAssignmentAsync(items[1]);
+        var asked = await AskedAsync(world, items[0]);
+
+        var forged = await SendAsync(world, items[0], asked, "nome", $"{items[1]}:0");
+        var afterForged = await world.ReadDraftsAsync(Recorded);
+        var sent = await SendAsync(world, items[0], forged, "nome", $"{items[0]}:1");
+
+        Assert.Equal([$"{items[0]}:1", $"{items[0]}:2"], Pieces().Matches(FormOf(asked)).Select(found => found.Groups[1].Value));
+        Assert.Equal((HttpStatusCode.BadRequest, "", HttpStatusCode.SeeOther), (forged.Status, afterForged, sent.Status));
+        Assert.Equal($"{items[0]}|0|12|name|open", await world.ReadDraftsAsync(Recorded));
+    }
+
     /// <summary>Sends while the drafts are held, which the screen reads after the gate and before the report, and lets it go on after the act given.</summary>
     private static async Task<Reply> WhileDraftsAreHeldAsync(MarkingWorld world, Func<Task<Reply>> send, Func<Task> act)
     {

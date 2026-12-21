@@ -41,6 +41,22 @@ internal sealed class ReadingDesk
             ? await new MaterialOutlineReader(source).ReadAsync(ContentActor.Person(reader), domainId, itemId, cancellationToken).ConfigureAwait(false)
             : null;
 
+    /// <summary>The items, of the ones given, that are assigned to the person: of the material they read whole, the only ones they report or doubt.</summary>
+    internal async Task<IReadOnlyList<long>> MineAmongAsync(long reader, int domainId, IEnumerable<long> items, CancellationToken cancellationToken)
+    {
+        // shortcut: one reading per item, of a block of four; read them in one statement if the block grows.
+        List<long> mine = [];
+        foreach (var item in items)
+        {
+            if (await assignments.IsMineAsync(domainId, reader, item, cancellationToken).ConfigureAwait(false))
+            {
+                mine.Add(item);
+            }
+        }
+
+        return mine;
+    }
+
     /// <summary>How many times the person opened the texts of the items given, which a page posts back so that a post sent again reads nothing.</summary>
     internal Task<long> ReadingsAsync(long reader, int domainId, IReadOnlyList<long> items, CancellationToken cancellationToken) =>
         new ItemReadings(source).CountAsync(ContentActor.Person(reader), domainId, items, cancellationToken);

@@ -31,7 +31,7 @@
             {
                 <Notice Kind="Notice.Tone.Error">@Refusal</Notice>
             }
-            <Field Id="@WordField" Caption="Palavra que você não entendeu" Hint="As palavras de cada item do bloco, na ordem do texto e sem repetição." Options="words" Required="true"
+            <Field Id="@WordField" Caption="Palavra que você não entendeu" Hint="As palavras de cada item seu do bloco, na ordem do texto e sem repetição." Options="words" Required="true"
                    Error="@(Doubt == Standing.NothingChosen ? NothingChosen : null)" Autofocus="true" />
             <WaitNotice Id="duvida-espera" Text="Registrando a dúvida; a resposta pode levar alguns segundos." />
             <div class="actions">

@@ -246,7 +246,7 @@ internal static class MarkingScreensEndpoint
         var (reader, domain, view, desk) = (target.Reader, target.Domain, shown.View, sources.Desk!);
         var offered = shown is { Report: null, Doubt: null }
             ? await MarkingSupport.OfferedAsync(sources, target, view, context.RequestAborted)
-            : await MarkingSupport.ClearancesAsync(sources, target, MarkingSupport.ShownIn(view), context.RequestAborted);
+            : await MarkingSupport.ClearancesAsync(sources, target, await desk.MineAmongAsync(reader, domain, MarkingSupport.ShownIn(view), context.RequestAborted), context.RequestAborted);
         var (first, last) = view.Searched ? view.Reach : (view.Block, view.Block);
         var opened = Enumerable.Range(first, last - first + 1).SelectMany(block => MaterialBlocks.In(view.Parts, block));
         var read = await desk.OpenAsync(reader, domain, [.. opened.Where(part => !part.Emptied).Select(part => part.ItemId)], context.RequestAborted);
@@ -277,7 +277,7 @@ internal static class MarkingScreensEndpoint
             ContentReadOutcome.Read => Shown(context, shown with
             {
                 View = view with { Readings = await desk.ReadingsAsync(reader, domain, shown.Items, context.RequestAborted) },
-                Texts = texts,
+                Texts = shown.Doubt is null ? texts : texts.Where(text => offered.ContainsKey(text.Key)).ToDictionary(),
                 Term = read.Term
             }),
             _ => throw new ArgumentOutOfRangeException(nameof(context), read.Outcome, "The reading of the block ended in a way the screen does not answer."),

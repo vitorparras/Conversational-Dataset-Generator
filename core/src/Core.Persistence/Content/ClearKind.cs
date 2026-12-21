@@ -34,7 +34,7 @@ public enum ClearKind
     /// <summary>The list of the steps of a sanitization, one name of lowercase letters, digits and underscores with its version per line, which the table checks by form.</summary>
     Steps = 8,
 
-    /// <summary>Whole numbers the table checks are not negative, one for each step of a sanitization: how many edits it made, never a position.</summary>
+    /// <summary>Whole numbers the table checks are not negative, one for each step of a sanitization, how many edits it made and never a position, or one for each count a measurement is weighed by.</summary>
     Counts = 9,
 
     /// <summary>A yes or no about the row: whether the marker of an item stands for an author.</summary>
@@ -42,4 +42,7 @@ public enum ClearKind
 
     /// <summary>A day of the calendar, with no hour: the one a campaign stops on.</summary>
     Day = 10,
+
+    /// <summary>The results of a measurement: names of measures, codes and numbers in one text without a space or an accent, which the table checks by form.</summary>
+    Measures = 11,
 }

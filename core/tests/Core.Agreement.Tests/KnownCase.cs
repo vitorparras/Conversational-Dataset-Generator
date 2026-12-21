@@ -14,6 +14,8 @@ internal sealed record KnownCase(string Name, string ReplicatedCounting, IReadOn
     private IReadOnlyCollection<MeasuredAxis> Axes =>
         [.. Readings.SelectMany(reading => reading.Dimensions).GroupBy(given => given.Key, given => given.Value).Select(axis => new MeasuredAxis(axis.Key, [.. axis.Distinct()]))];
 
+    public CampaignMeasurement MeasuredWhole() => CampaignMeasure.Of(Readings, new CampaignConventions(Counting, Axes, SuggestionOffered: true));
+
     public CampaignAgreement Measured() => ObservedAgreementMeasure.Of(Readings, Counting);
 
     public DimensionsAgreement MeasuredDimensions() => DimensionMeasure.Of(Readings, Counting, Axes);

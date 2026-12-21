@@ -2,9 +2,10 @@
 
 > Descrição. 2026-10-04.
 > Estado no código: `core/src/Core.Agreement` calcula a concordância observada, por dimensão e de
-> fronteira, o kappa de cada par de pessoas e o alfa da campanha, e nada ainda chama essas medidas;
-> o sorteio da dupla, também dele, roda ao abrir a campanha, e a regra da divergência, ao gravar a
-> segunda leitura. A resolução é serviço, ainda sem tela.
+> fronteira, o kappa de cada par de pessoas e o alfa da campanha. O sorteio da dupla, também dele,
+> roda ao abrir a campanha, e a regra da divergência, ao gravar a segunda leitura.
+> `core/src/Core.Persistence/Content/Measuring` mede uma campanha e guarda o resultado em
+> `content.measurement`, sem a fronteira. A resolução e a medição são serviço, ainda sem tela.
 > O resto vem com a [concordância](../roadmap/008-concordancia.md).
 
 Este módulo responde a uma pergunta: este recorte de anotação está bom o suficiente para sair? Ele
@@ -60,6 +61,13 @@ número de leituras por item; nele, ao contrário da concordância observada, o 
 de leituras. Sai duas vezes: com a distância uniforme e com a da sobreposição da parcial, cada um
 com o seu nome. Quando o acaso sozinho explica tudo, o coeficiente fica sem valor.
 
+## Com e sem sugestão aceita
+
+Cada medida da campanha sai duas vezes: com todos os rótulos e sem os que são sugestão aceita sem
+alteração. Cada resultado tem o seu denominador, e o item cujas leituras são todas de sugestão
+aceita é contado à parte. Junto sai a taxa de leituras aceitas, corrigidas e criadas. A campanha que
+não ofereceu sugestão diz isso: os dois resultados coincidem e a taxa fica sem valor.
+
 ## Divergência não é defeito
 
 Duas pessoas que discordam sobre um item disseram algo sobre a taxonomia, não sobre si mesmas.
@@ -77,6 +85,38 @@ evidência de onde a taxonomia é ambígua.
 
 Recalcular dá o número de hoje; guardar dá a série, e é a série que diz se a qualidade melhorou
 depois de uma mudança na taxonomia ou no treinamento de quem anota.
+
+Quem mede é a Avaliação, uma campanha por vez: pedir duas juntas é recusado. Entram as anotações
+originais e independentes. A correção e a segunda passagem da mesma pessoa ficam fora e são
+contadas; as de trecho também, porque a fronteira só foi provada com dado sintético. A da conversa
+inteira é contada à parte, por não ser de um item.
+
+A medição guarda os números, o resumo criptográfico das leituras e as convenções que mudam o
+resultado: a função de crédito, a distância, se o item replicado conta uma vez ou todas e as casas
+do arredondamento. O resto da base — taxonomia com versão, forma do material, itens, de quantos a
+dupla pôde sair e se havia sugestão — está na campanha, que não muda depois de aberta, e sai junto
+na consulta. A conta é exata até o fim e se arredonda uma vez, para seis casas, ao guardar; a ordem
+das leituras não a altera, e as mesmas leituras dão os mesmos bytes. Não há texto nela, nem nome ou
+identificador de quem anotou: cada par de pessoas sai pelos códigos sorteados da campanha, e quem
+mede não alcança o nome. Ela não se edita nem se apaga. Medir deixa um evento na cadeia, com a
+concessão de quem mediu; ler as medições de uma campanha deixa outro, e sem ele nada é entregue.
+
+O replicado conta uma vez, no item de menor número, a menos que se peça para contar todos. Replicado
+é o item em que toda mensagem repete um mesmo item anterior.
+
+Duas medições se comparam quando têm a mesma unidade e as mesmas convenções, a sugestão incluída;
+senão o sistema nomeia cada ponto que impede. Dentro de um domínio, a versão da taxonomia também
+impede. Entre domínios ela não se compara, porque cada um tem a sua, e o tamanho da base não impede,
+porque a série existe para vê-lo crescer.
+
+Uma medição nova só é guardada quando a base mudou o bastante desde a última da mesma campanha
+([0088](../decisoes/0088-contagem-escondida-entre-leituras.md)); senão a subtração das duas mostraria
+o que o limite do recorte pequeno esconde. Sobre as mesmas leituras, só se guarda outra para contar
+os replicados do outro modo.
+
+As partes pesadas são, em cada modo de contar o replicado, os itens medidos, os medidos sem as
+sugestões aceitas e a diferença entre os dois. As demais contagens da medição ficam guardadas sem
+peso na regra, e a tela que as mostrar esconde a contagem pequena ou pouco mudada.
 
 Guardar não basta. Toda métrica que acompanha um dataset precisa ser refazível por quem o recebe, a
 partir do que está no artefato ([requisito 016](../requisitos/016-metricas-recalculaveis.md)).

@@ -1,4 +1,5 @@
 using Core.Persistence.Content;
+using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Emptying;
 using Core.Persistence.Custody;
@@ -66,14 +67,50 @@ public sealed class CampaignLookupTests
         var label = await read.LabelAsync(campaign, read.First);
         Assert.Equal(CampaignOutcome.Done, await read.Ready.CloseAsync(campaign));
 
-        var found = await read.Assignments.LookUpAsync(read.Ready.Curator, campaign, label, Token);
-        var unknown = await read.Assignments.LookUpAsync(read.Ready.Curator, campaign, "AAA-AAA", Token);
-        var refused = await read.Assignments.LookUpAsync(read.Ready.Curator with { PersonId = read.First }, campaign, label, Token);
+        var found = await read.Assignments.LookUpAsync(read.Ready.Curator, new LabelAsked(campaign, label, Seen: 0), Token);
+        var unknown = await read.Assignments.LookUpAsync(read.Ready.Curator, new LabelAsked(campaign, "AAA-AAA", Seen: 0), Token);
+        var refused = await read.Assignments.LookUpAsync(read.Ready.Curator with { PersonId = read.First }, new LabelAsked(campaign, label, Seen: 0), Token);
 
         Assert.Equal((CampaignOutcome.Done, "zqx-active"), (found.Outcome, found.Name));
         Assert.Equal((CampaignOutcome.LabelUnknown, null), (unknown.Outcome, unknown.Name));
         Assert.Equal((CampaignOutcome.NotCuration, null), (refused.Outcome, refused.Name));
         Assert.Equal([$"campaign|{campaign}|campaign_label_read|administrative_act|pessoa/{read.First}|{read.Ready.World.Curator}"], await read.EventsAsync("campaign_label_read"));
+    }
+
+    [DatabaseFact]
+    public async Task PageSentAgainRecordsNoOtherLookupAndGivesNoName()
+    {
+        await using var read = await RedistributionCase.CreateAsync();
+        var campaign = await read.OpenAsync(50);
+        var (first, second) = (await read.LabelAsync(campaign, read.First), await read.LabelAsync(campaign, read.People[1]));
+        var asked = new LabelAsked(campaign, first, await read.Assignments.LookupsAsync(read.Ready.Curator, campaign, first, Token));
+
+        var answers = await Task.WhenAll(read.Assignments.LookUpAsync(read.Ready.Curator, asked, Token), read.Assignments.LookUpAsync(read.Ready.Curator, asked, Token));
+        var recorded = await read.EventsAsync("campaign_label_read");
+        var seen = (await read.Assignments.LookupsAsync(read.Ready.Curator, campaign, first, Token), await read.Assignments.LookupsAsync(read.Ready.Curator, campaign, second, Token));
+        var anew = await read.Assignments.LookUpAsync(read.Ready.Curator, asked with { Seen = 1 }, Token);
+
+        Assert.Equal([(CampaignOutcome.Done, "zqx-active"), (CampaignOutcome.Changed, null)], answers.Select(answer => (answer.Outcome, answer.Name)).OrderBy(answer => answer.Outcome));
+        Assert.Single(recorded);
+        Assert.Equal((1, 0), seen);
+        Assert.Equal((CampaignOutcome.Done, "zqx-active"), (anew.Outcome, anew.Name));
+    }
+
+    [DatabaseFact]
+    public async Task EventOfTheLookupSaysTheCodeAndNotWhoseItIs()
+    {
+        await using var read = await RedistributionCase.CreateAsync();
+        var campaign = await read.OpenAsync(50);
+        var label = await read.LabelAsync(campaign, read.First);
+        _ = await read.Assignments.LookUpAsync(read.Ready.Curator, new LabelAsked(campaign, label, Seen: 0), Token);
+
+        var now = DateTimeOffset.UtcNow;
+        var events = await new AccessSeries(read.Ready.World.Content.DataSource).PageAsync(new AccessFilter(now.AddDays(-1), now.AddDays(1)) { Take = 100 }, Token);
+
+        var told = Assert.Single(events, line => line.Step == CustodyStep.CampaignLabelRead);
+        Assert.Equal((label, new CustodyItem(CustodyItemKind.Campaign, campaign)), (told.Label, told.Item));
+        Assert.DoesNotContain("zqx-active", told.ToString(), StringComparison.Ordinal);
+        Assert.All(events.Where(line => line.Step != CustodyStep.CampaignLabelRead), line => Assert.Null(line.Label));
     }
 
     [DatabaseFact]
@@ -83,7 +120,7 @@ public sealed class CampaignLookupTests
         var board = await read.BoardAsync();
         await read.Ready.World.Content.BreakTheChainAsync();
 
-        var name = await read.Assignments.LookUpAsync(read.Ready.Curator, board.Campaign, board.Shares[0].Label, Token);
+        var name = await read.Assignments.LookUpAsync(read.Ready.Curator, new LabelAsked(board.Campaign, board.Shares[0].Label, Seen: 0), Token);
         var drawn = await read.RedistributeAsync(board.Campaign);
 
         Assert.Equal((CampaignOutcome.NotRecorded, null), (name.Outcome, name.Name));

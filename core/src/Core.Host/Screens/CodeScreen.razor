@@ -1,6 +1,7 @@
 @using System.Globalization
 @using Core.Host.Endpoints
 @using Core.Persistence.Content.Assigning
+@using Core.Persistence.Content.Campaigning
 
 @if (Found?.Name is { } name)
 {
@@ -14,7 +15,11 @@
 else
 {
     <h1>Ver quem é @Code?</h1>
-    @if (Found is not null)
+    @if (Found?.Outcome == CampaignOutcome.Changed)
+    {
+        <Notice>@RepeatedNote</Notice>
+    }
+    else if (Found is not null)
     {
         <Notice Kind="Notice.Tone.Error">a consulta não pôde ser registrada, e por isso o nome não aparece; tente de novo em instantes.</Notice>
     }
@@ -22,6 +27,7 @@ else
     <form class="form" method="post" action="@ScreenPaths.CampaignCodeOf(Code)" data-wait="consulta-espera">
         <PageDomain />
         <input type="hidden" name="@RedistributionScreen.CampaignField" value="@Campaign.ToString(CultureInfo.InvariantCulture)" />
+        <input type="hidden" name="@SeenField" value="@Lookups.ToString(CultureInfo.InvariantCulture)" />
         <WaitNotice Id="consulta-espera" Text="Registrando a consulta; a resposta pode levar alguns segundos." />
         <div class="actions">
             <Button Id="ver-nome" Kind="Button.Look.Primary">Ver o nome</Button>
@@ -31,6 +37,11 @@ else
 }
 
 @code {
+    /// <summary>How many times the person had looked the code up when the page was opened, so that a page loaded again records nothing.</summary>
+    internal const string SeenField = "consultas";
+
+    internal const string RepeatedNote = "a consulta desta página já foi registrada, e nenhuma outra foi; para ver o nome de novo, use o botão.";
+
     /// <summary>The campaign the code is of, which the form takes back.</summary>
     [Parameter, EditorRequired]
     public long Campaign { get; set; }
@@ -41,6 +52,10 @@ else
     /// <summary>What became of the lookup; none before it is asked for.</summary>
     [Parameter]
     public LabelLookup? Found { get; set; }
+
+    /// <summary>How many times the person already looked the code up.</summary>
+    [Parameter]
+    public long Lookups { get; set; }
 
     internal static string TitleOf(string code, LabelLookup? found) => found?.Name is null ? $"Ver quem é {code}" : code;
 }

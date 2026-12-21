@@ -117,28 +117,49 @@ public sealed class CampaignAssignments
             cancellationToken);
     }
 
-    /// <summary>The name behind one code of the campaign, recorded in the chain as looked up by the person; without the record there is no name.</summary>
+    /// <summary>How many times the person already looked the code up: what the page that asks for the name says it has seen.</summary>
     /// <param name="act">Who asks, and where.</param>
     /// <param name="campaign">The campaign, open or closed.</param>
     /// <param name="label">The code.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public async Task<LabelLookup> LookUpAsync(CampaignAct act, long campaign, string label, CancellationToken cancellationToken)
+    public async Task<long> LookupsAsync(CampaignAct act, long campaign, string label, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(act);
         ArgumentNullException.ThrowIfNull(label);
-        (long Id, string Name, DateTimeOffset At) holder = default;
+        var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            return (await HolderAsync(transaction.AsCustodyScope(), act, new LabelAsked(campaign, label, Seen: 0), cancellationToken).ConfigureAwait(false))?.Lookups ?? 0;
+        }
+    }
+
+    /// <summary>The name behind one code of the campaign, recorded in the chain as looked up by the person; without the record there is no name.</summary>
+    /// <param name="act">Who asks, and where.</param>
+    /// <param name="asked">The code asked about; when the person looked it up after the page was opened, as a page sent again does, nothing is recorded and no name comes.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public async Task<LabelLookup> LookUpAsync(CampaignAct act, LabelAsked asked, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(act);
+        ArgumentNullException.ThrowIfNull(asked);
+        LabelHolder? holder = null;
         var recorded = await writing.RunAsync(
             act,
             async scope =>
             {
-                Bound[] values = [new("campaign", NpgsqlDbType.Bigint, campaign), new("label", NpgsqlDbType.Text, label)];
-                holder = (await RowsAsync(scope, ContentQueries.ReadLabelHolder, values, row => (row.GetInt64(0), row.GetString(1), row.GetFieldValue<DateTimeOffset>(2)), cancellationToken)
-                    .ConfigureAwait(false)).SingleOrDefault();
-                return holder.Id == 0 ? null : CustodyEvent.CampaignLabelRead(act.PersonId, campaign, holder.Id);
+                holder = await HolderAsync(scope, act, asked, cancellationToken).ConfigureAwait(false);
+                return holder?.Lookups == asked.Seen ? CustodyEvent.CampaignLabelRead(act.PersonId, asked.Campaign, holder.Id) : null;
             },
-            () => new CampaignResult(CampaignOutcome.LabelUnknown),
+            () => new CampaignResult(holder is null ? CampaignOutcome.LabelUnknown : CampaignOutcome.Changed),
             cancellationToken).ConfigureAwait(false);
-        return recorded.Outcome == CampaignOutcome.Done ? new LabelLookup(CampaignOutcome.Done, holder.Name, holder.At) : new LabelLookup(recorded.Outcome);
+        return recorded.Outcome == CampaignOutcome.Done ? new LabelLookup(CampaignOutcome.Done, holder?.Name, holder?.At ?? default) : new LabelLookup(recorded.Outcome);
+    }
+
+    private static async Task<LabelHolder?> HolderAsync(CustodyScope scope, CampaignAct act, LabelAsked asked, CancellationToken cancellationToken)
+    {
+        Bound[] values = [new("campaign", NpgsqlDbType.Bigint, asked.Campaign), new("label", NpgsqlDbType.Text, asked.Label), new("asker", NpgsqlDbType.Bigint, act.PersonId)];
+        return (await RowsAsync(
+            scope, ContentQueries.ReadLabelHolder, values, row => new LabelHolder(row.GetInt64(0), row.GetString(1), row.GetFieldValue<DateTimeOffset>(2), row.GetInt64(3)), cancellationToken)
+            .ConfigureAwait(false)).SingleOrDefault();
     }
 
     /// <summary>Removes, as the system declared, the assignments in force of the people of the campaign who no longer annotate, by the rule of the grant that ended; the answer of the chain that refused one, or none.</summary>
@@ -162,4 +183,6 @@ public sealed class CampaignAssignments
         new(row.GetString(0), row.GetBoolean(1), row.GetInt32(2), row.GetInt32(3), row.GetInt32(4), row.GetInt32(5));
 
     private static Bound[] Of(long campaign) => [new("campaign", NpgsqlDbType.Bigint, campaign), new("annotation", NpgsqlDbType.Text, PersonFunctions.Annotation)];
+
+    private sealed record LabelHolder(long Id, string Name, DateTimeOffset At, long Lookups);
 }

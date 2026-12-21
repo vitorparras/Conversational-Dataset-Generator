@@ -61,10 +61,10 @@ public sealed class AssignmentRouteTests
 
         _ = await world.GetAsync(ScreenPaths.CampaignCodeOf(first));
         var before = await world.ScalarAsync(Lookups);
-        var one = await world.PostAsync(ScreenPaths.CampaignCodeOf(first), [Asked(campaign)]);
-        var other = await world.PostAsync(ScreenPaths.CampaignCodeOf(second), [Asked(campaign)]);
-        var again = await world.PostAsync(ScreenPaths.CampaignCodeOf(first), [Asked(campaign)]);
-        var unknown = await world.PostAsync(ScreenPaths.CampaignCodeOf("AAA-AAA"), [Asked(campaign)]);
+        var one = await world.PostAsync(ScreenPaths.CampaignCodeOf(first), Asked(campaign));
+        var other = await world.PostAsync(ScreenPaths.CampaignCodeOf(second), Asked(campaign));
+        var again = await world.PostAsync(ScreenPaths.CampaignCodeOf(first), Asked(campaign, seen: "1"));
+        var unknown = await world.PostAsync(ScreenPaths.CampaignCodeOf("AAA-AAA"), Asked(campaign));
         var missing = await world.GetAsync(Missing);
 
         Assert.Equal(string.Empty, before);
@@ -73,6 +73,27 @@ public sealed class AssignmentRouteTests
         AssertFact("Pessoa", First, again.Page);
         Assert.Equal((HttpStatusCode.NotFound, missing.Status), (unknown.Status, (await world.GetAsync(ScreenPaths.CampaignCodeOf("AAA-AAA"))).Status));
         Assert.Equal(string.Join(',', new[] { first, second, first }.Select(label => $"{world.Curator}|{campaign}|{label}|t")), await world.ScalarAsync(Lookups));
+    }
+
+    [DatabaseFact]
+    public async Task PageOfANameLoadedAgainRecordsNoOtherLookupAndOffersTheButton()
+    {
+        await using var world = await OpenAsync("0");
+        var label = await LabelAsync(world, First);
+        var asking = await world.GetAsync(ScreenPaths.CampaignCodeOf(label));
+        var typed = Asked(await CampaignAsync(world), HiddenOf(CodeScreen.SeenField, asking.Page));
+
+        var named = await world.PostAsync(ScreenPaths.CampaignCodeOf(label), typed);
+        var once = await world.ScalarAsync(Lookups);
+        var loaded = await world.PostAsync(ScreenPaths.CampaignCodeOf(label), typed);
+        var twice = await world.ScalarAsync(Lookups);
+        var anew = await world.PostAsync(ScreenPaths.CampaignCodeOf(label), Asked(await CampaignAsync(world), HiddenOf(CodeScreen.SeenField, loaded.Page)));
+
+        AssertFact("Pessoa", First, named.Page);
+        Assert.Equal((HttpStatusCode.Conflict, once), (loaded.Status, twice));
+        Assert.Contains(CodeScreen.RepeatedNote, loaded.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain(First, loaded.Page, StringComparison.Ordinal);
+        AssertFact("Pessoa", First, anew.Page);
     }
 
     [DatabaseFact]
@@ -164,7 +185,7 @@ public sealed class AssignmentRouteTests
 
         await SeededCampaigns.CloseAsync(world.Submissions.Database.AppConnectionString, SubmissionWorld.Domain);
         Assert.Equal(HttpStatusCode.SeeOther, (await world.PostAsync(ScreenPaths.Campaign, typed)).Status);
-        var found = await world.PostAsync(ScreenPaths.CampaignCodeOf(label), [Asked(campaign)]);
+        var found = await world.PostAsync(ScreenPaths.CampaignCodeOf(label), Asked(campaign));
         var unsaid = await world.PostAsync(ScreenPaths.CampaignCodeOf(label), []);
 
         Assert.NotEqual(campaign, await CampaignAsync(world));
@@ -181,7 +202,7 @@ public sealed class AssignmentRouteTests
         await LeaveAsync(world);
         await world.RefuseInTheChainAsync("campaign_label_read");
 
-        var asked = await world.PostAsync(ScreenPaths.CampaignCodeOf(await LabelAsync(world, First)), [Asked(await CampaignAsync(world))]);
+        var asked = await world.PostAsync(ScreenPaths.CampaignCodeOf(await LabelAsync(world, First)), Asked(await CampaignAsync(world)));
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, asked.Status);
         Assert.Contains("a consulta não pôde ser registrada", asked.Page, StringComparison.Ordinal);
@@ -244,8 +265,8 @@ public sealed class AssignmentRouteTests
     private static string HiddenOf(string field, string page) =>
         System.Text.RegularExpressions.Regex.Match(page, $"name=\"{field}\" value=\"([^\"]*)\"").Groups[1].Value;
 
-    // The field the page of a code sends: the campaign it showed.
-    private static KeyValuePair<string, string> Asked(string campaign) => new(RedistributionScreen.CampaignField, campaign);
+    // The fields the page of a code sends: the campaign it showed and how many times whoever asks had looked the code up.
+    private static KeyValuePair<string, string>[] Asked(string campaign, string seen = "0") => [new(RedistributionScreen.CampaignField, campaign), new(CodeScreen.SeenField, seen)];
 
     private static Task<string> CampaignAsync(ReversalScreensWorld world) => world.ScalarAsync("SELECT max(id)::text FROM content.campaign");
 

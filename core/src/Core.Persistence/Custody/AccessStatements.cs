@@ -16,7 +16,8 @@ internal static class AccessStatements
             LIMIT @take OFFSET @skip)
         SELECT page.occurred_at, actor.name, d.name, page.step, page.reason, page.item_kind, page.item_id,
                CASE WHEN page.step = 'access_refused' THEN page.reference END, granted.term_reference, grantee.name,
-               CASE WHEN page.item_kind = 'report' THEN substr(page.reference, 6)::bigint END
+               CASE WHEN page.item_kind = 'report' THEN substr(page.reference, 6)::bigint END,
+               CASE WHEN page.step = 'campaign_label_read' THEN public.label_looked_up(page.sequence) END
         FROM page
         CROSS JOIN LATERAL (SELECT public.event_domain(page.item_kind, page.item_id) AS id) of_item
         LEFT JOIN public.domain d ON d.id = of_item.id

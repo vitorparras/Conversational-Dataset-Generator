@@ -102,7 +102,8 @@ concessão não encontra o que já saiu para outra pessoa. De duas confirmaçõe
 reparte, e a outra é avisada de que a divisão já foi feita.
 
 A Atribuição mostra as pessoas pelo código. O nome sai um código por vez, a pedido da Curadoria, na
-transação que registra a consulta: sem o registro não há nome.
+transação que registra a consulta: sem o registro não há nome. Recarregar a página do nome não
+consulta de novo. A tela de eventos diz qual código foi consultado, e não de quem ele é.
 
 A lista de cada pessoa traz, na ordem sorteada para ela, o que é dela e ela ainda não anotou; "não
 foi possível decidir" também é decisão e tira o item da lista. Item não atribuído responde como

@@ -20,4 +20,7 @@ public sealed record AccessEvent(DateTimeOffset At, string? Person, string? Doma
 
     /// <summary>The item of the text a report is about; only for a report of personal data and its decision.</summary>
     public long? ReportedItem { get; init; }
+
+    /// <summary>The code of the campaign that was looked up, never whose it is; only for the lookup of a code.</summary>
+    public string? Label { get; init; }
 }

@@ -18,7 +18,7 @@ public enum CampaignOutcome
     /// <summary>The chain did not take the event, and nothing was written.</summary>
     NotRecorded,
 
-    /// <summary>What was left is no longer what the person confirmed, or nobody can receive it, and nothing was written.</summary>
+    /// <summary>What the page showed is no longer so — what was left, who can receive it or the lookups of the code —, and nothing was written.</summary>
     Changed,
 
     /// <summary>The campaign has no such code, and nothing was written.</summary>

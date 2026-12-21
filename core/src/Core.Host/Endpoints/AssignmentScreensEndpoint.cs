@@ -43,16 +43,23 @@ internal static class AssignmentScreensEndpoint
         };
     });
 
-    private static Task<IResult> AskAsync(HttpContext context, string codigo, [AsParameters] AssignmentSources sources) => ActingAsync(context, sources, acting =>
-        Task.FromResult<IResult>(acting.Board.Shares.Any(share => share.Label == codigo) ? Naming(context, acting.Board.Campaign, codigo, null) : ScreenResult.NotFound(context)));
+    private static Task<IResult> AskAsync(HttpContext context, string codigo, [AsParameters] AssignmentSources sources) => ActingAsync(context, sources, async acting =>
+        acting.Board.Shares.Any(share => share.Label == codigo) ? await NamingAsync(context, acting, acting.Board.Campaign, codigo) : ScreenResult.NotFound(context));
 
     private static Task<IResult> LookUpAsync(HttpContext context, string codigo, [AsParameters] AssignmentSources sources) => ActingAsync(context, sources, async acting =>
     {
         // The campaign is the one the page showed: with another opened meanwhile, the code is still of who the person asked about.
-        var campaign = CampaignOf(await RequestReader.FormAsync(context) ?? FormCollection.Empty);
-        var found = await acting.Assignments.LookUpAsync(acting.Act, campaign, codigo, context.RequestAborted);
-        return found.Outcome is CampaignOutcome.Done or CampaignOutcome.NotRecorded ? Naming(context, campaign, codigo, found) : ScreenResult.NotFound(context);
+        var form = await RequestReader.FormAsync(context) ?? FormCollection.Empty;
+        var asked = new LabelAsked(CampaignOf(form), codigo, SeenOf(form));
+        var found = await acting.Assignments.LookUpAsync(acting.Act, asked, context.RequestAborted);
+        return found.Outcome is CampaignOutcome.Done or CampaignOutcome.NotRecorded or CampaignOutcome.Changed
+            ? await NamingAsync(context, acting, asked.Campaign, codigo, found)
+            : ScreenResult.NotFound(context);
     });
+
+    // A form that does not say it is answered as one sent again, with the button and no name.
+    private static long SeenOf(IFormCollection form) =>
+        long.TryParse(form[CodeScreen.SeenField].ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var seen) ? seen : -1;
 
     // None, which no campaign is, when the form does not say it.
     private static long CampaignOf(IFormCollection form) =>
@@ -90,15 +97,21 @@ internal static class AssignmentScreensEndpoint
         return page;
     }
 
-    private static RazorComponentResult<ScreenFrame> Naming(HttpContext context, long campaign, string code, LabelLookup? found)
+    private static async Task<IResult> NamingAsync(HttpContext context, Acting acting, long campaign, string code, LabelLookup? found = null)
     {
         var page = ScreenResult.Of(context, typeof(CodeScreen), CodeScreen.TitleOf(code, found), new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(CodeScreen.Campaign)] = campaign,
             [nameof(CodeScreen.Code)] = code,
             [nameof(CodeScreen.Found)] = found,
+            [nameof(CodeScreen.Lookups)] = await acting.Assignments.LookupsAsync(acting.Act, campaign, code, context.RequestAborted),
         });
-        page.StatusCode = found?.Outcome is CampaignOutcome.NotRecorded ? StatusCodes.Status503ServiceUnavailable : StatusCodes.Status200OK;
+        page.StatusCode = found?.Outcome switch
+        {
+            CampaignOutcome.NotRecorded => StatusCodes.Status503ServiceUnavailable,
+            CampaignOutcome.Changed => StatusCodes.Status409Conflict,
+            _ => StatusCodes.Status200OK,
+        };
         return page;
     }
 

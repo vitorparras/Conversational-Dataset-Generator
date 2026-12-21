@@ -205,7 +205,7 @@
         CustodyStep.ReportRecorded => @<text>Relatou dado pessoal no item @ReportedItemOf(row) (relato @Number(row.Item.Id))</text>,
         CustodyStep.ReportConfirmed => @<text>Confirmou o relato @Number(row.Item.Id), do item @ReportedItemOf(row)</text>,
         CustodyStep.ReportRejected => @<text>Rejeitou o relato @Number(row.Item.Id), do item @ReportedItemOf(row)</text>,
-        CustodyStep.CampaignLabelRead => @<text>Consultou quem é um código da campanha @Number(row.Item.Id)</text>,
+        CustodyStep.CampaignLabelRead => @<text>Consultou quem é o código @(row.Label ?? None) da campanha @Number(row.Item.Id)</text>,
         _ => @<StateMark Kind="StateMark.Tone.Bad">Recusado: @ReasonOf(row) (@WhereOf(row))</StateMark>,
     };
 

@@ -56,7 +56,7 @@ internal static class DivergenceTexts
         }
 
         return sent.StartsWith(ReasonPrefix, StringComparison.Ordinal) && sent.Length > ReasonPrefix.Length
-            ? (ResolutionMotive.TaxonomyReason, false, sent[ReasonPrefix.Length..])
+            ? (Motive: ResolutionMotive.TaxonomyReason, false, sent[ReasonPrefix.Length..])
             : null;
     }
 

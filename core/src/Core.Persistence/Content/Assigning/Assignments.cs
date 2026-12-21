@@ -1,6 +1,5 @@
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
-using Core.Persistence.Custody.Chain.Append;
 using Core.Persistence.Domains;
 using Core.Persistence.People;
 using Npgsql;
@@ -10,36 +9,20 @@ using static Core.Persistence.Content.Rerun.RerunRows;
 namespace Core.Persistence.Content.Assigning;
 
 /// <summary>
-/// The assignments of the items: whether a person has one, how far it is, and the assignment and the removal a person asks for, each written with its event in one serializable
-/// transaction, again after a pause while it conflicts with another, up to three times. The draw of a campaign and the end of a grant write theirs inside the act that causes them.
+/// The assignments of the items: whether a person has one, how far it is, and the removal of the ones a grant past its end left. The draw of a campaign, its redistribution and the end of a grant
+/// write theirs inside the act that causes them.
 /// </summary>
 public sealed class Assignments
 {
-    private const int Attempts = 3;
-    private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(200);
     private readonly NpgsqlDataSource dataSource;
-    private readonly RetryPlan plan;
 
-    /// <summary>The assignments over the database, pausing on the clock given between two tries.</summary>
+    /// <summary>The assignments over the database.</summary>
     /// <param name="dataSource">The source of the connections, with the application's credential.</param>
-    /// <param name="time">The clock on which a write that conflicted pauses before it runs again.</param>
-    public Assignments(NpgsqlDataSource dataSource, TimeProvider time)
+    public Assignments(NpgsqlDataSource dataSource)
     {
         ArgumentNullException.ThrowIfNull(dataSource);
-        ArgumentNullException.ThrowIfNull(time);
         this.dataSource = dataSource;
-        plan = new RetryPlan(Attempts, cancellationToken => Task.Delay(Pause, time, cancellationToken));
     }
-
-    /// <summary>Assigns an item of the campaign open to a person of it, after the ones they have. Whether who asks may assign is for the caller to judge.</summary>
-    /// <param name="request">The item, the person and who asks.</param>
-    /// <param name="cancellationToken">Cancels the writing.</param>
-    public Task<AssignmentResult> AssignAsync(AssignmentRequest request, CancellationToken cancellationToken) => WritingAsync(request, AssignInAsync, cancellationToken);
-
-    /// <summary>Takes the item from the person, and leaves every annotation where it is. Whether who asks may remove is for the caller to judge.</summary>
-    /// <param name="request">The item, the person and who asks.</param>
-    /// <param name="cancellationToken">Cancels the writing.</param>
-    public Task<AssignmentResult> RemoveAsync(AssignmentRequest request, CancellationToken cancellationToken) => WritingAsync(request, RemoveInAsync, cancellationToken);
 
     /// <summary>Removes, by the rule, the assignments that grants past their end left; the refusal that stopped it, for the caller to try again, or null. Nothing depends on the moment
     /// it runs: the end of the grant closes the domain to the person by itself.</summary>
@@ -116,79 +99,6 @@ public sealed class Assignments
             (ContentQueries.ReadMaterialProgress, [new("id", NpgsqlDbType.Bigint, batchId), FunctionOf()]),
             row => new MaterialProgressCounts(row.GetInt32(0), row.GetInt32(1), row.GetInt32(2), row.IsDBNull(3) ? null : row.GetInt32(3)),
             cancellationToken).ConfigureAwait(false)).SingleOrDefault();
-
-    private Task<AssignmentResult> WritingAsync(
-        AssignmentRequest request, Func<CustodyScope, AssignmentRequest, CancellationToken, Task<AssignmentResult>> write, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(request);
-        return ConflictRetry.RunAsync(() => OnceAsync(request, write, cancellationToken), result => result.Refusal?.Outcome == CustodyOutcome.Conflict, plan, cancellationToken);
-    }
-
-    private async Task<AssignmentResult> OnceAsync(
-        AssignmentRequest request, Func<CustodyScope, AssignmentRequest, CancellationToken, Task<AssignmentResult>> write, CancellationToken cancellationToken)
-    {
-        AssignmentResult? result = null;
-        try
-        {
-            var chain = await CustodyTransaction.RunAsync(
-                dataSource,
-                async scope =>
-                {
-                    await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(request.ById), request.DomainId, cancellationToken).ConfigureAwait(false);
-                    result = await write(scope, request, cancellationToken).ConfigureAwait(false);
-                    if (result.Refusal is null)
-                    {
-                        await scope.CommitAsync(cancellationToken).ConfigureAwait(false);
-                    }
-
-                    return result.Refusal;
-                },
-                cancellationToken).ConfigureAwait(false);
-            return chain is null ? result! : new AssignmentResult(AssignmentOutcome.NotRecorded) { Refusal = chain };
-        }
-        catch (PostgresException failed) when (failed.SqlState == CustodyStatements.ChainBrokenSqlState)
-        {
-            return new AssignmentResult(AssignmentOutcome.NotRecorded) { Refusal = CustodyRefusals.ChainBroken() };
-        }
-    }
-
-    private static async Task<AssignmentResult> AssignInAsync(CustodyScope scope, AssignmentRequest request, CancellationToken cancellationToken)
-    {
-        var annotates = await ScalarAsync(
-            scope, (ContentQueries.ReadAssigneeOfItem, [PersonOf(request.PersonId), ItemOf(request.ItemId), FunctionOf()]), cancellationToken).ConfigureAwait(false);
-        if (annotates is null)
-        {
-            return new AssignmentResult(AssignmentOutcome.ItemNotFound);
-        }
-
-        if (annotates is false)
-        {
-            var refused = CustodyEvent.AssignmentRefused(CustodyAuthor.Person(request.ById), request.ItemId, request.PersonId);
-            return Answered(await CustodyAppend.AppendAsync(scope, refused, cancellationToken).ConfigureAwait(false), AssignmentOutcome.WithoutGrant);
-        }
-
-        Bound[] asked = [PersonOf(request.PersonId), ItemOf(request.ItemId)];
-        if (await ScalarAsync(scope, (ContentQueries.ReadCampaignOfItem, asked), cancellationToken).ConfigureAwait(false) is not long campaign)
-        {
-            return new AssignmentResult(AssignmentOutcome.ItemNotFound);
-        }
-
-        return await ScalarAsync(scope, (ContentQueries.ReadAssignmentsInForce, asked), cancellationToken).ConfigureAwait(false) is null
-            ? Answered(await AssignmentWriting.MakeAsync(scope, ActOf(request), campaign, [request.ItemId], cancellationToken).ConfigureAwait(false), AssignmentOutcome.Assigned)
-            : new AssignmentResult(AssignmentOutcome.AlreadyAssigned);
-    }
-
-    private static async Task<AssignmentResult> RemoveInAsync(CustodyScope scope, AssignmentRequest request, CancellationToken cancellationToken)
-    {
-        var removed = await AssignmentWriting.RemoveAsync(scope, ActOf(request), cancellationToken).ConfigureAwait(false);
-        return removed is null ? new AssignmentResult(AssignmentOutcome.NotAssigned) : Answered(removed, AssignmentOutcome.Removed);
-    }
-
-    private static AssignmentResult Answered(CustodyResult chain, AssignmentOutcome done) =>
-        chain.Outcome == CustodyOutcome.Appended ? new AssignmentResult(done) : new AssignmentResult(AssignmentOutcome.NotRecorded) { Refusal = chain };
-
-    private static AssignmentAct ActOf(AssignmentRequest request) =>
-        new(CustodyAuthor.Person(request.ById), new CustodyItem(CustodyItemKind.ItemText, request.ItemId), request.DomainId, request.PersonId);
 
     private static Bound PersonOf(long personId) => new("person", NpgsqlDbType.Bigint, personId);
 

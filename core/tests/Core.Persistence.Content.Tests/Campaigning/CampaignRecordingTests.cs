@@ -1,6 +1,5 @@
 using System.Data;
 using Core.Persistence.Content;
-using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Tests.Content;
 using Core.Persistence.Tests.Fixtures;
@@ -69,7 +68,7 @@ public sealed class CampaignRecordingTests
 
         // The same material is recorded once the campaign has its item and gives it to the person.
         await SeededCampaigns.CoverAsync(ready.World.Content.Database.AppConnectionString, 1);
-        Assert.Equal(AssignmentOutcome.Assigned, (await ready.World.AssignAsync(parts[0], ready.World.First)).Outcome);
+        _ = await ready.World.AssignAsync(parts[0], ready.World.First);
         Assert.Equal(AnnotationOutcome.Recorded, (await SeededAnnotations.TryRecordAsync(ready.World.Content.DataSource, whole)).Outcome);
     }
 

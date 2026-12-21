@@ -19,14 +19,4 @@ public sealed class CustodyAssignmentEventTests
             (CustodyAuthor.Person(3), new CustodyItem(CustodyItemKind.ItemText, 9), CustodyStep.AssignmentRemoved, CustodyReason.AdministrativeAct, "pessoa/7"),
             (removed.Author, removed.Item, removed.Step, removed.Reason, removed.Reference));
     }
-
-    [Fact]
-    public void RefusalSaysThePersonHoldsNoGrant()
-    {
-        var refused = CustodyEvent.AssignmentRefused(CustodyAuthor.Person(3), 9, 7);
-
-        Assert.Equal(
-            (CustodyAuthor.Person(3), new CustodyItem(CustodyItemKind.ItemText, 9), CustodyStep.AssignmentRefused, CustodyReason.AssigneeWithoutGrant, "pessoa/7"),
-            (refused.Author, refused.Item, refused.Step, refused.Reason, refused.Reference));
-    }
 }

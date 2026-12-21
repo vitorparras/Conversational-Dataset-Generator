@@ -1,6 +1,6 @@
 namespace Core.Persistence.Content.Campaigning;
 
-/// <summary>What became of the opening or of the closing of a campaign.</summary>
+/// <summary>What became of an act of the curation on a campaign: its opening, its closing, the new draw of what was left and the lookup of a code.</summary>
 public enum CampaignOutcome
 {
     /// <summary>It was done, with its event.</summary>
@@ -17,4 +17,10 @@ public enum CampaignOutcome
 
     /// <summary>The chain did not take the event, and nothing was written.</summary>
     NotRecorded,
+
+    /// <summary>What was left is no longer what the person confirmed, or nobody can receive it, and nothing was written.</summary>
+    Changed,
+
+    /// <summary>The campaign has no such code, and nothing was written.</summary>
+    LabelUnknown,
 }

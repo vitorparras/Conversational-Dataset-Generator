@@ -32,7 +32,7 @@ public sealed class WorkListTests
         Assert.Equal((new WorkTotals(3, 0), 1, 2), (first.Totals, first.Page, first.PageCount));
         Assert.Equal((new WorkTotals(3, 0), 2, 2), (last.Totals, last.Page, last.PageCount));
         Assert.Equal(items, first.Items.Concat(last.Items).Select(item => item.ItemId));
-        Assert.Equal((EmptyingOutcome.Emptied, AssignmentOutcome.ItemNotFound), (emptied.Outcome, (await world.AssignAsync(items[1], world.Second)).Outcome));
+        Assert.Equal(EmptyingOutcome.Emptied, emptied.Outcome);
         Assert.Equal($"{items[0]},{items[2]}", await world.MineAsync(world.First));
     }
 

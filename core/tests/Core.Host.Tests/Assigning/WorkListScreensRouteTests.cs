@@ -231,11 +231,8 @@ public sealed partial class WorkListScreensRouteTests
         return world;
     }
 
-    private static async Task AssignAsync(EmptyingWorld world, long item, long person)
-    {
-        var assigned = await new Assignments(world.Source, TimeProvider.System).AssignAsync(new AssignmentRequest(1, item, person, world.Curator), Token);
-        Assert.Equal(AssignmentOutcome.Assigned, assigned.Outcome);
-    }
+    private static async Task AssignAsync(EmptyingWorld world, long item, long person) =>
+        Assert.NotEqual(0, await SeededAssignments.GiveAsync(world.Source, 1, world.Curator, person, item));
 
     private static Task<SessionedHost> StartAsync(EmptyingWorld world, DomainGrants? grants = null) =>
         SessionedHost.StartAsync(

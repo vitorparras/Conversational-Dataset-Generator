@@ -552,10 +552,6 @@ public sealed record CustodyEvent
     internal static CustodyEvent AssignmentRemoved(CustodyAuthor author, CustodyItem about, long personId) =>
         new(author, about, CustodyStep.AssignmentRemoved, CustodyReason.AdministrativeAct) { Reference = PersonReference(personId) };
 
-    /// <summary>The event of an assignment refused because the person it was for does not annotate in the domain, by the person who asked for it.</summary>
-    internal static CustodyEvent AssignmentRefused(CustodyAuthor author, long itemId, long personId) =>
-        new(author, new CustodyItem(CustodyItemKind.ItemText, itemId), CustodyStep.AssignmentRefused, CustodyReason.AssigneeWithoutGrant) { Reference = PersonReference(personId) };
-
     /// <summary>The event of a report of personal data, by the person who annotates: the item is the report and the reference the item of the text. The span and the motive never go in the event.</summary>
     internal static CustodyEvent ReportRecorded(long personId, long reportId, long itemId) => AboutReport(personId, reportId, itemId, CustodyStep.ReportRecorded);
 
@@ -668,6 +664,13 @@ public sealed record CustodyEvent
     /// <summary>The event of a divergence resolved by the person who arbitrates, about the same divergence; nothing says which reading was chosen.</summary>
     internal static CustodyEvent DivergenceResolved(long personId, long divergenceId) =>
         new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Divergence, divergenceId), CustodyStep.DivergenceResolved, CustodyReason.AdministrativeAct);
+
+    /// <summary>The event of what was left in the open campaign drawn again by the person, about the same campaign; who received is told by the event of each assignment.</summary>
+    internal static CustodyEvent CampaignRedistributed(long personId, long campaignId) => AboutCampaign(personId, campaignId, CustodyStep.CampaignRedistributed);
+
+    /// <summary>The event of the name behind a code of the campaign opened to the person; the reference is the identifier of whom the code is of.</summary>
+    internal static CustodyEvent CampaignLabelRead(long personId, long campaignId, long lookedUpId) =>
+        AboutCampaign(personId, campaignId, CustodyStep.CampaignLabelRead) with { Reference = PersonReference(lookedUpId) };
 
     private static CustodyEvent AboutCampaign(long personId, long campaignId, CustodyStep step) =>
         new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Campaign, campaignId), step, CustodyReason.AdministrativeAct);

@@ -1,8 +1,8 @@
 # 019 — Telas de campanha, avaliação e parecer
 
 > Descrição. 2026-11-04.
-> Estado no código: existem a campanha, em `/campanha`, e o andamento, em `/andamento`; as rotas
-> estão em `core/src/Core.Host/Endpoints/`.
+> Estado no código: existem a campanha, em `/campanha`, a atribuição, em `/campanha/atribuicao`,
+> e o andamento, em `/andamento`; as rotas estão em `core/src/Core.Host/Endpoints/`.
 
 Campanha de anotação, andamento, concordância e parecer do recorte. Nenhuma tela mostra texto:
 a métrica é sem texto (requisito 029) e consultá-la fica registrado como acesso.
@@ -10,7 +10,7 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
 | ID | Tela | Função | Mostra | Faz | Fase | Issue |
 |---|---|---|---|---|---|---|
 | P1 | Campanha | Curadoria | Regra de dupla anotação, arbitragem, sugestão automática, critério de parada; congelada enquanto roda | Declara e congela | 8 | #621 (regra #136) |
-| P2 | Atribuição | Curadoria | Itens por pessoa, sorteio da dupla com semente registrada, reapresentação sem marca visível | Atribui | 8 | #622 (regra #137, #138) |
+| P2 | Atribuição | Curadoria | Por código: itens, decididos, dupla e o que deixou quem saiu; a semente de cada sorteio | Reparte o que falta e consulta de quem é um código | 8 | #622 (regra #137, #138) |
 | M1 | Andamento | Avaliação | Contagens e estado da campanha, sem texto | Consulta | 6 | #623 (regra #118) |
 | M1 | Concordância | Avaliação | Total, parcial, principal, dimensões, fronteira; onde a divergência se concentra; "recorte pequeno demais" no lugar do número | Consulta | 8 | #624 (regra #145) |
 | M2 | Parecer do recorte | Avaliação | Sim ou não, com a lista do que impediu; o coeficiente só como informação | Consulta | 8 | #625 (regra #152) |
@@ -24,6 +24,11 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   conferência do que congela (`/campanha/conferir`) e o encerramento (`/campanha/encerrar`), que diz
   quantos itens faltam e, sem número, se há divergência por resolver. Declarar e abrir são um ato
   só, e cada domínio tem uma aberta por vez.
+- A atribuição são três telas, sem nome de ninguém nas duas primeiras: a situação
+  (`/campanha/atribuicao`), a confirmação do novo sorteio (`/campanha/atribuicao/redistribuir`), que
+  diz quanto cada código recebe e quantos itens ficam sem par, e a consulta de um código
+  (`/campanha/pessoas/{codigo}`), que só abre o nome depois do botão e a registra. Ninguém atribui
+  item a item.
 - O que o andamento esconde segue a [0080](../decisoes/0080-supressao-complementar-do-recorte-pequeno.md).
 - A campanha congelada não se edita: mudar a regra é declarar outra (decisão
   [0017](../decisoes/0017-dupla-anotacao-e-arbitragem.md)).

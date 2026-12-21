@@ -94,6 +94,8 @@ public static class AuditMap
         [CustodyStep.CampaignClosed] = "o encerramento altera uma linha em tabela que o mapa não compara: a cadeia guarda o evento do encerramento",
         [CustodyStep.DivergenceOpened] = "a divergência grava uma linha junto com a segunda leitura, em tabela que o mapa não compara: a cadeia guarda o evento da abertura",
         [CustodyStep.DivergenceResolved] = "a resolução grava uma linha em tabela que o mapa não compara: a cadeia guarda o evento da resolução",
+        [CustodyStep.CampaignRedistributed] = "a redistribuição grava atribuições em tabela que o mapa não compara: a cadeia guarda o evento dela e um por pessoa que recebeu",
+        [CustodyStep.CampaignLabelRead] = "a consulta de um código é um SELECT do nome da pessoa, sem tabela de conteúdo de texto: a cadeia guarda o evento da consulta",
         [CustodyStep.FreeTextConfirmed] = "a confirmação do texto acompanha a linha do verbete ou do critério, em tabela que o mapa não compara: a cadeia guarda o evento",
         [CustodyStep.MetricsRead] = "a leitura das contagens é um SELECT de agregados em tabelas de conteúdo, sem nenhuma coluna de texto: a cadeia guarda o evento da leitura",
     };

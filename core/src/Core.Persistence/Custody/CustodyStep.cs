@@ -238,4 +238,10 @@ public enum CustodyStep
 
     /// <summary>A divergence was resolved by who arbitrates and wrote neither reading; the item is the divergence, and nothing says which reading was chosen.</summary>
     DivergenceResolved,
+
+    /// <summary>What the people who left an open campaign had not annotated was drawn again among the others, by who curates the domain; the item is the campaign.</summary>
+    CampaignRedistributed,
+
+    /// <summary>Who curates the domain opened the name behind one code of a campaign: the item is the campaign, and the reference is the person, never the code nor the name.</summary>
+    CampaignLabelRead,
 }

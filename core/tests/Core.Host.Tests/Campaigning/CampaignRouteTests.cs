@@ -24,7 +24,7 @@ public sealed class CampaignRouteTests
     public async Task OnlyCurationReachesTheCampaign()
     {
         await using var world = await ReversalScreensWorld.StartAsync();
-        var typed = await ReadyAsync(world);
+        var typed = await CampaignReady.OfAsync(world);
         string[] read = [ScreenPaths.Campaign, ScreenPaths.CampaignNew, ScreenPaths.CampaignClose];
         string[] written = [ScreenPaths.Campaign, ScreenPaths.CampaignReview, ScreenPaths.CampaignClose];
 
@@ -48,7 +48,7 @@ public sealed class CampaignRouteTests
     public async Task ReviewPageShowsEverythingThatFreezes()
     {
         await using var world = await ReversalScreensWorld.StartAsync();
-        var typed = await ReadyAsync(world);
+        var typed = await CampaignReady.OfAsync(world);
 
         var review = await world.PostAsync(ScreenPaths.CampaignReview, typed);
 
@@ -63,7 +63,7 @@ public sealed class CampaignRouteTests
     public async Task OpenCampaignShowsWhatWasDeclaredAndOffersNoChange()
     {
         await using var world = await ReversalScreensWorld.StartAsync();
-        var typed = await ReadyAsync(world);
+        var typed = await CampaignReady.OfAsync(world);
 
         var opened = await world.PostAsync(ScreenPaths.Campaign, typed);
         var shown = await world.GetAsync(ScreenPaths.Campaign);
@@ -74,6 +74,7 @@ public sealed class CampaignRouteTests
         Assert.Contains($"Aberta em {await world.ScalarAsync(Today)}", shown.Page, StringComparison.Ordinal);
         Assert.Contains("0 de 3 itens decididos", shown.Page, StringComparison.Ordinal);
         Assert.Contains(CampaignScreen.HowToChange, shown.Page, StringComparison.Ordinal);
+        Assert.Contains($"href=\"{ScreenPaths.CampaignAssignment}\"", shown.Page, StringComparison.Ordinal);
         AssertDeclared(shown.Page);
         Assert.DoesNotContain($"method=\"post\" action=\"{ScreenPaths.Campaign}", shown.Page, StringComparison.Ordinal);
         Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.Campaign), (again.Status, again.Location));
@@ -85,7 +86,7 @@ public sealed class CampaignRouteTests
     public async Task PointLeftOutIsNamedOnItsFieldWithTheRestAsTyped()
     {
         await using var world = await ReversalScreensWorld.StartAsync();
-        var typed = await ReadyAsync(world);
+        var typed = await CampaignReady.OfAsync(world);
         typed.RemoveAll(field => field.Key == CampaignTyped.PairField);
 
         var refused = await world.PostAsync(ScreenPaths.CampaignReview, typed);
@@ -105,7 +106,7 @@ public sealed class CampaignRouteTests
     public async Task GoingBackFromTheReviewGivesTheDeclarationBackAndOpensNothing()
     {
         await using var world = await ReversalScreensWorld.StartAsync();
-        var typed = await ReadyAsync(world);
+        var typed = await CampaignReady.OfAsync(world);
 
         var back = await world.PostAsync(ScreenPaths.Campaign, [.. typed, new(CampaignReviewScreen.ChangeField, "sim")]);
 
@@ -120,7 +121,7 @@ public sealed class CampaignRouteTests
     public async Task ClosingSaysHowManyItemsLack()
     {
         await using var world = await ReversalScreensWorld.StartAsync();
-        var typed = await ReadyAsync(world);
+        var typed = await CampaignReady.OfAsync(world);
         _ = await world.PostAsync(ScreenPaths.Campaign, typed);
 
         var asked = await world.GetAsync(ScreenPaths.CampaignClose);
@@ -143,7 +144,7 @@ public sealed class CampaignRouteTests
     public async Task PageLeftBehindNeverClosesAnotherCampaign()
     {
         await using var world = await ReversalScreensWorld.StartAsync();
-        _ = await world.PostAsync(ScreenPaths.Campaign, await ReadyAsync(world));
+        _ = await world.PostAsync(ScreenPaths.Campaign, await CampaignReady.OfAsync(world));
 
         var sent = await world.PostAsync(ScreenPaths.CampaignClose, [new(CampaignCloseScreen.CampaignField, "999999")]);
 
@@ -155,7 +156,7 @@ public sealed class CampaignRouteTests
     public async Task ChainThatRefusesTheOpeningOpensNothingAndSaysSo()
     {
         await using var world = await ReversalScreensWorld.StartAsync();
-        var typed = await ReadyAsync(world);
+        var typed = await CampaignReady.OfAsync(world);
         await world.RefuseInTheChainAsync("campaign_opened");
 
         var opened = await world.PostAsync(ScreenPaths.Campaign, typed);
@@ -168,7 +169,7 @@ public sealed class CampaignRouteTests
     public async Task ChainThatRefusesTheClosingKeepsTheCampaignOpenAndSaysSo()
     {
         await using var world = await ReversalScreensWorld.StartAsync();
-        _ = await world.PostAsync(ScreenPaths.Campaign, await ReadyAsync(world));
+        _ = await world.PostAsync(ScreenPaths.Campaign, await CampaignReady.OfAsync(world));
         await world.RefuseInTheChainAsync("campaign_closed");
 
         var closing = await world.PostAsync(ScreenPaths.CampaignClose, [new(CampaignCloseScreen.CampaignField, await world.ScalarAsync("SELECT max(id)::text FROM content.campaign"))]);
@@ -181,7 +182,7 @@ public sealed class CampaignRouteTests
     public async Task ShareWithoutEnoughNewItemsIsRefusedWithTheLargestAndTheWaysOut()
     {
         await using var world = await ReversalScreensWorld.StartAsync();
-        var typed = await ReadyAsync(world);
+        var typed = await CampaignReady.OfAsync(world);
         _ = await world.PostAsync(ScreenPaths.Campaign, typed);
         _ = await SeededAnnotations.RecordAsync(
             world.Submissions.DataSource, SubmissionWorld.Domain, ReversalScreensWorld.Annotator, long.Parse(await world.ScalarAsync("SELECT min(item_id)::text FROM content.campaign_item"), CultureInfo.InvariantCulture));
@@ -201,31 +202,6 @@ public sealed class CampaignRouteTests
         Assert.Equal((HttpStatusCode.OK, "1", HttpStatusCode.SeeOther, "2"), (forced.Status, refused, opened.Status, await world.ScalarAsync(Count)));
 
         List<KeyValuePair<string, string>> Sharing(string percent) => [.. typed.Where(field => field.Key != CampaignTyped.PairField), new(CampaignTyped.PairField, percent)];
-    }
-
-    // Three comments accepted, a second person who annotates and a taxonomy in force: what a campaign needs of the domain, and its declaration as the form sends it.
-    private static async Task<List<KeyValuePair<string, string>>> ReadyAsync(ReversalScreensWorld world)
-    {
-        _ = await world.UnassignedAsync("comment", ("zqx um", null), ("zqx dois", null), ("zqx tres", null));
-        await world.LoadTaxonomyAsync();
-        var database = world.Submissions.Database;
-        await database.RunAsOwnerAsync("INSERT INTO public.person (name, function_name) VALUES ('zqx-anotadora-b', 'Anotação')");
-        var second = long.Parse(await world.ScalarAsync("SELECT id::text FROM public.person WHERE name = 'zqx-anotadora-b'"), CultureInfo.InvariantCulture);
-        await SeededGrants.GrantAsync(database, second, SubmissionWorld.NameOf(SubmissionWorld.Domain), "Anotação");
-        return
-        [
-            new(CampaignTyped.FormField, "comment"),
-            new(CampaignTyped.WhoField, ReversalScreensWorld.Annotator.ToString(CultureInfo.InvariantCulture)),
-            new(CampaignTyped.WhoField, second.ToString(CultureInfo.InvariantCulture)),
-            new(CampaignTyped.PairField, "50"),
-            new(CampaignTyped.FloorField, "0,70"),
-            new(CampaignTyped.RepeatField, "10"),
-            new(CampaignTyped.DaysField, "14"),
-            new(CampaignTyped.CountsField, CampaignTyped.Kinds),
-            new(CampaignTyped.CountsField, CampaignTyped.Axes),
-            new(CampaignTyped.SuggestionField, CampaignTyped.No),
-            new(CampaignTyped.StopField, CampaignTyped.AllDecided),
-        ];
     }
 
     private static void AssertDeclared(string page)

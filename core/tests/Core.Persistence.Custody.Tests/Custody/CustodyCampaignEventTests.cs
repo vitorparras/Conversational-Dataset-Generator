@@ -20,4 +20,24 @@ public sealed class CustodyCampaignEventTests
             (CustodyAuthor.Person(4), Campaign, CustodyStep.CampaignClosed, CustodyReason.AdministrativeAct, null),
             (closed.Author, closed.Item, closed.Step, closed.Reason, closed.Reference));
     }
+
+    [Fact]
+    public void RedistributionNamesThePersonAndTheCampaignAndNothingElse()
+    {
+        var redistributed = CustodyEvent.CampaignRedistributed(3, 5);
+
+        Assert.Equal(
+            (CustodyAuthor.Person(3), Campaign, CustodyStep.CampaignRedistributed, CustodyReason.AdministrativeAct, null),
+            (redistributed.Author, redistributed.Item, redistributed.Step, redistributed.Reason, redistributed.Reference));
+    }
+
+    [Fact]
+    public void LookupNamesWhoAskedAndWhoTheCodeIsOfByTheIdentifier()
+    {
+        var read = CustodyEvent.CampaignLabelRead(3, 5, 8);
+
+        Assert.Equal(
+            (CustodyAuthor.Person(3), Campaign, CustodyStep.CampaignLabelRead, CustodyReason.AdministrativeAct, "pessoa/8"),
+            (read.Author, read.Item, read.Step, read.Reason, read.Reference));
+    }
 }

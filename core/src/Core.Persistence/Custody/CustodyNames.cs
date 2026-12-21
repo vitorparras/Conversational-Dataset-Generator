@@ -105,6 +105,8 @@ internal static class CustodyNames
         [CustodyStep.FreeTextConfirmed] = "free_text_confirmed",
         [CustodyStep.DivergenceOpened] = "divergence_opened",
         [CustodyStep.DivergenceResolved] = "divergence_resolved",
+        [CustodyStep.CampaignRedistributed] = "campaign_redistributed",
+        [CustodyStep.CampaignLabelRead] = "campaign_label_read",
     }.ToFrozenDictionary();
 
     private static readonly FrozenDictionary<CustodyReason, string> Reasons = new Dictionary<CustodyReason, string>

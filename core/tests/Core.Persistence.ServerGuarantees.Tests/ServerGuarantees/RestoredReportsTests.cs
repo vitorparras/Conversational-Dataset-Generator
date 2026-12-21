@@ -33,7 +33,7 @@ public sealed class RestoredReportsTests
         await world.RunAsOwnerAsync([.. SeededGrants.FollowingTheRegistry]);
         var item = await world.Writer.AddPseudonymizedItemAsync(1, ItemTexts.PseudonymizedItem("texto bruto zqx", "texto sanitizado zqx", "texto pseudonimizado zqx"), token);
         await world.AssignAsync(1);
-        var clearance = Assert.NotNull(await new Annotations(world.DataSource, TimeProvider.System).ClearanceOfAsync(1, 1, item, token));
+        var clearance = Assert.NotNull(await new Annotations(world.DataSource, TimeProvider.System, SeededAnnotations.Alike).ClearanceOfAsync(1, 1, item, token));
         var reports = new PersonalDataReports(world.DataSource, TimeProvider.System);
         AnnotationSupport span = new(item, 1, 0, 5, clearance);
         Assert.Equal(ReportOutcome.Recorded, await reports.RecordAsync(new(1, 1, [span, span with { Start = 6, End = 10 }], ReportMotive.Context), token));

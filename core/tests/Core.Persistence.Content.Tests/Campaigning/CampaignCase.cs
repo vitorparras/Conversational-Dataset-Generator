@@ -1,6 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using Core.Agreement;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Arbitrating;
+using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Tests.Content;
 using Core.Persistence.Tests.Fixtures;
@@ -75,7 +78,15 @@ internal sealed class CampaignCase : IAsyncDisposable
 
     /// <summary>Records the annotation given, in the campaign open if there is one, by the piece of production alone.</summary>
     internal static async Task<AnnotationResult> RecordAsync(AssignmentWorld world, AnnotationRow row) =>
-        await new Annotations(world.Content.DataSource, TimeProvider.System).RecordAsync(await SeededAnnotations.InOpenCampaignAsync(world.Content.DataSource, row), Token);
+        await new Annotations(world.Content.DataSource, TimeProvider.System, Compare).RecordAsync(await SeededAnnotations.InOpenCampaignAsync(world.Content.DataSource, row), Token);
+
+    /// <summary>The reading as the measures of the agreement take it.</summary>
+    internal static ItemReading ReadingOf(AnnotationReading reading, long? item = null) =>
+        new(item, reading.AuthorId.ToString(CultureInfo.InvariantCulture), reading.Categories, reading.Principal, reading.PrincipalDerived, FirstOccurrence: null) { Dimensions = reading.Axes };
+
+    // The rule of the agreement, as the application composes it.
+    private static IReadOnlyList<string> Compare(AnnotationReading first, AnnotationReading second, bool categories, bool principal, bool axes) =>
+        DivergenceRule.Of(ReadingOf(first), ReadingOf(second), categories, principal, axes);
 
     internal Task<CampaignResult> OpenAsync(CampaignDeclaration declared) => Campaigns.OpenAsync(Curator, declared, Setting, Token);
 

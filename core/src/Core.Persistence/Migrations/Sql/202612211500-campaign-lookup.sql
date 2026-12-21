@@ -1,6 +1,6 @@
 -- The chain learns two acts of the curation on a campaign: what was left by who no longer annotates drawn again among the others, and the name behind one code opened. The lookup says of
 -- whom by the identifier in the reference, never by the code nor by the name; the redistribution says nothing more than the campaign, since each person who received has the event of theirs.
--- Only the lists grow, from the 202612182000 (steps), the 202612181200 (the steps that carry a reference) and the 202612182100 (the shape of an event about a campaign).
+-- Only the lists grow, from the 202612211400 (steps), the 202612181200 (the steps that carry a reference) and the 202612182100 (the shape of an event about a campaign).
 ALTER TABLE public.custody_event
     DROP CONSTRAINT custody_event_step_listed,
     DROP CONSTRAINT custody_event_campaign_shape,
@@ -19,7 +19,7 @@ ALTER TABLE public.custody_event
          'access_refused', 'custodian_declared', 'metrics_read', 'annotation_recorded',
          'assignment_made', 'assignment_removed', 'assignment_refused', 'glossary_example_refused',
          'report_recorded', 'report_confirmed', 'report_rejected', 'taxonomy_change_declared',
-         'campaign_opened', 'campaign_closed', 'free_text_confirmed',
+         'campaign_opened', 'campaign_closed', 'free_text_confirmed', 'divergence_opened', 'divergence_resolved',
          'campaign_redistributed', 'campaign_label_read')),
     ADD CONSTRAINT custody_event_emptying_shape CHECK (
         (step IN ('recovery_tested', 'verify_chain')

@@ -169,7 +169,7 @@ public sealed class AnnotationSupportTests
         await using var world = await AssignmentWorld.CreateAsync();
         var (item, other, emptied) = (await AssignedAsync(world), await AssignedAsync(world), await AssignedAsync(world));
         _ = await world.Content.Emptier.EmptyAsync(new ItemEmptying(ContentActor.Person(world.Curator), 1, emptied, EmptyingMotive.ContractRequirement, "PROT-2026/0042"), Token);
-        var annotations = new Annotations(world.Content.DataSource, TimeProvider.System);
+        var annotations = new Annotations(world.Content.DataSource, TimeProvider.System, SeededAnnotations.Alike);
 
         var read = await annotations.ClearancesOfAsync(world.First, 1, [item, other, emptied, item], Token);
 
@@ -246,7 +246,7 @@ public sealed class AnnotationSupportTests
 
     private static async Task<string?> SupportAsync(AssignmentWorld world, long author, long item, params (int Start, int End)[] spans)
     {
-        var clearance = Assert.NotNull(await new Annotations(world.Content.DataSource, TimeProvider.System).ClearanceOfAsync(author, 1, item, Token));
+        var clearance = Assert.NotNull(await new Annotations(world.Content.DataSource, TimeProvider.System, SeededAnnotations.Alike).ClearanceOfAsync(author, 1, item, Token));
         return AnnotationSupport.LinesOf(spans.Select((span, at) => new AnnotationSupport(item, at + 1, span.Start, span.End, clearance)));
     }
 

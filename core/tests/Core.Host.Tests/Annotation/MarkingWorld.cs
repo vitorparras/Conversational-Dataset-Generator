@@ -117,7 +117,7 @@ internal sealed class MarkingWorld : IAsyncDisposable
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
                 .AddSingleton(new DomainListing(source)).AddSingleton<DomainGrants>(new RegisteredDomainGrants(source))
                 .AddSingleton(new AnnotationDrafts(source, DraftLifetime))
-                .AddSingleton(new Annotations(source, TimeProvider.System)).AddSingleton(new Assignments(source))
+                .AddSingleton(new Annotations(source, TimeProvider.System, SeededAnnotations.Alike)).AddSingleton(new Assignments(source))
                 .AddSingleton(new Campaigns(source, TimeProvider.System, new CampaignDrawing(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare)))
                 .AddSingleton(new PersonalDataReports(source, TimeProvider.System)).AddSingleton(new ItemReports(source, TimeProvider.System))
                 .AddSingleton(new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(world.Key).BuildServiceProvider()).AddSingleton(TimeProvider.System).AddSingleton(ReadingDesk.Of)

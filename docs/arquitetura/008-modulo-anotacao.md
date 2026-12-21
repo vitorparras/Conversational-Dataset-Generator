@@ -11,7 +11,8 @@
 > `content.criterion_decision`, as decisões de critério, a `content.glossary_doubt`, as dúvidas de
 > termo de quem anota, e a `content.glossary_entry`, os verbetes do glossário, as decisões e os
 > verbetes com data, autor e o que cada registro substitui. A `content.personal_data_report` guarda
-> os relatos de dado pessoal e a decisão de cada um.
+> os relatos de dado pessoal e a decisão de cada um; a `content.divergence`, as leituras que
+> diferem, e a `content.resolution`, o que se decidiu delas.
 > Da sugestão só existe o mecanismo de exercício, e a seleção de um trecho a anotar, na tela, ainda
 > não existe. Ver a [anotação](../roadmap/007-anotacao.md).
 
@@ -159,6 +160,11 @@ servido é indistinguível esteja na fração ou fora dela. O limite: numa campa
 quem souber que um item é dupla sabe com quem, e o código protege o relatório, não esconde uma
 pessoa de quem trabalha com ela. Fechadas as anotações, as duas passam a ser mutuamente visíveis a
 quem arbitra.
+
+Ao gravar a segunda, o sistema compara as duas no que a campanha declarou: o conjunto de categorias,
+a principal e cada dimensão. Se diferem, a divergência nasce na mesma transação, e o item só fecha
+com a resolução. Uma que decide e outra que não decide diferem; duas que não decidem, não, e o item
+fica não decidível. A correção de uma anotação não abre nem desfaz divergência.
 
 ## O alvo depende da forma
 

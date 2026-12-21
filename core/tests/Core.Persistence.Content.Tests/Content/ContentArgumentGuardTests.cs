@@ -1,8 +1,10 @@
 using Core.Persistence.Content;
+using Core.Persistence.Content.Arbitrating;
 using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Drafting;
 using Core.Persistence.Tests.Campaigning;
+using Core.Persistence.Tests.Fixtures;
 using Npgsql;
 
 namespace Core.Persistence.Tests.Content;
@@ -18,10 +20,11 @@ public sealed class ContentArgumentGuardTests
         using var dataSource = Unreachable();
 
         Assert.Equal(
-            ["dataSource", "time", "dataSource", "dataSource", "time", "drawing", "dataSource", "time", "drawing", "dataSource", "dataSource"],
+            ["dataSource", "time", "comparison", "dataSource", "dataSource", "time", "drawing", "dataSource", "time", "drawing", "dataSource", "time", "dataSource", "dataSource"],
             [
-                Assert.Throws<ArgumentNullException>(() => new Annotations(null!, TimeProvider.System)).ParamName,
-                Assert.Throws<ArgumentNullException>(() => new Annotations(dataSource, null!)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new Annotations(null!, TimeProvider.System, SeededAnnotations.Alike)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new Annotations(dataSource, null!, SeededAnnotations.Alike)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new Annotations(dataSource, TimeProvider.System, null!)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Assignments(null!)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Campaigns(null!, TimeProvider.System, CampaignCase.Drawing)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Campaigns(dataSource, null!, CampaignCase.Drawing)).ParamName,
@@ -29,6 +32,8 @@ public sealed class ContentArgumentGuardTests
                 Assert.Throws<ArgumentNullException>(() => new CampaignAssignments(null!, TimeProvider.System, CampaignCase.Drawing)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new CampaignAssignments(dataSource, null!, CampaignCase.Drawing)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new CampaignAssignments(dataSource, TimeProvider.System, null!)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new Divergences(null!, TimeProvider.System)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new Divergences(dataSource, null!)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new WorkList(null!, TimeSpan.FromDays(1))).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new AnnotationDrafts(null!, TimeSpan.FromDays(1))).ParamName,
             ]);
@@ -51,7 +56,7 @@ public sealed class ContentArgumentGuardTests
     public async Task WhatIsAskedOrWrittenIsRefusedByNameWhenItIsMissing()
     {
         using var dataSource = Unreachable();
-        var annotations = new Annotations(dataSource, TimeProvider.System);
+        var annotations = new Annotations(dataSource, TimeProvider.System, SeededAnnotations.Alike);
         var assignments = new Assignments(dataSource);
         var versions = new TaxonomyVersions(dataSource);
 

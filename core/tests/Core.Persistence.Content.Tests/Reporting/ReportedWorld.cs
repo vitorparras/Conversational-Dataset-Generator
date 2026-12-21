@@ -69,7 +69,7 @@ internal sealed class ReportedWorld : IAsyncDisposable
     }
 
     internal async Task<long> ClearanceAsync(long person) =>
-        Assert.NotNull(await new Annotations(People.Content.DataSource, TimeProvider.System).ClearanceOfAsync(person, 1, Item, Token));
+        Assert.NotNull(await new Annotations(People.Content.DataSource, TimeProvider.System, SeededAnnotations.Alike).ClearanceOfAsync(person, 1, Item, Token));
 
     /// <summary>The decision of the curator on the spans.</summary>
     internal Task<ItemDecisionOutcome> DecideAsync(params SpanDecision[] spans) => DecideAsync(People.Curator, spans);

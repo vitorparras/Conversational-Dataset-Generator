@@ -129,7 +129,7 @@ public sealed class CampaignAssignmentTests
     private static async Task AnnotateASpanAsync(CampaignCase ready, long item)
     {
         var source = ready.World.Content.DataSource;
-        var clearance = Assert.NotNull(await new Annotations(source, TimeProvider.System).ClearanceOfAsync(ready.World.First, 1, item, Token));
+        var clearance = Assert.NotNull(await new Annotations(source, TimeProvider.System, SeededAnnotations.Alike).ClearanceOfAsync(ready.World.First, 1, item, Token));
         var marked = SeededAnnotations.Row(1, ready.World.First, item) with { Span = new AnnotationSpan(0, 5, clearance) };
         Assert.Equal(AnnotationOutcome.Recorded, (await CampaignCase.RecordAsync(ready.World, marked)).Outcome);
     }

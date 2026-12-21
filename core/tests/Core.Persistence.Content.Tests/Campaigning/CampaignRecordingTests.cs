@@ -86,7 +86,7 @@ public sealed class CampaignRecordingTests
         {
             await using var held = holding.CreateCommand(HeldEvent);
             _ = await held.ExecuteNonQueryAsync(Token);
-            recording = new Annotations(ready.World.Content.DataSource, TimeProvider.System).RecordAsync(marked, Token);
+            recording = new Annotations(ready.World.Content.DataSource, TimeProvider.System, SeededAnnotations.Alike).RecordAsync(marked, Token);
             await Contention.UntilSomeoneWaitsAsync(ready.World.Content);
             closing = ready.CloseAsync(opened.Id);
             await Contention.UntilSomeoneWaitsAsync(ready.World.Content, sessions: 2);
@@ -115,7 +115,7 @@ public sealed class CampaignRecordingTests
         _ = closure.Parameters.AddWithValue("campaign", opened.Id);
         _ = await closure.ExecuteNonQueryAsync(Token);
 
-        var recording = new Annotations(ready.World.Content.DataSource, TimeProvider.System).RecordAsync(marked, Token);
+        var recording = new Annotations(ready.World.Content.DataSource, TimeProvider.System, SeededAnnotations.Alike).RecordAsync(marked, Token);
         await Contention.UntilSomeoneWaitsAsync(ready.World.Content, writing: recording);
         await closing.CommitAsync(Token);
 

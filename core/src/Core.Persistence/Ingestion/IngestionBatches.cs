@@ -1,7 +1,6 @@
 using System.Globalization;
 using System.Runtime.CompilerServices;
 using Core.Persistence.Content;
-using Core.Persistence.Content.Assigning;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Custody.Chain.Append;
@@ -252,12 +251,6 @@ public sealed partial class IngestionBatches
         {
             early.Value = BatchOutcome.AlreadyReceived;
             return null;
-        }
-
-        if (closing.State == "accepted"
-            && await AssignmentRule.OnAcceptedBatchAsync(scope, closing.Request.DomainId, closing.Request.BatchId, cancellationToken).ConfigureAwait(false) is { } unassigned)
-        {
-            return unassigned;
         }
 
         return await CustodyAppend.CommitIfAppendedAsync(scope, appended, cancellationToken).ConfigureAwait(false);

@@ -26,4 +26,7 @@ public enum AnnotationOutcome
 
     /// <summary>The item is a labelled sequence, which is annotated on a span of it, so nothing was written.</summary>
     SpanRequired = 7,
+
+    /// <summary>The form was opened in another campaign than the one open, so nothing was written.</summary>
+    OtherCampaign = 8,
 }

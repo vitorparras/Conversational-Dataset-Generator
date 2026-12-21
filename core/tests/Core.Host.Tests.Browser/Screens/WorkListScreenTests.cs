@@ -66,7 +66,7 @@ public sealed class WorkListScreenTests(BrowserFixture browser, WorkListHostFixt
         var overflow = await tab.Page.EvaluateAsync<int>(Overflow);
         var labels = await tab.Page.Locator(Rows).First.Locator(":scope > *").EvaluateAllAsync<string[]>("(cells) => cells.map((cell) => getComputedStyle(cell, '::before').content)");
 
-        Assert.Equal(["\"Item\"", "\"Forma\"", "\"Atribuído em\"", "\"Situação\""], labels);
+        Assert.Equal(["\"Item\"", "\"Forma\"", "\"Situação\""], labels);
         Assert.Equal("block", await tab.Page.Locator(Rows).First.EvaluateAsync<string>("(row) => getComputedStyle(row).display"));
         Assert.True(overflow <= 0, $"The page is {overflow} px wider than the phone.");
         await AccessibilityCheck.AssertNoViolationsAsync(tab.Page);

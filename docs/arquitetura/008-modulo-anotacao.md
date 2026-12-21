@@ -57,27 +57,44 @@ encerrar gravam o seu evento na cadeia. Enquanto ela está aberta, o núcleo nã
 versão da taxonomia do domínio ([0016](../decisoes/0016-mudanca-de-taxonomia-com-anotacao-existente.md)).
 A gravação que cruza o encerramento espera por ele e é recusada.
 
-O critério de parada avisa, e quem encerra é a Curadoria, que vê antes quantos itens faltam. A
-atribuição ainda não sorteia a dupla: todo item vai a todas as pessoas que anotam.
+A correção fica na campanha do que ela corrige: o que foi anotado no ensaio, ou numa campanha
+encerrada, não se corrige dentro da aberta, e a pessoa marca o item de novo. O formulário guarda a
+campanha em que foi aberto: se ela já não é a aberta, nada é gravado e a tela devolve o marcado.
+
+O critério de parada avisa, e quem encerra é a Curadoria, que vê antes quantos itens faltam.
 
 ## Quem anota cada item
 
-Todo item aceito do domínio é atribuído a toda pessoa com concessão de Anotação ali. A regra roda no
-aceite do lote e na concessão, dentro da mesma transação, como sistema. A revogação, ou a concessão
-de outra função, remove as atribuições da pessoa. No vencimento o domínio se fecha à pessoa na hora,
-e a rodada diária das concessões remove as atribuições dela, mesmo quando o aviso de vencimento
-falha. A renovação as mantém. Remover atribuição nunca remove anotação. A atribuição e a remoção
-pedidas por uma pessoa existem no serviço (`Assignments`), ainda sem tela; atribuir a quem não anota
-no domínio é recusado, e a recusa vai para a cadeia. Cada ato grava um evento por pessoa, apontando
-o lote, a concessão ou o item, e o banco recusa a linha sem ele; só as linhas que a migração criou,
-para o acervo já aceito, não têm.
+Abrir a campanha atribui os itens dela, na mesma transação, por sorteio: quais itens são dupla e de
+quem, quem recebe cada um dos outros e a ordem de cada pessoa. Todo item sai para alguém, e a carga
+difere em no máximo um item, salvo quando o que já foi lido obriga a mais. Cada pessoa ganha um
+código sorteado, que vale só naquela campanha e não deriva dela. A conta é do `Core.Agreement`
+(`CampaignDraw`): só usa a semente, os códigos, os itens e quem já leu cada um, e a semente fica
+gravada em cada atribuição, para que qualquer pessoa a refaça por fora. Aceitar lote e conceder
+função não atribuem nada.
 
-A lista de cada pessoa traz o que foi atribuído a ela e ela ainda não anotou; "não foi possível
-decidir" também é decisão e tira o item da lista. Item não atribuído responde como endereço que não
-existe, na tela e na gravação. A gravação confere a atribuição na mesma transação em que escreve: se
-ela for removida enquanto a pessoa envia, nada é gravado. A tela do item só abre quando todos os
-itens do bloco que ela mostraria estão atribuídos à pessoa. A conversa inteira só responde a quem
-tem ao menos um item dela atribuído; para as demais pessoas, também não existe.
+Já leu o item quem tem anotação dele, ou de trecho dele, em qualquer campanha ou no ensaio. A dupla
+sai só dos itens que ao menos duas pessoas da campanha não leram, e vai a duas que não leram; os
+outros vão uma vez, a quem não leu, se houver. A porcentagem continua sobre todos os itens. Quando
+faltam itens para ela, a campanha não abre, e a recusa diz a maior porcentagem possível e as saídas:
+baixá-la, incluir pessoa ou acrescentar material. A campanha guarda de quantos itens a dupla pôde
+sair.
+
+A revogação, ou a concessão de outra função, remove as atribuições da pessoa. No vencimento o
+domínio se fecha à pessoa na hora, e a rodada diária das concessões remove as atribuições dela,
+mesmo quando o aviso de vencimento falha. A renovação as mantém. Remover atribuição nunca remove
+anotação. A atribuição e a remoção pedidas por uma pessoa existem no serviço (`Assignments`), ainda
+sem tela; atribuir a quem não anota no domínio é recusado, e a recusa vai para a cadeia. Cada ato
+grava um evento por pessoa, apontando a campanha, a concessão ou o item, e o banco recusa a linha
+sem ele; só as que as migrações criaram e encerraram, da regra antiga de atribuir todo item a todos,
+não têm. Só valem as atribuições da última campanha do domínio.
+
+A lista de cada pessoa traz, na ordem sorteada para ela, o que é dela e ela ainda não anotou; "não
+foi possível decidir" também é decisão e tira o item da lista. Item não atribuído responde como
+endereço que não existe, na tela e na gravação. A gravação confere a atribuição na mesma transação
+em que escreve: se ela for removida enquanto a pessoa envia, nada é gravado. A conversa abre
+inteira, para leitura, a quem tem ao menos um item dela, e só o item da pessoa aceita marca; para as
+demais pessoas, ela também não existe.
 
 O estado do item sai da contagem e nunca é gravado: não iniciado, sem nenhuma anotação; parcial, com
 alguma e com pessoa atribuída que ainda não anotou, e diz quantas faltam; fechado, sem ninguém
@@ -128,8 +145,10 @@ a anotação da outra, por tela ou por qualquer outra via
 está na fração, porque saber muda o cuidado, e o que se mediria então seria o cuidado.
 
 Não é regra de conduta: se o sistema permite a consulta, ela acontece e não deixa rastro. O item
-servido é indistinguível esteja na fração ou fora dela. Fechadas as anotações, as duas passam a ser
-mutuamente visíveis a quem arbitra.
+servido é indistinguível esteja na fração ou fora dela. O limite: numa campanha de duas pessoas,
+quem souber que um item é dupla sabe com quem, e o código protege o relatório, não esconde uma
+pessoa de quem trabalha com ela. Fechadas as anotações, as duas passam a ser mutuamente visíveis a
+quem arbitra.
 
 ## O alvo depende da forma
 

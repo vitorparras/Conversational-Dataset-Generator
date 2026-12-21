@@ -135,14 +135,15 @@ public sealed class CampaignTests
         await using var ready = await CampaignCase.CreateAsync();
         var asking = new CampaignAct(1, ready.World.First);
 
-        var none = await ready.Campaigns.SuggestsAsync(asking, Token);
+        var none = await ready.Campaigns.CurrentAsync(asking, Token);
         var hiding = await ready.OpenedAsync();
-        var hidden = await ready.Campaigns.SuggestsAsync(asking, Token);
+        var hidden = await ready.Campaigns.CurrentAsync(asking, Token);
         Assert.Equal(CampaignOutcome.Done, await ready.CloseAsync(hiding.Id));
         Assert.Equal(CampaignOutcome.Done, (await ready.OpenAsync(ready.Declared with { Suggestion = true })).Outcome);
-        var shown = await ready.Campaigns.SuggestsAsync(asking, Token);
+        var shown = await ready.Campaigns.CurrentAsync(asking, Token);
 
-        Assert.Equal([null, false, true], new[] { none, hidden, shown });
+        Assert.Null(none);
+        Assert.Equal((new OpenCampaign(hiding.Id, Suggests: false), new OpenCampaign((await ready.LatestAsync()).Id, Suggests: true)), (hidden, shown));
     }
 
     [DatabaseFact]

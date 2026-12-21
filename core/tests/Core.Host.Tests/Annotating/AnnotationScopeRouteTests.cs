@@ -170,7 +170,8 @@ public sealed partial class AnnotationScopeRouteTests
             Scope = new AnnotationScope(former.First, former.Last, former.NeighbourRead, former.ItemsRead),
             UndecidedReason = world.Taxonomy.Reason,
         };
-        var recorded = await new Annotations(world.Submissions.DataSource, TimeProvider.System).RecordAsync(row, Token);
+        var recorded = await new Annotations(world.Submissions.DataSource, TimeProvider.System)
+            .RecordAsync(await SeededAnnotations.InOpenCampaignAsync(world.Submissions.DataSource, row), Token);
 
         await RecordAsync(world, items[4], MarkingForm.ItemLevel);
 

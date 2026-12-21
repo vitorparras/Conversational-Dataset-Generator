@@ -52,8 +52,7 @@ else
                         <tr role="row">
                             <th data-header="@Columns[0]" scope="row" role="rowheader"><a href="@ScreenPaths.MarkingItemOf(item.ItemId)">Item&nbsp;@item.ItemId.ToString(CultureInfo.InvariantCulture)</a></th>
                             <td data-header="@Columns[1]" role="cell">@(item.Form is { } form ? BatchDetailTexts.FormNameOf(form) : NoForm)</td>
-                            <td data-header="@Columns[2]" role="cell"><Moment At="item.AssignedAt" /></td>
-                            <td data-header="@Columns[3]" role="cell">
+                            <td data-header="@Columns[2]" role="cell">
                                 <StateMark Kind="@(item.Drafted ? StateMark.Tone.Waiting : StateMark.Tone.Plain)">@(item.Drafted ? Draft : ToDo)</StateMark>
                             </td>
                         </tr>
@@ -96,7 +95,7 @@ else
     private const string DraftKey = "rascunho";
     private const string NoForm = "Não declarada";
 
-    private static readonly string[] Columns = { "Item", "Forma", "Atribuído em", "Situação" };
+    private static readonly string[] Columns = { "Item", "Forma", "Situação" };
 
     private static readonly Field.Option[] SituationChoices = { new("", "Todos"), new(ToDoKey, ToDo), new(DraftKey, Draft) };
 
@@ -118,9 +117,9 @@ else
 
     private string Caption => DraftedOf(Situation) switch
     {
-        true => "Itens com rascunho, o atribuído há mais tempo no alto.",
-        false => "Itens sem rascunho, o atribuído há mais tempo no alto.",
-        _ => "Um item por linha, o atribuído há mais tempo no alto.",
+        true => "Itens com rascunho, na sua ordem de leitura.",
+        false => "Itens sem rascunho, na sua ordem de leitura.",
+        _ => "Um item por linha, na sua ordem de leitura.",
     };
 
     /// <summary>Whether the address asks for the items with a draft or for the ones without; none for all, or for a value the screen does not offer.</summary>

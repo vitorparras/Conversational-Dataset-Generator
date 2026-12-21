@@ -59,8 +59,9 @@ internal static class MarkingScreensEndpoint
             return ScreenResult.NotFound(context);
         }
 
-        var suggests = sources.Campaigns is { } campaigns && await campaigns.SuggestsAsync(new CampaignAct(domain, reader), context.RequestAborted) is true;
-        return await step(new Reached(desk, new ServedForm(reader, domain, id) { DraftCookie = DraftCookie.NameOf(reader, id), Suggests = suggests }, outline));
+        var open = sources.Campaigns is { } campaigns ? await campaigns.CurrentAsync(new CampaignAct(domain, reader), context.RequestAborted) : null;
+        var target = new ServedForm(reader, domain, id) { DraftCookie = DraftCookie.NameOf(reader, id), Campaign = open?.Id, Suggests = open is { Suggests: true } };
+        return await step(new Reached(desk, target, outline));
     }
 
     // The decisions of criterion in force now, in the place of the text of the item, which this address never opens; the form beside them is the one the page already has.
@@ -73,7 +74,7 @@ internal static class MarkingScreensEndpoint
     });
 
     // The glossary in the place of the text of the item, as the decisions are; what is searched in it is posted, and the form the page already has is then named by the post. Only the list
-    // of words asked for a doubt opens the texts of the block, and a post of it sent again raises nothing.
+    // of words asked for a doubt opens the texts of the items of the person in the block, and a post of it sent again raises nothing.
     private static Task<IResult> GlossaryAsync(long id, HttpContext context, [AsParameters] MarkingSources sources) => ReachingAsync(id, context, sources, async reached =>
     {
         var form = await RequestReader.FormAsync(context);
@@ -232,7 +233,7 @@ internal static class MarkingScreensEndpoint
         page.StatusCode = refused.Refused switch
         {
             MarkingForm.Problem.NotRecorded => StatusCodes.Status503ServiceUnavailable,
-            MarkingForm.Problem.AnotherRecorded or MarkingForm.Problem.OtherPageMarked or MarkingForm.Problem.NoCampaign => StatusCodes.Status409Conflict,
+            MarkingForm.Problem.AnotherRecorded or MarkingForm.Problem.OtherPageMarked or MarkingForm.Problem.NoCampaign or MarkingForm.Problem.OtherCampaign => StatusCodes.Status409Conflict,
             _ => StatusCodes.Status400BadRequest,
         };
         return page;
@@ -245,10 +246,13 @@ internal static class MarkingScreensEndpoint
         var (reader, domain, view, desk) = (target.Reader, target.Domain, shown.View, sources.Desk!);
         var offered = shown is { Report: null, Doubt: null }
             ? await MarkingSupport.OfferedAsync(sources, target, view, context.RequestAborted)
-            : await MarkingSupport.ClearancesAsync(sources, target, MarkingSupport.ShownIn(view), context.RequestAborted);
+            : await MarkingSupport.ClearancesAsync(sources, target, await desk.MineAmongAsync(reader, domain, MarkingSupport.ShownIn(view), context.RequestAborted), context.RequestAborted);
         var (first, last) = view.Searched ? view.Reach : (view.Block, view.Block);
         var opened = Enumerable.Range(first, last - first + 1).SelectMany(block => MaterialBlocks.In(view.Parts, block));
-        var read = await desk.OpenAsync(reader, domain, [.. opened.Where(part => !part.Emptied).Select(part => part.ItemId)], context.RequestAborted);
+
+        // The words of a doubt are shown without the texts beside them, and what is not shown is neither opened nor recorded as read.
+        var asked = opened.Where(part => !part.Emptied && (shown.Doubt is null || offered.ContainsKey(part.ItemId))).Select(part => part.ItemId);
+        var read = await desk.OpenAsync(reader, domain, [.. asked], context.RequestAborted);
         shown.Form?.Read.Add(read?.Items.Where(item => item.Text is not null).Select(item => item.RowId) ?? []);
         var texts = (read?.Items ?? []).ToDictionary(item => item.RowId);
         if (read is not null && shown.Form is { } form)

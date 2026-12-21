@@ -13,7 +13,7 @@ public sealed class CampaignGuardsTests
 
     private const string Opening =
         "INSERT INTO content.campaign (domain_id, taxonomy_version, form, pair_percent, repeat_percent, repeat_days, counts_categories, counts_principal, counts_axes, suggestion, stop, "
-        + "floor_percent, seed, opened_by) SELECT 1, 'ensaio-1', 'comment', 0, 0, 0, true, false, false, false, 'all_decided', 70, repeat('0', 64), id FROM public.person WHERE name = ";
+        + "floor_percent, pairable, seed, opened_by) SELECT 1, 'ensaio-1', 'comment', 0, 0, 0, true, false, false, false, 'all_decided', 70, 0, repeat('0', 64), id FROM public.person WHERE name = ";
 
     [DatabaseTheory]
     [InlineData("UPDATE content.campaign SET pair_percent = 10")]
@@ -21,6 +21,7 @@ public sealed class CampaignGuardsTests
     [InlineData("UPDATE content.campaign SET floor_percent = 0")]
     [InlineData("UPDATE content.campaign SET stop_on = stop_on + 1")]
     [InlineData("UPDATE content.campaign SET seed = repeat('1', 64)")]
+    [InlineData("UPDATE content.campaign SET pairable = pairable + 1")]
     [InlineData("UPDATE content.campaign SET opened_at = opened_at - interval '1 day'")]
     [InlineData("UPDATE content.campaign SET closed_by = opened_by, pair_percent = 10")]
     [InlineData("UPDATE content.campaign SET closed_by = opened_by, closed_at = opened_at")]
@@ -28,11 +29,12 @@ public sealed class CampaignGuardsTests
     [InlineData("DELETE FROM content.campaign")]
     [InlineData("TRUNCATE content.campaign CASCADE")]
     [InlineData("UPDATE content.campaign_person SET person_id = 2")]
+    [InlineData("UPDATE content.campaign_person SET label = 'ZQX-222'")]
     [InlineData("DELETE FROM content.campaign_person")]
-    [InlineData("TRUNCATE content.campaign_person")]
+    [InlineData("TRUNCATE content.campaign_person CASCADE")]
     [InlineData("UPDATE content.campaign_item SET item_id = item_id + 1")]
     [InlineData("DELETE FROM content.campaign_item")]
-    [InlineData("TRUNCATE content.campaign_item")]
+    [InlineData("TRUNCATE content.campaign_item CASCADE")]
     public async Task OpenCampaignIsNeverEdited(string statement)
     {
         await using var ready = await CampaignCase.CreateAsync();
@@ -89,7 +91,7 @@ public sealed class CampaignGuardsTests
 
         Assert.Equal(
             $"{Immutable}:",
-            await ready.World.RefusalAsync(curator, $"INSERT INTO content.campaign_person (domain_id, campaign_id, person_id) VALUES (1, {opened.Id}, {ready.World.Arbiter})"));
+            await ready.World.RefusalAsync(curator, $"INSERT INTO content.campaign_person (domain_id, campaign_id, person_id, label) VALUES (1, {opened.Id}, {ready.World.Arbiter}, 'ZQX-222')"));
         Assert.Equal(
             $"{Immutable}:", await ready.World.RefusalAsync(curator, $"INSERT INTO content.campaign_item (domain_id, campaign_id, item_id) VALUES (1, {opened.Id}, {ready.Document})"));
     }
@@ -101,7 +103,7 @@ public sealed class CampaignGuardsTests
 
         var refused = await ready.World.RefusalAsync(
             ContentActor.Person(ready.World.Curator),
-            $"INSERT INTO content.campaign_person (domain_id, campaign_id, person_id) SELECT 1, id, {ready.World.Arbiter} FROM content.campaign",
+            $"INSERT INTO content.campaign_person (domain_id, campaign_id, person_id, label) SELECT 1, id, {ready.World.Arbiter}, 'ZQX-222' FROM content.campaign",
             Opening + "'zqx-curator'");
 
         Assert.Equal("CE007:campaign_person_annotates", refused);

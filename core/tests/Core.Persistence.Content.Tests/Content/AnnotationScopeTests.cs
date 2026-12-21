@@ -63,7 +63,7 @@ public sealed class AnnotationScopeTests
 
         foreach (var row in new[] { ofItem, ofWhole })
         {
-            Assert.Equal(AnnotationOutcome.Recorded, (await new Annotations(world.Content.DataSource, TimeProvider.System).RecordAsync(row, Token)).Outcome);
+            Assert.Equal(AnnotationOutcome.Recorded, (await SeededAnnotations.TryRecordAsync(world.Content.DataSource, row)).Outcome);
         }
 
         Assert.Equal($"item|{items[0]}|{items[3]}|true|5,batch|-|-|-|0", await world.AsAsync(ContentActor.Person(world.First), Scopes));

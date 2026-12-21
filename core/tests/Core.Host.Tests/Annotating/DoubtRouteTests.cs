@@ -108,7 +108,7 @@ public sealed partial class DoubtRouteTests
         Assert.DoesNotContain(world.Log.Lines, line => line.Contains("zqxbeta", StringComparison.Ordinal));
     }
 
-    // Consulting the glossary opens no text; asking for the list opens every text of the block, and raising the doubt opens the one of its item again.
+    // Consulting the glossary opens no text; asking for the list opens the text of each item of the person in the block, and raising the doubt opens the one of its item again.
     [DatabaseFact]
     public async Task ListOfWordsIsAReadingOfEachItemOfTheBlock()
     {
@@ -176,6 +176,27 @@ public sealed partial class DoubtRouteTests
 
         Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound), (curating.Status, takenMeanwhile.Status, taken.Status));
         Assert.Equal("", await world.ReadDraftsAsync(Raised));
+    }
+
+    // The conversation is read whole by who has one item of it, and only the words of the items of the person are theirs to doubt.
+    [DatabaseFact]
+    public async Task ItemOfAnotherIsNeverOfferedToADoubt()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Texts);
+        await world.RemoveAssignmentAsync(items[1]);
+        var listed = await ListedAsync(world, items[0]);
+        var opened = await world.ReadDraftsAsync(Readings);
+
+        var forged = await RaiseAsync(world, items[0], listed, $"{items[1]}:0");
+        var afterForged = await world.ReadDraftsAsync(Raised);
+        var raised = await RaiseAsync(world, items[0], forged, $"{items[0]}:1");
+
+        Assert.Contains("zqxbeta", listed.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain("zqxgama", listed.Page, StringComparison.Ordinal);
+        Assert.Equal($"{items[0]}", opened);
+        Assert.Equal((HttpStatusCode.BadRequest, "", HttpStatusCode.SeeOther), (forged.Status, afterForged, raised.Status));
+        Assert.Equal("zqxbeta", Assert.Single(await OpenAsync(world)).Term);
     }
 
     // The item is opened under whatever grant is in force by then, so who has another function reads it, and the reading stays in the chain though the doubt is refused.

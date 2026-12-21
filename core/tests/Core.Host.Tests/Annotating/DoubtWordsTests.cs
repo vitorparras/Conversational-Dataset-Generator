@@ -44,6 +44,17 @@ public sealed class DoubtWordsTests
         Assert.Contains(DoubtWords.RepeatedNote, repeated.Body!.TextContent, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task BlockWithNoItemOfThePersonOffersNoListAndClaimsNoReading()
+    {
+        var page = await RenderAsync(DoubtWords.Standing.Asked, []);
+
+        Assert.Contains(DoubtWords.NothingOfYours, page.Body!.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain(MaterialText.ReadDone, page.Body.TextContent, StringComparison.Ordinal);
+        Assert.Empty(page.QuerySelectorAll("select, button"));
+        Assert.NotNull(page.GetElementById("duvida-cancelar"));
+    }
+
     [Theory]
     [InlineData(DoubtWords.Standing.NothingChosen, DoubtWords.NothingChosen)]
     [InlineData(DoubtWords.Standing.Outdated, DoubtWords.Outdated)]

@@ -80,6 +80,16 @@ internal static class SeededAnnotations
     {
         ArgumentNullException.ThrowIfNull(row);
         await SeededCampaigns.CoverAsync(app.ConnectionString, row.DomainId);
-        return await new Annotations(app, TimeProvider.System).RecordAsync(row, TestContext.Current.CancellationToken);
+        return await new Annotations(app, TimeProvider.System).RecordAsync(await InOpenCampaignAsync(app, row), TestContext.Current.CancellationToken);
+    }
+
+    /// <summary>The annotation given as marked in a form of the campaign open now, or of none when none is.</summary>
+    public static async Task<AnnotationRow> InOpenCampaignAsync(NpgsqlDataSource app, AnnotationRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        var token = TestContext.Current.CancellationToken;
+        await using var transaction = await ContentTransaction.BeginAsync(app, ContentActor.Person(row.AuthorId), row.DomainId, token);
+        await using var open = transaction.CreateCommand("SELECT " + OpenCampaign);
+        return row with { Campaign = await open.ExecuteScalarAsync(token) as long? };
     }
 }

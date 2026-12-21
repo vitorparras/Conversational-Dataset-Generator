@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
+using Core.Agreement;
 using Core.Annotation;
 using Core.Annotation.Suggesting;
 using Core.Host.Endpoints;
@@ -105,18 +106,19 @@ internal sealed class MarkingWorld : IAsyncDisposable
             items.Add(Assert.NotNull(written.ItemId));
         }
 
-        await SeededAssignments.EveryoneAsync(database, SubmissionWorld.Domain);
         await SeededAssignments.EveryoneAsync(database, SubmissionWorld.OtherDomain);
         await SeededGrants.RevokeAsync(database, SubmissionWorld.Person, SubmissionWorld.NameOf(SubmissionWorld.OtherDomain));
         var world = new MarkingWorld(submissions, (items[0], items[1]));
         await world.BringIntoForceAsync(rehearsal);
+        await SeededAssignments.EveryoneAsync(database, SubmissionWorld.Domain);
         world.host = await SessionedHost.StartAsync(
             services => services
                 .AddSingleton(provider => new OperatorAdministration(
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
                 .AddSingleton(new DomainListing(source)).AddSingleton<DomainGrants>(new RegisteredDomainGrants(source))
                 .AddSingleton(new AnnotationDrafts(source, DraftLifetime))
-                .AddSingleton(new Annotations(source, TimeProvider.System)).AddSingleton(new Assignments(source, TimeProvider.System)).AddSingleton(new Campaigns(source, TimeProvider.System))
+                .AddSingleton(new Annotations(source, TimeProvider.System)).AddSingleton(new Assignments(source, TimeProvider.System))
+                .AddSingleton(new Campaigns(source, TimeProvider.System, new CampaignDrawing(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare)))
                 .AddSingleton(new PersonalDataReports(source, TimeProvider.System)).AddSingleton(new ItemReports(source, TimeProvider.System))
                 .AddSingleton(new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(world.Key).BuildServiceProvider()).AddSingleton(TimeProvider.System).AddSingleton(ReadingDesk.Of)
                 .AddTransient(_ => new MarkingDesk(world.kept, world.Mechanism, world.Forms)).AddTransient(_ => world.Opened)
@@ -290,7 +292,7 @@ internal sealed class MarkingWorld : IAsyncDisposable
     /// <summary>Another person of the function given in the domain of the session, who has every item of it when the function is the one of annotating.</summary>
     internal async Task<long> SecondPersonAsync(string function = "Anotação")
     {
-        await submissions.Database.RunAsOwnerAsync($"INSERT INTO public.person (name, function_name) VALUES ('zqx-active-2', '{function}')");
+        await submissions.Database.RunAsOwnerAsync($"INSERT INTO public.person (name, function_name) SELECT 'zqx-active-' || (max(id) + 1), '{function}' FROM public.person");
         var person = long.Parse(Assert.Single(await ReadAsync("SELECT max(id)::text FROM public.person")), CultureInfo.InvariantCulture);
         await SeededGrants.GrantAsync(submissions.Database, person, SubmissionWorld.NameOf(SubmissionWorld.Domain), function);
         await SeededAssignments.EveryoneAsync(submissions.Database, SubmissionWorld.Domain);

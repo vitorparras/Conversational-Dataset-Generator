@@ -305,11 +305,11 @@ public sealed partial class ReadSweepTests
         await database.RunAsOwnerAsync("INSERT INTO public.person (name, function_name) VALUES ('zqx-anotadora-b', 'Anotação')");
         var other = long.Parse(Assert.Single(await database.FirstColumnAsOwnerAsync("SELECT id::text FROM public.person WHERE name = 'zqx-anotadora-b'")), System.Globalization.CultureInfo.InvariantCulture);
         await SeededGrants.GrantAsync(database, other, SubmissionWorld.NameOf(SubmissionWorld.Domain), PersonFunctions.Annotation);
-        await SeededAssignments.EveryoneAsync(database, SubmissionWorld.Domain);
         var source = world.Submissions.DataSource;
         Assert.Null(await new TaxonomyVersions(source).RecordAsync(
             [new TaxonomyVersionRow(SubmissionWorld.Domain, SubmissionWorld.NameOf(SubmissionWorld.Domain), "zqx-varredura-1", new string('b', 64), AnnotationLabels[0], $"{AnnotationLabels[1]}/sim", "zqx-motivo")],
             TestContext.Current.CancellationToken));
+        await SeededAssignments.EveryoneAsync(database, SubmissionWorld.Domain);
         var recorded = await SeededAnnotations.TryRecordAsync(
             source,
             new AnnotationRow(SubmissionWorld.Domain, other, "zqx-varredura-1", world.Item)

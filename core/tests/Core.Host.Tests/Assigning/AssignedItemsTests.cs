@@ -14,46 +14,17 @@ using Microsoft.Extensions.Logging;
 namespace Core.Host.Tests.Assigning;
 
 /// <summary>
-/// The assignment by the rule of the domain, from the batch accepted to the item opened: whoever annotates in the domain gets every item of it, the list of one person tells nothing of
-/// another, and the address of an item not assigned answers as one that does not exist.
+/// What the assignment opens to a person: the list of one tells nothing of another, the address of an item not assigned answers as one that does not exist, and a grant past its end takes
+/// the items of the person along.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class AssignedItemsTests
 {
-    private const string Events =
-        "SELECT concat_ws('|', item_kind, item_id, reference, coalesce(actor_person_id::text, 'system')) FROM public.custody_event WHERE step = 'assignment_made' ORDER BY sequence";
-
     private const string InForce = "SELECT count(*)::text FROM content.assignment WHERE removed_at IS NULL";
 
     private const string RemovedByTheGrant = "SELECT count(*)::text FROM public.custody_event WHERE step = 'assignment_removed' AND item_kind = 'domain_grant'";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
-
-    [DatabaseFact]
-    public async Task AcceptedBatchIsAssignedToEveryAnnotatorOfTheDomain()
-    {
-        await using var world = await SubmissionWorld.CreateAsync();
-        await world.Database.RunAsOwnerAsync(
-            [
-                "INSERT INTO public.person (name, function_name) VALUES ('zqx-anotadora-b', 'Anotação'), ('zqx-arbitra', 'Arbitragem'), ('zqx-de-fora', 'Anotação')",
-                .. SeededGrants.FollowingTheRegistry,
-            ]);
-        await SeededGrants.RevokeAsync(world.Database, await PersonAsync(world, "zqx-de-fora"), SubmissionWorld.NameOf(SubmissionWorld.Domain));
-        var second = await PersonAsync(world, "zqx-anotadora-b");
-        var batch = Assert.NotNull((await world.SubmitAsync(SubmissionWorld.Request())).Batch);
-        var before = await ListsAsync(world);
-
-        await world.AcceptReviewedAsync(batch);
-        await SeededAnnotations.VersionAsync(world.DataSource, SubmissionWorld.Domain);
-        await SeededCampaigns.CoverAsync(world.Database.AppConnectionString, SubmissionWorld.Domain);
-
-        var items = string.Join(',', await world.StoredAsync("SELECT item_id::text FROM content.item_listing ORDER BY item_id"));
-        Assert.NotEqual(string.Empty, items);
-        Assert.Equal([string.Empty, string.Empty, string.Empty, string.Empty], before);
-        Assert.Equal([items, items, string.Empty, string.Empty], await ListsAsync(world));
-        Assert.Equal(
-            [$"ingestion_batch|{batch}|pessoa/{SubmissionWorld.Person}|system", $"ingestion_batch|{batch}|pessoa/{second}|system"], await world.Database.FirstColumnAsOwnerAsync(Events));
-    }
 
     [DatabaseFact]
     public async Task MyListShowsNoHintOfAnotherPerson()
@@ -100,28 +71,6 @@ public sealed class AssignedItemsTests
         Assert.Equal(Without(missing.Page, 999_999), Without(page.Page, item));
         Assert.DoesNotContain("zqx secao unica", opened.Page, StringComparison.Ordinal);
         Assert.Equal("0", await world.ScalarAsync("SELECT count(*)::text FROM public.custody_event WHERE step = 'pseudonymized_text_read'"));
-    }
-
-    [DatabaseFact]
-    public async Task BlockWithAnItemNotAssignedIsNotOpened()
-    {
-        await using var world = await ReversalScreensWorld.StartAsync(refusals: true);
-        var items = await world.MaterialAsync("document", ("zqx secao minha", new ItemStructure(0)), ("zqx secao alheia", new ItemStructure(1)));
-        var readings = new Dictionary<string, string> { ["leituras"] = "0" };
-        var request = new AssignmentRequest(SubmissionWorld.Domain, items[1], ReversalScreensWorld.Annotator, world.Curator);
-        var assignments = new Assignments(world.Submissions.DataSource, TimeProvider.System);
-        const string Read = "SELECT count(*)::text FROM public.custody_event WHERE step = 'pseudonymized_text_read'";
-
-        var removed = await assignments.RemoveAsync(request, Token);
-        var refused = await world.PostAsync(ScreenPaths.MarkingItemOf(items[0]), readings, ReversalScreensWorld.Annotator);
-        var unread = await world.ScalarAsync(Read);
-        var assigned = await assignments.AssignAsync(request, Token);
-        var opened = await world.PostAsync(ScreenPaths.MarkingItemOf(items[0]), readings, ReversalScreensWorld.Annotator);
-
-        Assert.Equal((AssignmentOutcome.Removed, AssignmentOutcome.Assigned), (removed.Outcome, assigned.Outcome));
-        Assert.Equal((HttpStatusCode.NotFound, "0"), (refused.Status, unread));
-        Assert.DoesNotContain("zqx secao", refused.Page, StringComparison.Ordinal);
-        Assert.Equal((HttpStatusCode.OK, "2"), (opened.Status, await world.ScalarAsync(Read)));
     }
 
     [DatabaseFact]
@@ -179,13 +128,6 @@ public sealed class AssignedItemsTests
 
     private static async Task<long> PersonAsync(SubmissionWorld world, string name) => long.Parse(
         Assert.Single(await world.Database.FirstColumnAsOwnerAsync($"SELECT id::text FROM public.person WHERE name = '{name}'")), CultureInfo.InvariantCulture);
-
-    // The lists of the two who annotate in the domain, of who arbitrates there and of who annotates only in the other.
-    private static async Task<string[]> ListsAsync(SubmissionWorld world) =>
-    [
-        await ListAsync(world, SubmissionWorld.Person), await ListAsync(world, await PersonAsync(world, "zqx-anotadora-b")), await ListAsync(world, await PersonAsync(world, "zqx-arbitra")),
-        await ListAsync(world, await PersonAsync(world, "zqx-de-fora")),
-    ];
 
     private static async Task<string> ListAsync(SubmissionWorld world, long person) => string.Join(
         ',',

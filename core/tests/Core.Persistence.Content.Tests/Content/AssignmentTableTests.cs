@@ -7,7 +7,7 @@ using Npgsql;
 namespace Core.Persistence.Tests.Content;
 
 /// <summary>
-/// The table of the assignments by itself, whoever writes: only who annotates in the domain, only an item of an accepted batch, once in force, with its event and by its author; removed
+/// The table of the assignments by itself, whoever writes: only who annotates in the domain, only an item of an accepted batch, both of the campaign open, once in force, with its event and by its author; removed
 /// once, never changed nor deleted; and seen by its person, by who curates and by the system.
 /// </summary>
 [Trait("Category", "Database")]
@@ -55,8 +55,8 @@ public sealed class AssignmentTableTests
             await world.RefusalAsync(ContentActor.Person(world.Second), Assign(world, item, world.First), Event(world, item, world.First)),
             await world.RefusalAsync(ContentActor.Of(SystemWork.Assignment), Assign(world, item, world.First), Event(world, item, world.First)),
             await world.RefusalAsync(curator, Assign(world, item, world.First), BySystem(item, world.First)),
-            await world.RefusalAsync(curator, Assign(world, item, world.First).Replace($", {Text(world.Curator)})", ", NULL)", StringComparison.Ordinal), Event(world, item, world.First)),
-            await world.RefusalAsync(curator, $"{Assign(world, item, world.First)}, (1, {Text(world.First)}, {Text(other)}, {Text(world.Curator)})", Event(world, item, world.First)),
+            await world.RefusalAsync(curator, Assign(world, item, world.First).Replace($"{Text(world.Curator)}, c.id", "NULL::bigint, c.id", StringComparison.Ordinal), Event(world, item, world.First)),
+            await world.RefusalAsync(curator, Assign(world, item, world.First).Replace($"[{Text(item)}]", $"[{Text(item)}, {Text(other)}]", StringComparison.Ordinal), Event(world, item, world.First)),
         ];
         _ = await world.AsAsync(curator, Assign(world, item, world.First), Event(world, item, world.First));
 
@@ -80,12 +80,38 @@ public sealed class AssignmentTableTests
             await world.RefusalAsync(curator, assign, Event(world, ofAnother, world.First, kind: "domain_grant")),
             await world.RefusalAsync(curator, assign, Event(world, elsewhere, world.First, kind: "domain_grant")),
             await world.RefusalAsync(curator, assign, Event(world, 999, world.First, kind: "ingestion_batch")),
+            await world.RefusalAsync(curator, assign, Event(world, 999, world.First, kind: "campaign")),
         ];
         _ = await world.AsAsync(curator, assign, Event(world, right, world.First, kind: "domain_grant"));
         var twice = await world.RefusalAsync(curator, assign, Event(world, item, world.First));
 
         Assert.All(refusals, refusal => Assert.Equal(WithoutEvent, refusal));
         Assert.Equal(("23505:assignment_in_force", 1L), (twice, await CountAsync(world)));
+    }
+
+    [DatabaseFact]
+    public async Task AssignmentIsOfTheOpenCampaignOfItsPersonAndItem()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var item = await world.ItemAsync();
+        var (_, outside) = await world.MaterialAsync("comment", 1, covered: false);
+        await world.Content.Database.RunAsOwnerAsync("INSERT INTO public.person (name, function_name) VALUES ('zqx-fora', 'Anotação')");
+        var stranger = await world.Content.PersonAsync("zqx-fora");
+        var curator = ContentActor.Person(world.Curator);
+
+        var undrawn = await world.RefusalAsync(
+            curator,
+            $"INSERT INTO content.assignment (domain_id, person_id, item_id, made_by) VALUES (1, {Text(world.First)}, {Text(item)}, {Text(world.Curator)})",
+            Event(world, item, world.First));
+        var ofAnotherItem = await world.RefusalAsync(curator, Assign(world, outside[0], world.First), Event(world, outside[0], world.First));
+        var ofAnotherPerson = await world.RefusalAsync(curator, Assign(world, item, stranger), Event(world, item, stranger));
+        await SeededCampaigns.CloseAsync(world.Content.Database.AppConnectionString, 1);
+        var ended = await world.RefusalAsync(curator, Assign(world, item, world.First), Event(world, item, world.First));
+
+        Assert.Equal(
+            ["23514:assignment_drawn", "23503:assignment_of_campaign_item", "23503:assignment_of_campaign_person", "CE007:assignment_of_open_campaign"],
+            [undrawn, ofAnotherItem, ofAnotherPerson, ended]);
+        Assert.Equal(0L, await CountAsync(world));
     }
 
     [DatabaseFact]
@@ -136,6 +162,8 @@ public sealed class AssignmentTableTests
         [
             $"UPDATE content.assignment SET person_id = {Text(world.Second)}", "UPDATE content.assignment SET made_at = now() - interval '1 day'", "DELETE FROM content.assignment",
             "TRUNCATE content.assignment", "UPDATE content.assignment SET item_id = item_id + 1", "UPDATE content.assignment SET domain_id = 2", "UPDATE content.assignment SET made_by = NULL",
+            "UPDATE content.assignment SET campaign_id = campaign_id + 1", "UPDATE content.assignment SET position = position + 1", "UPDATE content.assignment SET passage = 2",
+            "UPDATE content.assignment SET seed = repeat('1', 64)",
         ];
 
         var byOwner = new List<string>();
@@ -173,7 +201,8 @@ public sealed class AssignmentTableTests
     private static string Text(long id) => id.ToString(CultureInfo.InvariantCulture);
 
     private static string Assign(AssignmentWorld world, long item, long person) =>
-        $"INSERT INTO content.assignment (domain_id, person_id, item_id, made_by) VALUES (1, {Text(person)}, {Text(item)}, {Text(world.Curator)})";
+        "INSERT INTO content.assignment (domain_id, person_id, item_id, made_by, campaign_id, position, passage, seed) "
+        + $"SELECT 1, {Text(person)}, i.item_id, {Text(world.Curator)}, c.id, 1, 1, c.seed FROM (SELECT * FROM content.campaign ORDER BY id DESC LIMIT 1) c, unnest(ARRAY[{Text(item)}]) AS i (item_id)";
 
     private static string Event(AssignmentWorld world, long item, long person, string step = "assignment_made", string kind = "item_text") =>
         "INSERT INTO public.custody_event (actor_person_id, item_kind, item_id, step, reason, reference) "

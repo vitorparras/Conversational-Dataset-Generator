@@ -54,6 +54,7 @@ public static class CampaignRule
             (chosen == 0, CampaignDefect.PeopleMissing),
             (declared.People.Except(ground.Annotators.Select(person => person.Id)).Any(), CampaignDefect.PersonNotAnnotating),
             (chosen == 1 && declared.PairPercent > 0, CampaignDefect.PairNeedsTwoPeople),
+            (chosen > 1 && ground.Items > 0 && IsPercent(declared.PairPercent) && declared.PairPercent > ground.LargestShare, CampaignDefect.TooFewToPair),
         ];
     }
 

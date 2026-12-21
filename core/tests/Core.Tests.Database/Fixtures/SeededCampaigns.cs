@@ -5,7 +5,7 @@ namespace Core.Persistence.Tests.Fixtures;
 
 /// <summary>
 /// The campaign behind the tests that are not about it: one open in the domain, with every person and every item there is, written by the owner outside the system (no event of the chain).
-/// What opens a campaign and who reaches it are proven by the tests of the campaign.
+/// One opened after another closed carries the assignments of that one. What opens a campaign, what it draws and who reaches it are proven by the tests of the campaign.
 /// </summary>
 internal static class SeededCampaigns
 {
@@ -13,6 +13,7 @@ internal static class SeededCampaigns
     [
         ("campaign", "campaign_is_of_the_curation"), ("campaign", "campaign_closes_once"), ("campaign", "campaign_needs_event"),
         ("campaign_person", "campaign_person_opens_with_it"), ("campaign_item", "campaign_item_opens_with_it"),
+        ("assignment", "assignment_needs_event"),
     ];
 
     private const string Lacks =
@@ -22,15 +23,24 @@ internal static class SeededCampaigns
         + "OR EXISTS (SELECT 1 FROM content.item_text t WHERE NOT EXISTS "
         + "(SELECT 1 FROM content.campaign_item i JOIN content.campaign c ON c.id = i.campaign_id AND c.closed_at IS NULL WHERE i.item_id = t.id)))";
 
+    private const string Letters = "'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'";
+
+    // A code of its own for each person, told from the identifier so that the worlds are the same every time.
+    private const string Label =
+        $"'ZQX-' || substr({Letters}, (p.id / 1024 % 32)::int + 1, 1) || substr({Letters}, (p.id / 32 % 32)::int + 1, 1) || substr({Letters}, (p.id % 32)::int + 1, 1)";
+
     private static readonly string[] Cover =
     [
         "INSERT INTO content.campaign (domain_id, taxonomy_version, form, pair_percent, repeat_percent, repeat_days, counts_categories, counts_principal, counts_axes, suggestion, stop, "
-        + "floor_percent, seed, opened_by) SELECT v.domain_id, v.version, 'comment', 100, 0, 0, true, true, true, true, 'all_decided', 0, repeat('0', 64), (SELECT min(id) FROM public.person) "
+        + "floor_percent, pairable, seed, opened_by) SELECT v.domain_id, v.version, 'comment', 100, 0, 0, true, true, true, true, 'all_decided', 0, 0, repeat('0', 64), (SELECT min(id) FROM public.person) "
         + "FROM content.taxonomy_version v WHERE NOT EXISTS (SELECT 1 FROM content.campaign WHERE closed_at IS NULL) ORDER BY v.id DESC LIMIT 1",
-        "INSERT INTO content.campaign_person (domain_id, campaign_id, person_id) SELECT c.domain_id, c.id, p.id FROM content.campaign c CROSS JOIN public.person p "
+        $"INSERT INTO content.campaign_person (domain_id, campaign_id, person_id, label) SELECT c.domain_id, c.id, p.id, {Label} FROM content.campaign c CROSS JOIN public.person p "
         + "WHERE c.closed_at IS NULL ON CONFLICT (campaign_id, person_id) DO NOTHING",
         "INSERT INTO content.campaign_item (domain_id, campaign_id, item_id) SELECT c.domain_id, c.id, t.id FROM content.campaign c JOIN content.item_text t ON t.domain_id = c.domain_id "
         + "WHERE c.closed_at IS NULL ON CONFLICT (campaign_id, item_id) DO NOTHING",
+        "INSERT INTO content.assignment (domain_id, person_id, item_id, campaign_id, position, passage, seed) SELECT a.domain_id, a.person_id, a.item_id, c.id, a.position, a.passage, c.seed "
+        + "FROM content.campaign c JOIN content.assignment a ON a.campaign_id = (SELECT max(b.id) FROM content.campaign b WHERE b.id < c.id) AND a.removed_at IS NULL "
+        + "WHERE c.closed_at IS NULL AND public.function_in(a.person_id, a.domain_id) = 'Anotação' AND NOT EXISTS (SELECT 1 FROM content.assignment d WHERE d.campaign_id = c.id)",
     ];
 
     /// <summary>Opens a campaign in the domain, if it has a version of the taxonomy and none is open, and puts in the open one every person and item it lacks; with nothing lacking, writes nothing.</summary>

@@ -26,7 +26,7 @@ public static partial class ContentQueries
     /// <summary>The drafts of the person on the item, one for each level at most, the last one kept first, within their term and kept since the item was last given to them; no row otherwise.</summary>
     internal const string ReadDraft =
         "SELECT d.undecided, d.undecided_reason, d.categories, d.principal, d.principal_tied, d.axis_values, d.whole, d.saved_at, d.support FROM content.annotation_draft d "
-        + "JOIN content.assignment a ON a.person_id = d.person_id AND a.item_id = d.item_id AND " + InForce
+        + "JOIN content.assignment a ON a.person_id = d.person_id AND a.item_id = d.item_id AND " + InForce + "AND " + OfLastCampaign
         + "WHERE d.person_id = @person AND d.item_id = @item AND " + DraftStands + " ORDER BY d.saved_at DESC";
 
     /// <summary>Removes the drafts of the domain declared that are past their term.</summary>

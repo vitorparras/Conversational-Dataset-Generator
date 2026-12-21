@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using Core.Agreement;
 using Core.Annotation;
 using Core.Annotation.Suggesting;
 using Core.Boundary.Contracts;
@@ -89,7 +90,8 @@ internal sealed class ReversalCase : IAsyncDisposable
                         .AddSingleton(new OpenedForms(TimeProvider.System))
                         .AddSingleton(provider => new Annotations(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))
                         .AddSingleton(provider => new Assignments(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))
-                        .AddSingleton(provider => new Campaigns(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))
+                        .AddSingleton(provider => new Campaigns(
+                            provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System, new CampaignDrawing(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare)))
                         .AddSingleton(provider => new PersonalDataReports(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))
                         .AddSingleton(provider => new ItemReports(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))
                         .AddSingleton(provider => new AnnotationDrafts(provider.GetRequiredService<NpgsqlDataSource>(), TimeSpan.FromDays(7))),

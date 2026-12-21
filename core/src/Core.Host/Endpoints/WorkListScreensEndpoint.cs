@@ -36,7 +36,7 @@ internal static class WorkListScreensEndpoint
         {
             [nameof(WorkListScreen.Work)] = page,
             [nameof(WorkListScreen.WithoutCampaign)] =
-                domain is not null && await campaigns.SuggestsAsync(new CampaignAct(domain.Id, RequestReader.ReaderOf(context)), context.RequestAborted) is null,
+                domain is not null && await campaigns.CurrentAsync(new CampaignAct(domain.Id, RequestReader.ReaderOf(context)), context.RequestAborted) is null,
             [nameof(WorkListScreen.Situation)] = situation,
         };
         return ScreenResult.Of(context, typeof(WorkListScreen), WorkListScreen.Title, screen);

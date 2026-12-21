@@ -541,9 +541,9 @@ public sealed record CustodyEvent
     internal static CustodyEvent AnnotationRecorded(long personId, long annotationId) =>
         new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Annotation, annotationId), CustodyStep.AnnotationRecorded, CustodyReason.AdministrativeAct);
 
-    /// <summary>The event of the assignment of items to a person, one for the whole act: by the system when the rule assigns, by the person who assigned otherwise.</summary>
+    /// <summary>The event of the assignment of items to a person, one for the whole act: by the person who opened the campaign or who assigned the item.</summary>
     /// <param name="author">Who assigned.</param>
-    /// <param name="about">The item assigned, or the batch or the grant whose items the rule assigned.</param>
+    /// <param name="about">The item assigned, or the campaign whose draw assigned them.</param>
     /// <param name="personId">The person who annotates them.</param>
     internal static CustodyEvent AssignmentMade(CustodyAuthor author, CustodyItem about, long personId) =>
         new(author, about, CustodyStep.AssignmentMade, CustodyReason.AdministrativeAct) { Reference = PersonReference(personId) };

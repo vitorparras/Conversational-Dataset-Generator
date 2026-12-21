@@ -14,7 +14,7 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 
 | ID | Tela | Função | Mostra | Faz | Fase | Issue |
 |---|---|---|---|---|---|---|
-| N1 | Lista de trabalho | Anotação | Itens atribuídos a quem entrou, com forma, atribuição e situação; rascunhos marcados | Filtra; abre o item | 7 | #619 (dado em #135) |
+| N1 | Lista de trabalho | Anotação | Itens atribuídos a quem entrou, na ordem sorteada, com forma e situação; rascunhos marcados | Filtra; abre o item | 7 | #619 (dado em #135) |
 | N2 | Anotar | Anotação | Texto pseudonimizado, categorias, principal, dimensões, apoio, rascunho, glossário, critérios | Grava a anotação; relata dado pessoal | 7 | #126–#133 |
 | B1 | Fila de arbitragem | Arbitragem | Divergências abertas do domínio | Abre | 8 | #620 (regra #149) |
 | B2 | Arbitrar | Arbitragem | As duas anotações lado a lado, marcações de apoio, sem saber de quem | Resolve; os originais ficam | 8 | #150 |
@@ -29,8 +29,8 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 
 - `/lista`, só da Anotação do domínio de trabalho; outra função recebe o endereço que não existe.
   Sem domínio concedido, a lista vem vazia e diz por quê.
-- Só os itens atribuídos a quem entrou e ainda não gravados por essa pessoa, o atribuído há mais
-  tempo no alto, 50 por página, cortados no servidor. O filtro (todos, a fazer, rascunho) e a página
+- Só os itens atribuídos a quem entrou e ainda não gravados por essa pessoa, na ordem sorteada para
+  ela, sem data, 50 por página, cortados no servidor. O filtro (todos, a fazer, rascunho) e a página
   ficam no endereço.
 - O item com rascunho dentro do prazo diz "Rascunho" e continua contado entre os itens a fazer. No
   acervo, ele segue sem anotação.
@@ -45,7 +45,8 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 
 - `/anotar/itens/{id}`, só da Anotação do domínio de trabalho; outra função, item não atribuído a
   quem abre e item fora do acervo aceito do domínio recebem o endereço que não existe. O item que a
-  pessoa já anotou segue aberto a ela.
+  pessoa já anotou segue aberto a ela. A conversa abre inteira a quem tem ao menos um item dela; os
+  itens de outra pessoa são só leitura.
 - A tela tem três peças: a página, a região do texto (`texto`) e o formulário ao lado, fora da
   região. O endereço mostra o contorno do bloco e não abre texto. Bloco, busca, ordem e autoria vão
   por POST, como no acervo, e a região é trocada. O POST reenviado responde 409 e não lê nada.
@@ -54,11 +55,12 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   traz as demais, e "Voltar ao texto" devolve o contorno do bloco.
 - O botão "Glossário", tecla "G", faz o mesmo com os verbetes (`/anotar/itens/{id}/glossario`). A
   busca no glossário vai por POST, e o termo não entra no endereço.
-- Na mesma região, "Escolher a palavra" abre as palavras dos itens lidos do bloco, agrupadas por
-  item, e a leitura de cada item é registrada; consultar os verbetes segue sem abrir texto. A
-  escolha envia o número do item e o da palavra, nunca o texto: o servidor recorta de novo e guarda
-  a dúvida para a Curadoria. Se o texto mudou, nada é registrado e a lista volta atualizada;
-  quem deixou de ser da Anotação do domínio até o envio recebe a recusa, e nada é registrado.
+- Na mesma região, "Escolher a palavra" abre as palavras dos itens da pessoa no bloco, agrupadas
+  por item, e só a leitura desses itens é registrada; consultar os verbetes segue sem abrir
+  texto. A escolha envia o número do item e o da palavra, nunca o texto: o servidor recorta de novo
+  e guarda a dúvida para a Curadoria. Se o texto mudou, nada é registrado e a lista volta
+  atualizada; quem deixou de ser da Anotação do domínio até o envio recebe a recusa, e nada é
+  registrado.
 - O material vem em blocos de 4 itens, com "Bloco 2 de 5" no título da região. A estrutura sai da
   ingestão: posição, resposta, momento e o marcador do autor da mensagem ou do comentário, nunca o
   nome ([dado pessoal](../privacidade/001-dado-pessoal.md)). Item ingerido antes diz que a estrutura
@@ -183,15 +185,16 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 
 ## O relato de dado pessoal na N2 (#131)
 
-- "Relatar dado pessoal" troca a região do texto pelas frases do bloco aberto, cada uma com uma
-  caixa, e por um motivo da lista fechada, sem campo livre. O formulário da anotação fica como está.
+- "Relatar dado pessoal" troca a região do texto pelas frases dos itens da pessoa no bloco aberto,
+  cada uma com uma caixa, e por um motivo da lista fechada, sem campo livre. O formulário da
+  anotação fica como está.
 - Cada frase marcada vira um relato aberto na fila da Curadoria, a U2
   ([017](017-telas-reversao-esvaziamento-e-relatos.md)); o item não muda. Reenviar o mesmo não cria
   outro.
 - Montar as frases lê o bloco, e a leitura é registrada. Envio incompleto devolve as marcas e o erro
   no grupo que falta. Item não atribuído a quem relata responde como endereço que não existe; quem
   deixou de ser da Anotação do domínio até o envio recebe a recusa, e nada é relatado.
-- Com o item a anotar esvaziado, o relato continua enquanto outro item do bloco tiver texto.
+- Com o item a anotar esvaziado, o relato continua para os outros itens da pessoa no bloco.
 
 ## Observações
 

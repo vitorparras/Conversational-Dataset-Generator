@@ -9,7 +9,7 @@ namespace Core.Persistence.Tests.ServerGuarantees;
 public sealed class RestoredAssignmentsTests
 {
     private const string Rows =
-        "SELECT pg_catalog.string_agg(pg_catalog.concat_ws(':', person_id, item_id, made_at, removed_at), ',' ORDER BY id) FROM content.assignment";
+        "SELECT pg_catalog.string_agg(pg_catalog.concat_ws(':', person_id, item_id, made_at, removed_at, campaign_id, position, passage, seed), ',' ORDER BY id) FROM content.assignment";
 
     [DatabaseFact]
     public async Task CopyAndRestoreCarryAssignments()
@@ -30,11 +30,13 @@ public sealed class RestoredAssignmentsTests
     {
         var token = TestContext.Current.CancellationToken;
         await world.RunAsOwnerAsync([.. SeededGrants.FollowingTheRegistry]);
+        await SeededAnnotations.VersionAsync(world.DataSource, 1);
         var assignments = new Assignments(world.DataSource, TimeProvider.System);
         foreach (var text in new[] { "um", "dois" })
         {
             var item = await world.Writer.AddPseudonymizedItemAsync(
                 1, ItemTexts.PseudonymizedItem($"texto bruto {text} zqx", $"texto sanitizado {text} zqx", $"texto pseudonimizado {text} zqx"), token);
+            await SeededCampaigns.CoverAsync(world.DataSource.ConnectionString, 1);
             var request = new AssignmentRequest(1, item, PersonId: 1, ById: 1);
             Assert.Equal(AssignmentOutcome.Assigned, (await assignments.AssignAsync(request, token)).Outcome);
             if (string.Equals(text, "um", StringComparison.Ordinal))

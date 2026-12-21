@@ -37,7 +37,7 @@ public sealed class WorkList
         }
     }
 
-    /// <summary>A page of what the person still has to annotate in the domain, the longest assigned first, and the totals, both as they were at one moment.</summary>
+    /// <summary>A page of what the person still has to annotate in the domain, in the order drawn for them, and the totals, both as they were at one moment.</summary>
     /// <param name="domainId">The domain.</param>
     /// <param name="personId">The person, who reads their own.</param>
     /// <param name="request">The filter and the page.</param>
@@ -72,5 +72,5 @@ public sealed class WorkList
     private Bound[] ValuesOf(long personId) => [new("person", NpgsqlDbType.Bigint, personId), new("lifetime", NpgsqlDbType.Interval, lifetime)];
 
     private static AssignedItem ItemOf(NpgsqlDataReader row) =>
-        new(row.GetInt64(0), row.IsDBNull(1) ? null : row.GetString(1), row.GetFieldValue<DateTimeOffset>(2), row.GetBoolean(3));
+        new(row.GetInt64(0), row.IsDBNull(1) ? null : row.GetString(1), row.GetBoolean(2));
 }

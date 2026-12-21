@@ -13,6 +13,9 @@ public sealed record AnnotationRow(int DomainId, long AuthorId, string TaxonomyV
     /// <summary>The scope it was made in, as the core derived it from what the person opened.</summary>
     public required AnnotationScope Scope { get; init; }
 
+    /// <summary>The campaign of the form it was marked in; none when no campaign was open.</summary>
+    public long? Campaign { get; init; }
+
     /// <summary>The batch of the material annotated as a whole; none when the target is an item.</summary>
     public long? BatchId { get; init; }
 

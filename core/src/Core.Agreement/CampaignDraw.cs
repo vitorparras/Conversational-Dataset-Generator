@@ -1,0 +1,66 @@
+using System.Globalization;
+using System.Security.Cryptography;
+using System.Text;
+
+namespace Core.Agreement;
+
+/// <summary>
+/// Who annotates what in a campaign. Each order is the one of the SHA-256 of the seed, the purpose and the number of the item, joined by a slash, so that any language redoes the draw from the
+/// seed; the purposes are <c>pair</c> and <c>order/</c> followed by the code of the person.
+/// </summary>
+public static class CampaignDraw
+{
+    private const string PairPurpose = "pair";
+    private const string OrderPurpose = "order/";
+
+    /// <summary>The items of each person, in the order they work in.</summary>
+    /// <param name="seed">The seed of the campaign, in lowercase hexadecimal.</param>
+    /// <param name="people">The code of each person of the campaign.</param>
+    /// <param name="readers">For each item, the people of the campaign who have already read it.</param>
+    /// <param name="pairPercent">The percentage of the items two people annotate.</param>
+    public static IReadOnlyDictionary<long, IReadOnlyList<long>> Of(
+        string seed, IReadOnlyDictionary<long, string> people, IReadOnlyDictionary<long, IReadOnlySet<long>> readers, int pairPercent)
+    {
+        ArgumentNullException.ThrowIfNull(people);
+        ArgumentNullException.ThrowIfNull(readers);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(pairPercent, LargestShare(Pairable(people.Count, readers), readers.Count));
+        var pairs = (int)((((long)pairPercent * readers.Count) + 99) / 100);
+        var ordered = Ordered(seed, PairPurpose, readers.Keys);
+        var paired = ordered.Where(item => IsPairable(people.Count, readers[item])).Take(pairs).ToHashSet();
+        var shares = new DrawShares(people);
+        foreach (var item in ordered.Where(paired.Contains))
+        {
+            shares.GiveToTwo(item, readers[item]);
+        }
+
+        // The items fewer people can take go first, and the free ones even the loads out.
+        foreach (var item in ordered.Where(item => !paired.Contains(item)).OrderByDescending(item => readers[item].Count))
+        {
+            shares.GiveToOne(item, readers[item]);
+        }
+
+        return people.ToDictionary(person => person.Key, IReadOnlyList<long> (person) => Ordered(seed, OrderPurpose + person.Value, shares.Of(person.Key)));
+    }
+
+    /// <summary>How many items at least two people of the campaign have not read, the only ones a pair comes from.</summary>
+    /// <param name="people">How many people the campaign has.</param>
+    /// <param name="readers">For each item, the people of the campaign who have already read it.</param>
+    public static int Pairable(int people, IReadOnlyDictionary<long, IReadOnlySet<long>> readers)
+    {
+        ArgumentNullException.ThrowIfNull(readers);
+        return readers.Values.Count(read => IsPairable(people, read));
+    }
+
+    /// <summary>The largest whole percentage of all the items that the items a pair comes from can fill.</summary>
+    /// <param name="pairable">How many items a pair can come from.</param>
+    /// <param name="items">How many items the campaign has.</param>
+    public static int LargestShare(int pairable, int items) => items == 0 ? 0 : (int)(100L * pairable / items);
+
+    private static bool IsPairable(int people, IReadOnlySet<long> read) => people - read.Count >= 2;
+
+    private static List<long> Ordered(string seed, string purpose, IEnumerable<long> items) =>
+        [.. items.OrderBy(item => Digest(seed, purpose, item), StringComparer.Ordinal)];
+
+    private static string Digest(string seed, string purpose, long item) =>
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture, $"{seed}/{purpose}/{item}"))));
+}

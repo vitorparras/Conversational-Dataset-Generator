@@ -5,6 +5,7 @@ using Core.Host.Screens;
 using Core.Host.Tests.Annotation;
 using Core.Host.Tests.Submissions;
 using Core.Persistence.Tests.Fixtures;
+using Core.Platform.Startup;
 using Core.Tests.Support.Annotation;
 
 namespace Core.Host.Tests.Annotating;
@@ -334,10 +335,12 @@ public sealed partial class MarkingDraftRouteTests
         fields.Add(new(MarkingForm.ReasonField, world.Taxonomy.Reason));
         var status = await world.KeepDraftAsync(world.Item, fields);
         var kept = await world.ReadDraftsAsync(Kept);
-        await world.BringIntoForceAsync(RehearsalFolders.Second);
 
+        // The campaign closed and none after it: the item is still of the person, and the version is another.
+        var second = await world.StartAsync(new RehearsalTaxonomy(RehearsalFolders.Second).Folder);
         var page = (await world.ScreenAsync(world.Item)).Page;
 
+        Assert.Equal(CheckStatus.Passed, second.Status);
         Assert.Equal((HttpStatusCode.NoContent, "t|fora-da-taxonomia|zqx-cat-a\nzqx-cat-b|zqx-cat-a|f|zqx-eixo/alto"), (status, kept));
         Assert.Equal(["true"], CheckedIn(page));
         Assert.Contains(MarkingForm.Draft, page, StringComparison.Ordinal);

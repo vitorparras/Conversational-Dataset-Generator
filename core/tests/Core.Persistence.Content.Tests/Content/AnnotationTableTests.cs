@@ -144,18 +144,17 @@ public sealed class AnnotationTableTests
         var names = new RehearsalVersion(rehearsal);
         await using var world = await WorldAsync(names);
         var (author, other, item) = (await world.PersonAsync("zqx-active"), await world.PersonAsync("zqx-curator"), await ItemAsync(world));
-        var annotations = new Annotations(world.DataSource, TimeProvider.System);
         var first = RowOf(names, author, item);
         var previous = await RecordAsync(world, first);
 
         var correction = await RecordAsync(world, first with { Categories = names.Last, Principal = names.Last, Corrects = previous });
-        var again = await annotations.RecordAsync(first with { Corrects = previous }, TestContext.Current.CancellationToken);
+        var again = await SeededAnnotations.TryRecordAsync(world.DataSource, first with { Corrects = previous });
         (string, object)[] label = [("version", names.Version), ("item", item), ("category", names.Last), ("axes", names.Axes), ("corrects", correction)];
         var independent = await Assert.ThrowsAsync<PostgresException>(
             () => world.InDomainAsync(1, Correcting, [.. label, ("author", author), ("independent", false)]));
         var ofAnother = await Assert.ThrowsAsync<PostgresException>(
             () => world.InDomainAsync(ContentActor.Person(other), 1, Correcting, [.. label, ("author", other), ("independent", true)]));
-        var missing = await annotations.RecordAsync(first with { Corrects = correction + 100 }, TestContext.Current.CancellationToken);
+        var missing = await SeededAnnotations.TryRecordAsync(world.DataSource, first with { Corrects = correction + 100 });
 
         Assert.Equal(
             $"{previous}:True",
@@ -196,7 +195,7 @@ public sealed class AnnotationTableTests
 
     private static async Task<long> RecordAsync(ContentWorld world, AnnotationRow row)
     {
-        var result = await new Annotations(world.DataSource, TimeProvider.System).RecordAsync(row, TestContext.Current.CancellationToken);
+        var result = await SeededAnnotations.TryRecordAsync(world.DataSource, row);
         Assert.Equal(AnnotationOutcome.Recorded, result.Outcome);
         return result.Id!.Value;
     }

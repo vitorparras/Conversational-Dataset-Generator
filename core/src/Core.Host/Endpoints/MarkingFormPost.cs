@@ -49,7 +49,7 @@ internal static class MarkingFormPost
             MarkingForm.Problem.None when answer?.Result?.Outcome == AnnotationOutcome.Recorded => new Posted(before ? MarkingScreen.Outcome.Before : MarkingScreen.Outcome.Now, null),
             MarkingForm.Problem.None => new Posted(null, null),
             MarkingForm.Problem.Expired => Expired(sources, target, given),
-            MarkingForm.Problem.OtherPageMarked => OfOtherPage(sources, target, given, form),
+            var problem and (MarkingForm.Problem.OtherPageMarked or MarkingForm.Problem.OtherCampaign) => UnderAnother(sources, target, given, form, problem),
             var problem when desk.Forms.Of(opened.Load, target) is { } served =>
                 new Posted(null, new MarkingForm.View(target.Item ?? 0, taxonomy, opening) { Suggestion = served.Suggestion, Read = served.Read, DraftCookie = target.DraftCookie, Given = given, Refused = problem }),
             _ => Expired(sources, target, given),
@@ -100,8 +100,9 @@ internal static class MarkingFormPost
     private static Posted Another(MarkingSources sources, ServedForm target, MarkingForm.Marked given, AnnotationRow recorded) =>
         new(null, MarkingFormPage.Open(sources, target) is { } opened ? opened with { Given = given, Refused = MarkingForm.Problem.AnotherRecorded, Recorded = recorded } : null);
 
-    // Under a new opening, since the same page sent again by a reload still goes on from what it had shown; what was read under the old one was read by the same person.
-    private static Posted OfOtherPage(MarkingSources sources, ServedForm target, MarkingForm.Marked given, IFormCollection form)
+    // Under a new opening, since the same page sent again by a reload still goes on from what it had shown, and one of another campaign never records in this one; what was read under the old
+    // one was read by the same person.
+    private static Posted UnderAnother(MarkingSources sources, ServedForm target, MarkingForm.Marked given, IFormCollection form, MarkingForm.Problem refused)
     {
         if (MarkingFormPage.Open(sources, target) is not { } opened)
         {
@@ -114,7 +115,7 @@ internal static class MarkingFormPost
             opened.Read.Block = before.Block;
         }
 
-        return new(null, opened with { Given = given, Refused = MarkingForm.Problem.OtherPageMarked });
+        return new(null, opened with { Given = given, Refused = refused });
     }
 
     // What the form marks with the support as it stands, and whether what stands has marks its page never showed, sent by another page of the person.
@@ -231,6 +232,7 @@ internal static class MarkingFormPost
         { Result.Outcome: AnnotationOutcome.TextChanged } => MarkingForm.Problem.SupportChanged,
         { Result.Outcome: AnnotationOutcome.NotRecorded } => MarkingForm.Problem.NotRecorded,
         { Result.Outcome: AnnotationOutcome.NoOpenCampaign } => MarkingForm.Problem.NoCampaign,
+        { Result.Outcome: AnnotationOutcome.OtherCampaign } => MarkingForm.Problem.OtherCampaign,
         { Result.Outcome: AnnotationOutcome.SpanRequired } => MarkingForm.Problem.SpanMissing,
         _ => throw new InvalidOperationException($"The recording ended in {answer.Result?.Outcome}, which a form of the screen never asks for."),
     };

@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Net;
+using Core.Agreement;
 using Core.Annotation;
 using Core.Annotation.Suggesting;
 using Core.Boundary.Contracts;
@@ -127,7 +128,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
                 .AddSingleton<DomainGrants>(new GrantedTo((SubmissionWorld.Domain, [people.Curator, people.Second, Annotator]), (SubmissionWorld.OtherDomain, [people.Other, people.Curator])))
                 .AddSingleton(new DomainListing(source)).AddSingleton(new TaxonomyVersions(source)).AddSingleton(new TaxonomiesInForce())
-                .AddSingleton(new Campaigns(source, clock))
+                .AddSingleton(new Campaigns(source, clock, new CampaignDrawing(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare)))
                 .AddSingleton(provider => new MarkingDesk(provider.GetRequiredService<TaxonomiesInForce>(), SuggestionMechanism.Exercise, new MarkingForms(clock)))
                 .AddSingleton(new ItemListing(source)).AddSingleton(new PersonRegistry(source)).AddSingleton(new PersonalDataReports(source, clock)).AddSingleton(new ItemReports(source, clock)).AddSingleton(new AccessSeries(source))
                 .AddSingleton(provider => refusals ? new RefusalRecord(new CustodyChain(source), new RefusalMinute(), provider.GetRequiredService<TimeProvider>()) : null!),
@@ -177,6 +178,14 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
     /// </summary>
     internal async Task<IReadOnlyList<long>> MaterialAsync(string form, params (string Text, ItemStructure? Structure)[] items)
     {
+        var written = await UnassignedAsync(form, items);
+        await SeededAssignments.EveryoneAsync(Submissions.Database, SubmissionWorld.Domain);
+        return written;
+    }
+
+    /// <summary>A material as the one above, assigned to nobody and with no campaign opened over it.</summary>
+    internal async Task<IReadOnlyList<long>> UnassignedAsync(string form, params (string Text, ItemStructure? Structure)[] items)
+    {
         await Submissions.Database.RunAsOwnerAsync(SeededBatches.StatementsOfForm(SubmissionWorld.Domain, form));
         var batch = Parsed(await ScalarAsync("SELECT max(id)::text FROM content.ingestion_batch"));
         var writer = new ContentWriter(Submissions.DataSource, Submissions.Content).As(ContentActor.Person(Curator));
@@ -188,7 +197,6 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
             written.Add(Assert.NotNull((await writer.AddPseudonymizedItemAsync(SubmissionWorld.Domain, batch, item, Token)).ItemId));
         }
 
-        await SeededAssignments.EveryoneAsync(Submissions.Database, SubmissionWorld.Domain);
         return written;
     }
 

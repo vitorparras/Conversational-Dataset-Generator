@@ -92,25 +92,19 @@ public sealed class SampleMarksAndApprovalsTests
     }
 
     [DatabaseFact]
-    public async Task AnApprovalAssignsTheItemsOfTheBatchToEveryoneWhoAnnotatesInTheDomain()
+    public async Task AnApprovalAssignsTheItemsOfTheBatchToNobody()
     {
         await using var world = await IngestionWorld.CreateAsync();
-        await world.Database.RunAsOwnerAsync(["INSERT INTO public.person (name, function_name) VALUES ('zqx-anotadora-b', 'Anotação')", .. SeededGrants.FollowingTheRegistry]);
-        var second = await world.PersonAsync("zqx-anotadora-b");
+        await world.Database.RunAsOwnerAsync([.. SeededGrants.FollowingTheRegistry]);
         var batch = await MarkedAsync(world, await IngestionWorld.OpenAsync(world));
 
         var approved = await ApproveAsync(world, batch);
 
         Assert.Equal(BatchReviewOutcome.Approved, approved.Outcome);
         Assert.Equal(
-            $"{IngestionWorld.Person}:3,{second}:3",
-            await world.AsSuperuserAsync(
-                "SELECT string_agg(a.line, ',' ORDER BY a.line) FROM (SELECT person_id || ':' || count(*) AS line FROM content.assignment WHERE made_by IS NULL GROUP BY person_id) a"));
-        Assert.Equal(
-            $"pessoa/{IngestionWorld.Person},pessoa/{second}",
-            await world.AsSuperuserAsync(
-                "SELECT string_agg(reference, ',' ORDER BY sequence) FROM public.custody_event WHERE step = 'assignment_made' AND actor_system AND item_kind = 'ingestion_batch' AND item_id = @id",
-                ("id", batch)));
+            (0L, 0L),
+            ((long)(await world.AsSuperuserAsync("SELECT count(*) FROM content.assignment"))!,
+                (long)(await world.AsSuperuserAsync("SELECT count(*) FROM public.custody_event WHERE step = 'assignment_made'"))!));
     }
 
     [DatabaseFact]

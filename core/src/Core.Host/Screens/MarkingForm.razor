@@ -141,6 +141,9 @@
         /// <summary>No campaign is open in the domain, and outside one nothing is recorded.</summary>
         NoCampaign,
 
+        /// <summary>The form was opened in a campaign that is not the one open now.</summary>
+        OtherCampaign,
+
         /// <summary>The item is a labelled sequence, which is annotated on a span of it.</summary>
         SpanMissing,
     }
@@ -266,7 +269,7 @@
 
     // A refusal no group answers takes the focus to the title, right above the notice that says it.
     private bool Unplaced => Shown?.Refused is Problem.Unfit or Problem.Expired or Problem.NotRecorded or Problem.SupportChanged or Problem.SupportOutside or Problem.SupportTooLong or Problem.AnotherRecorded or Problem.OtherPageMarked
-        or Problem.NoCampaign or Problem.SpanMissing;
+        or Problem.NoCampaign or Problem.OtherCampaign or Problem.SpanMissing;
 
     private string Refusal => Shown!.Refused switch
     {
@@ -279,6 +282,7 @@
         Problem.AnotherRecorded => AnotherRecorded,
         Problem.OtherPageMarked => "Nada foi gravado: chegaram marcas de outra página deste item; confira e grave de novo.",
         Problem.NoCampaign => "Nada foi gravado: nenhuma campanha está aberta. O que você marcou continua aqui; a curadoria é quem abre.",
+        Problem.OtherCampaign => "Nada foi gravado: a campanha em que você abriu este item já não é a aberta. O que você marcou continua aqui; confira e grave de novo.",
         Problem.SpanMissing => "Nada foi gravado: este item se anota por trecho, e esta tela ainda não marca trecho.",
         _ => "Nada foi gravado: corrija o campo apontado.",
     };

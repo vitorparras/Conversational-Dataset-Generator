@@ -1,6 +1,5 @@
 using System.Runtime.CompilerServices;
 using Core.Persistence.Content;
-using Core.Persistence.Content.Assigning;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Custody.Chain.Append;
@@ -99,8 +98,7 @@ public sealed class BatchApprovals
             return null;
         }
 
-        return await AssignmentRule.OnAcceptedBatchAsync(scope, request.DomainId, request.BatchId, cancellationToken).ConfigureAwait(false)
-            ?? await CustodyAppend.CommitIfAppendedAsync(scope, appended, cancellationToken).ConfigureAwait(false);
+        return await CustodyAppend.CommitIfAppendedAsync(scope, appended, cancellationToken).ConfigureAwait(false);
     }
 
     private async Task<BatchReviewResult> ApprovingAsync(BatchApproval request, CancellationToken cancellationToken)

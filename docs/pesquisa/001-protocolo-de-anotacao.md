@@ -23,9 +23,13 @@ pasta os dois números que o completam — **a fração em dupla anotação e o 
 aceitável**. Enquanto não houver campanha, nenhum dos dois tem valor atribuído: cada campanha
 declara o seu, e a fração só muda por escrito.
 
-A fração é sorteada do mesmo conjunto, ao acaso. A concordância é medida nela e estendida ao resto,
-e a extensão não vale se a parte tiver sido escolhida por conveniência: itens fáceis, ou os do
-começo, devolvem concordância que não descreve o dataset. A proporção é publicada junto do número.
+A fração é contada sobre todos os itens da campanha e sorteada, ao acaso, entre os que ao menos duas
+pessoas dela ainda não leram; quem já anotou um item, no ensaio ou em outra campanha, não o lê de
+novo como se fosse a primeira vez. O limite: havendo item já lido, a amostra deixa de representá-lo,
+e a campanha guarda de quantos itens a dupla pôde sair, para o número sair com ele. A concordância é
+medida nela e estendida ao resto, e a extensão não vale se a parte tiver sido escolhida por
+conveniência: itens fáceis, ou os do começo, devolvem concordância que não descreve o dataset. A
+proporção é publicada junto do número.
 
 Uma fração declarada dos itens volta à mesma pessoa depois de um intervalo. A concordância dela
 consigo mesma é o teto do que se pode esperar entre pessoas diferentes.

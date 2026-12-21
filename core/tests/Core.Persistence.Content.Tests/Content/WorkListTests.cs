@@ -6,7 +6,7 @@ using Core.Persistence.Tests.Fixtures;
 
 namespace Core.Persistence.Tests.Content;
 
-/// <summary>What a person still has to annotate: only theirs, the longest assigned first, cut in pages by the server, with the items that hold a draft marked and still counted as to annotate.</summary>
+/// <summary>What a person still has to annotate: only theirs, in the order drawn for them, cut in pages by the server, with the items that hold a draft marked and still counted as to annotate.</summary>
 [Trait("Category", "Database")]
 public sealed class WorkListTests
 {
@@ -33,12 +33,11 @@ public sealed class WorkListTests
         Assert.Equal((new WorkTotals(3, 0), 2, 2), (last.Totals, last.Page, last.PageCount));
         Assert.Equal(items, first.Items.Concat(last.Items).Select(item => item.ItemId));
         Assert.Equal((EmptyingOutcome.Emptied, AssignmentOutcome.ItemNotFound), (emptied.Outcome, (await world.AssignAsync(items[1], world.Second)).Outcome));
-        Assert.InRange(first.Items[0].AssignedAt, DateTimeOffset.UtcNow.AddMinutes(-5), DateTimeOffset.UtcNow.AddMinutes(5));
         Assert.Equal($"{items[0]},{items[2]}", await world.MineAsync(world.First));
     }
 
     [DatabaseFact]
-    public async Task LongestAssignedComesFirstWhateverTheOrderOfTheItems()
+    public async Task OrderIsTheOneOfThePersonWhateverTheOrderOfTheItems()
     {
         await using var world = await AssignmentWorld.CreateAsync();
         var (older, newer) = (await world.ItemAsync(), await world.ItemAsync());

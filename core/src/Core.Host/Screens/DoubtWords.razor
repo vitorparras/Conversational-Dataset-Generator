@@ -24,18 +24,31 @@
     }
     else
     {
-        <Notice Kind="Notice.Tone.Info">@(Term is null ? $"{MaterialText.ReadDone}." : $"{MaterialText.ReadDone}, {Term}.")</Notice>
+        if (Texts.Count > 0)
+        {
+            <Notice Kind="Notice.Tone.Info">@(Term is null ? $"{MaterialText.ReadDone}." : $"{MaterialText.ReadDone}, {Term}.")</Notice>
+        }
         <form id="duvida-formulario" class="form" method="post" action="@ScreenPaths.MarkingGlossaryOf(Shown.Target)" aria-labelledby="@HeadingId" data-wait="duvida-espera" novalidate>
             <BlockFields Shown="Shown" Block="Shown.Block" />
             @if (Refusal is not null)
             {
                 <Notice Kind="Notice.Tone.Error">@Refusal</Notice>
             }
-            <Field Id="@WordField" Caption="Palavra que você não entendeu" Hint="As palavras de cada item do bloco, na ordem do texto e sem repetição." Options="words" Required="true"
-                   Error="@(Doubt == Standing.NothingChosen ? NothingChosen : null)" Autofocus="true" />
+            @if (Texts.Count > 0)
+            {
+                <Field Id="@WordField" Caption="Palavra que você não entendeu" Hint="As palavras de cada item seu do bloco, na ordem do texto e sem repetição." Options="words" Required="true"
+                       Error="@(Doubt == Standing.NothingChosen ? NothingChosen : null)" Autofocus="true" />
+            }
+            else
+            {
+                <p class="status">@NothingOfYours</p>
+            }
             <WaitNotice Id="duvida-espera" Text="Registrando a dúvida; a resposta pode levar alguns segundos." />
             <div class="actions">
-                <Button Id="duvida-registrar" Kind="Button.Look.Secondary" Name="@MaterialText.ActKey" Value="@RaiseAct">Registrar dúvida</Button>
+                @if (Texts.Count > 0)
+                {
+                    <Button Id="duvida-registrar" Kind="Button.Look.Secondary" Name="@MaterialText.ActKey" Value="@RaiseAct">Registrar dúvida</Button>
+                }
                 <Button Id="duvida-cancelar" Kind="Button.Look.Quiet" Href="@CriteriaRegion.Keeping(Shown.Opening, ScreenPaths.MarkingGlossaryOf(Shown.Target))" Swap="@MaterialText.RegionId">Cancelar</Button>
             </div>
         </form>
@@ -68,7 +81,9 @@
 
     internal const string WordField = "duvida-palavra";
 
-    internal const string OpenNote = "Abrir a lista de palavras registra a leitura de cada texto do bloco.";
+    internal const string OpenNote = "Abrir a lista de palavras registra a leitura de cada item seu do bloco.";
+
+    internal const string NothingOfYours = "Nenhum item seu deste bloco tem texto, e nenhuma leitura foi registrada.";
 
     internal const string RepeatedNote = "Esta página já tinha sido enviada, e nada foi registrado agora; para escolher de novo, use o botão.";
 

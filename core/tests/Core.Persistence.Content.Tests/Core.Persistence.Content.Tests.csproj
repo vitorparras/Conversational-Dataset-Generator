@@ -4,6 +4,7 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\..\src\Core.Agreement\Core.Agreement.csproj" />
     <ProjectReference Include="..\..\src\Core.Annotation\Core.Annotation.csproj" />
     <ProjectReference Include="..\..\src\Core.Persistence\Core.Persistence.csproj" />
     <ProjectReference Include="..\Core.Tests.Support\Core.Tests.Support.csproj" />

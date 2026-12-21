@@ -177,10 +177,36 @@ public sealed class CampaignRouteTests
         Assert.Contains("a campanha continua aberta", closing.Page, StringComparison.Ordinal);
     }
 
+    [DatabaseFact]
+    public async Task ShareWithoutEnoughNewItemsIsRefusedWithTheLargestAndTheWaysOut()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        var typed = await ReadyAsync(world);
+        _ = await world.PostAsync(ScreenPaths.Campaign, typed);
+        _ = await SeededAnnotations.RecordAsync(
+            world.Submissions.DataSource, SubmissionWorld.Domain, ReversalScreensWorld.Annotator, long.Parse(await world.ScalarAsync("SELECT min(item_id)::text FROM content.campaign_item"), CultureInfo.InvariantCulture));
+        _ = await world.PostAsync(ScreenPaths.CampaignClose, [new(CampaignCloseScreen.CampaignField, await world.ScalarAsync("SELECT id::text FROM content.campaign"))]);
+
+        // Of the three, one was read by one of the only two: two can be paired, and 67% of three would ask for three.
+        var reviewed = await world.PostAsync(ScreenPaths.CampaignReview, Sharing("67"));
+        var forced = await world.PostAsync(ScreenPaths.Campaign, Sharing("67"));
+        var refused = await world.ScalarAsync(Count);
+        var opened = await world.PostAsync(ScreenPaths.Campaign, Sharing("66"));
+
+        Assert.All([reviewed, forced], answer => Assert.Contains(
+            $"<p id=\"{CampaignTyped.PairField}-erro\" class=\"field__error\" role=\"alert\">Faltam itens que duas das pessoas escolhidas não leram: a maior porcentagem possível é 66. "
+            + "Baixe a porcentagem, inclua mais uma pessoa ou acrescente material.</p>",
+            answer.Page,
+            StringComparison.Ordinal));
+        Assert.Equal((HttpStatusCode.OK, "1", HttpStatusCode.SeeOther, "2"), (forced.Status, refused, opened.Status, await world.ScalarAsync(Count)));
+
+        List<KeyValuePair<string, string>> Sharing(string percent) => [.. typed.Where(field => field.Key != CampaignTyped.PairField), new(CampaignTyped.PairField, percent)];
+    }
+
     // Three comments accepted, a second person who annotates and a taxonomy in force: what a campaign needs of the domain, and its declaration as the form sends it.
     private static async Task<List<KeyValuePair<string, string>>> ReadyAsync(ReversalScreensWorld world)
     {
-        _ = await world.MaterialAsync("comment", ("zqx um", null), ("zqx dois", null), ("zqx tres", null));
+        _ = await world.UnassignedAsync("comment", ("zqx um", null), ("zqx dois", null), ("zqx tres", null));
         await world.LoadTaxonomyAsync();
         var database = world.Submissions.Database;
         await database.RunAsOwnerAsync("INSERT INTO public.person (name, function_name) VALUES ('zqx-anotadora-b', 'Anotação')");

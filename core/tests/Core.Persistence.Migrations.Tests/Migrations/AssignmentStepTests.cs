@@ -42,7 +42,7 @@ public sealed class AssignmentStepTests
         _ = await database.MigrateAsync([.. EmbeddedMigrations.Load().Where(step => step.Version < Adding.Version)]);
         await database.ExecuteAsSuperuserAsync(Written);
 
-        var result = await database.MigrateAsync(EmbeddedMigrations.Load());
+        var result = await database.MigrateAsync([.. EmbeddedMigrations.Load().Where(step => step.Version <= Adding.Version)]);
 
         Assert.Equal((MigrationOutcome.Applied, true), (result.Outcome, result.Applied.Contains(Step)));
         Assert.Equal("1,1,7;1,5,7;2,4,9", await AssignedAsync(database));

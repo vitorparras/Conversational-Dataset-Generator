@@ -81,6 +81,12 @@ public sealed class Annotations
             var recorded = await CustodyTransaction.AppendAfterAsync(dataSource, async scope =>
             {
                 await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(row.AuthorId), row.DomainId, cancellationToken).ConfigureAwait(false);
+                if (await ScalarAsync(scope, (ContentQueries.ReadOpenCampaign, []), cancellationToken).ConfigureAwait(false) is long open && open != row.Campaign)
+                {
+                    unwritten = AnnotationOutcome.OtherCampaign;
+                    return null;
+                }
+
                 if (!await IsAssignedAsync(scope, row, cancellationToken).ConfigureAwait(false))
                 {
                     unwritten = AnnotationOutcome.ItemNotFound;
@@ -175,6 +181,7 @@ public sealed class Annotations
         new("unit", NpgsqlDbType.Text, row.Span is null ? null : OffsetUnit.CodePoint), new("clearance", NpgsqlDbType.Bigint, row.Span?.Clearance),
         new("first", NpgsqlDbType.Bigint, row.Scope.FirstItem), new("last", NpgsqlDbType.Bigint, row.Scope.LastItem), new("neighbour", NpgsqlDbType.Boolean, row.Scope.NeighbourRead),
         new("read", NpgsqlDbType.Integer, row.Scope.ItemsRead), new("whole", NpgsqlDbType.Boolean, row.Support is null),
+        new("campaign", NpgsqlDbType.Bigint, row.Campaign),
     ];
 
     private static Bound[] Values(int domainId, long annotation, IReadOnlyList<AnnotationSupport> spans) =>
@@ -185,13 +192,14 @@ public sealed class Annotations
     ];
 
     /// <summary>
-    /// The outcome a refusal by the database names: an annotation to correct the domain does not hold, or a correction another wrote first. A label outside the version is none of these: the core
+    /// The outcome a refusal by the database names: an annotation to correct the domain or the campaign does not hold, or a correction another wrote first. A label outside the version is none of these: the core
     /// judges it before it writes, so the database refusing it is a defect.
     /// </summary>
     private static AnnotationOutcome? RefusalOf(PostgresException failed) => (failed.SqlState, failed.ConstraintName) switch
     {
         (PostgresErrorCodes.ForeignKeyViolation, "annotation_corrects") => AnnotationOutcome.CorrectedNotFound,
         (CustodyStatements.ReversalSqlState, "annotation_correction_of_the_same") => AnnotationOutcome.CorrectedNotFound,
+        (CustodyStatements.ReversalSqlState, "annotation_correction_in_its_campaign") => AnnotationOutcome.CorrectedNotFound,
         (PostgresErrorCodes.UniqueViolation, "annotation_corrected_once") => AnnotationOutcome.AlreadyCorrected,
         (PostgresErrorCodes.CheckViolation, "annotation_campaign_required") => AnnotationOutcome.NoOpenCampaign,
         (CustodyStatements.ReversalSqlState, "annotation_of_open_campaign") => AnnotationOutcome.NoOpenCampaign,

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Text.Json;
 using Core.Host.Endpoints;
@@ -91,8 +92,9 @@ public sealed class AnnotationTargetRouteTests
     {
         await using var world = await MarkingWorld.CreateAsync(rehearsal);
         var (_, item) = await world.MaterialAsync("labeled_sequence", Text);
-        var before = world.Forms.Issue(new ServedForm(SubmissionWorld.Person, SubmissionWorld.Domain, item) { Clearance = long.MaxValue });
-        var without = world.Forms.Issue(new ServedForm(SubmissionWorld.Person, SubmissionWorld.Domain, item));
+        var open = long.Parse(Assert.Single(await world.ReadAsync($"SELECT {SeededAnnotations.OpenCampaign}::text")), CultureInfo.InvariantCulture);
+        var before = world.Forms.Issue(new ServedForm(SubmissionWorld.Person, SubmissionWorld.Domain, item) { Campaign = open, Clearance = long.MaxValue });
+        var without = world.Forms.Issue(new ServedForm(SubmissionWorld.Person, SubmissionWorld.Domain, item) { Campaign = open });
 
         foreach (var load in new[] { before, without })
         {

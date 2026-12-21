@@ -41,10 +41,10 @@ internal sealed class DivergenceCase : IAsyncDisposable
     private static ContentActor Assigning => ContentActor.Of(SystemWork.Assignment);
 
     [SuppressMessage("Reliability", "CA2000", Justification = "The case of the campaign goes to the one that is returned, which disposes it.")]
-    internal static async Task<DivergenceCase> CreateAsync(CampaignStop stop = CampaignStop.OnDate)
+    internal static async Task<DivergenceCase> CreateAsync(CampaignStop stop = CampaignStop.OnDate, int repeatPercent = 0)
     {
         var opened = await CampaignCase.CreateAsync();
-        var declared = opened.Declared with { Stop = stop, StopOn = stop == CampaignStop.OnDate ? opened.Declared.StopOn : null };
+        var declared = opened.Declared with { RepeatPercent = repeatPercent, Stop = stop, StopOn = stop == CampaignStop.OnDate ? opened.Declared.StopOn : null };
         Assert.Equal(CampaignOutcome.Done, (await opened.OpenAsync(declared)).Outcome);
         return new DivergenceCase(opened, await opened.LatestAsync());
     }

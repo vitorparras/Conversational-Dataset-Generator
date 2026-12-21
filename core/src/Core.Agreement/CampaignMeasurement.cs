@@ -5,4 +5,8 @@ namespace Core.Agreement;
 /// <param name="All">The measures over every reading.</param>
 /// <param name="WithoutAccepted">The measures over the readings left once the suggestions accepted unchanged are taken out.</param>
 /// <param name="Suggestion">What became of the suggestions.</param>
-public sealed record CampaignMeasurement(IReadOnlyList<ItemsOfReadings> People, MeasuredAgreement All, MeasuredAgreement WithoutAccepted, SuggestionUse Suggestion);
+public sealed record CampaignMeasurement(IReadOnlyList<ItemsOfReadings> People, MeasuredAgreement All, MeasuredAgreement WithoutAccepted, SuggestionUse Suggestion)
+{
+    /// <summary>How much each person agrees with their own earlier reading, by code; none when no item was drawn to come back.</summary>
+    public IReadOnlyList<PersonConsistency> Consistency { get; init; } = [];
+}

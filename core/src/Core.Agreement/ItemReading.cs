@@ -1,4 +1,5 @@
 using System.Collections.ObjectModel;
+using System.Text.Json.Serialization;
 
 namespace Core.Agreement;
 
@@ -19,4 +20,8 @@ public sealed record ItemReading(long? Item, string Person, IReadOnlyList<string
 
     /// <summary>How the categories relate to the suggestion the person was shown.</summary>
     public ReadingProvenance Provenance { get; init; }
+
+    /// <summary>Whether the person had already read the item in the campaign: never weighed against another person, only against their own first reading.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool SecondPass { get; init; }
 }

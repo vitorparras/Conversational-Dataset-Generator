@@ -113,7 +113,12 @@ public sealed class Measurements
         }
 
         var readings = await RowsAsync(scope, ContentQueries.ReadCampaignReadings, [Of(campaign)], ReadingOf, cancellationToken).ConfigureAwait(false);
-        return new Material(campaign, new CampaignReadings(readings, declared.AxisValues, declared.Suggestion, request.EveryReplicated), declared.Later, declared.Spans);
+        var returning = await RowsAsync(scope, ContentQueries.ReadReturning, [Of(campaign)], row => (Person: row.GetString(0), Items: row.GetInt32(1)), cancellationToken).ConfigureAwait(false);
+        var measurable = new CampaignReadings(readings, declared.AxisValues, declared.Suggestion, request.EveryReplicated)
+        {
+            Returning = returning.ToDictionary(drawn => drawn.Person, drawn => drawn.Items, StringComparer.Ordinal),
+        };
+        return new Material(campaign, measurable, declared.Later, declared.Spans);
     }
 
     private static async Task<LastMeasurement?> LastAsync(CustodyScope scope, Material material, CancellationToken cancellationToken)
@@ -133,6 +138,7 @@ public sealed class Measurements
         PrincipalDerived = !row.IsDBNull(5) && row.GetBoolean(5),
         AxisValues = LinesOf(row, 6),
         FirstOccurrence = row.IsDBNull(7) ? null : row.GetInt64(7),
+        SecondPass = row.GetBoolean(8),
     };
 
     private static Measurement MeasurementOf(NpgsqlDataReader row)

@@ -59,7 +59,7 @@ public sealed class MeasurementTextTests
         ItemReading[] others =
         [
             reading with { Item = 2 }, reading with { Item = null }, reading with { Person = "P2" }, reading with { Categories = ["a"] }, reading with { Principal = "b" },
-            reading with { PrincipalDerived = true }, reading with { FirstOccurrence = 1 }, reading with { Dimensions = new Dictionary<string, string> { ["tone"] = "high" } },
+            reading with { PrincipalDerived = true }, reading with { FirstOccurrence = 2 }, reading with { Dimensions = new Dictionary<string, string> { ["tone"] = "high" } },
             reading with { Provenance = ReadingProvenance.Accepted }, reading with { Span = new ReadingSpan(0, 1, Stale: false) },
         ];
 
@@ -67,6 +67,15 @@ public sealed class MeasurementTextTests
 
         Assert.Equal(others.Length + 2, digests.Distinct().Count());
         Assert.All(digests, digest => Assert.Matches("^[0-9a-f]{64}$", digest));
+    }
+
+    [Fact]
+    public void WhatMeasuresTheSameGivesTheSameDigest()
+    {
+        var reading = Valued(1, "P1", "a", "b");
+
+        Assert.Equal(ReadingsDigest.Of([reading]), ReadingsDigest.Of([reading with { Categories = ["b", "a"] }]));
+        Assert.Equal(ReadingsDigest.Of([reading]), ReadingsDigest.Of([reading with { FirstOccurrence = 1 }]));
     }
 
     private static string Text(params ItemReading[] readings) =>

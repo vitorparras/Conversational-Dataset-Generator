@@ -19,6 +19,9 @@ internal sealed class RehearsalTaxonomy
     /// <summary>The folder the start reads the taxonomy from.</summary>
     internal string Folder { get; }
 
+    /// <summary>The taxonomy itself, for a screen rendered with no host.</summary>
+    internal Taxonomy Loaded => taxonomy;
+
     internal string Version => taxonomy.Version;
 
     internal IEnumerable<string> Categories => taxonomy.Categories.Select(category => category.Id);

@@ -16,6 +16,10 @@ else
             <span>aberta em @ReversalMark.DayOf(Latest.OpenedAt)</span>
             <span>critério @(Latest.ReachedStop(closed) ? "atingido" : "não atingido")</span>
             <span>@CampaignFacts.ItemsOf(Latest.LackedAtClosing ?? 0) sem todas as leituras no encerramento</span>
+            @if (Latest.HeldByDivergence)
+            {
+                <span>havia divergência por resolver no encerramento</span>
+            }
         }
         else
         {

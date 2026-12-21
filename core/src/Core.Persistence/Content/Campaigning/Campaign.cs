@@ -25,6 +25,9 @@ public sealed record Campaign(long Id, int Number, string TaxonomyVersion, Campa
     /// <summary>How far its reading went.</summary>
     public CampaignProgress Progress { get; init; } = new(0, 0);
 
+    /// <summary>Whether a divergence nobody resolved keeps it from its end, or kept it when it was closed; never so for one that ends on a day.</summary>
+    public bool HeldByDivergence => Declared.StopOn is null && (ClosedAt is null ? Progress.InDivergence > 0 : DivergedAtClosing);
+
     /// <summary>Whether what was declared to end it has happened, at the closing or at the moment given.</summary>
     /// <param name="now">The moment it is asked, for a campaign still open.</param>
     public bool ReachedStop(DateTimeOffset now)

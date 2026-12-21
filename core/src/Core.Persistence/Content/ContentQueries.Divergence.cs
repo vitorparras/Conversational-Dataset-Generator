@@ -73,7 +73,9 @@ public static partial class ContentQueries
     /// <summary>The items the person annotated.</summary>
     internal const string ReadItemsAnnotatedBy = "SELECT n.item_id FROM content.annotation n WHERE n.author_id = @person AND n.item_id IS NOT NULL";
 
-    private const string DivergenceTold = "d.id, d.item_id, (SELECT o.number FROM (" + ReadCampaignNumbers + ") o WHERE o.id = d.campaign_id), d.differs, d.opened_at";
+    private const string CampaignOfDivergence = "(SELECT o.number FROM (" + ReadCampaignNumbers + ") o WHERE o.id = d.campaign_id)";
+
+    private const string DivergenceTold = "d.id, d.item_id, " + CampaignOfDivergence + ", d.differs, d.opened_at";
 
     private const string DivergenceKeepsItsText = "d.item_id NOT IN (" + ReadEmptiedItems + ")";
 

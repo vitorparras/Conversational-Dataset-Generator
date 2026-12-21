@@ -29,7 +29,7 @@ internal static class CodebookParts
                 {
                     if (await versions.PreviousAsync(one.Domain.Id, one.Taxonomy.Version, token).ConfigureAwait(false) is { } previous)
                     {
-                        defects.AddRange(TaxonomyComparison.DefectsOf(one.Taxonomy, previous.Version, previous.CategoryDigests, previous.Annotated)
+                        defects.AddRange(TaxonomyComparison.DefectsOf(one.Taxonomy, [new RecordedCategories(previous.Version, previous.CategoryDigests)], previous.Annotated)
                             .Select(defect => $"domínio '{one.Domain.Name}', arquivo '{one.File}': {defect}"));
                     }
                 }

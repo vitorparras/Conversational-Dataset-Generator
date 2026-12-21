@@ -36,6 +36,19 @@ esse nome. A tela não altera essa chave nem os arquivos. Criar domínio
 documento, no arquivo de uma instalação ou num teste, copia trecho de conversa do acervo: o arquivo
 sai da custódia, vai para o repositório e para a tela. Exemplos são escritos para o arquivo.
 
+O sistema confere isso nos dois sentidos, procurando o exemplo inteiro, sem diferenciar maiúsculas
+nem espaços; trecho alterado ou cortado não é encontrado:
+
+- **Versão nova sobre material que já existe.** A partida procura cada exemplo nos textos do
+  domínio, inclusive os de lote em revisão, e recusa a versão que tem um deles. A busca custa cerca
+  de 15 ms por item, e a partida espera por ela. Versão já gravada não é conferida de novo.
+- **Material novo sobre versão em vigor.** O material entra, e o exemplo que aparece nele deixa de
+  ser mostrado nas telas e em `GET /taxonomy`. Para trocá-lo, suba uma versão nova.
+
+Três casos ficam fora: a versão gravada antes de essa conferência existir; o material que outro
+processo grava entre a conferência da partida e a gravação da versão; e o item cuja chave foi
+declarada perdida, que não abre e não impede a partida.
+
 ## O que o arquivo tem
 
 - **version:** o nome da versão. A primeira carga de uma versão fica gravada com o resumo SHA-256
@@ -128,11 +141,16 @@ A partida para, e a recusa nomeia o domínio, o arquivo e o defeito, quando:
 - o domínio tem anotação, o arquivo é de versão nova e a última gravada ainda não tem o resumo das
   categorias: a recusa diz a versão gravada. Suba uma vez com o arquivo dela, e depois com o novo;
 - o domínio tem campanha aberta em outra versão: a recusa diz qual. Volte o arquivo anterior e só
-  suba o novo depois de encerrar a campanha.
+  suba o novo depois de encerrar a campanha;
+- um exemplo de versão nova aparece no material: a recusa diz a categoria, e nunca o exemplo nem o
+  item. Escreva outro no arquivo;
+- a versão é nova e a chave mestra não pôde ser lida, ou algum item não abriu: sem ler o material,
+  os exemplos não são conferidos. A recusa diz quantos itens foram.
 
 Com um domínio recusado, nenhum sobe. A partida que carrega diz, por domínio, a versão, o arquivo e
-o resumo, e a rota `GET /taxonomy` ([060](060-configuracao-do-nucleo.md)) devolve o que carregou.
-Domínio criado com o núcleo no ar fica sem taxonomia até a partida seguinte.
+o resumo, e a rota `GET /taxonomy` ([060](060-configuracao-do-nucleo.md)) devolve o que carregou,
+sem os exemplos retirados. Domínio criado com o núcleo no ar fica sem taxonomia até a partida
+seguinte.
 
 ## Arquivo anterior aos rótulos
 

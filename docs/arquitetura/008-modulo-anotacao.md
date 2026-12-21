@@ -60,7 +60,9 @@ A gravação que cruza o encerramento espera por ele e é recusada.
 
 A correção fica na campanha do que ela corrige: o que foi anotado no ensaio, ou numa campanha
 encerrada, não se corrige dentro da aberta, e a pessoa marca o item de novo. O formulário guarda a
-campanha em que foi aberto: se ela já não é a aberta, nada é gravado e a tela devolve o marcado.
+campanha em que foi aberto: se ela já não é a aberta, nada é gravado e a tela devolve o marcado. Se a
+nova campanha não deu o item à pessoa, ela recebe só o que marcou, sem o texto e sem saber de quem o
+item é. Isso vale enquanto o servidor guarda a abertura do formulário; depois, o endereço não existe.
 
 O critério de parada avisa, e quem encerra é a Curadoria, que vê antes quantos itens faltam.
 

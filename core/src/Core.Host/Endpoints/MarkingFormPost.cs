@@ -56,6 +56,20 @@ internal static class MarkingFormPost
         };
     }
 
+    /// <summary>What the form given marks, when the person opened it in a campaign that is not the one open now, where it records nothing; none of any other form.</summary>
+    internal static async Task<MarkingForm.View?> OfAnotherCampaignAsync(MarkingSources sources, ServedForm target, IFormCollection form)
+    {
+        var opening = form[MarkingForm.OpeningField].ToString();
+        if (sources is not { Marking: { } desk, Opened: { } forms } || desk.InForce.Of(target.Domain) is not { Taxonomy: var taxonomy }
+            || forms.Of(opening, target) is not { } opened || desk.Forms.Of(opened.Load, target) is not { } served || served.Campaign == target.Campaign)
+        {
+            return null;
+        }
+
+        var (given, _) = await AgainstAsync(sources, target, form, taxonomy);
+        return new MarkingForm.View(target.Item ?? 0, taxonomy, opening) { Given = given, Refused = MarkingForm.Problem.OtherCampaign };
+    }
+
     /// <summary>The recording given, which, once it records, ends the draft of the level recorded in the turn of its sendings, which the page asked next waits for; the recording does not
     /// wait for one held on the way. The opening runs it once, so the same page sent again does not end a draft begun since, and the form it ends from is taken before it records, so that a
     /// load lost meanwhile still ends it.</summary>

@@ -16,6 +16,8 @@ public sealed partial class CampaignRecordingRouteTests
 {
     private const string Count = "SELECT count(*)::text FROM content.annotation";
 
+    private const string TextsRead = "SELECT count(*)::text FROM public.custody_event WHERE step = 'pseudonymized_text_read'";
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [DatabaseFact]
@@ -65,6 +67,41 @@ public sealed partial class CampaignRecordingRouteTests
         Assert.Contains("value=\"zqx-cat-a\" checked", refused.Page, StringComparison.Ordinal);
         Assert.Contains("aberto em outra campanha", body.GetProperty("detail").GetString(), StringComparison.Ordinal);
         Assert.Equal((HttpStatusCode.SeeOther, "1"), (again.Status, Assert.Single(await world.ReadAsync(Count))));
+    }
+
+    [DatabaseFact]
+    public async Task FormOfAnItemTheOpenCampaignGaveToOthersGivesBackWhatWasMarkedAndReadsNothing()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var page = await world.ScreenAsync(world.Item, leaving: Token);
+        await CloseAsync(world);
+        await SeededCampaigns.CoverAsync(world.Submissions.Database.AppConnectionString, SubmissionWorld.Domain);
+        await world.RemoveAssignmentAsync(world.Item);
+        var before = await world.ReadAsync(TextsRead);
+
+        var refused = await world.ScreenAsync(world.Item, Marked(page), leaving: Token);
+        var again = await world.ScreenAsync(world.Item, Marked(page), leaving: Token);
+
+        Assert.Equal((HttpStatusCode.Conflict, HttpStatusCode.Conflict), (refused.Status, again.Status));
+        Assert.Contains(MarksGivenBackScreen.Explained, refused.Page, StringComparison.Ordinal);
+        Assert.Contains(world.Taxonomy.NameOf("zqx-cat-a"), refused.Page, StringComparison.Ordinal);
+        Assert.Contains(world.Taxonomy.NameOf("zqx-cat-a"), again.Page, StringComparison.Ordinal);
+        Assert.Equal(["0"], await world.ReadAsync(Count));
+        Assert.Equal(before, await world.ReadAsync(TextsRead));
+    }
+
+    [DatabaseFact]
+    public async Task FormThePersonNeverOpenedTellsNothingOfAnItemOfOthers()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var page = await world.ScreenAsync(world.Item, leaving: Token);
+        var other = await world.ItemNotAssignedAsync();
+        await CloseAsync(world);
+        await SeededCampaigns.CoverAsync(world.Submissions.Database.AppConnectionString, SubmissionWorld.Domain);
+
+        var refused = await world.ScreenAsync(other, Marked(page), leaving: Token);
+
+        Assert.Equal(HttpStatusCode.NotFound, refused.Status);
     }
 
     [DatabaseTheory]

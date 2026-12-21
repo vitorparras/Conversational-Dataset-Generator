@@ -58,7 +58,7 @@ internal static class CampaignOpening
         foreach (var (person, share) in drawing.Split(seed, codes, ground.Readers, declared.PairPercent ?? 0).Where(drawn => drawn.Value.Count > 0))
         {
             var assignment = new AssignmentAct(CustodyAuthor.Person(act.PersonId), new CustodyItem(CustodyItemKind.Campaign, campaign), act.DomainId, person);
-            if (await AssignmentWriting.MakeAsync(scope, assignment, campaign, share, cancellationToken).ConfigureAwait(false) is { Outcome: not CustodyOutcome.Appended } refused)
+            if (await AssignmentWriting.MakeAsync(scope, assignment, (campaign, seed), share, cancellationToken).ConfigureAwait(false) is { Outcome: not CustodyOutcome.Appended } refused)
             {
                 return (campaign, refused);
             }

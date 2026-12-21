@@ -12,6 +12,7 @@ using Core.Host.Tests.Analysis;
 using Core.Host.Tests.Annotation;
 using Core.Host.Tests.Submissions;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Reporting;
 using Core.Persistence.Content.Writing;
@@ -129,6 +130,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
                 .AddSingleton<DomainGrants>(new GrantedTo((SubmissionWorld.Domain, [people.Curator, people.Second, Annotator]), (SubmissionWorld.OtherDomain, [people.Other, people.Curator])))
                 .AddSingleton(new DomainListing(source)).AddSingleton(new TaxonomyVersions(source)).AddSingleton(new TaxonomiesInForce())
                 .AddSingleton(new Campaigns(source, clock, new CampaignDrawing(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare)))
+                .AddSingleton(new CampaignAssignments(source, clock, new CampaignDrawing(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare)))
                 .AddSingleton(provider => new MarkingDesk(provider.GetRequiredService<TaxonomiesInForce>(), SuggestionMechanism.Exercise, new MarkingForms(clock)))
                 .AddSingleton(new ItemListing(source)).AddSingleton(new PersonRegistry(source)).AddSingleton(new PersonalDataReports(source, clock)).AddSingleton(new ItemReports(source, clock)).AddSingleton(new AccessSeries(source))
                 .AddSingleton(provider => refusals ? new RefusalRecord(new CustodyChain(source), new RefusalMinute(), provider.GetRequiredService<TimeProvider>()) : null!),
@@ -141,6 +143,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
                 CodebookScreensEndpoint.Map(routes);
                 EventsScreensEndpoint.Map(routes);
                 CampaignScreensEndpoint.Map(routes);
+                AssignmentScreensEndpoint.Map(routes);
             },
             Token);
         return new ReversalScreensWorld(submissions, host, people, clock, key);

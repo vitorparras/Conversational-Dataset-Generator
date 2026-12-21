@@ -4,7 +4,6 @@ using Core.Host.Endpoints;
 using Core.Host.Screens;
 using Core.Host.Tests.Annotation;
 using Core.Host.Tests.Submissions;
-using Core.Persistence.Content.Assigning;
 using Core.Persistence.Tests.Fixtures;
 
 namespace Core.Host.Tests.Assigning;
@@ -98,11 +97,8 @@ public sealed partial class DrawnItemTests
         new(MarkingForm.AxisFieldOf("zqx-eixo"), "alto"),
     ];
 
-    private static async Task RemoveAsync(MarkingWorld world, long item, long person, long by = SubmissionWorld.Person)
-    {
-        var removed = await new Assignments(world.Submissions.DataSource, TimeProvider.System).RemoveAsync(new AssignmentRequest(SubmissionWorld.Domain, item, person, by), Token);
-        Assert.Equal(AssignmentOutcome.Removed, removed.Outcome);
-    }
+    private static async Task RemoveAsync(MarkingWorld world, long item, long person, long by = SubmissionWorld.Person) =>
+        Assert.NotEqual(0, await SeededAssignments.TakeAsync(world.Submissions.DataSource, SubmissionWorld.Domain, by, person, item));
 
     private static string Without(string page, long item) => page.Replace(ScreenPaths.MarkingItemOf(item), "/zqx", StringComparison.Ordinal);
 

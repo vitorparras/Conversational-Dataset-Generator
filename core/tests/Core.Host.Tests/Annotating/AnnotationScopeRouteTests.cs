@@ -241,7 +241,7 @@ public sealed partial class AnnotationScopeRouteTests
 
     private static async Task<MaterialAnnotationState> StateAsync(MarkingWorld world, long batch)
     {
-        var counts = await new Assignments(world.Submissions.DataSource, TimeProvider.System).MaterialProgressAsync(SubmissionWorld.Domain, batch, Token);
+        var counts = await new Assignments(world.Submissions.DataSource).MaterialProgressAsync(SubmissionWorld.Domain, batch, Token);
         return new MaterialAnnotationProgress(counts!.Items, counts.ItemsClosed, counts.ItemDecisions, counts.WholeDecisions).State;
     }
 

@@ -18,18 +18,18 @@ internal sealed class ReadingDesk
     private readonly DomainListing domains;
     private readonly Assignments assignments;
 
-    private ReadingDesk(IServiceProvider startup, NpgsqlDataSource source, TimeProvider time)
+    private ReadingDesk(IServiceProvider startup, NpgsqlDataSource source)
     {
         this.startup = startup;
         this.source = source;
         domains = new DomainListing(source);
-        assignments = new Assignments(source, time);
+        assignments = new Assignments(source);
     }
 
     internal static ReadingDesk Of(IServiceProvider provider)
     {
         var startup = provider.GetRequiredService<ServiceProvider>();
-        return startup.GetService<NpgsqlDataSource>() is { } source ? new ReadingDesk(startup, source, provider.GetRequiredService<TimeProvider>()) : null!;
+        return startup.GetService<NpgsqlDataSource>() is { } source ? new ReadingDesk(startup, source) : null!;
     }
 
     /// <summary>The identifier of the domain with the name given, as the active domain of the person names it; none when no domain has the name.</summary>

@@ -83,10 +83,9 @@ sair.
 A revogação, ou a concessão de outra função, remove as atribuições da pessoa. No vencimento o
 domínio se fecha à pessoa na hora, e a rodada diária das concessões remove as atribuições dela,
 mesmo quando o aviso de vencimento falha. A renovação as mantém. Remover atribuição nunca remove
-anotação. A atribuição e a remoção pedidas por uma pessoa existem no serviço (`Assignments`), ainda
-sem tela; atribuir a quem não anota no domínio é recusado, e a recusa vai para a cadeia. Cada ato
-grava um evento por pessoa, apontando a campanha, a concessão ou o item, e o banco recusa a linha
-sem ele; só as que as migrações criaram e encerraram, da regra antiga de atribuir todo item a todos,
+anotação. Ninguém atribui nem tira um item avulso, o que desfaria o sorteio, e o banco recusa
+atribuir a quem não anota no domínio. Cada ato grava um evento por pessoa, apontando a campanha ou a
+concessão, e o banco recusa a linha sem ele; só as que as migrações criaram e encerraram, da regra antiga de atribuir todo item a todos,
 não têm. Só valem as atribuições da última campanha do domínio.
 
 A lista de cada pessoa traz, na ordem sorteada para ela, o que é dela e ela ainda não anotou; "não

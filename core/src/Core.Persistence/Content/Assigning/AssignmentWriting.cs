@@ -25,10 +25,10 @@ internal static class AssignmentWriting
         return AfterItsEventAsync(scope, CustodyEvent.AssignmentMade(act.Author, act.About, act.PersonId), (ContentQueries.InsertAssignments, values), cancellationToken);
     }
 
-    /// <summary>Removes the assignments in force the act reaches, and never an annotation; the answer of the chain, or null when there was none.</summary>
+    /// <summary>Removes the assignments in force of the person, and never an annotation; the answer of the chain, or null when there was none.</summary>
     internal static async Task<CustodyResult?> RemoveAsync(CustodyScope scope, AssignmentAct act, CancellationToken cancellationToken)
     {
-        Bound[] values = [new("person", NpgsqlDbType.Bigint, act.PersonId), new("by", NpgsqlDbType.Bigint, act.Author.PersonId), new("item", NpgsqlDbType.Bigint, act.OnlyItem)];
+        Bound[] values = [new("person", NpgsqlDbType.Bigint, act.PersonId), new("by", NpgsqlDbType.Bigint, act.Author.PersonId)];
         return await ScalarAsync(scope, (ContentQueries.ReadRemovableAssignments, values), cancellationToken).ConfigureAwait(false) is null
             ? null
             : await AfterItsEventAsync(

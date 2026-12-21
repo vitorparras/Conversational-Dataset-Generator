@@ -18,12 +18,11 @@ public sealed class ContentArgumentGuardTests
         using var dataSource = Unreachable();
 
         Assert.Equal(
-            ["dataSource", "time", "dataSource", "time", "dataSource", "time", "drawing", "dataSource", "dataSource"],
+            ["dataSource", "time", "dataSource", "dataSource", "time", "drawing", "dataSource", "dataSource"],
             [
                 Assert.Throws<ArgumentNullException>(() => new Annotations(null!, TimeProvider.System)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Annotations(dataSource, null!)).ParamName,
-                Assert.Throws<ArgumentNullException>(() => new Assignments(null!, TimeProvider.System)).ParamName,
-                Assert.Throws<ArgumentNullException>(() => new Assignments(dataSource, null!)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new Assignments(null!)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Campaigns(null!, TimeProvider.System, CampaignCase.Drawing)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Campaigns(dataSource, null!, CampaignCase.Drawing)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Campaigns(dataSource, TimeProvider.System, null!)).ParamName,
@@ -50,16 +49,15 @@ public sealed class ContentArgumentGuardTests
     {
         using var dataSource = Unreachable();
         var annotations = new Annotations(dataSource, TimeProvider.System);
-        var assignments = new Assignments(dataSource, TimeProvider.System);
+        var assignments = new Assignments(dataSource);
         var versions = new TaxonomyVersions(dataSource);
 
         Assert.Equal(
-            ["items", "row", "items", "request", "request", "draft", "rows", "defectsOf", "version"],
+            ["items", "row", "items", "request", "draft", "rows", "defectsOf", "version"],
             [
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => annotations.ClearancesOfAsync(1, 1, null!, Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => annotations.RecordAsync(null!, Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => assignments.AreReachedAsync(1, 1, null!, Token))).ParamName,
-                (await Assert.ThrowsAsync<ArgumentNullException>(() => assignments.AssignAsync(null!, Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => new WorkList(dataSource, TimeSpan.FromDays(1)).PageAsync(1, 1, null!, Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => new AnnotationDrafts(dataSource, TimeSpan.FromDays(1)).KeepAsync(1, 1, 1, null!, Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => versions.RecordAsync(null!, (_, _) => [], Token))).ParamName,

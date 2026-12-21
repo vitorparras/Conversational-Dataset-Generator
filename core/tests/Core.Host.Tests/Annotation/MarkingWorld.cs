@@ -117,7 +117,7 @@ internal sealed class MarkingWorld : IAsyncDisposable
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
                 .AddSingleton(new DomainListing(source)).AddSingleton<DomainGrants>(new RegisteredDomainGrants(source))
                 .AddSingleton(new AnnotationDrafts(source, DraftLifetime))
-                .AddSingleton(new Annotations(source, TimeProvider.System)).AddSingleton(new Assignments(source, TimeProvider.System))
+                .AddSingleton(new Annotations(source, TimeProvider.System)).AddSingleton(new Assignments(source))
                 .AddSingleton(new Campaigns(source, TimeProvider.System, new CampaignDrawing(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare)))
                 .AddSingleton(new PersonalDataReports(source, TimeProvider.System)).AddSingleton(new ItemReports(source, TimeProvider.System))
                 .AddSingleton(new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(world.Key).BuildServiceProvider()).AddSingleton(TimeProvider.System).AddSingleton(ReadingDesk.Of)
@@ -314,13 +314,9 @@ internal sealed class MarkingWorld : IAsyncDisposable
         return Assert.NotNull((await writer.AddPseudonymizedItemAsync(SubmissionWorld.Domain, SubmissionWorld.Domain, item, Token)).ItemId);
     }
 
-    /// <summary>Takes the assignment of the item given from the person of the session, as the service does it.</summary>
-    internal async Task RemoveAssignmentAsync(long item)
-    {
-        var removed = await new Assignments(submissions.DataSource, TimeProvider.System)
-            .RemoveAsync(new AssignmentRequest(SubmissionWorld.Domain, item, SubmissionWorld.Person, SubmissionWorld.Person), Token);
-        Assert.Equal(AssignmentOutcome.Removed, removed.Outcome);
-    }
+    /// <summary>Takes the assignment of the item given from the person of the session.</summary>
+    internal async Task RemoveAssignmentAsync(long item) =>
+        Assert.NotEqual(0, await SeededAssignments.TakeAsync(submissions.DataSource, SubmissionWorld.Domain, SubmissionWorld.Person, SubmissionWorld.Person, item));
 
     /// <summary>The first column of the rows the statement reads as the owner, inside the domain of the session, as the policy of the table asks.</summary>
     internal Task<IReadOnlyList<string>> ReadAsync(string statement) => submissions.StoredAsync(statement);

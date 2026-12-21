@@ -10,17 +10,6 @@ public static partial class ContentQueries
 
     private const string OfLastCampaign = "a.campaign_id = (" + ReadLastCampaign + ") ";
 
-    /// <summary>The campaign open that has the item and the person; no row with none.</summary>
-    internal const string ReadCampaignOfItem =
-        "SELECT c.id FROM content.campaign c JOIN content.campaign_item i ON i.campaign_id = c.id AND i.item_id = @item "
-        + "JOIN content.campaign_person m ON m.campaign_id = c.id AND m.person_id = @person WHERE c.closed_at IS NULL";
-
-    /// <summary>Whether the person annotates in the domain, for an accepted item; no row for any other item.</summary>
-    internal const string ReadAssigneeOfItem =
-        "SELECT public.function_in(@person, l.domain_id) IS NOT DISTINCT FROM @annotation "
-        + "FROM content.item_listing l JOIN content.ingestion_batch b ON b.id = l.batch_id AND b.state = 'accepted' "
-        + "WHERE NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = l.item_id) AND l.item_id = @item";
-
     /// <summary>Assigns the items of the campaign to the person, in the order given and after the ones the person already has in it, as a first reading; a campaign out of reach is refused, never skipped.</summary>
     internal const string InsertAssignments =
         "INSERT INTO content.assignment (domain_id, person_id, item_id, made_by, campaign_id, position, passage, seed) SELECT @domain, @person, i.item_id, @by, @campaign, "
@@ -36,13 +25,13 @@ public static partial class ContentQueries
         "SELECT l.item_id FROM content.item_listing l WHERE l.item_id = ANY (@items::bigint[]) AND EXISTS (SELECT 1 FROM content.assignment a "
         + "JOIN content.item_listing o ON o.item_id = a.item_id WHERE o.batch_id = l.batch_id AND a.person_id = @person AND " + InForce + "AND " + OfLastCampaign + ")";
 
-    /// <summary>Whether the person has an assignment to remove in the domain declared, in any campaign, of the one item given when one is; no row with none.</summary>
+    /// <summary>Whether the person has an assignment to remove in the domain declared, in any campaign; no row with none.</summary>
     internal const string ReadRemovableAssignments =
-        "SELECT a.item_id FROM content.assignment a WHERE a.person_id = @person AND (@item::bigint IS NULL OR a.item_id = @item) AND " + InForce + "LIMIT 1";
+        "SELECT a.item_id FROM content.assignment a WHERE a.person_id = @person AND " + InForce + "LIMIT 1";
 
-    /// <summary>Removes the assignments in force of the person in the domain declared, of the one item given when one is; the database puts the moment.</summary>
+    /// <summary>Removes the assignments in force of the person in the domain declared; the database puts the moment.</summary>
     internal const string RemoveAssignments =
-        "UPDATE content.assignment a SET removed_by = @by WHERE a.person_id = @person AND (@item::bigint IS NULL OR a.item_id = @item) AND " + InForce;
+        "UPDATE content.assignment a SET removed_by = @by WHERE a.person_id = @person AND " + InForce;
 
     /// <summary>What the person still has to annotate in the campaign open: assigned, not emptied and with no annotation of theirs on the item in it; each with whether a draft of theirs stands on it.</summary>
     internal const string ReadMyAssignments =

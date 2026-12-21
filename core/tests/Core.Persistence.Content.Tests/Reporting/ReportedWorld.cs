@@ -1,6 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
 using Core.Persistence.Content;
-using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Glossary;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Reporting;
@@ -52,8 +51,8 @@ internal sealed class ReportedWorld : IAsyncDisposable
         var people = await AssignmentWorld.CreateAsync();
         var item = await people.Content.Writer.AddPseudonymizedItemAsync(1, ItemTexts.PseudonymizedItem("bruto zqx", "sanitizado zqx", Text), Token);
         await SeededCampaigns.CoverAsync(people.Content.Database.AppConnectionString, 1);
-        var (first, second) = (await people.AssignAsync(item, people.First), await people.AssignAsync(item, people.Second));
-        Assert.Equal((AssignmentOutcome.Assigned, AssignmentOutcome.Assigned), (first.Outcome, second.Outcome));
+        _ = await people.AssignAsync(item, people.First);
+        _ = await people.AssignAsync(item, people.Second);
         return new ReportedWorld(people, item);
     }
 

@@ -1,5 +1,4 @@
 using Core.Persistence.Content;
-using Core.Persistence.Content.Assigning;
 using Core.Persistence.Custody;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
@@ -54,11 +53,11 @@ public sealed class AnnotationAssignmentTests
     {
         await using var world = await AssignmentWorld.CreateAsync();
         var item = await world.ItemAsync();
-        var assigned = await world.AssignAsync(item, world.First);
+        _ = await world.AssignAsync(item, world.First);
 
         var met = await world.WhileRemovedAsync(item, world.First, () => RecordAsync(world, OfItem(world, item)));
 
-        Assert.Equal((AssignmentOutcome.Assigned, AnnotationOutcome.ItemNotFound), (assigned.Outcome, met.Outcome));
+        Assert.Equal(AnnotationOutcome.ItemNotFound, met.Outcome);
         Assert.Equal(0L, await world.AsAsync(ContentActor.Of(SystemWork.Assignment), Written));
     }
 
@@ -67,16 +66,16 @@ public sealed class AnnotationAssignmentTests
     {
         await using var world = await AssignmentWorld.CreateAsync();
         var (batch, item) = await world.ConversationAsync();
-        var assigned = await world.AssignAsync(item, world.First);
+        _ = await world.AssignAsync(item, world.First);
 
         var met = await world.WhileRemovedAsync(item, world.First, () => RecordAsync(world, OfConversation(world, batch)));
 
-        Assert.Equal((AssignmentOutcome.Assigned, AnnotationOutcome.ItemNotFound), (assigned.Outcome, met.Outcome));
+        Assert.Equal(AnnotationOutcome.ItemNotFound, met.Outcome);
         Assert.Equal(0L, await world.AsAsync(ContentActor.Of(SystemWork.Assignment), Written));
     }
 
     [DatabaseFact]
-    public async Task BrokenChainRecordsNeitherTheAnnotationNorTheAssignment()
+    public async Task BrokenChainRecordsNoAnnotation()
     {
         await using var world = await AssignmentWorld.CreateAsync();
         var item = await world.ItemAsync();
@@ -84,47 +83,10 @@ public sealed class AnnotationAssignmentTests
         await world.Content.BreakTheChainAsync();
 
         var annotated = await RecordAsync(world, OfItem(world, item));
-        var assigned = await world.AssignAsync(item, world.Second);
 
         Assert.Equal((AnnotationOutcome.NotRecorded, CustodyOutcome.ChainBroken), (annotated.Outcome, annotated.Refusal?.Outcome));
-        Assert.Equal((AssignmentOutcome.NotRecorded, CustodyOutcome.ChainBroken), (assigned.Outcome, assigned.Refusal?.Outcome));
         Assert.Equal(0L, await world.AsAsync(ContentActor.Of(SystemWork.Assignment), Written));
-        Assert.Empty(await world.MineAsync(world.Second));
     }
-
-    [DatabaseTheory]
-    [InlineData("40001", CustodyOutcome.Conflict)]
-    [InlineData("CE002", CustodyOutcome.ChainBroken)]
-    public async Task AssignmentTheChainRefusesAtTheCommitIsNotRecorded(string sqlState, CustodyOutcome refusal)
-    {
-        await using var world = await AssignmentWorld.CreateAsync();
-        var item = await world.ItemAsync();
-        _ = await world.Content.AsSuperuserAsync(RefusedAtTheCommit(sqlState));
-
-        var assigned = await world.AssignAsync(item, world.First);
-
-        Assert.Equal((AssignmentOutcome.NotRecorded, refusal), (assigned.Outcome, assigned.Refusal?.Outcome));
-        Assert.Empty(await world.MineAsync(world.First));
-    }
-
-    [DatabaseFact]
-    public async Task AssignmentTheDatabaseRefusesForAnotherReasonIsNotToldAsABrokenChain()
-    {
-        await using var world = await AssignmentWorld.CreateAsync();
-        var item = await world.ItemAsync();
-        _ = await world.Content.AsSuperuserAsync(RefusedAtTheCommit(PostgresErrorCodes.CheckViolation));
-
-        var refused = await Assert.ThrowsAsync<PostgresException>(() => world.AssignAsync(item, world.First));
-
-        Assert.Equal(PostgresErrorCodes.CheckViolation, refused.SqlState);
-        Assert.Empty(await world.MineAsync(world.First));
-    }
-
-    private static string RefusedAtTheCommit(string sqlState) =>
-        "CREATE FUNCTION public.zqx_refuses() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
-        + $"BEGIN RAISE EXCEPTION 'zqx' USING ERRCODE = '{sqlState}'; END $f$; "
-        + "CREATE CONSTRAINT TRIGGER zqx_refuses AFTER INSERT ON public.custody_event DEFERRABLE INITIALLY DEFERRED "
-        + "FOR EACH ROW WHEN (NEW.step = 'assignment_made') EXECUTE FUNCTION public.zqx_refuses()";
 
     private static Task<AnnotationResult> RecordAsync(AssignmentWorld world, AnnotationRow row) => SeededAnnotations.TryRecordAsync(world.Content.DataSource, row);
 

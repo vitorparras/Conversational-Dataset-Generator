@@ -35,7 +35,7 @@ internal sealed class GrantEndingService(NpgsqlDataSource? source, int leadDays,
             return;
         }
 
-        var (notices, assignments) = (new PersonNotices(source), new Assignments(source, clock));
+        var (notices, assignments) = (new PersonNotices(source), new Assignments(source));
 
         try
         {

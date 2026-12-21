@@ -552,10 +552,6 @@ public sealed record CustodyEvent
     internal static CustodyEvent AssignmentRemoved(CustodyAuthor author, CustodyItem about, long personId) =>
         new(author, about, CustodyStep.AssignmentRemoved, CustodyReason.AdministrativeAct) { Reference = PersonReference(personId) };
 
-    /// <summary>The event of an assignment refused because the person it was for does not annotate in the domain, by the person who asked for it.</summary>
-    internal static CustodyEvent AssignmentRefused(CustodyAuthor author, long itemId, long personId) =>
-        new(author, new CustodyItem(CustodyItemKind.ItemText, itemId), CustodyStep.AssignmentRefused, CustodyReason.AssigneeWithoutGrant) { Reference = PersonReference(personId) };
-
     /// <summary>The event of a report of personal data, by the person who annotates: the item is the report and the reference the item of the text. The span and the motive never go in the event.</summary>
     internal static CustodyEvent ReportRecorded(long personId, long reportId, long itemId) => AboutReport(personId, reportId, itemId, CustodyStep.ReportRecorded);
 

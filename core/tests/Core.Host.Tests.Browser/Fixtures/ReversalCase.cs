@@ -89,7 +89,7 @@ internal sealed class ReversalCase : IAsyncDisposable
                         .AddSingleton(new MarkingDesk(kept, SuggestionMechanism.Exercise, new MarkingForms(TimeProvider.System)))
                         .AddSingleton(new OpenedForms(TimeProvider.System))
                         .AddSingleton(provider => new Annotations(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))
-                        .AddSingleton(provider => new Assignments(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))
+                        .AddSingleton(provider => new Assignments(provider.GetRequiredService<NpgsqlDataSource>()))
                         .AddSingleton(provider => new Campaigns(
                             provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System, new CampaignDrawing(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare)))
                         .AddSingleton(provider => new PersonalDataReports(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))

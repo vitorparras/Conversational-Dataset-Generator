@@ -61,10 +61,10 @@ public sealed class AssignmentRouteTests
 
         _ = await world.GetAsync(ScreenPaths.CampaignCodeOf(first));
         var before = await world.ScalarAsync(Lookups);
-        var one = await world.PostAsync(ScreenPaths.CampaignCodeOf(first), []);
-        var other = await world.PostAsync(ScreenPaths.CampaignCodeOf(second), []);
-        var again = await world.PostAsync(ScreenPaths.CampaignCodeOf(first), []);
-        var unknown = await world.PostAsync(ScreenPaths.CampaignCodeOf("AAA-AAA"), []);
+        var one = await world.PostAsync(ScreenPaths.CampaignCodeOf(first), [Asked(campaign)]);
+        var other = await world.PostAsync(ScreenPaths.CampaignCodeOf(second), [Asked(campaign)]);
+        var again = await world.PostAsync(ScreenPaths.CampaignCodeOf(first), [Asked(campaign)]);
+        var unknown = await world.PostAsync(ScreenPaths.CampaignCodeOf("AAA-AAA"), [Asked(campaign)]);
         var missing = await world.GetAsync(Missing);
 
         Assert.Equal(string.Empty, before);
@@ -100,7 +100,7 @@ public sealed class AssignmentRouteTests
 
         // Who curates another domain works in it, and finds neither the campaign nor the code of this one.
         Assert.Equal(HttpStatusCode.SeeOther, (await world.GetAsync(ScreenPaths.CampaignAssignment, world.Other)).Status);
-        Assert.NotEqual(HttpStatusCode.OK, (await world.PostAsync(ScreenPaths.CampaignCodeOf(label), [], world.Other)).Status);
+        Assert.NotEqual(HttpStatusCode.OK, (await world.PostAsync(ScreenPaths.CampaignCodeOf(label), [redistributing[0]], world.Other)).Status);
         Assert.Equal(string.Empty, await world.ScalarAsync(Lookups));
     }
 
@@ -136,13 +136,34 @@ public sealed class AssignmentRouteTests
     }
 
     [DatabaseFact]
+    public async Task CodeIsOfTheCampaignOfThePageEvenWithAnotherOpenedMeanwhile()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        var typed = await CampaignReady.OfAsync(world);
+        Assert.Equal(HttpStatusCode.SeeOther, (await world.PostAsync(ScreenPaths.Campaign, typed)).Status);
+        var (label, campaign) = (await LabelAsync(world, First), await CampaignAsync(world));
+        var asking = await world.GetAsync(ScreenPaths.CampaignCodeOf(label));
+
+        await SeededCampaigns.CloseAsync(world.Submissions.Database.AppConnectionString, SubmissionWorld.Domain);
+        Assert.Equal(HttpStatusCode.SeeOther, (await world.PostAsync(ScreenPaths.Campaign, typed)).Status);
+        var found = await world.PostAsync(ScreenPaths.CampaignCodeOf(label), [Asked(campaign)]);
+        var unsaid = await world.PostAsync(ScreenPaths.CampaignCodeOf(label), []);
+
+        Assert.NotEqual(campaign, await CampaignAsync(world));
+        Assert.Contains($"name=\"{RedistributionScreen.CampaignField}\" value=\"{campaign}\"", asking.Page, StringComparison.Ordinal);
+        AssertFact("Pessoa", First, found.Page);
+        Assert.Equal(HttpStatusCode.NotFound, unsaid.Status);
+        Assert.Equal($"{world.Curator}|{campaign}|{label}|t", await world.ScalarAsync(Lookups));
+    }
+
+    [DatabaseFact]
     public async Task ChainThatRefusesTheLookupGivesNoName()
     {
         await using var world = await OpenAsync("0");
         await LeaveAsync(world);
         await world.RefuseInTheChainAsync("campaign_label_read");
 
-        var asked = await world.PostAsync(ScreenPaths.CampaignCodeOf(await LabelAsync(world, First)), []);
+        var asked = await world.PostAsync(ScreenPaths.CampaignCodeOf(await LabelAsync(world, First)), [Asked(await CampaignAsync(world))]);
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, asked.Status);
         Assert.Contains("a consulta não pôde ser registrada", asked.Page, StringComparison.Ordinal);
@@ -197,6 +218,9 @@ public sealed class AssignmentRouteTests
         new(RedistributionScreen.DivisionField, System.Text.RegularExpressions.Regex.Match(
             (await world.GetAsync(ScreenPaths.CampaignRedistribution)).Page, $"name=\"{RedistributionScreen.DivisionField}\" value=\"([^\"]+)\"").Groups[1].Value),
     ];
+
+    // The field the page of a code sends: the campaign it showed.
+    private static KeyValuePair<string, string> Asked(string campaign) => new(RedistributionScreen.CampaignField, campaign);
 
     private static Task<string> CampaignAsync(ReversalScreensWorld world) => world.ScalarAsync("SELECT max(id)::text FROM content.campaign");
 

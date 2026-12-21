@@ -1,3 +1,4 @@
+@using System.Globalization
 @using Core.Host.Endpoints
 @using Core.Persistence.Content.Assigning
 
@@ -20,6 +21,7 @@ else
     <p class="status">A consulta fica registrada com o seu nome.</p>
     <form class="form" method="post" action="@ScreenPaths.CampaignCodeOf(Code)" data-wait="consulta-espera">
         <PageDomain />
+        <input type="hidden" name="@RedistributionScreen.CampaignField" value="@Campaign.ToString(CultureInfo.InvariantCulture)" />
         <WaitNotice Id="consulta-espera" Text="Registrando a consulta; a resposta pode levar alguns segundos." />
         <div class="actions">
             <Button Id="ver-nome" Kind="Button.Look.Primary">Ver o nome</Button>
@@ -29,6 +31,10 @@ else
 }
 
 @code {
+    /// <summary>The campaign the code is of, which the form takes back.</summary>
+    [Parameter, EditorRequired]
+    public long Campaign { get; set; }
+
     [Parameter, EditorRequired]
     public string Code { get; set; } = "";
 

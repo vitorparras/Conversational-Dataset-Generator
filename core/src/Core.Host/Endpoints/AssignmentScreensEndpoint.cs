@@ -36,8 +36,7 @@ internal static class AssignmentScreensEndpoint
     private static Task<IResult> RedistributeAsync(HttpContext context, [AsParameters] AssignmentSources sources) => ActingAsync(context, sources, async acting =>
     {
         var form = await RequestReader.FormAsync(context) ?? FormCollection.Empty;
-        _ = long.TryParse(form[RedistributionScreen.CampaignField].ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var campaign);
-        var result = await acting.Assignments.RedistributeAsync(acting.Act, campaign, form[RedistributionScreen.DivisionField].ToString(), context.RequestAborted);
+        var result = await acting.Assignments.RedistributeAsync(acting.Act, CampaignOf(form), form[RedistributionScreen.DivisionField].ToString(), context.RequestAborted);
         return result.Outcome switch
         {
             CampaignOutcome.NotCuration => ScreenResult.NotFound(context),
@@ -49,13 +48,19 @@ internal static class AssignmentScreensEndpoint
     });
 
     private static Task<IResult> AskAsync(HttpContext context, string codigo, [AsParameters] AssignmentSources sources) => ActingAsync(context, sources, acting =>
-        Task.FromResult<IResult>(acting.Board.Shares.Any(share => share.Label == codigo) ? Naming(context, codigo, null) : ScreenResult.NotFound(context)));
+        Task.FromResult<IResult>(acting.Board.Shares.Any(share => share.Label == codigo) ? Naming(context, acting.Board.Campaign, codigo, null) : ScreenResult.NotFound(context)));
 
     private static Task<IResult> LookUpAsync(HttpContext context, string codigo, [AsParameters] AssignmentSources sources) => ActingAsync(context, sources, async acting =>
     {
-        var found = await acting.Assignments.LookUpAsync(acting.Act, acting.Board.Campaign, codigo, context.RequestAborted);
-        return found.Outcome is CampaignOutcome.Done or CampaignOutcome.NotRecorded ? Naming(context, codigo, found) : ScreenResult.NotFound(context);
+        // The campaign is the one the page showed: with another opened meanwhile, the code is still of who the person asked about.
+        var campaign = CampaignOf(await RequestReader.FormAsync(context) ?? FormCollection.Empty);
+        var found = await acting.Assignments.LookUpAsync(acting.Act, campaign, codigo, context.RequestAborted);
+        return found.Outcome is CampaignOutcome.Done or CampaignOutcome.NotRecorded ? Naming(context, campaign, codigo, found) : ScreenResult.NotFound(context);
     });
+
+    // None, which no campaign is, when the form does not say it.
+    private static long CampaignOf(IFormCollection form) =>
+        long.TryParse(form[RedistributionScreen.CampaignField].ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var campaign) ? campaign : 0;
 
     // With nothing left there is nothing to confirm: the page of the assignment says how it is now.
     private static IResult Confirming(HttpContext context, AssignmentBoard board, RedistributionScreen.Shown shown)
@@ -74,10 +79,11 @@ internal static class AssignmentScreensEndpoint
         return page;
     }
 
-    private static RazorComponentResult<ScreenFrame> Naming(HttpContext context, string code, LabelLookup? found)
+    private static RazorComponentResult<ScreenFrame> Naming(HttpContext context, long campaign, string code, LabelLookup? found)
     {
         var page = ScreenResult.Of(context, typeof(CodeScreen), CodeScreen.TitleOf(code, found), new Dictionary<string, object?>(StringComparer.Ordinal)
         {
+            [nameof(CodeScreen.Campaign)] = campaign,
             [nameof(CodeScreen.Code)] = code,
             [nameof(CodeScreen.Found)] = found,
         });

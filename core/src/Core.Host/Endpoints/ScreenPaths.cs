@@ -138,9 +138,10 @@ internal static class ScreenPaths
     /// <summary>The address where another person of the curation decides a request.</summary>
     internal static string ReversalDecideOf(long id) => string.Create(CultureInfo.InvariantCulture, $"/reversao/autorizar/{id}");
 
-    /// <summary>The address where the curation renews a grant.</summary>
+    /// <summary>The address where the curation asks who is behind a code of the campaign.</summary>
     internal static string CampaignPersonOf(string label) => $"/campanha/pessoas/{Uri.EscapeDataString(label)}";
 
+    /// <summary>The address where the curation renews a grant.</summary>
     internal static string GrantRenewOf(long id) => string.Create(CultureInfo.InvariantCulture, $"/concessoes/{id}/renovar");
 
     /// <summary>The address where the curation confirms the revocation of a grant.</summary>

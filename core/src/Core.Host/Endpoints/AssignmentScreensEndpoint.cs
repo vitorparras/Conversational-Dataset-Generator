@@ -42,7 +42,8 @@ internal static class AssignmentScreensEndpoint
         return result.Outcome switch
         {
             CampaignOutcome.NotCuration => ScreenResult.NotFound(context),
-            CampaignOutcome.Changed => Confirming(context, acting.Board, RedistributionScreen.Shown.Changed),
+            CampaignOutcome.Changed => Confirming(
+                context, await acting.Assignments.BoardAsync(acting.Act.DomainId, context.RequestAborted) ?? acting.Board, RedistributionScreen.Shown.Changed),
             CampaignOutcome.NotRecorded => Confirming(context, acting.Board, RedistributionScreen.Shown.NotRecorded),
             _ => PageRedirect.Of(context, ScreenPaths.CampaignAssignment),
         };

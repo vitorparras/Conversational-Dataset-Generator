@@ -19,7 +19,7 @@ public sealed class CustodySignInEventTests
         + "SignInRefused, KeyLossDeclared, RecoveryRehearsed, GuaranteesVerified, OwnerWindowOpened, OwnerWindowClosed, Restored, RestoreRehearsed, BatchOpened, BatchAccepted, "
         + "BatchRejected, BatchSampled, BatchReviewed, BatchSanitized, BatchPseudonymized, SanitizationRerun, ItemResanitized, ItemCleared, "
         + "ReversalRequested, ReversalRequestRefused, ReversalRequestRefusedByScope, ReversalAuthorized, ReversalAuthorizationRefused, ReversalDeclined, ReversalRevealed, ReversalDenied, "
-        + "ConfigurationSubmitted, ConfigurationDecided, ConfigurationInForce, ConfigurationNotApplied, DomainGranted, DomainGrantRevoked, PasswordResetIssued, AccessRefused, CustodianDeclared, MetricsRead, AnnotationRecorded, AssignmentMade, AssignmentRemoved, AssignmentRefused, ReportRecorded, ReportRejected, TaxonomyChangeDeclared, CampaignOpened, CampaignClosed, CampaignRedistributed or CampaignLabelRead.";
+        + "ConfigurationSubmitted, ConfigurationDecided, ConfigurationInForce, ConfigurationNotApplied, DomainGranted, DomainGrantRevoked, PasswordResetIssued, AccessRefused, CustodianDeclared, MetricsRead, AnnotationRecorded, AssignmentMade, AssignmentRemoved, ReportRecorded, ReportRejected, TaxonomyChangeDeclared, CampaignOpened, CampaignClosed, CampaignRedistributed or CampaignLabelRead.";
 
     [Fact]
     public void AcceptedEntryIsThePersonsAboutThatAttemptForAcceptedCredentials()

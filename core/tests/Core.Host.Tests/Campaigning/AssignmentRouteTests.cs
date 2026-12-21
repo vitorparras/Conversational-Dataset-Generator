@@ -134,7 +134,7 @@ public sealed class AssignmentRouteTests
     }
 
     [DatabaseFact]
-    public async Task ChainThatRefusesGivesNoNameAndDrawsNothing()
+    public async Task ChainThatRefusesTheLookupGivesNoName()
     {
         await using var world = await OpenAsync("0");
         await LeaveAsync(world);

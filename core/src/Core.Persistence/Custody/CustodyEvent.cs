@@ -663,6 +663,17 @@ public sealed record CustodyEvent
         return new CustodyEvent(CustodyAuthor.System, new CustodyItem(CustodyItemKind.Domain, domainId), CustodyStep.TaxonomyChangeDeclared, CustodyReason.AdministrativeAct) { Reference = change };
     }
 
+    /// <summary>The event of an example found in material that came in, by the system: the item is the domain, and the reference the row that withholds it, never the example nor the item.</summary>
+    internal static CustodyEvent ExampleWithheld(int domainId, long withheldId)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(domainId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(withheldId);
+        return new CustodyEvent(CustodyAuthor.System, new CustodyItem(CustodyItemKind.Domain, domainId), CustodyStep.ExampleWithheld, CustodyReason.AdministrativeAct)
+        {
+            Reference = string.Create(CultureInfo.InvariantCulture, $"exemplo/{withheldId}"),
+        };
+    }
+
     /// <summary>The event of a campaign opened by the person; the item is the campaign, and the event says nothing of who is in it.</summary>
     internal static CustodyEvent CampaignOpened(long personId, long campaignId) => AboutCampaign(personId, campaignId, CustodyStep.CampaignOpened);
 

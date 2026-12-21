@@ -247,4 +247,7 @@ public enum CustodyStep
 
     /// <summary>A campaign was measured and the measurement kept, under the grant the reference names; the item is the measurement, and nothing says what it gave.</summary>
     MeasurementRecorded,
+
+    /// <summary>The example of an entry of the glossary or of a category was found in material that came in: by the system, about the domain, with the row that withholds it as the reference.</summary>
+    ExampleWithheld,
 }

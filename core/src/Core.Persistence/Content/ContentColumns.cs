@@ -90,6 +90,9 @@ public static class ContentColumns
     /// <summary>The table of the measurements of the campaigns: numbers, codes and the digest of the readings, never a word of the material.</summary>
     public static string Measurement => "measurement";
 
+    /// <summary>The table of the examples found in material that came in: the entry or the category each is of, never the example nor the item.</summary>
+    public static string ExampleWithheld => "example_withheld";
+
     /// <summary>The table of the reports of personal data: identifiers, limits, a motive of a closed list and the decision, never a word of the material.</summary>
     public static string PersonalDataReport => "personal_data_report";
 
@@ -454,6 +457,12 @@ public static class ContentColumns
         new(Measurement, "parts", ClearKind.Counts),
         new(Measurement, "measured_by", ClearKind.Identifier),
         new(Measurement, "measured_at", ClearKind.Moment),
+        new(ExampleWithheld, "id", ClearKind.Identifier),
+        new(ExampleWithheld, "domain_id", ClearKind.Domain),
+        new(ExampleWithheld, "glossary_entry_id", ClearKind.Identifier),
+        new(ExampleWithheld, "taxonomy_version", ClearKind.Motive),
+        new(ExampleWithheld, "category", ClearKind.Motive),
+        new(ExampleWithheld, "withheld_at", ClearKind.Moment),
         new(AnnotationStale, "id", ClearKind.Identifier),
         new(AnnotationStale, "domain_id", ClearKind.Domain),
         new(AnnotationStale, "annotation_id", ClearKind.Identifier),

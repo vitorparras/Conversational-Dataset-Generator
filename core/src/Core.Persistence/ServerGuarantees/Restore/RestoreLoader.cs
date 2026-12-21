@@ -34,7 +34,7 @@ public sealed class RestoreLoader
         .Append("content.taxonomy_version").Append("content.campaign").Append("content.campaign_person").Append("content.campaign_item")
         .Append("content.annotation").Append("content.annotation_stale").Append("content.measurement").Append("content.annotation_support").Append("content.assignment")
         .Append("content.criterion_decision").Append("content.glossary_entry").Append("content.personal_data_report")
-        .Append("content.glossary_doubt").Append("content.divergence").Append("content.resolution");
+        .Append("content.glossary_doubt").Append("content.divergence").Append("content.resolution").Append("content.example_withheld");
 
     private readonly NpgsqlDataSource dataSource;
     private readonly GuaranteeVerifier guarantees;

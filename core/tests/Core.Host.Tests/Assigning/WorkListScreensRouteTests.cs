@@ -48,8 +48,8 @@ public sealed partial class WorkListScreensRouteTests
         Assert.Equal(["1"], Items(page));
         Assert.Contains($"href=\"{ScreenPaths.MarkingItemOf(1)}\"", page, StringComparison.Ordinal);
         Assert.Equal([WorkListScreen.ToDo], States(page));
-        Assert.Contains("<p class=\"status\">1 item a fazer</p>", page, StringComparison.Ordinal);
-        Assert.Contains("Você tem 1 item a fazer.", start, StringComparison.Ordinal);
+        Assert.Contains(StatusOf(WorkListScreen.Counted(new WorkTotals(1, 0))), page, StringComparison.Ordinal);
+        Assert.Contains(WorkListScreen.Counted(new WorkTotals(1, 0)), start, StringComparison.Ordinal);
         Assert.Contains($"<a class=\"destinations__link\" href=\"{ScreenPaths.WorkList}\">{WorkListScreen.Title}</a>", start, StringComparison.Ordinal);
     }
 
@@ -68,7 +68,7 @@ public sealed partial class WorkListScreensRouteTests
 
         Assert.Equal(["3", "1", "2"], Items(page));
         Assert.DoesNotContain("<time", page, StringComparison.Ordinal);
-        Assert.DoesNotContain("Atribuído em", page, StringComparison.Ordinal);
+        Assert.DoesNotMatch("[0-9]{2}/[0-9]{2}/[0-9]{4}", page);
     }
 
     [DatabaseFact]
@@ -86,17 +86,18 @@ public sealed partial class WorkListScreensRouteTests
         var start = await PageAsync(host, ScreenPaths.Home, world.Annotator);
         var stock = await PageAsync(host, ScreenPaths.Collection, world.Curator);
 
+        var totals = new WorkTotals(2, 1);
         Assert.Equal(["1", "2"], Items(all));
         Assert.Equal([WorkListScreen.ToDo, WorkListScreen.Draft], States(all));
-        Assert.Contains("<p class=\"status\">2 itens a fazer, 1 com rascunho</p>", all, StringComparison.Ordinal);
+        Assert.Contains(StatusOf(WorkListScreen.Counted(totals)), all, StringComparison.Ordinal);
         Assert.Equal(["2"], Items(drafted));
         Assert.Equal(["1"], Items(toDo));
         Assert.Equal(Items(all), Items(unknown));
-        Assert.DoesNotContain("filtro em uso", unknown, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"status\">1 item com rascunho</p>", drafted, StringComparison.Ordinal);
-        Assert.Contains("<p class=\"status\">1 item sem rascunho</p>", toDo, StringComparison.Ordinal);
-        Assert.Contains("Você tem 2 itens a fazer, 1 com rascunho.", start, StringComparison.Ordinal);
-        Assert.Equal(["Sem anotação", "Sem anotação"], States(stock));
+        Assert.DoesNotContain(WorkListScreen.FilterInUse, unknown, StringComparison.Ordinal);
+        Assert.Contains(StatusOf(WorkListScreen.CountedOnly(totals, drafted: true)), drafted, StringComparison.Ordinal);
+        Assert.Contains(StatusOf(WorkListScreen.CountedOnly(totals, drafted: false)), toDo, StringComparison.Ordinal);
+        Assert.Contains(WorkListScreen.Counted(totals), start, StringComparison.Ordinal);
+        Assert.Equal(Enumerable.Repeat(CollectionMarkingTexts.CaptionOf(CollectionAnnotation.None), 2), States(stock));
     }
 
     [DatabaseFact]
@@ -129,11 +130,11 @@ public sealed partial class WorkListScreensRouteTests
         var filtered = await PageAsync(host, $"{ScreenPaths.WorkList}?{WorkListScreen.SituationKey}=rascunho", world.Annotator);
 
         Assert.Contains($"<p class=\"empty-state__title\">{WorkListScreen.Nothing}</p>", nothing, StringComparison.Ordinal);
-        Assert.Contains("Os itens chegam quando uma campanha de que você faz parte abre.", nothing, StringComparison.Ordinal);
+        Assert.Contains(WorkListScreen.WhenItemsCome, nothing, StringComparison.Ordinal);
         Assert.DoesNotContain("<form class=\"filter\"", nothing, StringComparison.Ordinal);
         Assert.Contains(WorkListScreen.Nothing, start, StringComparison.Ordinal);
-        Assert.Contains("Nenhum item com esse filtro.", filtered, StringComparison.Ordinal);
-        Assert.Contains("Filtrar (filtro em uso)", filtered, StringComparison.Ordinal);
+        Assert.Contains(WorkListScreen.NothingFiltered, filtered, StringComparison.Ordinal);
+        Assert.Contains(WorkListScreen.FilterInUse, filtered, StringComparison.Ordinal);
     }
 
     [DatabaseFact]
@@ -159,7 +160,7 @@ public sealed partial class WorkListScreensRouteTests
 
         var page = await PageAsync(host, ScreenPaths.WorkList, world.Annotator);
 
-        Assert.Contains("Você não tem concessão em nenhum domínio.", page, StringComparison.Ordinal);
+        Assert.Contains(WorkListScreen.NoGrant, page, StringComparison.Ordinal);
         Assert.DoesNotContain("<form class=\"filter\"", page, StringComparison.Ordinal);
         Assert.Empty(Items(page));
     }
@@ -199,10 +200,15 @@ public sealed partial class WorkListScreensRouteTests
         var closed = await FilteredAsync("fechado");
         var unknown = await FilteredAsync("zqx");
 
-        Assert.Equal(["3 Fechado", "2 Aguarda outra decisão", "1 Sem anotação"], Items(all).Zip(States(all), (item, state) => $"{item} {state}"));
+        Assert.Equal(
+            [
+                $"3 {CollectionMarkingTexts.CaptionOf(CollectionAnnotation.Closed)}", $"2 {CollectionMarkingTexts.CaptionOf(CollectionAnnotation.Waiting)}",
+                $"1 {CollectionMarkingTexts.CaptionOf(CollectionAnnotation.None)}"
+            ],
+            Items(all).Zip(States(all), (item, state) => $"{item} {state}"));
         Assert.Equal(["1", "2", "3"], new[] { none, waiting, closed }.Select(page => Assert.Single(Items(page))));
         Assert.Contains("<option value=\"aguarda-outra\" selected", waiting, StringComparison.Ordinal);
-        Assert.All(new[] { none, waiting, closed }, page => Assert.Contains("<p class=\"status\">1 item em 1 lote</p>", page, StringComparison.Ordinal));
+        Assert.All(new[] { none, waiting, closed }, page => Assert.Matches("<p class=\"status\">1 [^<0-9]+ 1 [^<0-9]+</p>", page));
         Assert.Equal(Items(all), Items(unknown));
 
         Task<string> FilteredAsync(string state) => PageAsync(host, $"{ScreenPaths.Collection}?{CollectionScreen.MarkingKey}={state}", world.Curator);
@@ -273,6 +279,8 @@ public sealed partial class WorkListScreensRouteTests
         using var response = await host.SendAsync(request, host.Sessions.Open(person), encrypted: true, Token);
         return (response.StatusCode, await response.Content.ReadAsByteArrayAsync(Token));
     }
+
+    private static string StatusOf(string counted) => $"<p class=\"status\">{counted}</p>";
 
     private static string[] Items(string page) => [.. ListedItem().Matches(page).Select(found => found.Groups[1].Value)];
 

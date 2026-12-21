@@ -85,8 +85,9 @@ domínio se fecha à pessoa na hora, e a rodada diária das concessões remove a
 mesmo quando o aviso de vencimento falha. A renovação as mantém. Remover atribuição nunca remove
 anotação. Ninguém atribui nem tira um item avulso, o que desfaria o sorteio, e o banco recusa
 atribuir a quem não anota no domínio. Cada ato grava um evento por pessoa, apontando a campanha ou a
-concessão, e o banco recusa a linha sem ele; só as que as migrações criaram e encerraram, da regra antiga de atribuir todo item a todos,
-não têm. Só valem as atribuições da última campanha do domínio.
+concessão, e o banco recusa a linha sem ele; só as que as migrações criaram e encerraram, da regra
+antiga de atribuir todo item a todos, não têm. Só valem as atribuições da última campanha do
+domínio.
 
 O que a pessoa que saiu não anotou é repartido por outro sorteio, que a Curadoria confirma na
 Atribuição, entre quem ainda anota: vai a quem não tem o item nem o leu, para o fim da lista de cada

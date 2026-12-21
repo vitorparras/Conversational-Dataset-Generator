@@ -72,7 +72,7 @@ deliberada e justificada.
 | [0055](0055-recusas-da-revisao-em-contrato-da-ingestao.md) | Recusas da revisão por amostra em `Core.Ingestion.Contracts` | Decisão vigente |
 | [0056](0056-toponimo-vira-marcador.md) | O nome de lugar vira marcador | Substituída por 0063 no que separa pessoa de lugar |
 | [0057](0057-escopo-do-marcador-e-a-conversa.md) | O escopo do marcador é a conversa | Decisão vigente, completada por 0061 na reexecução numa conversa |
-| [0058](0058-padrao-de-usabilidade-e-visual.md) | Padrão de usabilidade e visual das telas | Decisão vigente |
+| [0058](0058-padrao-de-usabilidade-e-visual.md) | Padrão de usabilidade e visual das telas | Substituída por 0089 quanto à primeira dobra em formulário longo |
 | [0059](0059-mutacao-do-diff-e-noturna.md) | Mutação do diff no pull request e do módulo inteiro à noite | Substituída por 0062 no número de partes do módulo, por 0065 na mutação no pull request e por 0082 na mutação no Build remoto |
 | [0060](0060-correferencia-na-resposta-da-fronteira.md) | A resposta da fronteira carrega o grupo de correferência | Decisão vigente |
 | [0061](0061-reexecucao-numa-conversa.md) | A reexecução numa conversa segue a regra da entrada | Decisão vigente |
@@ -102,6 +102,7 @@ deliberada e justificada.
 | [0085](0085-a-curadoria-decide-o-relato.md) | A Curadoria decide o relato de dado pessoal | Decisão vigente |
 | [0086](0086-cookie-do-ultimo-envio-do-rascunho.md) | O que a camada de cliente faz, com o cookie do último envio do rascunho | Substituída por 0087 quanto ao rascunho único da pessoa no item |
 | [0087](0087-rascunho-por-nivel.md) | O rascunho da anotação é um por pessoa, item e nível | Decisão vigente |
+| [0089](0089-primeira-dobra-em-formulario-longo.md) | Em formulário longo, a ação principal pode ficar depois da primeira dobra | Decisão vigente |
 
 ## Formato
 

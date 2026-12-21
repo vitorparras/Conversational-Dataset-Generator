@@ -45,7 +45,8 @@ na versão que a função alcança ([006](../privacidade/006-acesso.md)).
   dado pessoal; a confirmação vale só para o texto mostrado e vai para a cadeia sem ele. Com o
   serviço de reconhecimento parado, nada é gravado.
 - O mesmo verbete novo, ou a mesma decisão nova, enviado mais de uma vez pela mesma pessoa grava uma
-  linha só enquanto ela está em vigor, mesmo em envios simultâneos; a tela responde como gravado.
+  linha só enquanto ela está em vigor, mesmo em envios simultâneos; a tela responde como gravado. No
+  verbete que responde a uma dúvida, o segundo envio é recusado, porque o primeiro já a encerrou.
 - Antes de gravar o verbete, o sistema procura o exemplo inteiro no texto original e no
   pseudonimizado dos itens aceitos do domínio no momento da gravação, sem diferenciar maiúsculas,
   espaços nem o acento escrito à parte da letra, e registra cada leitura como sua. O item de lote em

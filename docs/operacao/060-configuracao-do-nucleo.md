@@ -299,8 +299,10 @@ de inicialização; com sessão de outro papel, a mesma 404 da rota inexistente.
 conferência também sai no log da partida, uma linha por conferência, com o nome e o resultado. Se
 o processo do serviço termina, `languageService` passa a `Unavailable` e `ready` a falso, e o
 núcleo não o reinicia sozinho: enquanto isso, o verbete e a decisão de critério não são gravados. A
-saída é encerrar o núcleo e iniciá-lo de novo, como na [023](023-iniciar-o-nucleo-publicado.md); a
-partida sobe o serviço outra vez, e todos entram de novo. Com `fake`, nenhum serviço é vigiado:
+saída é encerrar o núcleo e iniciá-lo de novo, como na [023](023-iniciar-o-nucleo-publicado.md); o
+encerramento dela apaga `/tmp/senha-app`, que se grava outra vez, como na
+[021](021-subir-o-nucleo-publicado.md), antes de iniciar. A partida sobe o serviço de novo, e todos
+voltam a entrar. Com `fake`, nenhum serviço é vigiado:
 `languageService` é `null`, e `ready` depende só das conferências.
 A tela `/estado-do-sistema` mostra, em Versões, a versão do núcleo, o commit de que ele foi
 construído e, quando a árvore tinha mudança não registrada, que há alterações fora do commit;

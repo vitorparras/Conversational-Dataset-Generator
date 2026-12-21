@@ -36,6 +36,24 @@ public sealed class GlossarySentAgainTests
     }
 
     [DatabaseFact]
+    public async Task EntryThatAnswersADoubtSentTwiceAtOnceIsRecordedOnce()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var entry = Entry with { Answers = [await world.RaiseDoubtAsync(Entry.Term!)] };
+
+        var recordings = await Contention.WhileHeldAsync(
+            world,
+            () => Task.WhenAll(world.Glossary.RecordAsync(1, Curator, entry, Token), world.Glossary.RecordAsync(1, Curator, entry, Token)),
+            "LOCK TABLE content.glossary_entry IN SHARE MODE",
+            "SELECT 1",
+            sessions: 2);
+
+        Assert.Single(recordings, recording => recording.Outcome == GlossaryOutcome.Recorded);
+        Assert.Single(recordings, recording => recording.Outcome == GlossaryOutcome.DoubtNotOpen);
+        Assert.Equal(1L, await world.InDomainAsync(1, Count));
+    }
+
+    [DatabaseFact]
     public async Task EntrySentAgainWithOtherSpacesAroundAndABlankForAnAbsentTextIsTheSame()
     {
         await using var world = await ContentWorld.CreateAsync();

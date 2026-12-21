@@ -31,10 +31,10 @@ public sealed class CampaignGuardsTests
     [InlineData("UPDATE content.campaign_person SET person_id = 2")]
     [InlineData("UPDATE content.campaign_person SET label = 'ZQX-222'")]
     [InlineData("DELETE FROM content.campaign_person")]
-    [InlineData("TRUNCATE content.campaign_person")]
+    [InlineData("TRUNCATE content.campaign_person CASCADE")]
     [InlineData("UPDATE content.campaign_item SET item_id = item_id + 1")]
     [InlineData("DELETE FROM content.campaign_item")]
-    [InlineData("TRUNCATE content.campaign_item")]
+    [InlineData("TRUNCATE content.campaign_item CASCADE")]
     public async Task OpenCampaignIsNeverEdited(string statement)
     {
         await using var ready = await CampaignCase.CreateAsync();

@@ -292,7 +292,7 @@ internal sealed class MarkingWorld : IAsyncDisposable
     /// <summary>Another person of the function given in the domain of the session, who has every item of it when the function is the one of annotating.</summary>
     internal async Task<long> SecondPersonAsync(string function = "Anotação")
     {
-        await submissions.Database.RunAsOwnerAsync($"INSERT INTO public.person (name, function_name) VALUES ('zqx-active-2', '{function}')");
+        await submissions.Database.RunAsOwnerAsync($"INSERT INTO public.person (name, function_name) SELECT 'zqx-active-' || (max(id) + 1), '{function}' FROM public.person");
         var person = long.Parse(Assert.Single(await ReadAsync("SELECT max(id)::text FROM public.person")), CultureInfo.InvariantCulture);
         await SeededGrants.GrantAsync(submissions.Database, person, SubmissionWorld.NameOf(SubmissionWorld.Domain), function);
         await SeededAssignments.EveryoneAsync(submissions.Database, SubmissionWorld.Domain);

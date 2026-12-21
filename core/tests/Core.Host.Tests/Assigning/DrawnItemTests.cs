@@ -26,7 +26,7 @@ public sealed partial class DrawnItemTests
         await using var drawn = await MarkingWorld.CreateAsync();
         await using var undrawn = await MarkingWorld.CreateAsync();
         var (other, removed) = (await drawn.SecondPersonAsync(), await undrawn.SecondPersonAsync());
-        await RemoveAsync(undrawn, undrawn.Item, removed);
+        await RemoveAsync(undrawn, undrawn.Item, removed, by: await undrawn.SecondPersonAsync("Curadoria do acervo"));
         _ = await SeededAnnotations.RecordAsync(drawn.Submissions.DataSource, SubmissionWorld.Domain, other, drawn.Item);
 
         var (ofTheDrawn, ofTheUndrawn) = (await AnswersAsync(drawn), await AnswersAsync(undrawn));
@@ -98,9 +98,9 @@ public sealed partial class DrawnItemTests
         new(MarkingForm.AxisFieldOf("zqx-eixo"), "alto"),
     ];
 
-    private static async Task RemoveAsync(MarkingWorld world, long item, long person)
+    private static async Task RemoveAsync(MarkingWorld world, long item, long person, long by = SubmissionWorld.Person)
     {
-        var removed = await new Assignments(world.Submissions.DataSource, TimeProvider.System).RemoveAsync(new AssignmentRequest(SubmissionWorld.Domain, item, person, SubmissionWorld.Person), Token);
+        var removed = await new Assignments(world.Submissions.DataSource, TimeProvider.System).RemoveAsync(new AssignmentRequest(SubmissionWorld.Domain, item, person, by), Token);
         Assert.Equal(AssignmentOutcome.Removed, removed.Outcome);
     }
 

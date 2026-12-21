@@ -11,6 +11,9 @@ internal static class CustodyStatements
     /// <summary>The unique previous digest, which refuses the second writer at the same link of the chain (migration 0008).</summary>
     internal const string PreviousDigestConstraint = "custody_event_previous_digest_key";
 
+    /// <summary>The unique sequence, which the second writer at the same link repeats too; the server names whichever of the two it checks first.</summary>
+    internal const string SequenceConstraint = "custody_event_pkey";
+
     /// <summary>The SQLSTATE the triggers of the table raise when a change, a removal or an emptying is attempted (migration 0009).</summary>
     internal const string ImmutableSqlState = "CE001";
 

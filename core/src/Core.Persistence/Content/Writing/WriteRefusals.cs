@@ -27,5 +27,5 @@ internal static class WriteRefusals
     };
 
     private static bool IsCollision(PostgresException refused) =>
-        refused.SqlState == PostgresErrorCodes.UniqueViolation && refused.ConstraintName == CustodyStatements.PreviousDigestConstraint;
+        refused is { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: CustodyStatements.PreviousDigestConstraint or CustodyStatements.SequenceConstraint };
 }

@@ -13,10 +13,10 @@ public sealed class DivergenceReadingTests
     {
         var other = new AnnotationReading(2, 2, ["zqx-cat-b", "zqx-cat-c"], "zqx-cat-b", false, Axis("alto"));
 
-        Assert.Equal(["categories", "principal", "axis/zqx-eixo"], DivergenceReading.Compare(Reading, other, categories: true, principal: true, axes: true));
-        Assert.Equal(["categories"], DivergenceReading.Compare(Reading, other, categories: true, principal: false, axes: false));
-        Assert.Equal(["principal"], DivergenceReading.Compare(Reading, other, categories: false, principal: true, axes: false));
-        Assert.Equal(["axis/zqx-eixo"], DivergenceReading.Compare(Reading, other, categories: false, principal: false, axes: true));
+        Assert.Equal(["categories", "principal", "axis/zqx-eixo"], DivergenceReading.Compare(Reading, other, sets: true, principal: true, axes: true));
+        Assert.Equal(["categories"], DivergenceReading.Compare(Reading, other, sets: true, principal: false, axes: false));
+        Assert.Equal(["principal"], DivergenceReading.Compare(Reading, other, sets: false, principal: true, axes: false));
+        Assert.Equal(["axis/zqx-eixo"], DivergenceReading.Compare(Reading, other, sets: false, principal: false, axes: true));
     }
 
     [Fact]
@@ -24,7 +24,7 @@ public sealed class DivergenceReadingTests
     {
         var tied = Reading with { Id = 2, AuthorId = 2, Principal = "zqx-cat-b", PrincipalDerived = true };
 
-        Assert.Empty(DivergenceReading.Compare(Reading, tied, categories: true, principal: true, axes: true));
+        Assert.Empty(DivergenceReading.Compare(Reading, tied, sets: true, principal: true, axes: true));
     }
 
     private static Dictionary<string, string> Axis(string value) => new(StringComparer.Ordinal) { ["zqx-eixo"] = value };

@@ -65,7 +65,7 @@ public sealed class Divergences
                 {
                     await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(resolution.PersonId), resolution.DomainId, cancellationToken).ConfigureAwait(false);
                     arbitrates = await DomainFunction.IsArbitrationAsync(scope, resolution.PersonId, resolution.DomainId, cancellationToken).ConfigureAwait(false);
-                    return arbitrates && await ScalarAsync(scope, (ContentQueries.InsertResolution, Values(resolution)), cancellationToken).ConfigureAwait(false) is long
+                    return arbitrates && await WrittenAsync(scope, resolution, cancellationToken).ConfigureAwait(false)
                         ? CustodyEvent.DivergenceResolved(resolution.PersonId, resolution.DivergenceId)
                         : null;
                 },
@@ -87,6 +87,26 @@ public sealed class Divergences
         }
     }
 
+    /// <summary>Writes the resolution; false when the divergence is not there, is not of the reading chosen, or its item was emptied.</summary>
+    private static async Task<bool> WrittenAsync(CustodyScope scope, DivergenceResolution resolution, CancellationToken cancellationToken)
+    {
+        Bound[] divergence = [new("divergence", NpgsqlDbType.Bigint, resolution.DivergenceId)];
+        var pairs = await RowsAsync(scope, ContentQueries.ReadDivergencePair, divergence, row => (First: row.GetInt64(0), Second: row.GetInt64(1)), cancellationToken).ConfigureAwait(false);
+        if (pairs is not [var pair] || (resolution.ChosenAnnotationId is { } chosen && chosen != pair.First && chosen != pair.Second))
+        {
+            return false;
+        }
+
+        long? refused = resolution.ChosenAnnotationId switch
+        {
+            null => null,
+            var kept when kept == pair.First => pair.Second,
+            _ => pair.First,
+        };
+        _ = await ScalarAsync(scope, (ContentQueries.InsertResolution, Values(resolution, refused)), cancellationToken).ConfigureAwait(false);
+        return true;
+    }
+
     /// <summary>The outcome a refusal by the database names; any other is a defect.</summary>
     private static ResolutionOutcome? RefusalOf(PostgresException failed) => failed.ConstraintName switch
     {
@@ -96,10 +116,11 @@ public sealed class Divergences
         _ => null,
     };
 
-    private static Bound[] Values(DivergenceResolution resolution) =>
+    private static Bound[] Values(DivergenceResolution resolution, long? refused) =>
     [
-        new("divergence", NpgsqlDbType.Bigint, resolution.DivergenceId), new("person", NpgsqlDbType.Bigint, resolution.PersonId),
-        new("chosen", NpgsqlDbType.Bigint, resolution.ChosenAnnotationId), new("motive", NpgsqlDbType.Text, CodeOf(resolution.Motive)),
+        new("domain", NpgsqlDbType.Integer, resolution.DomainId), new("divergence", NpgsqlDbType.Bigint, resolution.DivergenceId), new("person", NpgsqlDbType.Bigint, resolution.PersonId),
+        new("chosen", NpgsqlDbType.Bigint, resolution.ChosenAnnotationId), new("refused", NpgsqlDbType.Bigint, refused),
+        new("motive", NpgsqlDbType.Text, CodeOf(resolution.Motive)),
         new("reason", NpgsqlDbType.Text, resolution.UndecidedReason),
     ];
 

@@ -35,28 +35,13 @@ public static partial class ContentQueries
     internal const string ReadCampaignPeople =
         "SELECT m.person_id, p.name FROM content.campaign_person m JOIN public.person p ON p.id = m.person_id WHERE m.campaign_id = @campaign ORDER BY p.name";
 
-    /// <summary>Who still annotates in the campaign and which of its items each person read, before the statement that asks how far an item was read.</summary>
-    private const string CampaignReadings =
-        "WITH reader AS MATERIALIZED (SELECT m.person_id FROM content.campaign_person m WHERE m.campaign_id = @campaign "
-        + "AND public.function_in(m.person_id, m.domain_id) IS NOT DISTINCT FROM @annotation), "
-        + "reading AS MATERIALIZED (SELECT DISTINCT n.item_id, n.author_id FROM content.annotation n WHERE n.campaign_id = @campaign AND n.target_kind = 'item') ";
-
-    /// <summary>Whether the item of the row was read at least once, and by everyone it is assigned to who still annotates.</summary>
-    private const string WhollyRead =
-        "(i.item_id IN (SELECT d.item_id FROM reading d) AND i.item_id NOT IN ("
-        + "SELECT a.item_id FROM content.assignment a WHERE a.campaign_id = @campaign AND " + InForce + "AND a.person_id IN (SELECT r.person_id FROM reader r) "
-        + "AND (a.item_id, a.person_id) NOT IN (SELECT d.item_id, d.author_id FROM reading d)))";
-
     /// <summary>
     /// The items of the campaign that still have their text, how many of them are decided, wholly read and with no divergence left to resolve, and how many are wholly read and in divergence. Read
     /// by the system, since an annotation of another is hidden from a person; no row when none is left.
     /// </summary>
     internal const string ReadCampaignProgress =
-        CampaignReadings
-        + "SELECT pg_catalog.count(*)::integer, (pg_catalog.count(*) FILTER (WHERE s.read AND NOT s.diverges))::integer, (pg_catalog.count(*) FILTER (WHERE s.read AND s.diverges))::integer "
-        + "FROM (SELECT " + WhollyRead + " AS read, EXISTS (SELECT 1 FROM content.divergence d WHERE d.campaign_id = i.campaign_id AND d.item_id = i.item_id "
-        + "AND NOT EXISTS (SELECT 1 FROM content.resolution r WHERE r.divergence_id = d.id)) AS diverges FROM content.campaign_item i "
-        + "WHERE i.campaign_id = @campaign AND NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = i.item_id)) s HAVING pg_catalog.count(*) > 0";
+        "SELECT pg_catalog.count(*)::integer, (pg_catalog.count(*) FILTER (WHERE s.read AND NOT s.diverges))::integer, (pg_catalog.count(*) FILTER (WHERE s.read AND s.diverges))::integer "
+        + "FROM (SELECT t.read, t.divergence IS NOT NULL AND t.chose IS NULL AS diverges FROM (" + ReadCampaignStandings + ") t) s HAVING pg_catalog.count(*) > 0";
 
     /// <summary>The version of the taxonomy the campaign open in the domain declared froze; no row with none open.</summary>
     internal const string ReadCampaignVersion = "SELECT c.taxonomy_version FROM content.campaign c WHERE c.domain_id = @domain AND c.closed_at IS NULL";

@@ -27,7 +27,7 @@ public static class DivergenceRule
         ArgumentNullException.ThrowIfNull(second);
         if (first.Categories.Count == 0 || second.Categories.Count == 0)
         {
-            return first.Categories.Count == second.Categories.Count ? [] : [Outcome];
+            return first.Categories.Count != second.Categories.Count ? [Outcome] : [];
         }
 
         var sameSet = first.Categories.ToHashSet(StringComparer.Ordinal).SetEquals(second.Categories);

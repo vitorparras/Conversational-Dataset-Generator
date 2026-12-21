@@ -15,22 +15,30 @@ public static partial class ContentQueries
     internal const string InsertDivergence =
         "INSERT INTO content.divergence (domain_id, campaign_id, item_id, first_annotation_id, second_annotation_id, differs) VALUES (@domain, @campaign, @item, @first, @second, @differs) RETURNING id";
 
-    /// <summary>Writes the resolution, the reading not chosen as the one refused; no row when the divergence is not there, is not of the reading chosen, or its item was emptied.</summary>
+    /// <summary>The two readings of a divergence, lower number first; no row when the divergence is not there or its item was emptied.</summary>
+    internal const string ReadDivergencePair =
+        "SELECT d.first_annotation_id, d.second_annotation_id FROM content.divergence d WHERE d.id = @divergence "
+        + "AND NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = d.item_id)";
+
+    /// <summary>Writes the resolution, with the reading not chosen as the one refused; the database keeps one per divergence.</summary>
     internal const string InsertResolution =
         "INSERT INTO content.resolution (domain_id, divergence_id, chosen_annotation_id, refused_annotation_id, motive, undecided_reason, arbitrated_by) "
-        + "SELECT d.domain_id, d.id, @chosen, CASE @chosen WHEN d.first_annotation_id THEN d.second_annotation_id WHEN d.second_annotation_id THEN d.first_annotation_id END, @motive, @reason, @person "
-        + "FROM content.divergence d WHERE d.id = @divergence AND (@chosen IS NULL OR @chosen IN (d.first_annotation_id, d.second_annotation_id)) "
-        + "AND NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = d.item_id) RETURNING id";
+        + "VALUES (@domain, @divergence, @chosen, @refused, @motive, @reason, @person) RETURNING id";
 
     /// <summary>
-    /// For each item of the campaign that still has its text: its divergence, whether the resolution chose a reading, whether everyone it is assigned to read it, and whether any of its independent
+    /// For each item of the campaign that still has its text: its divergence, whether the resolution chose a reading, whether it was read at least once and by everyone it is assigned to who still annotates, and whether any of its independent
     /// readings decided. Read by the system.
     /// </summary>
     internal const string ReadCampaignStandings =
-        CampaignReadings
-        + "SELECT i.item_id, d.id, CASE WHEN r.id IS NOT NULL THEN r.chosen_annotation_id IS NOT NULL END, " + WhollyRead + ", "
+        "WITH reader AS MATERIALIZED (SELECT m.person_id FROM content.campaign_person m WHERE m.campaign_id = @campaign "
+        + "AND public.function_in(m.person_id, m.domain_id) IS NOT DISTINCT FROM @annotation), "
+        + "reading AS MATERIALIZED (SELECT DISTINCT n.item_id, n.author_id FROM content.annotation n WHERE n.campaign_id = @campaign AND n.target_kind = 'item') "
+        + "SELECT i.item_id, d.id AS divergence, CASE WHEN r.id IS NOT NULL THEN r.chosen_annotation_id IS NOT NULL END AS chose, "
+        + "(i.item_id IN (SELECT g.item_id FROM reading g) AND i.item_id NOT IN ("
+        + "SELECT a.item_id FROM content.assignment a WHERE a.campaign_id = @campaign AND " + InForce + "AND a.person_id IN (SELECT p.person_id FROM reader p) "
+        + "AND (a.item_id, a.person_id) NOT IN (SELECT g.item_id, g.author_id FROM reading g))) AS read, "
         + "i.item_id IN (SELECT n.item_id FROM content.annotation n WHERE n.campaign_id = @campaign AND n.target_kind = 'item' AND n.corrects IS NULL AND NOT n.not_independent "
-        + "AND n.outcome = 'decided') "
+        + "AND n.outcome = 'decided') AS decided "
         + "FROM content.campaign_item i LEFT JOIN content.divergence d ON d.campaign_id = i.campaign_id AND d.item_id = i.item_id LEFT JOIN content.resolution r ON r.divergence_id = d.id "
         + "WHERE i.campaign_id = @campaign AND NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = i.item_id) ORDER BY i.item_id";
 

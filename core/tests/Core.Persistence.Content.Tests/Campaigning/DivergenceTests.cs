@@ -284,6 +284,29 @@ public sealed class DivergenceTests
             [ResolutionOutcome.NotArbitrator, ResolutionOutcome.NotFound, ResolutionOutcome.NotFound, ResolutionOutcome.Resolved, ResolutionOutcome.AlreadyResolved], outcomes);
     }
 
+    [DatabaseFact]
+    public async Task TwoResolutionsAtOnceKeepOne()
+    {
+        await using var ready = await DivergenceCase.CreateAsync();
+        var (first, second, divergence) = await ready.DivergeAsync();
+        Task<ResolutionOutcome> one;
+        Task<ResolutionOutcome> other;
+        await using (var holding = await ContentTransaction.BeginAsync(ready.World.Content.DataSource, ready.World.Content.Actor, 1, IsolationLevel.Serializable, Token))
+        {
+            await using var held = holding.CreateCommand(HeldEvent);
+            _ = await held.ExecuteNonQueryAsync(Token);
+            one = ready.ResolveAsync(divergence, ResolutionMotive.Other, first);
+            other = ready.ResolveAsync(divergence, ResolutionMotive.Other, second);
+            await Contention.UntilSomeoneWaitsAsync(ready.World.Content, sessions: 2);
+            await holding.CommitAsync(Token);
+        }
+
+        var outcomes = await Task.WhenAll(one, other).WaitAsync(TimeSpan.FromSeconds(30), Token);
+
+        Assert.Equal([ResolutionOutcome.Resolved, ResolutionOutcome.AlreadyResolved], outcomes.Order());
+        Assert.Equal(1L, await ready.World.AsAsync(ContentActor.Of(SystemWork.Assignment), "SELECT count(*) FROM content.resolution"));
+    }
+
     private static string Resolving(long divergence, (long Chosen, long Refused) readings, long person) => Text(
         $"INSERT INTO content.resolution (domain_id, divergence_id, chosen_annotation_id, refused_annotation_id, motive, arbitrated_by) VALUES (1, {divergence}, {readings.Chosen}, {readings.Refused}, 'other', {person})");
 

@@ -8,8 +8,8 @@ namespace Core.Host.Campaigning;
 internal static class DivergenceReading
 {
     /// <inheritdoc cref="DivergenceComparison" />
-    internal static IReadOnlyList<string> Compare(AnnotationReading first, AnnotationReading second, bool categories, bool principal, bool axes) =>
-        DivergenceRule.Of(Of(first), Of(second), categories, principal, axes);
+    internal static IReadOnlyList<string> Compare(AnnotationReading first, AnnotationReading second, bool sets, bool principal, bool axes) =>
+        DivergenceRule.Of(Of(first), Of(second), sets, principal, axes);
 
     private static ItemReading Of(AnnotationReading reading) =>
         new(Item: null, reading.AuthorId.ToString(CultureInfo.InvariantCulture), reading.Categories, reading.Principal, reading.PrincipalDerived, FirstOccurrence: null) { Dimensions = reading.Axes };

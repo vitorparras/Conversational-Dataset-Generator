@@ -1,5 +1,6 @@
 using Core.Persistence.Content;
 using Core.Persistence.Content.Campaigning;
+using Core.Persistence.Content.Emptying;
 using Core.Persistence.Custody;
 using Core.Persistence.Tests.Fixtures;
 
@@ -36,7 +37,7 @@ public sealed class CampaignTests
         Assert.Equivalent(ready.Declared, opened.Declared, strict: true);
         Assert.Equal((1, SeededAnnotations.Version, null), (opened.Number, opened.TaxonomyVersion, opened.ClosedAt));
         Assert.Equal(["zqx-active", "zqx-anotadora-b"], opened.People.Select(person => person.Name));
-        Assert.Equal(new CampaignProgress(2, 0), opened.Progress);
+        Assert.Equal((2, new CampaignProgress(2, 0)), (opened.Items, opened.Progress));
         Assert.Equal(
             string.Join(',', ready.Comments),
             await ready.World.Content.InDomainAsync(1, "SELECT string_agg(item_id::text, ',' ORDER BY item_id) FROM content.campaign_item"));
@@ -108,6 +109,20 @@ public sealed class CampaignTests
         var without = await DecidedAsync(ready);
 
         Assert.Equal((0, 1, 2), (one, both, without));
+    }
+
+    [DatabaseFact]
+    public async Task ItemEmptiedAfterTheOpeningLeavesTheReadingAndNotTheTotal()
+    {
+        await using var ready = await CampaignCase.CreateAsync();
+        _ = await ready.OpenedAsync();
+
+        var emptied = await ready.World.Content.Emptier.EmptyAsync(
+            new ItemEmptying(ContentActor.Person(ready.World.Curator), 1, ready.Comments[0], EmptyingMotive.ContractRequirement, "PROT-2026/0042"), Token);
+        var latest = await ready.LatestAsync();
+
+        Assert.Equal(EmptyingOutcome.Emptied, emptied.Outcome);
+        Assert.Equal((2, 1), (latest.Items, latest.Progress.Items));
     }
 
     [DatabaseFact]

@@ -18,6 +18,10 @@ public sealed class CampaignTyped
     internal const string StopField = "termina";
     internal const string StopOnField = "termina-em";
 
+    /// <summary>The names the review sends what it showed of the domain under, which the form never sends.</summary>
+    internal const string VersionField = "versao-conferida";
+    internal const string ItemsField = "itens-conferidos";
+
     internal const string Kinds = "categorias";
     internal const string Principal = "principal";
     internal const string Axes = "dimensoes";
@@ -27,7 +31,7 @@ public sealed class CampaignTyped
     internal const string OnDate = "data";
 
     private static readonly string[] Fields =
-        [FormField, WhoField, PairField, FloorField, RepeatField, DaysField, CountsField, SuggestionField, StopField, StopOnField];
+        [FormField, WhoField, PairField, FloorField, RepeatField, DaysField, CountsField, SuggestionField, StopField, StopOnField, VersionField, ItemsField];
 
     private readonly Dictionary<string, StringValues> sent;
 
@@ -35,7 +39,7 @@ public sealed class CampaignTyped
 
     /// <summary>Everything sent, field by field, for the page that carries it to the opening.</summary>
     internal IEnumerable<KeyValuePair<string, string>> Kept =>
-        sent.SelectMany(typed => typed.Value.OfType<string>().Select(value => KeyValuePair.Create(typed.Key, value)));
+        sent.Where(typed => typed.Key is not (VersionField or ItemsField)).SelectMany(typed => typed.Value.OfType<string>().Select(value => KeyValuePair.Create(typed.Key, value)));
 
     /// <summary>What was typed in the field; nothing when it was not sent.</summary>
     internal string? this[string field] => sent.TryGetValue(field, out var values) ? values.ToString() : null;
@@ -65,6 +69,7 @@ public sealed class CampaignTyped
             Suggestion = this[SuggestionField] switch { Yes => true, No => false, _ => null },
             Stop = stop,
             StopOn = stop is CampaignStop.OnDate && DateOnly.TryParseExact(this[StopOnField], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null,
+            Reviewed = this[VersionField] is { } version && long.TryParse(this[ItemsField], NumberStyles.None, CultureInfo.InvariantCulture, out var items) ? new CampaignReviewed(version, items) : null,
         };
     }
 

@@ -324,6 +324,7 @@ h1 + .lead { margin-top: 0; }
 .data-table th, .data-table td { padding: var(--space-3); border-bottom: var(--line) solid var(--edge-soft); text-align: left; vertical-align: top; }
 .data-table thead th { border-bottom: var(--line-strong) solid var(--edge); font-size: var(--text-sm); }
 .data-table__group { padding-top: var(--space-5); font-family: var(--font-display); font-size: var(--text-lg); }
+.data-table th > a:not([class]), .data-table td > a:not([class]) { display: inline-block; margin-block: calc(-1 * var(--space-1)); padding-block: var(--space-1); }
 .data-table__plain { font-weight: var(--weight-text); }
 .data-table__mark { display: inline-block; margin-left: var(--space-2); }
 .data-table code { font-size: var(--text-sm); overflow-wrap: anywhere; }

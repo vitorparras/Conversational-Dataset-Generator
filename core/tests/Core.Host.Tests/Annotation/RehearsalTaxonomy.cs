@@ -28,6 +28,9 @@ internal sealed class RehearsalTaxonomy
 
     internal string First => taxonomy.Categories[0].Id;
 
+    /// <summary>The label the person reads for the category.</summary>
+    internal string NameOf(string category) => taxonomy.Categories.Single(found => found.Id == category).Label;
+
     /// <summary>The subcategory, declared after the first and before the last.</summary>
     internal string Child => taxonomy.Categories.Single(category => category.Parent is not null).Id;
 

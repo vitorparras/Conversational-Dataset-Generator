@@ -23,6 +23,8 @@ internal static class CampaignScreensEndpoint
         _ = endpoints.MapGet(ScreenPaths.Campaign, ShowAsync).WithMetadata(ScreenAccess.Of(CampaignScreen.Title, Place, PersonFunctions.Curation));
         _ = endpoints.MapPost(ScreenPaths.Campaign, OpenAsync).WithMetadata(ScreenAccess.WithoutEntry(PersonFunctions.Curation));
         _ = endpoints.MapGet(ScreenPaths.CampaignNew, FormAsync).WithMetadata(ScreenAccess.WithoutEntry(PersonFunctions.Curation));
+        // The review is the answer of the form; asked for by its address, it has nothing to show.
+        _ = endpoints.MapGet(ScreenPaths.CampaignReview, (HttpContext context) => PageRedirect.Of(context, ScreenPaths.CampaignNew)).WithMetadata(ScreenAccess.WithoutEntry(PersonFunctions.Curation));
         _ = endpoints.MapPost(ScreenPaths.CampaignReview, ReviewAsync).WithMetadata(ScreenAccess.WithoutEntry(PersonFunctions.Curation));
         _ = endpoints.MapGet(ScreenPaths.CampaignClose, ConfirmAsync).WithMetadata(ScreenAccess.WithoutEntry(PersonFunctions.Curation));
         _ = endpoints.MapPost(ScreenPaths.CampaignClose, CloseAsync).WithMetadata(ScreenAccess.WithoutEntry(PersonFunctions.Curation));
@@ -36,7 +38,7 @@ internal static class CampaignScreensEndpoint
 
     private static Task<IResult> FormAsync(HttpContext context, [AsParameters] CampaignSources sources) => ActingAsync(context, sources, async acting =>
         await acting.GroundAsync(null, context.RequestAborted) is { AnotherOpen: false } ground
-            ? Asking(context, CampaignTyped.Of(FormCollection.Empty), ground, [])
+            ? Asking(context, new Refused(CampaignTyped.Of(FormCollection.Empty), ground))
             : PageRedirect.Of(context, ScreenPaths.Campaign));
 
     private static Task<IResult> ReviewAsync(HttpContext context, [AsParameters] CampaignSources sources) => ActingAsync(context, sources, async acting =>
@@ -46,7 +48,7 @@ internal static class CampaignScreensEndpoint
         var ground = await acting.GroundAsync(declared, context.RequestAborted);
         var defects = CampaignRule.DefectsOf(declared, ground);
         return defects.Count > 0
-            ? Asking(context, typed, ground, defects)
+            ? Asking(context, new Refused(typed, ground) { Defects = defects, Reviewing = true })
             : ScreenResult.Of(context, typeof(CampaignReviewScreen), CampaignReviewScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal)
             {
                 [nameof(CampaignReviewScreen.Typed)] = typed,
@@ -74,8 +76,9 @@ internal static class CampaignScreensEndpoint
             return ScreenResult.NotFound(context);
         }
 
-        var page = Asking(context, typed, await acting.GroundAsync(declared, context.RequestAborted), result?.Defects ?? [], result?.Outcome is CampaignOutcome.NotRecorded);
-        page.StatusCode = result?.Outcome is CampaignOutcome.NotRecorded ? StatusCodes.Status503ServiceUnavailable : StatusCodes.Status200OK;
+        var notRecorded = result?.Outcome is CampaignOutcome.NotRecorded;
+        var page = Asking(context, new Refused(typed, await acting.GroundAsync(declared, context.RequestAborted)) { Defects = result?.Defects ?? [], NotRecorded = notRecorded });
+        page.StatusCode = notRecorded ? StatusCodes.Status503ServiceUnavailable : StatusCodes.Status200OK;
         return page;
     });
 
@@ -105,15 +108,15 @@ internal static class CampaignScreensEndpoint
         return page;
     });
 
-    private static RazorComponentResult<ScreenFrame> Asking(
-        HttpContext context, CampaignTyped typed, CampaignGround ground, IReadOnlyList<CampaignDefect> defects, bool notRecorded = false) =>
+    private static RazorComponentResult<ScreenFrame> Asking(HttpContext context, Refused refused) =>
         ScreenResult.Of(context, typeof(CampaignFormScreen), CampaignFormScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal)
         {
-            [nameof(CampaignFormScreen.Typed)] = typed,
-            [nameof(CampaignFormScreen.Readers)] = ground.Annotators,
-            [nameof(CampaignFormScreen.Defects)] = defects,
-            [nameof(CampaignFormScreen.LargestShare)] = ground.LargestShare,
-            [nameof(CampaignFormScreen.NotRecorded)] = notRecorded,
+            [nameof(CampaignFormScreen.Typed)] = refused.Typed,
+            [nameof(CampaignFormScreen.Readers)] = refused.Ground.Annotators,
+            [nameof(CampaignFormScreen.Defects)] = refused.Defects,
+            [nameof(CampaignFormScreen.Reviewing)] = refused.Reviewing,
+            [nameof(CampaignFormScreen.LargestShare)] = refused.Ground.LargestShare,
+            [nameof(CampaignFormScreen.NotRecorded)] = refused.NotRecorded,
         });
 
     private static RazorComponentResult<ScreenFrame> Confirming(HttpContext context, Acting acting, Campaign open, bool notRecorded) =>
@@ -144,6 +147,17 @@ internal static class CampaignScreensEndpoint
     /// <summary>What the screens of the campaign are answered with; without a database there is neither the campaigns nor the domains.</summary>
     internal sealed record CampaignSources(
         [FromServices] Campaigns? Campaigns, [FromServices] DomainListing? Listing, [FromServices] MarkingDesk? Marking, [FromServices] TimeProvider Time);
+
+    /// <summary>The declaration the form is shown with, over what the domain has, and what kept it from going on, if anything did.</summary>
+    private sealed record Refused(CampaignTyped Typed, CampaignGround Ground)
+    {
+        internal IReadOnlyList<CampaignDefect> Defects { get; init; } = [];
+
+        /// <summary>Whether it was only reviewed, and not opened.</summary>
+        internal bool Reviewing { get; init; }
+
+        internal bool NotRecorded { get; init; }
+    }
 
     private sealed record Acting(Campaigns Campaigns, CampaignAct Act, CampaignSetting Setting, DateTimeOffset Now)
     {

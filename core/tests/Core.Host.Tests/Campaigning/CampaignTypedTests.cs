@@ -79,6 +79,20 @@ public sealed class CampaignTypedTests
     }
 
     [Fact]
+    public void WhatTheReviewShowedIsDeclaredAndNotCarriedAgain()
+    {
+        var typed = Typed(("dupla", "20"), ("versao-conferida", "zqx-1"), ("itens-conferidos", "3"));
+
+        Assert.Equal(new CampaignReviewed("zqx-1", 3), typed.Declared().Reviewed);
+        Assert.Equal([new("dupla", "20")], typed.Kept);
+    }
+
+    [Theory]
+    [InlineData("versao-conferida", "zqx-1")]
+    [InlineData("itens-conferidos", "3")]
+    public void HalfOfWhatTheReviewShowedIsNoReview(string field, string value) => Assert.Null(Typed((field, value)).Declared().Reviewed);
+
+    [Fact]
     public void OnlyTheFieldsOfTheDeclarationAreCarriedToTheOpening()
     {
         var typed = Typed(("quem", new StringValues(["3", "5"])), ("zqx-outro", "1"), ("dupla", "20"));

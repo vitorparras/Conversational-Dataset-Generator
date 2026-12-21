@@ -12,6 +12,10 @@
     {
         <StateMark Kind="StateMark.Tone.Good"><span class="mark__shape" aria-hidden="true">◆</span>@TargetWords</StateMark>
     }
+    else if (ReadOnly)
+    {
+        <StateMark>@MaterialText.OnlyRead</StateMark>
+    }
 </p>
 
 @code {
@@ -29,6 +33,10 @@
 
     [Parameter]
     public string TargetWords { get; set; } = "Alvo";
+
+    /// <summary>Whether the item is not of the person, who reads it and does not annotate it.</summary>
+    [Parameter]
+    public bool ReadOnly { get; set; }
 
     // The head of each item by its form: the message by its author's marker and what it answers, the comment by its author's marker, or as not declared when it was written without one, the section and the passage by their place.
     private string Heading => (Part.Form, Part.Structure) switch

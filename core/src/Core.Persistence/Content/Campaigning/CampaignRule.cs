@@ -20,6 +20,7 @@ public static class CampaignRule
         [
             (ground.AnotherOpen, CampaignDefect.AnotherOpen),
             (ground.Setting.TaxonomyVersion is null, CampaignDefect.TaxonomyMissing),
+            (ground.Setting.TaxonomyVersion is { } version && declared.Reviewed is { } reviewed && reviewed.Version != version, CampaignDefect.TaxonomyChanged),
             .. OfMaterial(declared, ground),
             .. OfPeople(declared, ground),
             (!IsPercent(declared.PairPercent), CampaignDefect.PairPercent),
@@ -43,6 +44,7 @@ public static class CampaignRule
             (sequence, CampaignDefect.LabeledSequence),
             (!sequence && !known, CampaignDefect.FormMissing),
             (known && ground.Items == 0, CampaignDefect.NoItems),
+            (known && ground.Items > 0 && declared.Reviewed is { } reviewed && reviewed.Items != ground.Items, CampaignDefect.ItemsChanged),
         ];
     }
 

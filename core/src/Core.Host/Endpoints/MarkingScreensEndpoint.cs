@@ -53,15 +53,36 @@ internal static class MarkingScreensEndpoint
             return ScreenResult.NotFound(context);
         }
 
-        if (await desk.OutlineAsync(reader, domain, id, context.RequestAborted) is not { } outline)
-        {
-            await ScreenGate.RefusedAsync(context, AccessRefusal.NotReached);
-            return ScreenResult.NotFound(context);
-        }
-
+        var outline = await desk.OutlineAsync(reader, domain, id, context.RequestAborted);
         var open = sources.Campaigns is { } campaigns ? await campaigns.CurrentAsync(new CampaignAct(domain, reader), context.RequestAborted) : null;
         var target = new ServedForm(reader, domain, id) { DraftCookie = DraftCookie.NameOf(reader, id), Campaign = open?.Id, Suggests = open is { Suggests: true } };
-        return await step(new Reached(desk, target, outline));
+        if (outline is not null)
+        {
+            return await step(new Reached(desk, target, outline));
+        }
+
+        if (await GivenBackAsync(context, sources, target) is { } given)
+        {
+            return given;
+        }
+
+        await ScreenGate.RefusedAsync(context, AccessRefusal.NotReached);
+        return ScreenResult.NotFound(context);
+    }
+
+    // A form the person opened in an earlier campaign, whose item the open one did not give them: what they marked comes back, with nothing read, and nothing said of whose the item is.
+    private static async Task<IResult?> GivenBackAsync(HttpContext context, MarkingSources sources, ServedForm target)
+    {
+        if (await RequestReader.FormAsync(context) is not { } form || form[MaterialText.ActKey] != MarkingForm.RecordAct
+            || await MarkingFormPost.OfAnotherCampaignAsync(sources, target, form) is not { } marked)
+        {
+            return null;
+        }
+
+        var page = ScreenResult.Of(
+            context, typeof(MarksGivenBackScreen), MarkingScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal) { [nameof(MarksGivenBackScreen.Shown)] = marked });
+        page.StatusCode = StatusCodes.Status409Conflict;
+        return page;
     }
 
     // The decisions of criterion in force now, in the place of the text of the item, which this address never opens; the form beside them is the one the page already has.
@@ -100,7 +121,10 @@ internal static class MarkingScreensEndpoint
     {
         var (desk, asked, outline) = reached;
         var all = outline.Parts.Select(part => part.ItemId).ToList();
-        var view = MarkingAsked.ViewOf(asked.Item ?? 0, outline, form) with { Readings = await desk.ReadingsAsync(asked.Reader, asked.Domain, all, cancellationToken) };
+        var view = MarkingAsked.ViewOf(asked.Item ?? 0, outline, form);
+        var shown = MarkingSupport.ShownIn(view).ToList();
+        var mine = await desk.MineAmongAsync(asked.Reader, asked.Domain, shown, cancellationToken);
+        view = view with { Readings = await desk.ReadingsAsync(asked.Reader, asked.Domain, all, cancellationToken), ReadOnly = [.. shown.Except(mine)] };
         return (asked with { Material = WholeMaterialRule.Admits(view.Form, view.Total) ? view.BatchId : null }, new Page(view, null, all));
     }
 
@@ -276,8 +300,11 @@ internal static class MarkingScreensEndpoint
             }
         }
 
+        // The list of words opens only what is of the person, so an item lost since the post came in would leave it empty instead of refused.
+        var lost = shown.Doubt is not null && (await desk.MineAmongAsync(reader, domain, [view.Target], context.RequestAborted)).Count == 0;
         return read?.Outcome switch
         {
+            ContentReadOutcome.Read when lost => ScreenResult.NotFound(context),
             null or ContentReadOutcome.NotRecorded or ContentReadOutcome.KeyLossDeclared or ContentReadOutcome.LabelMissing => ScreenResult.Unavailable(context),
             ContentReadOutcome.WithoutGrant => ScreenResult.WithoutGrant(context),
             ContentReadOutcome.NotFound => ScreenResult.NotFound(context),

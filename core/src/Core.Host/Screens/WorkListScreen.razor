@@ -6,7 +6,7 @@
 @if (Work is null)
 {
     <Panel Id="itens" Title="Itens a fazer" Boxed="false">
-        <EmptyState Title="Nenhum item para mostrar."><p>Você não tem concessão em nenhum domínio. Quem administra o sistema é quem concede.</p></EmptyState>
+        <EmptyState Title="Nenhum item para mostrar."><p>@NoGrant</p></EmptyState>
     </Panel>
 }
 else
@@ -15,7 +15,7 @@ else
     {
         <p class="status">@(DraftedOf(Situation) is { } drafted ? CountedOnly(Work.Totals, drafted) : Counted(Work.Totals))</p>
         <details id="filtro" class="panel filter-box" open="@Filtered">
-            <summary class="filter-box__summary">Filtrar@(Filtered ? " (filtro em uso)" : null)</summary>
+            <summary class="filter-box__summary">Filtrar@(Filtered ? $" {FilterInUse}" : null)</summary>
             <form class="filter" method="get">
                 <Field Id="filtro-situacao" Name="@SituationKey" Caption="Situação" Options="SituationChoices" Value="@(Filtered ? Situation : string.Empty)" />
                 <div class="actions">
@@ -33,11 +33,11 @@ else
         }
         else if (Work.Totals.Items == 0)
         {
-            <EmptyState Title="@Nothing"><p>Os itens chegam quando uma campanha de que você faz parte abre.</p></EmptyState>
+            <EmptyState Title="@Nothing"><p>@WhenItemsCome</p></EmptyState>
         }
         else if (Work.Items.Count == 0)
         {
-            <EmptyState Title="Nenhum item com esse filtro."><p>Mude ou limpe o filtro para ver os outros.</p></EmptyState>
+            <EmptyState Title="@NothingFiltered"><p>Mude ou limpe o filtro para ver os outros.</p></EmptyState>
         }
         else
         {
@@ -91,6 +91,15 @@ else
     /// <summary>What the list says while the domain has no campaign open.</summary>
     internal const string NoCampaign = "Nenhuma campanha aberta.";
 
+    /// <summary>What the list says to who holds no domain, to who has nothing yet, and of a filter that leaves nothing or is in use.</summary>
+    internal const string NoGrant = "Você não tem concessão em nenhum domínio. Quem administra o sistema é quem concede.";
+
+    internal const string WhenItemsCome = "Os itens chegam quando uma campanha de que você faz parte abre.";
+
+    internal const string NothingFiltered = "Nenhum item com esse filtro.";
+
+    internal const string FilterInUse = "(filtro em uso)";
+
     private const string ToDoKey = "a-fazer";
     private const string DraftKey = "rascunho";
     private const string NoForm = "Não declarada";
@@ -137,7 +146,8 @@ else
         return totals.Drafted == 0 ? items : $"{items}, {totals.Drafted.ToString("N0", Format)} com rascunho";
     }
 
-    private static string CountedOnly(WorkTotals totals, bool drafted) =>
+    /// <summary>How many of the items the filter keeps, as the list says it.</summary>
+    internal static string CountedOnly(WorkTotals totals, bool drafted) =>
         drafted ? $"{ItemsOf(totals.Drafted)} com rascunho" : $"{ItemsOf(totals.Items - totals.Drafted)} sem rascunho";
 
     private static string ItemsOf(long count) => count == 1 ? "1 item" : $"{count.ToString("N0", Format)} itens";

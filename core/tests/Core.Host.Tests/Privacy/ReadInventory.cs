@@ -55,6 +55,7 @@ internal static class ReadInventory
         ["/avisos"] = "The notices of the installation to the person.",
         ["/campanha"] = "The campaign of the domain: what was declared and when, who annotates, by name, and the counts of its items, never a word of the material.",
         ["/campanha/nova"] = "The form that declares a campaign, with who annotates in the domain, by name.",
+        ["/campanha/conferir"] = "Nothing: it leads to the form that declares a campaign.",
         ["/campanha/encerrar"] = "The confirmation that closes the campaign, with how many of its items are lacking.",
         ["/campanha/atribuicao"] = "Who has what of the campaign, by code: counts and the seeds of the draws, never a name nor a word of the material.",
         ["/campanha/atribuicao/redistribuir"] = "The confirmation of the new draw, with how many items each code would receive.",

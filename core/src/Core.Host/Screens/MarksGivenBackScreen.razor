@@ -1,0 +1,52 @@
+@using System.Globalization
+@using Core.Annotation
+@using Core.Host.Endpoints
+@using Core.Persistence.Content
+
+<h1>@MarkingScreen.Title</h1>
+<Notice Kind="Notice.Tone.Error">@Explained</Notice>
+<section aria-labelledby="@HeadingId">
+    <h2 id="@HeadingId" tabindex="-1" autofocus>O que você marcou</h2>
+    <FactList>
+        <Fact Term="Alvo">@(Given.Whole ? "Material inteiro" : $"Item {Shown.Item.ToString(CultureInfo.InvariantCulture)}")</Fact>
+        @if (Given.Undecided)
+        {
+            <Fact Term="Não foi possível decidir">@(Given.Reason is { } reason ? CaptionOf(Shown.InForce.UndecidedReasons, reason) : "Sem motivo")</Fact>
+        }
+        @if (Given.Choices.Count > 0)
+        {
+            <Fact Term="Categorias">@string.Join("; ", Given.Choices.Select(NamedBy))</Fact>
+        }
+        @if (Given.Principal is { } principal)
+        {
+            <Fact Term="Principal">@(principal == MarkingForm.Tie ? "Empate entre as marcadas" : NamedBy(principal))</Fact>
+        }
+        @foreach (var axis in Shown.InForce.Axes.Where(axis => Given.Axes.ContainsKey(axis.Id)))
+        {
+            <Fact Term="@axis.Label">@CaptionOf(axis.Values, Given.Axes[axis.Id])</Fact>
+        }
+        @if (AnnotationSupport.Of(Given.Support).Count is > 0 and var pieces)
+        {
+            <Fact Term="Apoio">@(pieces == 1 ? "1 trecho" : $"{pieces.ToString(CultureInfo.InvariantCulture)} trechos")</Fact>
+        }
+    </FactList>
+    <Button Href="@ScreenPaths.WorkList" Kind="Button.Look.Secondary">Ir para a lista de trabalho</Button>
+</section>
+
+@code {
+    /// <summary>Why the marks came back: the campaign of the form ended. It does not say whose the item is.</summary>
+    internal const string Explained =
+        "Nada foi gravado: a campanha em que você abriu este item já não é a aberta; siga pela sua lista de trabalho.";
+
+    private const string HeadingId = "marcado-titulo";
+
+    /// <summary>The form given back: the item, the taxonomy that names what was marked, and the marks.</summary>
+    [Parameter, EditorRequired]
+    public MarkingForm.View Shown { get; set; } = null!;
+
+    private MarkingForm.Marked Given => Shown.Given;
+
+    private string NamedBy(string id) => Shown.InForce.Categories.FirstOrDefault(category => category.Id == id)?.Label ?? id;
+
+    private static string CaptionOf(IReadOnlyList<TaxonomyOption> options, string chosen) => options.FirstOrDefault(option => option.Id == chosen)?.Label ?? chosen;
+}

@@ -152,6 +152,46 @@ public sealed class CampaignDrawTests
     [Fact]
     public void NothingToAnnotateAllowsNoShare() => Assert.Equal(0, CampaignDraw.LargestShare(0, 0));
 
+    [Fact]
+    public void AnyoneRedoesTheDrawOfTheReturnFromTheSeed()
+    {
+        var returning = CampaignDraw.Returning(Seed, "BBB-222", Drawn(40), 25);
+
+        Assert.Equal(Enumerable.Range(1, 40).Select(item => (long)item).OrderBy(item => Digest("return/BBB-222", item), StringComparer.Ordinal).Take(10), returning);
+        Assert.NotEqual(CampaignDraw.Returning(Seed, "AAA-444", Drawn(40), 25), returning);
+    }
+
+    [Theory]
+    [InlineData(10, 20, 2)]
+    [InlineData(11, 20, 3)]
+    [InlineData(1, 1, 1)]
+    [InlineData(10, 0, 0)]
+    [InlineData(10, 100, 10)]
+    [InlineData(0, 100, 0)]
+    public void ShareOfTheReturnIsRoundedUp(int items, int percent, int returning) =>
+        Assert.Equal(returning, CampaignDraw.Returning(Seed, "BBB-222", Drawn(items), percent).Count);
+
+    [Fact]
+    public void DrawOfTheReturnLeavesReplicatedOut()
+    {
+        DrawnItem[] drawn = [.. Drawn(10).Select(item => item with { Replicated = item.Item <= 4 })];
+
+        // Half of the ten is taken from the six left, and the whole gives back no more than them.
+        Assert.Equal(5, CampaignDraw.Returning(Seed, "BBB-222", drawn, 50).Count);
+        Assert.Equal([5, 6, 7, 8, 9, 10], CampaignDraw.Returning(Seed, "BBB-222", drawn, 100).Order());
+    }
+
+    [Fact]
+    public void DrawOfTheReturnTakesOnlyFirstReadings()
+    {
+        DrawnItem[] drawn = [.. Drawn(10).Select(item => item with { ReadBefore = item.Item > 7 })];
+
+        Assert.Equal(5, CampaignDraw.Returning(Seed, "BBB-222", drawn, 50).Count);
+        Assert.Equal([1, 2, 3, 4, 5, 6, 7], CampaignDraw.Returning(Seed, "BBB-222", drawn, 100).Order());
+    }
+
+    private static DrawnItem[] Drawn(int count) => [.. Enumerable.Range(1, count).Select(item => new DrawnItem(item, ReadBefore: false, Replicated: false))];
+
     private static Dictionary<long, string> People(int count) =>
         new Dictionary<long, string> { [1] = "CCC-333", [2] = "BBB-222", [3] = "AAA-444", [4] = "EEE-555", [5] = "DDD-666" }.Take(count).ToDictionary();
 

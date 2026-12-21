@@ -15,6 +15,12 @@ public static partial class ContentQueries
         + "LEFT JOIN content.criterion_decision n ON n.replaces = c.id AND (@at::timestamptz IS NULL OR n.decided_at <= @at) "
         + "WHERE @at::timestamptz IS NULL OR c.decided_at <= @at ORDER BY c.id DESC";
 
+    /// <summary>The decisions of the person in force in the domain declared, in the columns of <see cref="ReadCriterionDecisions"/>, with none of the ones replaced.</summary>
+    internal const string ReadCriterionDecisionsInForceOf =
+        "SELECT c.id, c.decided_at, c.question, c.decision, c.rationale, c.dek_epoch, c.dek_wrapped, NULL::bigint, NULL::timestamptz, NULL::bigint, NULL::timestamptz "
+        + "FROM content.criterion_decision c WHERE c.decided_by = @person "
+        + "AND NOT EXISTS (SELECT 1 FROM content.criterion_decision n WHERE n.replaces = c.id)";
+
     /// <summary>Every decision of the domain declared, as it is stored, for the copy.</summary>
     internal const string ReadCopyCriterionDecision = "SELECT pg_catalog.to_jsonb(t)::text FROM content.criterion_decision t ORDER BY id";
 

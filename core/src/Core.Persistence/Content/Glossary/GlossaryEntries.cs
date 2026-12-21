@@ -125,6 +125,11 @@ public sealed class GlossaryEntries
 
     private async Task<GlossaryOutcome> InsertedAsync(ContentTransaction transaction, (int Domain, long Person) by, GlossaryDraft draft, CancellationToken cancellationToken)
     {
+        if (draft is { Replaces: null, Answers.Count: 0 } && await IsRecordedAsync(transaction.AsCustodyScope(), by, draft, cancellationToken).ConfigureAwait(false))
+        {
+            return GlossaryOutcome.Recorded;
+        }
+
         try
         {
             var entry = Sealed(by.Domain, by.Person, draft);
@@ -161,6 +166,31 @@ public sealed class GlossaryEntries
         return GlossaryOutcome.Recorded;
     }
 
+    // The same new entry sent twice by the person is recorded once; one that replaces another or answers doubts is already refused the second time by what it closes.
+    private async Task<bool> IsRecordedAsync(CustodyScope scope, (int Domain, long Person) by, GlossaryDraft draft, CancellationToken cancellationToken)
+    {
+        await NewTextTurn.TakeAsync(scope, by.Domain, by.Person, cancellationToken).ConfigureAwait(false);
+        var rows = await RowsAsync(scope, ContentQueries.ReadGlossaryEntriesInForceOf, [new("person", NpgsqlDbType.Bigint, by.Person)], Stored, cancellationToken).ConfigureAwait(false);
+        string?[] typed = [draft.Term, draft.Meaning, draft.Context, draft.Example, draft.CommonMeaning, draft.Distinction];
+        return rows.Exists(row => Says(by.Domain, row, Array.ConvertAll(typed, Written)));
+    }
+
+    // An entry that cannot be opened is not known to say the same, and the one sent is recorded.
+    private bool Says(int domainId, StoredEntry row, string?[] written)
+    {
+        try
+        {
+            return OpenedTexts(domainId, row).SequenceEqual(written, StringComparer.Ordinal);
+        }
+        catch (EnvelopeRefusedException)
+        {
+            return false;
+        }
+    }
+
+    // What of the typed is recorded: nothing when blank, and no space around it.
+    private static string? Written(string? typed) => string.IsNullOrWhiteSpace(typed) ? null : typed.Trim();
+
     private Bound[] Sealed(int domainId, long personId, GlossaryDraft draft)
     {
         using var sealing = protectedContent.Begin(ContentColumns.GlossaryKey, domainId);
@@ -175,7 +205,7 @@ public sealed class GlossaryEntries
         ];
 
         Bound Text(string name, ProtectedColumn column, string? typed) =>
-            new(name, NpgsqlDbType.Bytea, string.IsNullOrWhiteSpace(typed) ? null : sealing.Seal(column, typed.Trim()).Envelope.ToArray());
+            new(name, NpgsqlDbType.Bytea, Written(typed) is { } written ? sealing.Seal(column, written).Envelope.ToArray() : null);
     }
 
     private async Task<List<StoredEntry>> StoredAsync(ContentActor actor, int domainId, CancellationToken cancellationToken)
@@ -203,9 +233,12 @@ public sealed class GlossaryEntries
     private static GlossaryReference? Reference(NpgsqlDataReader row, int column) =>
         row.IsDBNull(column) ? null : new GlossaryReference(row.GetInt64(column), row.GetFieldValue<DateTimeOffset>(column + 1));
 
+    private string?[] OpenedTexts(int domainId, StoredEntry row) =>
+        [.. Texts.Zip(row.Sealed, (column, envelope) => envelope is null ? null : protectedContent.Open(column, domainId, envelope, row.Key))];
+
     private GlossaryEntry Opened(int domainId, StoredEntry row)
     {
-        var texts = Texts.Zip(row.Sealed, (column, envelope) => envelope is null ? null : protectedContent.Open(column, domainId, envelope, row.Key)).ToArray();
+        var texts = OpenedTexts(domainId, row);
         return new GlossaryEntry(row.Itself.Id, row.Itself.WrittenAt, texts[0]!, texts[1]!, texts[2]!, texts[3]!)
         {
             CommonMeaning = texts[4],

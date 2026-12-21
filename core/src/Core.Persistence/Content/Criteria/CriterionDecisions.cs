@@ -77,6 +77,11 @@ public sealed class CriterionDecisions
                 return CriterionOutcome.NotCuration;
             }
 
+            if (draft.Replaces is null && await IsRecordedAsync(transaction.AsCustodyScope(), (domainId, personId), draft, cancellationToken).ConfigureAwait(false))
+            {
+                return CriterionOutcome.Recorded;
+            }
+
             try
             {
                 await InsertAsync(transaction.AsCustodyScope(), (domainId, personId), draft, cancellationToken).ConfigureAwait(false);
@@ -107,6 +112,28 @@ public sealed class CriterionDecisions
 
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             return CriterionOutcome.Recorded;
+        }
+    }
+
+    // The same new decision sent twice by the person is recorded once; a replacement sent twice is already refused by the one it replaces.
+    private async Task<bool> IsRecordedAsync(CustodyScope scope, (int Domain, long Person) by, CriterionDraft draft, CancellationToken cancellationToken)
+    {
+        await NewTextTurn.TakeAsync(scope, by.Domain, by.Person, cancellationToken).ConfigureAwait(false);
+        var rows = await RowsAsync(scope, ContentQueries.ReadCriterionDecisionsInForceOf, [new("person", NpgsqlDbType.Bigint, by.Person)], Stored, cancellationToken).ConfigureAwait(false);
+        return rows.Exists(row => Says(by.Domain, row, draft));
+    }
+
+    // A decision that cannot be opened is not known to say the same, and the one sent is recorded.
+    private bool Says(int domainId, StoredDecision row, CriterionDraft draft)
+    {
+        try
+        {
+            var decision = Opened(domainId, row);
+            return (decision.Question, decision.Decision, decision.Reason) == (draft.Question!.Trim(), draft.Decision!.Trim(), draft.Reason!.Trim());
+        }
+        catch (EnvelopeRefusedException)
+        {
+            return false;
         }
     }
 

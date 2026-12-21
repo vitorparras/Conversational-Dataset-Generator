@@ -9,9 +9,9 @@ internal static class Contention
 {
     private const string Waiting = "SELECT count(*) FROM pg_stat_activity WHERE datname = @database AND wait_event_type = 'Lock'";
 
-    /// <summary>Starts the writing while what it writes is held, so that it passed its checks before, and lets it go after the statement given, failing at once if the writing ends without waiting.</summary>
+    /// <summary>Starts the writing while what it writes is held, so that it passed its checks before, and lets it go after the statement given, failing at once if the writing ends without waiting; the sessions are how many of the writing wait.</summary>
     [SuppressMessage("Security", "CA2100", Justification = "The statements are literals of the calling test, never input.")]
-    internal static async Task<T> WhileHeldAsync<T>(ContentWorld world, Func<Task<T>> writing, string holding, string beforeLetGo)
+    internal static async Task<T> WhileHeldAsync<T>(ContentWorld world, Func<Task<T>> writing, string holding, string beforeLetGo, int sessions = 1)
     {
         var token = TestContext.Current.CancellationToken;
         await using var holder = await Sql.OpenAsync(world.Database.OwnerConnectionString);
@@ -22,7 +22,7 @@ internal static class Contention
         }
 
         var started = writing();
-        await UntilSomeoneWaitsAsync(world, 1, started);
+        await UntilSomeoneWaitsAsync(world, sessions, started);
         await using (var last = new NpgsqlCommand(beforeLetGo, holder, held))
         {
             _ = await last.ExecuteNonQueryAsync(token);

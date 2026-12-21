@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using Core.Persistence.Content;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Measuring;
 using Core.Persistence.Tests.Fixtures;
@@ -46,6 +47,55 @@ public sealed class MeasurementTests
         Assert.Equal(("0.5", "0.5"), (all.GetProperty("total").GetProperty("value").GetRawText(), without.GetProperty("total").GetProperty("value").GetRawText()));
         Assert.False(results.RootElement.GetProperty("suggestion").GetProperty("offered").GetBoolean());
         Assert.DoesNotContain("ZQX-", kept.Results, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task WhoReadIsKnownInTheMeasurementOnlyByTheCodeOfTheCampaign()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = await ready.OpenAsync();
+        await ready.AgreeAsync(0);
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id));
+
+        var results = Assert.Single(await ready.KeptAsync(campaign.Id)).Results;
+        var labels = await ready.World.Content.Database.FirstColumnAsOwnerAsync(
+            string.Create(CultureInfo.InvariantCulture, $"SELECT label FROM content.campaign_person WHERE campaign_id = {campaign.Id}"));
+        var names = await ready.World.Content.Database.FirstColumnAsOwnerAsync("SELECT name FROM public.person");
+        Assert.Equal(2, labels.Count);
+        Assert.All(labels, label => Assert.Contains($"\"person\":\"{label}\"", results, StringComparison.Ordinal));
+        Assert.All(names, name => Assert.DoesNotContain(name, results, StringComparison.Ordinal));
+        Assert.DoesNotMatch("\"person\":\"?[0-9]+\"?[,}]", results);
+    }
+
+    [DatabaseFact]
+    public async Task ReadingOfAnAcceptedSuggestionLeavesTheSecondResult()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = await ready.OpenAsync(suggestion: true);
+        foreach (var person in new[] { ready.World.First, ready.World.Second })
+        {
+            var accepted = SeededAnnotations.Row(1, person, ready.Items[0]) with { Provenance = "accepted", SuggestionVersion = "ensaio-1" };
+            Assert.Equal(AnnotationOutcome.Recorded, (await CampaignCase.RecordAsync(ready.World, accepted)).Outcome);
+        }
+
+        await ready.AgreeAsync(1);
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id));
+
+        using var results = JsonDocument.Parse(Assert.Single(await ready.KeptAsync(campaign.Id)).Results);
+        Assert.Equal((2, 1), (ItemsOf(results, "all"), ItemsOf(results, "without_accepted")));
+    }
+
+    [DatabaseFact]
+    public async Task TwoMeasurementsAtOnceKeepOne()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = await ready.OpenAsync();
+        await ready.AgreeAsync(0);
+
+        var outcomes = await Task.WhenAll(ready.MeasureAsync(campaign.Id), ready.MeasureAsync(campaign.Id));
+
+        Assert.Equivalent(new[] { MeasurementOutcome.Kept, MeasurementOutcome.TooCloseToTheLast }, outcomes, strict: true);
+        _ = Assert.Single(await ready.KeptAsync(campaign.Id));
     }
 
     [DatabaseFact]
@@ -143,4 +193,7 @@ public sealed class MeasurementTests
         Assert.Equal([string.Create(CultureInfo.InvariantCulture, $"{kept.Id}|measurement_recorded|administrative_act|concessao/{grant}|{ready.Evaluator}")], await ready.EventsAsync());
         Assert.Empty(await ready.KeptAsync(campaign.Id, ready.World.Curator));
     }
+
+    private static int ItemsOf(JsonDocument results, string result) =>
+        results.RootElement.GetProperty(result).GetProperty("observed").GetProperty("base").GetProperty("items").GetInt32();
 }

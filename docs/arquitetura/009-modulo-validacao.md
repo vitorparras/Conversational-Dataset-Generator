@@ -96,9 +96,10 @@ resultado: a função de crédito, a distância, se o item replicado conta uma v
 do arredondamento. O resto da base — taxonomia com versão, forma do material, itens, de quantos a
 dupla pôde sair e se havia sugestão — está na campanha, que não muda depois de aberta, e sai junto
 na consulta. A conta é exata até o fim e se arredonda uma vez, para seis casas, ao guardar; a ordem
-das leituras não a altera, e as mesmas leituras dão os mesmos bytes. Não há texto nem código de
-pessoa nela, e ela não se edita nem se apaga. Medir deixa um evento na cadeia, com a concessão de
-quem mediu.
+das leituras não a altera, e as mesmas leituras dão os mesmos bytes. Não há texto nela, nem nome ou
+identificador de quem anotou: cada par de pessoas sai pelos códigos sorteados da campanha, e quem
+mede não alcança o nome. Ela não se edita nem se apaga. Medir deixa um evento na cadeia, com a
+concessão de quem mediu.
 
 O replicado conta uma vez, no item de menor número, a menos que se peça para contar todos. Replicado
 é o item em que toda mensagem repete um mesmo item anterior.

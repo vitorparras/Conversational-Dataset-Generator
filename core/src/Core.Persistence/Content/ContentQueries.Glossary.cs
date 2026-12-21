@@ -13,6 +13,12 @@ public static partial class ContentQueries
         "SELECT e.id, e.written_at, e.term, e.meaning, e.usage_context, e.example, e.common_meaning, e.distinction, e.dek_epoch, e.dek_wrapped, p.id, p.written_at, n.id, n.written_at "
         + "FROM content.glossary_entry e LEFT JOIN content.glossary_entry p ON p.id = e.replaces LEFT JOIN content.glossary_entry n ON n.replaces = e.id ORDER BY e.id DESC";
 
+    /// <summary>The entries of the person in force in the domain declared, in the columns of <see cref="ReadGlossaryEntries"/>, with none of the ones replaced.</summary>
+    internal const string ReadGlossaryEntriesInForceOf =
+        "SELECT e.id, e.written_at, e.term, e.meaning, e.usage_context, e.example, e.common_meaning, e.distinction, e.dek_epoch, e.dek_wrapped, "
+        + "NULL::bigint, NULL::timestamptz, NULL::bigint, NULL::timestamptz FROM content.glossary_entry e WHERE e.written_by = @person "
+        + "AND NOT EXISTS (SELECT 1 FROM content.glossary_entry n WHERE n.replaces = e.id)";
+
     /// <summary>The items of the domain declared not emptied, whose texts the example of an entry is looked for in.</summary>
     internal const string ReadItemsNotEmptied = "SELECT id FROM content.item_text WHERE emptied_at IS NULL ORDER BY id";
 

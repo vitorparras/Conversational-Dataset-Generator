@@ -17,6 +17,7 @@ namespace Core.Persistence.Tests.Ingestion;
 public sealed class ItemClearanceCustodyTests
 {
     private const string Contested = "ERRCODE = '23505', CONSTRAINT = 'custody_event_previous_digest_key'";
+    private const string ContestedSequence = "ERRCODE = '23505', CONSTRAINT = 'custody_event_pkey'";
     private const string OtherUnique = "ERRCODE = '23505', CONSTRAINT = 'zqx_other_key'";
     private const string Refusal = "ERRCODE = 'P0001'";
     private const string Serialization = "ERRCODE = '40001'";
@@ -141,13 +142,15 @@ public sealed class ItemClearanceCustodyTests
     }
 
     [DatabaseTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task AWriteWhoseEventLosesTheTipOfTheChainAtEveryTryIsACollisionAfterThreeAndLeavesNothing(bool pseudonymized)
+    [InlineData(Contested, false)]
+    [InlineData(Contested, true)]
+    [InlineData(ContestedSequence, false)]
+    [InlineData(ContestedSequence, true)]
+    public async Task AWriteWhoseEventLosesTheTipOfTheChainAtEveryTryIsACollisionAfterThreeAndLeavesNothing(string error, bool pseudonymized)
     {
         await using var world = await IngestionWorld.CreateAsync();
         var batch = await IngestionWorld.OpenAsync(world);
-        _ = await RefuseAsync(world, ("public.custody_event", OfTheClearance), Contested);
+        _ = await RefuseAsync(world, ("public.custody_event", OfTheClearance), error);
 
         _ = await Assert.ThrowsAsync<CustodyCollisionException>(() => WriteAsync(world, batch, pseudonymized));
 

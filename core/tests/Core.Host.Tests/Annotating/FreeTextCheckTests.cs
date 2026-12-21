@@ -1,8 +1,10 @@
 using Core.Boundary.Contracts;
+using Core.Boundary.Text;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
 using Core.Host.Tests.Analysis;
 using Core.Host.Tests.Submissions;
+using Core.Ingestion.Sanitizing;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Primitives;
 
@@ -41,6 +43,27 @@ public sealed class FreeTextCheckTests
 
         Assert.Equal($"Parece ter {said}. Reescreva, ou confirme que não é.", found.SaidOf(First));
         Assert.Null(found.SaidOf(Second));
+    }
+
+    // What another step of the sanitization changes is no personal data: letters read in the wrong encoding, and a line that opens every page.
+    [Theory]
+    [InlineData("zqx a\u00C3\u00A7\u00C3\u00A3o zqx")]
+    [InlineData("zqx topo\num\fzqx topo\ndois\fzqx topo\ntr\u00EAs")]
+    public async Task TextThatOnlyAnotherStepOfTheSanitizationChangesIsClean(string written)
+    {
+        Assert.NotEmpty(CompositionRoot.StepsOf().Steps.SelectMany(step => step.Edits(new(written, []))));
+
+        var found = await CheckedAsync(AnsweringRecognizer.Finding(), Typed(written, "zqx-livre"));
+
+        Assert.Empty(found.Found);
+    }
+
+    [Fact]
+    public void OnlyTheStepOfTheIdentifiersRunsInTheCheck()
+    {
+        var checkedText = CompositionRoot.FormsOf().Sanitize("zqx-livre", []).Sanitized;
+
+        Assert.Equal(new IdentifierStep(new TextBoundaries()).Name, Assert.Single(checkedText!.Report).Name);
     }
 
     [Fact]

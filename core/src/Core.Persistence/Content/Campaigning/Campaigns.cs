@@ -187,6 +187,7 @@ public sealed class Campaigns
             ClosedAt = row.IsDBNull(14) ? null : row.GetFieldValue<DateTimeOffset>(14),
             LackedAtClosing = row.IsDBNull(15) ? null : row.GetInt32(15),
             DivergedAtClosing = !row.IsDBNull(14) && row.GetBoolean(16),
+            Items = row.GetInt32(17),
         };
     }
 

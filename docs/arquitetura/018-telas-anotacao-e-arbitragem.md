@@ -4,8 +4,8 @@
 > Estado no código: a N1 lista o que cada pessoa tem a anotar (#619); a N2 lê o item (#126) e grava
 > a anotação pelo formulário (#127, #1388), com o rascunho do que ainda não foi gravado (#128), para
 > o item ou o material inteiro, com o escopo da leitura (#129) e os trechos de apoio (#130),
-> relata dado pessoal (#131) e consulta o glossário (#132) e os critérios (#133); a B1 e a B2 não
-> existem ([fase 8](../roadmap/008-concordancia.md)). As rotas estão em
+> relata dado pessoal (#131) e consulta o glossário (#132) e os critérios (#133); a B1 lista as
+> divergências que esperam (#620) e a B2 decide uma, às cegas (#150). As rotas estão em
 > `core/src/Core.Host/Endpoints/`.
 
 Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de teclado são da
@@ -16,8 +16,8 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 |---|---|---|---|---|---|---|
 | N1 | Lista de trabalho | Anotação | Itens atribuídos a quem entrou, na ordem sorteada, com forma e situação; rascunhos marcados | Filtra; abre o item | 7 | #619 (dado em #135) |
 | N2 | Anotar | Anotação | Texto pseudonimizado, categorias, principal, dimensões, apoio, rascunho, glossário, critérios | Grava a anotação; relata dado pessoal | 7 | #126–#133 |
-| B1 | Fila de arbitragem | Arbitragem | Divergências abertas do domínio | Abre | 8 | #620 (regra #149) |
-| B2 | Arbitrar | Arbitragem | As duas anotações lado a lado, marcações de apoio, sem saber de quem | Resolve; os originais ficam | 8 | #150 |
+| B1 | Fila de arbitragem | Arbitragem | Divergências abertas do domínio, em que diferem e há quanto tempo; as não decidíveis, por motivo | Abre | 8 | #620 (regra #149) |
+| B2 | Arbitrar | Arbitragem | O texto e as duas leituras lado a lado, com o apoio de cada uma, sem saber de quem | Escolhe uma, inteira, ou diz que não é decidível, com o motivo; as duas ficam | 8 | #150 |
 
 ## A tela de anotação, por issue
 
@@ -199,6 +199,29 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   recebe a recusa, e nada é relatado.
 - Com o item a anotar esvaziado, o relato continua para os outros itens do bloco.
 
+## A fila e a decisão, B1 e B2 (#620, #150)
+
+- `/arbitragem`, só da Arbitragem do domínio de trabalho, a mais antiga primeiro, com o total e a
+  idade; com mais de uma campanha, também por campanha. O item que a própria pessoa anotou não
+  aparece, e o endereço dele responde como o que não existe. Sem domínio concedido, a lista vem
+  vazia e diz por quê. Encerrar a campanha não tira nada da fila.
+- `/arbitragem/{id}` mostra "Leitura 1" e "Leitura 2" na ordem que a semente da campanha sorteia, a
+  mesma a cada visita. Nem a tela nem o HTML dizem quem fez cada uma, quando, com que código ou em
+  que ordem.
+- O cego é do banco: quem arbitra não alcança anotação alheia, e uma função devolve as duas leituras
+  sem autoria, hora nem número.
+- O texto abre em blocos, por botão, e cada texto aberto é uma leitura registrada antes de aparecer.
+  Com o bloco aberto, as palavras do apoio ficam destacadas no texto e escritas na leitura que
+  sustentam. O trecho que não aponta mais para o texto diz que não aponta.
+- A decisão é uma das leituras, inteira, ou "Não decidível", sempre com motivo de lista fechada; os
+  de não decidir são os da versão da taxonomia da campanha, mais "Nenhuma das duas serve". O que
+  falta volta escrito no campo, com o resto preenchido.
+- O não decidível fica fora do dataset, contado com o motivo na própria fila; nada dele é apagado.
+- Vale a primeira decisão: a segunda recebe o aviso e nada muda. O item esvaziado sai da fila, e o
+  banco recusa decidir sobre ele.
+- Resolver não apaga as leituras originais (requisito 012,
+  [0017](../decisoes/0017-dupla-anotacao-e-arbitragem.md)).
+
 ## Observações
 
 - O atalho por categoria é a razão da camada de cliente, que não tem regra de decisão; a lista do
@@ -207,7 +230,4 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - A troca de região nunca recria o formulário em andamento, para consultar o manual sem perder o
   que não foi submetido (requisito 033).
 - Na reanotação cega o item parece normal: nenhuma marca que o identifica chega à página.
-- A B2 não mostra de quem é cada anotação, e resolver não apaga as originais (requisito 012,
-  [0017](../decisoes/0017-dupla-anotacao-e-arbitragem.md)).
-- A #149 dizia que a fila tinha issue própria; a #620 a entrega.
 - A acessibilidade da anotação segue o mesmo nível das outras telas (#591).

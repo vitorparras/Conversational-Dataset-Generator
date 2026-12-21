@@ -101,6 +101,7 @@ internal static class CustodyNames
         [CustodyStep.TaxonomyChangeDeclared] = "taxonomy_change_declared",
         [CustodyStep.CampaignOpened] = "campaign_opened",
         [CustodyStep.CampaignClosed] = "campaign_closed",
+        [CustodyStep.FreeTextConfirmed] = "free_text_confirmed",
     }.ToFrozenDictionary();
 
     private static readonly FrozenDictionary<CustodyReason, string> Reasons = new Dictionary<CustodyReason, string>

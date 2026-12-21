@@ -39,6 +39,11 @@ na versão que a função alcança ([006](../privacidade/006-acesso.md)).
   encerra os registros daquela palavra, e os dois valem juntos ou nenhum vale; nada se encerra
   sozinho. Se a dúvida deixou de estar aberta até o envio, nada é gravado: a tela avisa e mantém o
   digitado, e enviar de novo grava o verbete sem ela. A lista não abre texto de item.
+- Antes de gravar o verbete ou a decisão de critério, o sistema procura dado pessoal no texto, com o
+  reconhecimento do material que entra. Se acha, nada é gravado: cada campo diz o tipo, como "parece
+  ter nome de pessoa", e o digitado volta. A Curadoria reescreve ou marca que conferiu e que não é
+  dado pessoal; a confirmação vale só para o texto mostrado e vai para a cadeia sem ele. Com o
+  serviço de reconhecimento parado, nada é gravado.
 - Antes de gravar o verbete, o sistema procura o exemplo inteiro no texto original e no
   pseudonimizado dos itens aceitos do domínio no momento da gravação, sem diferenciar maiúsculas,
   espaços nem o acento escrito à parte da letra, e registra cada leitura como sua. O item de lote em

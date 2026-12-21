@@ -26,13 +26,17 @@ internal static class CriteriaScreensEndpoint
 
     private static Task<IResult> FormAsync(HttpContext context, [FromServices] CodebookDesk? desk) => ActingAsync(context, desk, async acting =>
         await acting.Desk.ReadCriteriaAsync(acting.Author, acting.Domain.Id, context.RequestAborted) is { } decisions
-            ? Asking(context, decisions, new CriterionDraft(null, null, null), CriterionScreen.Problem.None)
+            ? Asking(context, (decisions, FreeTextFindings.View.Clean), new CriterionDraft(null, null, null), CriterionScreen.Problem.None)
             : ScreenResult.Unavailable(context));
 
-    private static Task<IResult> RecordAsync(HttpContext context, [FromServices] CodebookDesk? desk) => ActingAsync(context, desk, async acting =>
+    private static Task<IResult> RecordAsync(HttpContext context, [FromServices] CodebookDesk? desk, [FromServices] FreeTextCheck texts) => ActingAsync(context, desk, async acting =>
     {
-        var draft = DraftOf(await RequestReader.FormAsync(context) ?? FormCollection.Empty);
-        var outcome = await acting.Desk.RecordAsync(acting.Domain.Id, acting.Author, draft, context.RequestAborted);
+        var form = await RequestReader.FormAsync(context) ?? FormCollection.Empty;
+        var draft = DraftOf(form);
+        var check = draft.IsComplete ? await texts.OfAsync(form, CriterionScreen.Texts, context.RequestAborted) : FreeTextFindings.View.Clean;
+        var outcome = check is { Allows: true }
+            ? await acting.Desk.RecordAsync(acting.Domain.Id, acting.Author, draft with { Confirmed = check.Confirmed }, context.RequestAborted)
+            : null;
         if (outcome is CriterionOutcome.Recorded)
         {
             return PageRedirect.Of(context, $"{ScreenPaths.Criteria}?{RecordedMark}");
@@ -41,17 +45,20 @@ internal static class CriteriaScreensEndpoint
         // Who left the curation after the gate gets the form as typed, with no decision of the domain read for them.
         if (outcome is CriterionOutcome.NotCuration)
         {
-            return Asking(context, [], draft, CriterionScreen.Problem.NotCuration);
+            return Asking(context, ([], FreeTextFindings.View.Clean), draft, CriterionScreen.Problem.NotCuration);
         }
 
         var decisions = await acting.Desk.ReadCriteriaAsync(acting.Author, acting.Domain.Id, context.RequestAborted);
-        return Asking(context, decisions ?? [], draft, decisions is null ? CriterionScreen.Problem.NotRecorded : ProblemOf(outcome));
+        return Asking(
+            context, (decisions ?? [], check ?? FreeTextFindings.View.Clean), draft, decisions is null ? CriterionScreen.Problem.NotRecorded : ProblemOf(check, outcome));
     });
 
-    private static CriterionScreen.Problem ProblemOf(CriterionOutcome? outcome) => outcome switch
+    private static CriterionScreen.Problem ProblemOf(FreeTextFindings.View? check, CriterionOutcome? outcome) => (check, outcome) switch
     {
-        null => CriterionScreen.Problem.NotRecorded,
-        CriterionOutcome.NotInForce => CriterionScreen.Problem.NotInForce,
+        (null, _) => CriterionScreen.Problem.NotChecked,
+        ({ Allows: false }, _) => CriterionScreen.Problem.Unconfirmed,
+        (_, null) => CriterionScreen.Problem.NotRecorded,
+        (_, CriterionOutcome.NotInForce) => CriterionScreen.Problem.NotInForce,
         _ => CriterionScreen.Problem.Incomplete,
     };
 
@@ -73,18 +80,19 @@ internal static class CriteriaScreensEndpoint
     }
 
     private static RazorComponentResult<ScreenFrame> Asking(
-        HttpContext context, IReadOnlyList<CriterionDecision> decisions, CriterionDraft draft, CriterionScreen.Problem problem)
+        HttpContext context, (IReadOnlyList<CriterionDecision> Decisions, FreeTextFindings.View Check) read, CriterionDraft draft, CriterionScreen.Problem problem)
     {
         var page = ScreenResult.Of(context, typeof(CriterionScreen), CriterionScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(CriterionScreen.Draft)] = draft,
             [nameof(CriterionScreen.Refused)] = problem,
-            [nameof(CriterionScreen.InForce)] = decisions.Where(decision => decision.ReplacedBy is null).ToList(),
+            [nameof(CriterionScreen.InForce)] = read.Decisions.Where(decision => decision.ReplacedBy is null).ToList(),
+            [nameof(CriterionScreen.Check)] = read.Check,
             [nameof(CriterionScreen.Recorded)] = HttpMethods.IsGet(context.Request.Method) && context.Request.Query.ContainsKey(RecordedMark),
         });
         page.StatusCode = problem switch
         {
-            CriterionScreen.Problem.NotRecorded => StatusCodes.Status503ServiceUnavailable,
+            CriterionScreen.Problem.NotRecorded or CriterionScreen.Problem.NotChecked => StatusCodes.Status503ServiceUnavailable,
             CriterionScreen.Problem.NotCuration => StatusCodes.Status403Forbidden,
             _ => StatusCodes.Status200OK,
         };

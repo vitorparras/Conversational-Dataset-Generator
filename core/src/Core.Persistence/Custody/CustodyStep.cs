@@ -229,4 +229,7 @@ public enum CustodyStep
 
     /// <summary>The open campaign was closed by who curates the domain; the item is the campaign.</summary>
     CampaignClosed,
+
+    /// <summary>Who curates confirmed that what looked like personal data in the text of an entry of the glossary or of a criterion is not: the item is the domain, and nothing says which text.</summary>
+    FreeTextConfirmed,
 }

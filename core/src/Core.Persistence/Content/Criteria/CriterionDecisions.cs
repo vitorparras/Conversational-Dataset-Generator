@@ -40,7 +40,9 @@ public sealed class CriterionDecisions
     public Task<CriterionOutcome> RecordAsync(int domainId, long personId, CriterionDraft draft, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(draft);
-        return draft.IsComplete ? RecordCompleteAsync(domainId, personId, draft, cancellationToken) : Task.FromResult(CriterionOutcome.Incomplete);
+        return draft.IsComplete
+            ? FreeTextConfirmation.WritingAsync(() => RecordCompleteAsync(domainId, personId, draft, cancellationToken), cancellationToken)
+            : Task.FromResult(CriterionOutcome.Incomplete);
     }
 
     /// <summary>
@@ -77,7 +79,7 @@ public sealed class CriterionDecisions
 
             try
             {
-                _ = await ScalarAsync(transaction.AsCustodyScope(), (ContentQueries.InsertCriterionDecision, Sealed(domainId, personId, draft)), cancellationToken).ConfigureAwait(false);
+                await InsertAsync(transaction.AsCustodyScope(), (domainId, personId), draft, cancellationToken).ConfigureAwait(false);
             }
             catch (PostgresException refused) when (refused.SqlState == CustodyStatements.ChainBrokenSqlState)
             {
@@ -105,6 +107,15 @@ public sealed class CriterionDecisions
 
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
             return CriterionOutcome.Recorded;
+        }
+    }
+
+    private async Task InsertAsync(CustodyScope scope, (int Domain, long Person) by, CriterionDraft draft, CancellationToken cancellationToken)
+    {
+        _ = await ScalarAsync(scope, (ContentQueries.InsertCriterionDecision, Sealed(by.Domain, by.Person, draft)), cancellationToken).ConfigureAwait(false);
+        if (draft.Confirmed)
+        {
+            await FreeTextConfirmation.AppendAsync(scope, by.Domain, by.Person, cancellationToken).ConfigureAwait(false);
         }
     }
 

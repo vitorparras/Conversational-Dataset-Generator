@@ -56,4 +56,10 @@ public enum CampaignDefect
 
     /// <summary>The floor of agreement is missing or is not from 0 to 100 hundredths.</summary>
     Floor,
+
+    /// <summary>The version of the taxonomy in force is not the one reviewed, or the database no longer takes it.</summary>
+    TaxonomyChanged,
+
+    /// <summary>The items of the form are not as many as were reviewed, or one of them can no longer be read.</summary>
+    ItemsChanged,
 }

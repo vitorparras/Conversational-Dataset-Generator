@@ -43,7 +43,7 @@ public sealed class Campaigns
         var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
-            return await CampaignOpening.GroundAsync(transaction.AsCustodyScope(), drawing, act, declared, setting, cancellationToken).ConfigureAwait(false);
+            return await new CampaignOpening(transaction.AsCustodyScope(), drawing, act, setting).GroundAsync(declared, cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -92,29 +92,37 @@ public sealed class Campaigns
     /// <param name="declared">What is declared.</param>
     /// <param name="setting">What the running system has in force in the domain.</param>
     /// <param name="cancellationToken">Cancels the opening.</param>
-    public Task<CampaignResult> OpenAsync(CampaignAct act, CampaignDeclaration declared, CampaignSetting setting, CancellationToken cancellationToken)
+    public async Task<CampaignResult> OpenAsync(CampaignAct act, CampaignDeclaration declared, CampaignSetting setting, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(act);
         ArgumentNullException.ThrowIfNull(declared);
         ArgumentNullException.ThrowIfNull(setting);
         IReadOnlyList<CampaignDefect> defects = [];
         CustodyResult? refused = null;
-        return writing.RunAsync(
-            act,
-            async scope =>
-            {
-                var ground = await CampaignOpening.GroundAsync(scope, drawing, act, declared, setting, cancellationToken).ConfigureAwait(false);
-                defects = CampaignRule.DefectsOf(declared, ground);
-                if (defects.Count > 0)
+        try
+        {
+            return await writing.RunAsync(
+                act,
+                async scope =>
                 {
-                    return null;
-                }
+                    var opening = new CampaignOpening(scope, drawing, act, setting);
+                    var ground = await opening.GroundAsync(declared, cancellationToken).ConfigureAwait(false);
+                    defects = CampaignRule.DefectsOf(declared, ground);
+                    if (defects.Count > 0)
+                    {
+                        return null;
+                    }
 
-                (var campaign, refused) = await CampaignOpening.WriteAsync(scope, drawing, act, declared, ground, cancellationToken).ConfigureAwait(false);
-                return refused is null ? CustodyEvent.CampaignOpened(act.PersonId, campaign) : null;
-            },
-            () => defects.Count > 0 ? new CampaignResult(CampaignOutcome.Defective) { Defects = defects } : new CampaignResult(CampaignOutcome.NotRecorded) { Refusal = refused },
-            cancellationToken);
+                    (var campaign, refused) = await opening.WriteAsync(declared, ground, cancellationToken).ConfigureAwait(false);
+                    return refused is null ? CustodyEvent.CampaignOpened(act.PersonId, campaign) : null;
+                },
+                () => defects.Count > 0 ? new CampaignResult(CampaignOutcome.Defective) { Defects = defects } : new CampaignResult(CampaignOutcome.NotRecorded) { Refusal = refused },
+                cancellationToken).ConfigureAwait(false);
+        }
+        catch (PostgresException failed) when (ChangedMeanwhile(failed.ConstraintName) is { } changed)
+        {
+            return changed;
+        }
     }
 
     /// <summary>Closes the campaign, for good, whether or not what was declared to end it has happened.</summary>
@@ -141,6 +149,16 @@ public sealed class Campaigns
             () => new CampaignResult(CampaignOutcome.NotOpen),
             cancellationToken);
     }
+
+    // What was true when the domain was read and no longer is when the campaign is written, by the guard of the database that refused it.
+    private static CampaignResult? ChangedMeanwhile(string? constraint) => constraint switch
+    {
+        "campaign_opened_by_the_curation" => new CampaignResult(CampaignOutcome.NotCuration),
+        "campaign_person_annotates" or "assignment_to_who_annotates" => new CampaignResult(CampaignOutcome.Defective) { Defects = [CampaignDefect.PersonNotAnnotating] },
+        "campaign_of_version" => new CampaignResult(CampaignOutcome.Defective) { Defects = [CampaignDefect.TaxonomyChanged] },
+        "campaign_item_of_item" or "assignment_of_accepted_item" => new CampaignResult(CampaignOutcome.Defective) { Defects = [CampaignDefect.ItemsChanged] },
+        _ => null,
+    };
 
     private static async Task<CampaignProgress> ProgressAsync(CustodyScope scope, Bound campaign, CancellationToken cancellationToken) =>
         (await RowsAsync(scope, ContentQueries.ReadCampaignProgress, [campaign, Annotation], row => new CampaignProgress(row.GetInt32(0), row.GetInt32(1), row.GetInt32(2)), cancellationToken)

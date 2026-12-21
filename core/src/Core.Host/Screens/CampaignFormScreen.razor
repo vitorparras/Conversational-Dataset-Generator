@@ -12,7 +12,7 @@
     }
     <p class="field__hint">Todos os campos são obrigatórios.</p>
     <ChoiceGroup Name="@CampaignTyped.FormField" Legend="Forma do material" Options="FormOptions" Value="@Typed[CampaignTyped.FormField]" Required="true" Inline="true"
-                 Error="@ErrorIn(CampaignDefect.FormMissing, CampaignDefect.LabeledSequence, CampaignDefect.NoItems)" Autofocus="@(Defects.Count == 0 || Leads(CampaignTyped.FormField))" />
+                 Error="@ErrorIn(CampaignDefect.FormMissing, CampaignDefect.LabeledSequence, CampaignDefect.NoItems, CampaignDefect.ItemsChanged)" Autofocus="@(Defects.Count == 0 || Leads(CampaignTyped.FormField))" />
     <CheckGroup Name="@CampaignTyped.WhoField" Legend="Quem anota, com treino e qualificação" Options="WhoOptions()" Chosen="Has(CampaignTyped.WhoField)"
                 Nothing="Ninguém tem a função Anotação neste domínio." Autofocus="@Leads(CampaignTyped.WhoField)"
                 Error="@ErrorIn(CampaignDefect.PeopleMissing, CampaignDefect.PersonNotAnnotating, CampaignDefect.PairNeedsTwoPeople)" />
@@ -41,6 +41,18 @@
 
 @code {
     internal const string Title = "Declarar campanha";
+
+    /// <summary>What a refusal is about: the declaration at the review, the campaign at the opening.</summary>
+    internal const string NotReviewed = "a declaração não passou na conferência";
+
+    internal const string NotOpened = "a campanha não abriu";
+
+    /// <summary>What changed in the domain between the review and the opening.</summary>
+    internal const string VersionChanged = "a versão da taxonomia mudou depois da conferência; confira de novo.";
+
+    internal const string ItemsChanged = "Os itens desta forma mudaram depois da conferência; confira de novo quantos são.";
+
+    internal const string OneLeft = "Uma das pessoas já não anota neste domínio; confira a escolha.";
 
     private static readonly IReadOnlyList<ChoiceGroup.Option> FormOptions = [.. CampaignRule.Forms.Select(form => new ChoiceGroup.Option(form, BatchDetailTexts.FormNameOf(form)))];
 
@@ -71,14 +83,21 @@
     [Parameter]
     public bool NotRecorded { get; set; }
 
+    /// <summary>Whether the declaration was only reviewed, when no campaign was being opened.</summary>
+    [Parameter]
+    public bool Reviewing { get; set; }
+
+    private string Stopped => Reviewing ? NotReviewed : NotOpened;
+
     private string? Refusal => this switch
     {
         { NotRecorded: true } => "a campanha não pôde ser gravada, e nada foi aberto; tente de novo em instantes.",
         { Defects: [] } => null,
-        { Defects: [CampaignDefect.AnotherOpen, ..] } => "a campanha não abriu: já há uma aberta neste domínio. Encerre-a antes.",
-        { Defects: [CampaignDefect.TaxonomyMissing, ..] } => "a campanha não abriu: o domínio não tem taxonomia em vigor.",
-        { Defects: [_] } => "a campanha não abriu: falta 1 ponto.",
-        _ => $"a campanha não abriu: faltam {Defects.Count} pontos.",
+        { Defects: [CampaignDefect.AnotherOpen, ..] } => $"{Stopped}: já há uma campanha aberta neste domínio. Encerre-a antes.",
+        { Defects: [CampaignDefect.TaxonomyMissing, ..] } => $"{Stopped}: o domínio não tem taxonomia em vigor.",
+        { Defects: [CampaignDefect.TaxonomyChanged, ..] } => $"{Stopped}: {VersionChanged}",
+        { Defects: [_] } => $"{Stopped}: falta 1 ponto.",
+        _ => $"{Stopped}: faltam {Defects.Count} pontos.",
     };
 
     private IReadOnlyList<ChoiceGroup.Option> WhoOptions() =>
@@ -96,8 +115,8 @@
 
     private static string? FieldOf(CampaignDefect defect) => defect switch
     {
-        CampaignDefect.AnotherOpen or CampaignDefect.TaxonomyMissing => null,
-        CampaignDefect.FormMissing or CampaignDefect.LabeledSequence or CampaignDefect.NoItems => CampaignTyped.FormField,
+        CampaignDefect.AnotherOpen or CampaignDefect.TaxonomyMissing or CampaignDefect.TaxonomyChanged => null,
+        CampaignDefect.FormMissing or CampaignDefect.LabeledSequence or CampaignDefect.NoItems or CampaignDefect.ItemsChanged => CampaignTyped.FormField,
         CampaignDefect.PeopleMissing or CampaignDefect.PersonNotAnnotating or CampaignDefect.PairNeedsTwoPeople => CampaignTyped.WhoField,
         CampaignDefect.PairPercent or CampaignDefect.TooFewToPair => CampaignTyped.PairField,
         CampaignDefect.Floor => CampaignTyped.FloorField,
@@ -114,8 +133,9 @@
         CampaignDefect.FormMissing => "Escolha a forma do material.",
         CampaignDefect.LabeledSequence => "Esta forma só abre quando a tela de anotação marcar trecho.",
         CampaignDefect.NoItems => "O domínio não tem item aceito desta forma, com texto para ler.",
+        CampaignDefect.ItemsChanged => ItemsChanged,
         CampaignDefect.PeopleMissing => "Escolha quem anota.",
-        CampaignDefect.PersonNotAnnotating => "Uma das pessoas já não anota neste domínio; confira a escolha.",
+        CampaignDefect.PersonNotAnnotating => OneLeft,
         CampaignDefect.PairNeedsTwoPeople => "Escolha ao menos duas pessoas, porque há dupla.",
         CampaignDefect.PairPercent or CampaignDefect.RepeatPercent => "Diga a porcentagem, de 0 a 100.",
         CampaignDefect.TooFewToPair =>

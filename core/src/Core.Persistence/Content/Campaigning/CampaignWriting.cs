@@ -6,13 +6,21 @@ using Npgsql;
 namespace Core.Persistence.Content.Campaigning;
 
 /// <summary>An act of the curation on a campaign, written with its event in one transaction and tried again when it met another writing.</summary>
-/// <param name="dataSource">The source of the connections, with the credential of the application.</param>
-/// <param name="time">The clock the pause before another attempt is measured by.</param>
-internal sealed class CampaignWriting(NpgsqlDataSource dataSource, TimeProvider time)
+internal sealed class CampaignWriting
 {
     private const int Attempts = 3;
     private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(200);
-    private readonly RetryPlan plan = new(Attempts, cancellationToken => Task.Delay(Pause, time, cancellationToken));
+    private readonly NpgsqlDataSource dataSource;
+    private readonly RetryPlan plan;
+
+    /// <summary>The writing over the source with the credential of the application.</summary>
+    /// <param name="dataSource">The source of the connections.</param>
+    /// <param name="time">The clock the pause before another attempt is measured by.</param>
+    internal CampaignWriting(NpgsqlDataSource dataSource, TimeProvider time)
+    {
+        this.dataSource = dataSource;
+        plan = new RetryPlan(Attempts, cancellationToken => Task.Delay(Pause, time, cancellationToken));
+    }
 
     /// <summary>Runs the act in the name of the person, who must curate the domain; the write answers the event of the act or, having nothing to record, null, and then what the caller says of it.</summary>
     internal Task<CampaignResult> RunAsync(CampaignAct act, Func<CustodyScope, Task<CustodyEvent?>> write, Func<CampaignResult> unwritten, CancellationToken cancellationToken) =>

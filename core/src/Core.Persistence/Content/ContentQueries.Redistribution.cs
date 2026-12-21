@@ -7,8 +7,8 @@ public static partial class ContentQueries
     /// Each item of the campaign with its text, with each person who was ever given it for a first reading. A person covers the item by having annotated it in the campaign, or by still having it
     /// and annotating in the domain; the item lacks as many readings as people the first draw gave it to, less the ones who cover it.
     /// </summary>
-    private const string Holding =
-        "WITH member AS MATERIALIZED (SELECT m.person_id, m.label, public.function_in(m.person_id, m.domain_id) IS NOT DISTINCT FROM @annotation AS annotates "
+    internal const string ReadAssignmentHolders =
+        "WITH member AS MATERIALIZED (SELECT m.person_id, public.function_in(m.person_id, m.domain_id) IS NOT DISTINCT FROM @annotation AS annotates "
         + "FROM content.campaign_person m WHERE m.campaign_id = @campaign), "
         + "reading AS MATERIALIZED (SELECT DISTINCT n.item_id, n.author_id FROM content.annotation n WHERE n.campaign_id = @campaign AND n.target_kind = 'item'), "
         + "held AS MATERIALIZED (SELECT a.item_id, a.person_id, pg_catalog.bool_or(a.seed = c.seed) AS drawn, pg_catalog.bool_or(a.removed_at IS NULL) AS in_force, pg_catalog.max(a.id) AS latest "
@@ -17,32 +17,38 @@ public static partial class ContentQueries
         + "holder AS (SELECT h.item_id, h.person_id, h.drawn, h.in_force, h.latest, r.author_id IS NOT NULL AS decided, r.author_id IS NOT NULL OR (h.in_force AND m.annotates) AS covers "
         + "FROM held h JOIN member m ON m.person_id = h.person_id LEFT JOIN reading r ON r.item_id = h.item_id AND r.author_id = h.person_id), "
         + "lack AS MATERIALIZED (SELECT o.item_id, pg_catalog.count(*) FILTER (WHERE o.drawn) AS drawn, "
-        + "GREATEST(pg_catalog.count(*) FILTER (WHERE o.drawn) - pg_catalog.count(*) FILTER (WHERE o.covers), 0) AS lacking FROM holder o GROUP BY o.item_id) ";
+        + "GREATEST(pg_catalog.count(*) FILTER (WHERE o.drawn) - pg_catalog.count(*) FILTER (WHERE o.covers), 0) AS lacking FROM holder o GROUP BY o.item_id) "
+        + "SELECT o.item_id, o.person_id, o.in_force, o.latest, o.decided, o.covers, l.drawn, l.lacking FROM holder o JOIN lack l ON l.item_id = o.item_id";
+
+    /// <summary>Who of the people of the campaign still annotates in the domain, with the code of each.</summary>
+    internal const string ReadCampaignReaders =
+        "SELECT m.person_id, m.label FROM content.campaign_person m WHERE m.campaign_id = @campaign AND public.function_in(m.person_id, m.domain_id) IS NOT DISTINCT FROM @annotation";
 
     /// <summary>
     /// Under each code of the campaign, by code: whether the person still annotates, the items they cover or left, the ones of these drawn for two people, the ones they annotated and the ones
     /// they left. Of the people who no longer cover an item, the last to have it are the ones who left what it lacks, so that the sum over the codes is what the campaign lacks.
     /// </summary>
     internal const string ReadAssignmentShares =
-        Holding + ", standing AS (SELECT o.person_id, o.decided, o.covers, NOT o.covers AND pg_catalog.row_number() OVER (PARTITION BY o.item_id, o.covers ORDER BY o.latest DESC) <= l.lacking AS abandoned, "
-        + "l.drawn > 1 AS paired FROM holder o JOIN lack l ON l.item_id = o.item_id) "
-        + "SELECT m.label, m.annotates, (pg_catalog.count(*) FILTER (WHERE s.covers OR s.abandoned))::integer, (pg_catalog.count(*) FILTER (WHERE s.paired AND (s.covers OR s.abandoned)))::integer, "
+        "WITH holder AS (" + ReadAssignmentHolders + "), reader AS MATERIALIZED (" + ReadCampaignReaders + "), "
+        + "standing AS (SELECT o.person_id, o.decided, o.covers, NOT o.covers AND pg_catalog.row_number() OVER (PARTITION BY o.item_id, o.covers ORDER BY o.latest DESC) <= o.lacking AS abandoned, "
+        + "o.drawn > 1 AS paired FROM holder o) "
+        + "SELECT m.label, EXISTS (SELECT 1 FROM reader r WHERE r.person_id = m.person_id), "
+        + "(pg_catalog.count(*) FILTER (WHERE s.covers OR s.abandoned))::integer, (pg_catalog.count(*) FILTER (WHERE s.paired AND (s.covers OR s.abandoned)))::integer, "
         + "(pg_catalog.count(*) FILTER (WHERE s.decided))::integer, (pg_catalog.count(*) FILTER (WHERE s.abandoned))::integer "
-        + "FROM member m LEFT JOIN standing s ON s.person_id = m.person_id GROUP BY m.person_id, m.label, m.annotates ORDER BY m.label";
+        + "FROM content.campaign_person m LEFT JOIN standing s ON s.person_id = m.person_id WHERE m.campaign_id = @campaign GROUP BY m.person_id, m.label ORDER BY m.label";
 
-    /// <summary>How many items of the campaign still have their text, and how many of them the first draw gave to two people.</summary>
+    /// <summary>How many items of the campaign still have their text, and how many of them the first draw gave to two people; no row when none has it.</summary>
     internal const string ReadAssignedTotals =
-        Holding + "SELECT pg_catalog.count(*)::integer, (pg_catalog.count(*) FILTER (WHERE l.drawn > 1))::integer FROM lack l";
+        "SELECT pg_catalog.count(DISTINCT o.item_id)::integer, (pg_catalog.count(DISTINCT o.item_id) FILTER (WHERE o.drawn > 1))::integer FROM (" + ReadAssignmentHolders + ") o "
+        + "HAVING pg_catalog.count(*) > 0";
 
     /// <summary>Each item that lacks a reading, how many, and who of the people who still annotate cannot be given it: whoever has it or has already read it, in any campaign or in a trial.</summary>
     internal const string ReadItemsLeft =
-        Holding + "SELECT l.item_id, l.lacking::integer, ARRAY(SELECT m.person_id FROM member m WHERE m.annotates AND ("
-        + "EXISTS (SELECT 1 FROM held h WHERE h.item_id = l.item_id AND h.person_id = m.person_id AND h.in_force) "
-        + "OR EXISTS (SELECT 1 FROM content.annotation n WHERE n.item_id = l.item_id AND n.author_id = m.person_id))) FROM lack l WHERE l.lacking > 0";
-
-    /// <summary>Who of the people of the campaign still annotates in the domain, with the code of each.</summary>
-    internal const string ReadCampaignReaders =
-        "SELECT m.person_id, m.label FROM content.campaign_person m WHERE m.campaign_id = @campaign AND public.function_in(m.person_id, m.domain_id) IS NOT DISTINCT FROM @annotation";
+        "WITH holder AS MATERIALIZED (" + ReadAssignmentHolders + "), reader AS MATERIALIZED (" + ReadCampaignReaders + ") "
+        + "SELECT l.item_id, l.lacking::integer, ARRAY(SELECT r.person_id FROM reader r WHERE "
+        + "EXISTS (SELECT 1 FROM holder h WHERE h.item_id = l.item_id AND h.person_id = r.person_id AND h.in_force) "
+        + "OR EXISTS (SELECT 1 FROM content.annotation n WHERE n.item_id = l.item_id AND n.author_id = r.person_id)) "
+        + "FROM (SELECT DISTINCT o.item_id, o.lacking FROM holder o WHERE o.lacking > 0) l";
 
     /// <summary>Every seed the items of the campaign were drawn from, with when, the one of the opening first.</summary>
     internal const string ReadCampaignDraws =

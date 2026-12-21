@@ -59,6 +59,8 @@ internal static class ScreenPaths
     internal const string MarkingDraft = "/anotar/itens/{id:long}/rascunho";
     internal const string MarkingCriteria = "/anotar/itens/{id:long}/criterios";
     internal const string MarkingGlossary = "/anotar/itens/{id:long}/glossario";
+    internal const string Divergences = "/arbitragem";
+    internal const string Divergence = "/arbitragem/{id:long}";
     internal const string Batches = "/lotes";
     internal const string BatchNew = "/lotes/novo";
     internal const string BatchDetail = "/lotes/{id:long}";
@@ -120,6 +122,9 @@ internal static class ScreenPaths
 
     /// <summary>The address where the review refuses a batch at the withheld item of the sample.</summary>
     internal static string BatchWithheldOf(long id, int place) => string.Create(CultureInfo.InvariantCulture, $"/lotes/{id}/revisao/itens/{place}/retido");
+
+    /// <summary>The address of the two readings of a divergence.</summary>
+    internal static string DivergenceOf(long id) => string.Create(CultureInfo.InvariantCulture, $"/arbitragem/{id}");
 
     /// <summary>The address where a request of the rerun is followed.</summary>
     internal static string RerunProgressOf(long id) => string.Create(CultureInfo.InvariantCulture, $"/sanitizacao/reexecucoes/{id}");

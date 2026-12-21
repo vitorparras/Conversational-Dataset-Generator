@@ -1,0 +1,54 @@
+@using System.Globalization
+@using Core.Persistence.Content.Reading
+
+<p class="status">
+    @Heading
+    @if (Part.Structure?.SaidAt is { } said)
+    {
+        <Moment At="said" />
+    }
+    <span>Item @Part.ItemId.ToString(CultureInfo.InvariantCulture)</span>
+    @if (Part.ItemId == Target)
+    {
+        <StateMark Kind="StateMark.Tone.Good"><span class="mark__shape" aria-hidden="true">◆</span>@TargetWords</StateMark>
+    }
+</p>
+
+@code {
+    /// <summary>An item of the material, whose place in it the head says.</summary>
+    [Parameter, EditorRequired]
+    public MaterialPart Part { get; set; } = null!;
+
+    /// <summary>How many items the material holds: the n of "trecho n de N".</summary>
+    [Parameter, EditorRequired]
+    public int Total { get; set; }
+
+    /// <summary>The item the screen is about, which its head marks.</summary>
+    [Parameter, EditorRequired]
+    public long Target { get; set; }
+
+    [Parameter]
+    public string TargetWords { get; set; } = "Alvo";
+
+    // The head of each item by its form: the message by its author's marker and what it answers, the comment by its author's marker, or as not declared when it was written without one, the section and the passage by their place.
+    private string Heading => (Part.Form, Part.Structure) switch
+    {
+        (_, null) => "Item sem estrutura",
+        ("conversation", { AuthorMarker: { } author, RepliesTo: { } replied }) => $"{author}, em resposta à mensagem {replied + 1}",
+        ("conversation", { AuthorMarker: { } author }) => author,
+        ("conversation", { Position: var at }) => $"Mensagem {at + 1} de {Total}, autoria não declarada",
+        ("comment", { AuthorMarker: { } author }) => $"Comentário de {author}",
+        ("comment", _) => "Comentário, autoria não declarada",
+        ("document", { Position: var at }) => $"Seção {at + 1} de {Total}",
+        ("labeled_sequence", { Position: var at }) => $"Trecho {at + 1} de {Total}",
+        (_, { Position: var at }) => $"Parte {at + 1} de {Total}",
+    };
+
+    /// <summary>What the item says in the place of the text it was not read with.</summary>
+    internal static string Unread(MaterialPart part, ContentReadOutcome? answered) => answered switch
+    {
+        ContentReadOutcome.Withheld => ItemScreen.WithheldNote,
+        _ when part.Emptied => ItemScreen.NoText,
+        _ => "Sem versão pseudonimizada para ler.",
+    };
+}

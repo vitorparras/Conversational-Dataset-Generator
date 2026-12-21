@@ -1,6 +1,5 @@
 @using System.Globalization
 @using Core.Annotation
-@using Core.Boundary.Text
 @using Core.Host.Marking
 @using Core.Persistence.Content
 
@@ -23,7 +22,7 @@ else
     private IReadOnlyList<AnnotationSupport> kept = [];
 
     // Where each code point of the text begins, and where the text ends: the limits of a piece are counted in code points.
-    private List<int> places = [];
+    private IReadOnlyList<int> places = [];
 
     [Parameter, EditorRequired]
     public long Item { get; set; }
@@ -44,11 +43,7 @@ else
     protected override void OnParametersSet()
     {
         kept = AnnotationSupport.Of(Form?.Given.Support);
-        places = [0];
-        foreach (var point in new TextBoundaries().CodePoints(Text))
-        {
-            places.Add(places[^1] + point.Length);
-        }
+        places = SupportWords.PlacesOf(Text);
     }
 
     // The whole repeats the sentences under it, so it goes by name; alone, it is the only piece and shows the text.

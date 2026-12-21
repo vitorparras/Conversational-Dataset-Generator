@@ -62,7 +62,7 @@ public sealed class RestoredStaleMarksTests
 
         await world.RunAsOwnerAsync(SeededGrants.FollowingTheRegistry);
         await world.AssignAsync(1);
-        var annotations = new Annotations(world.DataSource, TimeProvider.System);
+        var annotations = new Annotations(world.DataSource, TimeProvider.System, SeededAnnotations.Alike);
         foreach (var item in items)
         {
             var span = new AnnotationSpan(0, 5, Assert.NotNull(await annotations.ClearanceOfAsync(author, 1, item, Token)));

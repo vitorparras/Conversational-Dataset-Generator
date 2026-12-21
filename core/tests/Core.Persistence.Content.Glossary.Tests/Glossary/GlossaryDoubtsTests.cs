@@ -234,7 +234,7 @@ public sealed class GlossaryDoubtsTests : IClassFixture<RerunDatabase>
     private static async Task<ContentActor> CuratorAsync(RerunCase rerun) => ContentActor.Person(await rerun.CuratorAsync());
 
     private static async Task<long> ClearanceAsync(RerunCase rerun, long item) =>
-        Assert.NotNull(await new Annotations(rerun.Application, TimeProvider.System).ClearanceOfAsync(await rerun.AnnotatorAsync(), rerun.DomainId, item, Token));
+        Assert.NotNull(await new Annotations(rerun.Application, TimeProvider.System, SeededAnnotations.Alike).ClearanceOfAsync(await rerun.AnnotatorAsync(), rerun.DomainId, item, Token));
 
     /// <summary>Reruns the sanitization of the item of the case with another marker, so that its pseudonymized text is another.</summary>
     private static async Task ChangeTextAsync(RerunCase rerun)

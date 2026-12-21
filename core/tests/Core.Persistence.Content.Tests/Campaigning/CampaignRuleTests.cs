@@ -148,4 +148,15 @@ public sealed class CampaignRuleTests
         Assert.False((counted with { ClosedAt = opened, LackedAtClosing = 1, Progress = new CampaignProgress(2, 2) }).ReachedStop(opened));
         Assert.True((counted with { ClosedAt = opened, LackedAtClosing = 0 }).ReachedStop(opened));
     }
+
+    [Fact]
+    public void DivergenceLeftToResolveKeepsTheStopFromBeingReached()
+    {
+        var opened = new DateTimeOffset(2031, 3, 1, 0, 0, 0, TimeSpan.Zero);
+        var counted = new Campaign(1, 1, "zqx-1", Whole) { OpenedAt = opened, Progress = new CampaignProgress(2, 1, InDivergence: 1) };
+
+        Assert.Equal(0, counted.Progress.Lacking);
+        Assert.False(counted.ReachedStop(opened));
+        Assert.False((counted with { ClosedAt = opened, LackedAtClosing = 0, DivergedAtClosing = true }).ReachedStop(opened));
+    }
 }

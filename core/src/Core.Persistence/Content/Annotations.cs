@@ -1,3 +1,4 @@
+using Core.Persistence.Content.Arbitrating;
 using Core.Persistence.Content.Assigning;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
@@ -11,7 +12,7 @@ namespace Core.Persistence.Content;
 /// <summary>
 /// Writes the annotations (issue 122): each a row of its own, written once with its event in one serializable transaction, again after a pause while it conflicts with another,
 /// up to three times. The database holds the label to the version it names; a target not assigned to the author at the moment of the writing, or an annotation to correct that the domain
-/// does not hold, is refused, and nothing is written. The spans of the support go with the annotation, in the same transaction, all or none.
+/// does not hold, is refused, and nothing is written. The spans of the support go with the annotation, in the same transaction, all or none, and so does the divergence the second reading of an item opens.
 /// </summary>
 public sealed class Annotations
 {
@@ -19,16 +20,20 @@ public sealed class Annotations
     private const NpgsqlDbType IntegerArray = (NpgsqlDbType)((int)NpgsqlDbType.Array + (int)NpgsqlDbType.Integer);
     private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(200);
     private readonly NpgsqlDataSource dataSource;
+    private readonly DivergenceComparison comparison;
     private readonly RetryPlan plan;
 
     /// <summary>The annotations over the database, pausing on the clock given between two tries.</summary>
     /// <param name="dataSource">The source of the connections, with the application's credential.</param>
     /// <param name="time">The clock on which a write that conflicted pauses before it runs again.</param>
-    public Annotations(NpgsqlDataSource dataSource, TimeProvider time)
+    /// <param name="comparison">What says where the two readings of an item differ.</param>
+    public Annotations(NpgsqlDataSource dataSource, TimeProvider time, DivergenceComparison comparison)
     {
         ArgumentNullException.ThrowIfNull(dataSource);
         ArgumentNullException.ThrowIfNull(time);
+        ArgumentNullException.ThrowIfNull(comparison);
         this.dataSource = dataSource;
+        this.comparison = comparison;
         plan = new RetryPlan(Attempts, cancellationToken => Task.Delay(Pause, time, cancellationToken));
     }
 
@@ -76,6 +81,7 @@ public sealed class Annotations
     {
         long id = 0;
         var unwritten = AnnotationOutcome.TextChanged;
+        CustodyResult? refused = null;
         try
         {
             var recorded = await CustodyTransaction.AppendAfterAsync(dataSource, async scope =>
@@ -99,11 +105,12 @@ public sealed class Annotations
                 }
 
                 id = written;
-                return CustodyEvent.AnnotationRecorded(row.AuthorId, id);
+                refused = await DivergenceOpening.OpenAsync(scope, comparison, row, id, cancellationToken).ConfigureAwait(false);
+                return refused is not null ? null : CustodyEvent.AnnotationRecorded(row.AuthorId, id);
             }, cancellationToken).ConfigureAwait(false);
             return recorded switch
             {
-                null => new AnnotationResult(unwritten),
+                null => refused is null ? new AnnotationResult(unwritten) : new AnnotationResult(AnnotationOutcome.NotRecorded) { Refusal = refused },
                 { Outcome: CustodyOutcome.Appended } => new AnnotationResult(AnnotationOutcome.Recorded) { Id = id },
                 _ => new AnnotationResult(AnnotationOutcome.NotRecorded) { Refusal = recorded },
             };
@@ -111,6 +118,10 @@ public sealed class Annotations
         catch (PostgresException failed) when (failed.SqlState == CustodyStatements.ChainBrokenSqlState)
         {
             return new AnnotationResult(AnnotationOutcome.NotRecorded) { Refusal = CustodyRefusals.ChainBroken() };
+        }
+        catch (PostgresException failed) when (failed.ConstraintName == "divergence_once_per_item")
+        {
+            return new AnnotationResult(AnnotationOutcome.NotRecorded) { Refusal = CustodyRefusals.Conflict() };
         }
         catch (PostgresException failed) when (RefusalOf(failed) is { } outcome)
         {

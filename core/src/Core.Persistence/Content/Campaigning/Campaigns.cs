@@ -179,7 +179,7 @@ public sealed class Campaigns
     }
 
     private static async Task<CampaignProgress> ProgressAsync(CustodyScope scope, Bound campaign, CancellationToken cancellationToken) =>
-        (await RowsAsync(scope, ContentQueries.ReadCampaignProgress, [campaign, Annotation], row => new CampaignProgress(row.GetInt32(0), row.GetInt32(1)), cancellationToken)
+        (await RowsAsync(scope, ContentQueries.ReadCampaignProgress, [campaign, Annotation], row => new CampaignProgress(row.GetInt32(0), row.GetInt32(1), row.GetInt32(2)), cancellationToken)
             .ConfigureAwait(false)).SingleOrDefault() ?? new CampaignProgress(0, 0);
 
     private static Campaign CampaignOf(NpgsqlDataReader row)
@@ -204,6 +204,7 @@ public sealed class Campaigns
             OpenedAt = row.GetFieldValue<DateTimeOffset>(13),
             ClosedAt = row.IsDBNull(14) ? null : row.GetFieldValue<DateTimeOffset>(14),
             LackedAtClosing = row.IsDBNull(15) ? null : row.GetInt32(15),
+            DivergedAtClosing = !row.IsDBNull(14) && row.GetBoolean(16),
         };
     }
 

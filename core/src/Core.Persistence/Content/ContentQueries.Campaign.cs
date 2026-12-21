@@ -28,7 +28,8 @@ public static partial class ContentQueries
         "SELECT c.id, (SELECT pg_catalog.count(*) FROM content.campaign o WHERE o.id <= c.id)::integer, c.taxonomy_version, c.form, c.pair_percent, c.repeat_percent, c.repeat_days, "
         + "c.counts_categories, c.counts_principal, c.counts_axes, c.suggestion, c.stop_on, c.floor_percent, c.opened_at, c.closed_at, c.lacking, "
         + "EXISTS (SELECT 1 FROM content.divergence d WHERE d.campaign_id = c.id AND NOT EXISTS (SELECT 1 FROM content.resolution r WHERE r.divergence_id = d.id AND r.resolved_at <= c.closed_at) "
-        + "AND NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = d.item_id)) FROM content.campaign c ORDER BY c.id DESC LIMIT 1";
+        + "AND NOT EXISTS (SELECT 1 FROM public.custody_event e WHERE e.item_kind = 'item_text' AND e.item_id = d.item_id AND e.step = 'item_emptied' AND e.occurred_at <= c.closed_at)) "
+        + "FROM content.campaign c ORDER BY c.id DESC LIMIT 1";
 
     /// <summary>The people of the campaign, by name.</summary>
     internal const string ReadCampaignPeople =

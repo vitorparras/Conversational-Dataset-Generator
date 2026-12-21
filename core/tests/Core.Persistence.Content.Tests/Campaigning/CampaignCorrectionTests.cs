@@ -36,7 +36,7 @@ public sealed class CampaignCorrectionTests
         var marked = await SeededAnnotations.InOpenCampaignAsync(ready.World.Content.DataSource, SeededAnnotations.Row(1, ready.World.First, ready.Comments[0]));
         await NextAsync(ready, first.Id);
 
-        var refused = await new Annotations(ready.World.Content.DataSource, TimeProvider.System).RecordAsync(marked, TestContext.Current.CancellationToken);
+        var refused = await new Annotations(ready.World.Content.DataSource, TimeProvider.System, SeededAnnotations.Alike).RecordAsync(marked, TestContext.Current.CancellationToken);
 
         Assert.Equal(AnnotationOutcome.OtherCampaign, refused.Outcome);
         Assert.Equal(0L, await ready.World.AsAsync(ContentActor.Of(SystemWork.GuaranteeCheck), "SELECT count(*) FROM content.annotation"));

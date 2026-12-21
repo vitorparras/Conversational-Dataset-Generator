@@ -199,7 +199,7 @@ public sealed class GlossaryDoubtRouteTests
         var token = TestContext.Current.CancellationToken;
         var item = (await world.MaterialAsync("document", ("zqx secao unica", new ItemStructure(0))))[0];
         var source = world.Submissions.DataSource;
-        var clearance = Assert.NotNull(await new Annotations(source, TimeProvider.System).ClearanceOfAsync(ReversalScreensWorld.Annotator, 1, item, token));
+        var clearance = Assert.NotNull(await new Annotations(source, TimeProvider.System, SeededAnnotations.Alike).ClearanceOfAsync(ReversalScreensWorld.Annotator, 1, item, token));
         var raised = await new GlossaryDoubts(source, world.Submissions.Content, TimeProvider.System).RaiseAsync(1, ReversalScreensWorld.Annotator, new(item, clearance, term), token);
         Assert.Equal(GlossaryDoubtOutcome.Raised, raised);
         return item.ToString(CultureInfo.InvariantCulture);

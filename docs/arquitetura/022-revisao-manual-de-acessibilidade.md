@@ -20,7 +20,22 @@ nem julga ordem e texto. Quem revisa uma tela nova percorre esta lista e anota o
 | Ampliação | A 200% e a 320 px de largura, nada se corta e não há rolagem horizontal |
 | Preferências | Escuro, transparência reduzida, contraste alto, cores forçadas e movimento reduzido |
 | Sem script | Link e formulário funcionam com a página inteira |
-| Primeira dobra | No computador (1366x768), a tela cabe na primeira dobra, com a ação principal visível ([0058](../decisoes/0058-padrao-de-usabilidade-e-visual.md)) |
+| Primeira dobra | No computador (1366x768), a tela cabe na primeira dobra, com a ação principal visível ([0058](../decisoes/0058-padrao-de-usabilidade-e-visual.md)); o formulário longo é exceção, descrita abaixo |
+
+## Primeira dobra em formulário longo
+
+Em formulário longo, a ação principal pode ficar depois da primeira dobra a 1366x768, com rolagem
+([0089](../decisoes/0089-primeira-dobra-em-formulario-longo.md)). A ação curta de decidir, como
+Autorizar e Recusar na reversão, continua na primeira dobra. Base do botão principal, medida no
+commit `9b9a8ce9`:
+
+| Tela | Base do botão |
+|---|---|
+| `/reversao/pedir` | 879 px |
+| `/criterios` | 952 px |
+| `/relatos/{id}/confirmar`, com dois trechos | 1029 px |
+| `/glossario` | 1366 px |
+| `/lotes/novo` | 1532 px |
 
 ## Contraste medido
 

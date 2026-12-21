@@ -54,6 +54,10 @@ na versão que a função alcança ([006](../privacidade/006-acesso.md)).
   recusa o verbete sem dizer em que item, e a cadeia guarda quem pediu, em que domínio e quando, sem
   o exemplo nem o item. Item que não abre também recusa, e a tela diz só quantos foram. Trecho
   alterado ou cortado não é encontrado.
+- O tempo aceitável para gravar um verbete é de 10 segundos. Com essa busca, a gravação leva
+  cerca de 15 ms por item, medidos com 100 itens (1,5 s) e com 1.002 (14,8 s) na #1411. Por essa
+  proporção, os 10 segundos cobrem cerca de 670 itens, número estimado e não medido diretamente. No
+  domínio maior, a gravação passa desse tempo até a busca ir para uma fila, na #1499.
 - A K1 filtra pelo que o acervo já guarda. A origem filtra pelo que o envio do lote disse, origem
   declarada ou desconhecida, e por quem enviou; o texto da origem é selado e o filtro não o abre.
 - A coluna e o filtro de anotação da K1 (#1319) dizem até onde o item chegou: sem anotação, aguarda

@@ -300,8 +300,11 @@ internal static class MarkingScreensEndpoint
             }
         }
 
+        // The list of words opens only what is of the person, so an item lost since the post came in would leave it empty instead of refused.
+        var lost = shown.Doubt is not null && (await desk.MineAmongAsync(reader, domain, [view.Target], context.RequestAborted)).Count == 0;
         return read?.Outcome switch
         {
+            ContentReadOutcome.Read when lost => ScreenResult.NotFound(context),
             null or ContentReadOutcome.NotRecorded or ContentReadOutcome.KeyLossDeclared or ContentReadOutcome.LabelMissing => ScreenResult.Unavailable(context),
             ContentReadOutcome.WithoutGrant => ScreenResult.WithoutGrant(context),
             ContentReadOutcome.NotFound => ScreenResult.NotFound(context),

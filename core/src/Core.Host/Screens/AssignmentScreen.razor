@@ -1,0 +1,56 @@
+@using Core.Host.Endpoints
+@using Core.Persistence.Content.Assigning
+
+<h1>@TitleOf(Board)</h1>
+<p class="status">@CampaignFacts.ItemsOf(Board.Items), @CampaignFacts.Number(Board.Pairs) em dupla, repartidos por sorteio</p>
+@if (Board.Open)
+{
+    @foreach (var share in Board.Shares.Where(share => share.Left > 0))
+    {
+        <Notice>@share.Label @(share.Annotates ? "voltou a anotar e tinha deixado" : "não anota mais neste domínio e deixou") @CampaignFacts.ItemsOf(share.Left).</Notice>
+    }
+    @if (Board.Unplaced > 0)
+    {
+        <Notice Kind="Notice.Tone.Pending">@CampaignFacts.ItemsOf(Board.Unplaced) @(Board.Unplaced == 1 ? "fica" : "ficam") sem par ou sem leitura: quem ainda anota já leu ou já tem o item.</Notice>
+    }
+}
+<DataTable Id="atribuicao" Caption="Itens por pessoa, pelo código da campanha" Headers="Columns">
+    <tbody role="rowgroup">
+        @foreach (var share in Board.Shares)
+        {
+            <tr role="row">
+                <th data-header="@Columns[0]" scope="row" role="rowheader" class="data-table__plain">@share.Label</th>
+                <td data-header="@Columns[1]" role="cell">@CampaignFacts.Number(share.Items)</td>
+                <td data-header="@Columns[2]" role="cell">@CampaignFacts.Number(share.Paired)</td>
+                <td data-header="@Columns[3]" role="cell">@CampaignFacts.Number(share.Decided)</td>
+                <td data-header="@Columns[4]" role="cell"><StateMark Kind="@(share.Annotates ? StateMark.Tone.Good : StateMark.Tone.Plain)">@(share.Annotates ? "Anota" : "Saiu")</StateMark></td>
+                <td data-header="@Columns[5]" role="cell"><a href="@ScreenPaths.CampaignPersonOf(share.Label)">Ver quem é<span class="visually-hidden"> @share.Label</span></a></td>
+            </tr>
+        }
+    </tbody>
+</DataTable>
+<div class="actions">
+    @if (Board.Receives.Count > 0)
+    {
+        <Button Id="repartir" Href="@ScreenPaths.CampaignRedistribution" Kind="Button.Look.Primary">Repartir o que falta</Button>
+    }
+    <Button Href="@ScreenPaths.Campaign" Kind="Button.Look.Quiet">Voltar à campanha</Button>
+</div>
+<details class="more">
+    <summary>Como o sorteio se refaz</summary>
+    @foreach (var (draw, place) in Board.Draws.Select((draw, place) => (draw, place)))
+    {
+        <p>@(place == 0 ? "Semente" : $"Semente da repartição {place}") <code>@draw.Seed</code>, de <Moment At="draw.At" />.</p>
+    }
+    <p>A conta está descrita na documentação do sorteio.</p>
+</details>
+
+@code {
+    private static readonly string[] Columns = ["Código", "Itens", "Em dupla", "Decididos", "Situação", "Pessoa"];
+
+    /// <summary>The campaign, by code: no name comes to this page.</summary>
+    [Parameter, EditorRequired]
+    public AssignmentBoard Board { get; set; } = null!;
+
+    internal static string TitleOf(AssignmentBoard board) => $"Atribuição da campanha {board.Number}";
+}

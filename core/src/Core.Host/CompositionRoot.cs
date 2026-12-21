@@ -328,6 +328,9 @@ internal static class CompositionRoot
                 ? new Campaigns(source, provider.GetRequiredService<TimeProvider>(), new CampaignDrawing(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare))
                 : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
+                ? new CampaignAssignments(source, provider.GetRequiredService<TimeProvider>(), new CampaignDrawing(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare))
+                : null!)
+            .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
                 ? new PersonalDataReports(source, provider.GetRequiredService<TimeProvider>())
                 : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source

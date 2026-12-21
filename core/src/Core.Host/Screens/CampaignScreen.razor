@@ -30,11 +30,13 @@ else
     <div class="actions">
         @if (Latest.ClosedAt is null)
         {
+            <Button Href="@ScreenPaths.CampaignAssignment" Kind="Button.Look.Primary">Ver atribuição</Button>
             <Button Href="@ScreenPaths.CampaignClose" Kind="Button.Look.Secondary">Encerrar</Button>
         }
         else
         {
             <Button Href="@ScreenPaths.CampaignNew" Kind="Button.Look.Primary">Declarar outra campanha</Button>
+            <Button Href="@ScreenPaths.CampaignAssignment" Kind="Button.Look.Quiet">Ver atribuição</Button>
         }
     </div>
     <CampaignFacts Declared="Latest.Declared" Version="@Latest.TaxonomyVersion" Items="Latest.Progress.Items" Who="[.. Latest.People.Select(person => person.Name)]" Folded />

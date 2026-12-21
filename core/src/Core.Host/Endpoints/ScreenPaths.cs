@@ -42,6 +42,11 @@ internal static class ScreenPaths
     internal const string CampaignNew = "/campanha/nova";
     internal const string CampaignReview = "/campanha/conferir";
     internal const string CampaignClose = "/campanha/encerrar";
+
+    /// <summary>Who has what of the campaign, by code; the new draw of what was left; and the lookup of one code, which records who asked.</summary>
+    internal const string CampaignAssignment = "/campanha/atribuicao";
+    internal const string CampaignRedistribution = "/campanha/atribuicao/redistribuir";
+    internal const string CampaignPerson = "/campanha/pessoas/{codigo}";
     internal const string Criteria = "/criterios";
     internal const string Glossary = "/glossario";
     internal const string Emptying = "/esvaziamento";
@@ -134,6 +139,8 @@ internal static class ScreenPaths
     internal static string ReversalDecideOf(long id) => string.Create(CultureInfo.InvariantCulture, $"/reversao/autorizar/{id}");
 
     /// <summary>The address where the curation renews a grant.</summary>
+    internal static string CampaignPersonOf(string label) => $"/campanha/pessoas/{Uri.EscapeDataString(label)}";
+
     internal static string GrantRenewOf(long id) => string.Create(CultureInfo.InvariantCulture, $"/concessoes/{id}/renovar");
 
     /// <summary>The address where the curation confirms the revocation of a grant.</summary>

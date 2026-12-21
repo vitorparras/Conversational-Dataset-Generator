@@ -92,6 +92,8 @@ internal sealed class ReversalCase : IAsyncDisposable
                         .AddSingleton(provider => new Assignments(provider.GetRequiredService<NpgsqlDataSource>()))
                         .AddSingleton(provider => new Campaigns(
                             provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System, new CampaignDrawing(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare)))
+                        .AddSingleton(provider => new CampaignAssignments(
+                            provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System, new CampaignDrawing(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare)))
                         .AddSingleton(provider => new PersonalDataReports(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))
                         .AddSingleton(provider => new ItemReports(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))
                         .AddSingleton(provider => new AnnotationDrafts(provider.GetRequiredService<NpgsqlDataSource>(), TimeSpan.FromDays(7))),
@@ -102,6 +104,7 @@ internal sealed class ReversalCase : IAsyncDisposable
                     MarkingDraftEndpoint.Map(routes);
                     CodebookScreensEndpoint.Map(routes);
                     CampaignScreensEndpoint.Map(routes);
+                    AssignmentScreensEndpoint.Map(routes);
                     ReportScreensEndpoint.Map(routes);
                     GrantScreensEndpoint.Map(routes);
                     DomainScreensEndpoint.Map(routes);

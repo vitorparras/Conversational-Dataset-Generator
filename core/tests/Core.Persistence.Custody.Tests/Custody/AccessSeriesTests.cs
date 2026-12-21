@@ -40,6 +40,21 @@ public sealed class AccessSeriesTests
     }
 
     [DatabaseFact]
+    public async Task CodeLookedUpSaysWhoAskedAndNotWhoseItIs()
+    {
+        await using var database = await WorldAsync();
+        await database.RunAsOwnerAsync(
+            "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason, reference) "
+            + $"SELECT id, false, 'campaign', 7, 'campaign_label_read', 'administrative_act', 'pessoa/' || id FROM public.person WHERE name = '{Person}'");
+
+        var line = (await PageAsync(database, Day))[0];
+
+        Assert.Equal(
+            (Person, CustodyStep.CampaignLabelRead, new CustodyItem(CustodyItemKind.Campaign, 7), null, null, null),
+            (line.Person, line.Step, line.Item, line.Route, line.Term, line.Grantee));
+    }
+
+    [DatabaseFact]
     public async Task RefusalsAloneKeepOnlyTheRouteRefused()
     {
         await using var database = await WorldAsync();

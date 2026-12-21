@@ -10,14 +10,12 @@ using static Core.Persistence.Content.Rerun.RerunRows;
 namespace Core.Persistence.Content.Glossary;
 
 /// <summary>
-/// The work of the system that looks for the example of an entry, whole, in the original and in the pseudonymized text of every item of the domain accepted by then, each reading recorded in the chain as
-/// the system's before the text is opened. Case, spacing and an accent written apart from its letter tell no two texts apart; an example changed or cut from the material is not found. An example found
-/// leaves in the chain who asked for the entry and in which domain, and nothing of the example nor of the item.
+/// The work of the system that looks for an example, of an entry or of a category, whole, in the original and in the pseudonymized text of every item of the domain, of the batches accepted and of the
+/// ones under review, each reading recorded in the chain as the system's before the text is opened. Case, spacing and an accent written apart from its letter tell no two texts apart; an example
+/// changed or cut from the material is not found. An example found leaves in the chain who asked for the entry and in which domain, and nothing of the example nor of the item.
 /// </summary>
 public sealed class ExampleCheck
 {
-    private static readonly ContentActor Checking = ContentActor.Of(SystemWork.GlossaryCheck);
-
     // Another writer of the chain is a passing conflict, and not an item that does not open.
     private static readonly RetryPlan Conflicts = RetryPlan.Fixed(3, TimeSpan.FromMilliseconds(200));
 
@@ -48,31 +46,73 @@ public sealed class ExampleCheck
         (this.dataSource, this.reader) = (dataSource, reader);
     }
 
-    /// <summary>The refusal of the example: it occurs in the material, or how many items could not be opened to say; none when every text was read and none holds it.</summary>
-    // shortcut: one event and one opening per text, so whoever writes waits longer the more items the domain has; make it a queued work when that wait passes what a page may take.
-    internal async Task<GlossaryRecording?> RefusalAsync(int domainId, long personId, string example, CancellationToken cancellationToken)
+    /// <summary>
+    /// The refusal of the example: it occurs in the material, or how many items could not be opened to say; none when every text was read and none holds it. The items seen are not looked in,
+    /// and the ones looked in are seen from then on.
+    /// </summary>
+    // shortcut: one event and one opening per text, about 15 ms an item, so whoever writes waits longer the more items the domain has; make it a queued work when that wait passes 10 s.
+    internal async Task<GlossaryRecording?> RefusalAsync(int domainId, long personId, string example, HashSet<long> seen, CancellationToken cancellationToken)
     {
-        var wanted = Evened(example);
+        var (found, unopened) = await LookAsync(domainId, seen, lostStops: true, text => OccursIn([text], example), cancellationToken).ConfigureAwait(false);
+        if (found)
+        {
+            await RecordRefusalAsync(domainId, personId, cancellationToken).ConfigureAwait(false);
+            return new GlossaryRecording(GlossaryOutcome.ExampleInTheMaterial);
+        }
+
+        return unopened == 0 ? null : new GlossaryRecording(GlossaryOutcome.MaterialNotOpened, unopened);
+    }
+
+    /// <summary>The categories with an example that occurs in the material, each text opened once for all of them, and how many items could not be opened to say. A text whose key was declared lost
+    /// opens to no one ever again, and does not count: it would refuse every version from then on.</summary>
+    /// <param name="domainId">The domain of the material.</param>
+    /// <param name="examples">The examples to look for.</param>
+    /// <param name="cancellationToken">Cancels the check.</param>
+    public async Task<(IReadOnlyList<string> Categories, int Unopened)> CategoriesInTheMaterialAsync(int domainId, IReadOnlyList<CategoryExample> examples, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(examples);
+        var found = new HashSet<string>(StringComparer.Ordinal);
+        var (_, unopened) = await LookAsync(
+            domainId,
+            [],
+            lostStops: false,
+            text =>
+            {
+                found.UnionWith(examples.Where(example => OccursIn([text], example.Text)).Select(example => example.Category));
+                return false;
+            },
+            cancellationToken).ConfigureAwait(false);
+        return ([.. examples.Select(example => example.Category).Distinct(StringComparer.Ordinal).Where(found.Contains)], unopened);
+    }
+
+    /// <summary>Whether the example, whole, is in one of the texts, which are evened already; a blank example is in none.</summary>
+    internal static bool OccursIn(IEnumerable<string> evened, string example) =>
+        Evened(example) is { Length: > 0 } wanted && evened.Any(text => text.Contains(wanted, StringComparison.OrdinalIgnoreCase));
+
+    // Opens the two texts of each item not seen yet, until one of them is the last to look in.
+    private async Task<(bool Stopped, int Unopened)> LookAsync(int domainId, HashSet<long> seen, bool lostStops, Func<string, bool> isLast, CancellationToken cancellationToken)
+    {
         var unopened = 0;
-        foreach (var item in await ItemsAsync(domainId, cancellationToken).ConfigureAwait(false))
+        foreach (var item in (await ItemsAsync(domainId, cancellationToken).ConfigureAwait(false)).Where(seen.Add))
         {
             var opened = true;
             foreach (var column in new[] { ContentColumns.RawText, ContentColumns.PseudonymizedText })
             {
-                var (read, text) = await TextAsync(new ContentRead(Checking, column, domainId, item), cancellationToken).ConfigureAwait(false);
-                if (text is not null && Evened(text).Contains(wanted, StringComparison.OrdinalIgnoreCase))
+                var (outcome, text) = await TextAsync(domainId, item, column, cancellationToken).ConfigureAwait(false);
+                if (text is not null && isLast(Evened(text)))
                 {
-                    await RecordRefusalAsync(domainId, personId, cancellationToken).ConfigureAwait(false);
-                    return new GlossaryRecording(GlossaryOutcome.ExampleInTheMaterial);
+                    return (true, unopened);
                 }
 
-                opened &= read;
+                // One emptied since the list was read or that never had the text holds nothing an example could have come from; one withheld has the text, which was not looked in.
+                opened &= outcome is ContentReadOutcome.Read or ContentReadOutcome.Emptied or ContentReadOutcome.Empty or ContentReadOutcome.NotFound
+                    || (outcome == ContentReadOutcome.KeyLossDeclared && !lostStops);
             }
 
             unopened += opened ? 0 : 1;
         }
 
-        return unopened == 0 ? null : new GlossaryRecording(GlossaryOutcome.MaterialNotOpened, unopened);
+        return (false, unopened);
     }
 
     // Who asked is told the example is in the material only once the chain holds that they asked.
@@ -88,24 +128,23 @@ public sealed class ExampleCheck
         }
     }
 
-    // An item emptied since the list was read or that never had the text holds nothing an example could have come from; one withheld has the text, which was not looked in.
-    private async Task<(bool Read, string? Text)> TextAsync(ContentRead request, CancellationToken cancellationToken)
+    private async Task<(ContentReadOutcome? Outcome, string? Text)> TextAsync(int domainId, long item, ProtectedColumn column, CancellationToken cancellationToken)
     {
         try
         {
             var read = await ConflictRetry.RunAsync(
-                () => reader.ReadAsync(request, cancellationToken), result => result.Refusal?.Outcome == CustodyOutcome.Conflict, Conflicts, cancellationToken).ConfigureAwait(false);
-            return (read.Outcome is ContentReadOutcome.Read or ContentReadOutcome.Emptied or ContentReadOutcome.Empty or ContentReadOutcome.NotFound, read.Text);
+                () => reader.ReadInAnyBatchAsync(column, domainId, item, cancellationToken), result => result.Refusal?.Outcome == CustodyOutcome.Conflict, Conflicts, cancellationToken).ConfigureAwait(false);
+            return (read.Outcome, read.Text);
         }
         catch (Exception refused) when (refused is EnvelopeRefusedException or CryptographicException)
         {
-            return (false, null);
+            return (null, null);
         }
     }
 
     private async Task<List<long>> ItemsAsync(int domainId, CancellationToken cancellationToken)
     {
-        var transaction = await ContentTransaction.BeginAsync(dataSource, Checking, domainId, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginSystemAsync(dataSource, SystemWork.GlossaryCheck, domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             return await RowsAsync(transaction.AsCustodyScope(), ContentQueries.ReadItemsNotEmptied, [], row => row.GetInt64(0), cancellationToken).ConfigureAwait(false);

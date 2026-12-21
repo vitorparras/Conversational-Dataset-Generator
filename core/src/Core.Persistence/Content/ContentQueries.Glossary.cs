@@ -8,15 +8,16 @@ public static partial class ContentQueries
         "INSERT INTO content.glossary_entry (domain_id, term, meaning, usage_context, example, common_meaning, distinction, dek_epoch, dek_wrapped, written_by, replaces) "
         + "VALUES (@domain, @term, @meaning, @context, @example, @common, @distinction, @epoch, @wrapped, @person, @replaces) RETURNING id";
 
-    /// <summary>Every entry of the domain declared, the newest first, with the one it replaced and the one that replaced it.</summary>
+    /// <summary>Every entry of the domain declared, the newest first, with the one it replaced, the one that replaced it and whether its example is withheld.</summary>
     internal const string ReadGlossaryEntries =
-        "SELECT e.id, e.written_at, e.term, e.meaning, e.usage_context, e.example, e.common_meaning, e.distinction, e.dek_epoch, e.dek_wrapped, p.id, p.written_at, n.id, n.written_at "
+        "SELECT e.id, e.written_at, e.term, e.meaning, e.usage_context, e.example, e.common_meaning, e.distinction, e.dek_epoch, e.dek_wrapped, p.id, p.written_at, n.id, n.written_at, "
+        + "EXISTS (SELECT 1 FROM content.example_withheld w WHERE w.glossary_entry_id = e.id) "
         + "FROM content.glossary_entry e LEFT JOIN content.glossary_entry p ON p.id = e.replaces LEFT JOIN content.glossary_entry n ON n.replaces = e.id ORDER BY e.id DESC";
 
     /// <summary>The entries of the person in force in the domain declared, in the columns of <see cref="ReadGlossaryEntries"/>, with none of the ones replaced.</summary>
     internal const string ReadGlossaryEntriesInForceOf =
         "SELECT e.id, e.written_at, e.term, e.meaning, e.usage_context, e.example, e.common_meaning, e.distinction, e.dek_epoch, e.dek_wrapped, "
-        + "NULL::bigint, NULL::timestamptz, NULL::bigint, NULL::timestamptz FROM content.glossary_entry e WHERE e.written_by = @person "
+        + "NULL::bigint, NULL::timestamptz, NULL::bigint, NULL::timestamptz, false FROM content.glossary_entry e WHERE e.written_by = @person "
         + "AND NOT EXISTS (SELECT 1 FROM content.glossary_entry n WHERE n.replaces = e.id)";
 
     /// <summary>The items of the domain declared not emptied, whose texts the example of an entry is looked for in.</summary>

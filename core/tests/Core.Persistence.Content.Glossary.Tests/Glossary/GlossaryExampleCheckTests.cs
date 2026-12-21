@@ -2,6 +2,7 @@ using Core.Persistence.Content;
 using Core.Persistence.Content.Emptying;
 using Core.Persistence.Content.Glossary;
 using Core.Persistence.Custody;
+using Core.Persistence.Custody.Chain;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Content;
 using Core.Persistence.Tests.Fixtures;
@@ -12,7 +13,7 @@ using Npgsql;
 namespace Core.Persistence.Tests.Glossary;
 
 /// <summary>
-/// The example of an entry is looked for, whole, in the original and the pseudonymized text of every accepted item of the domain before the entry is written: found, or not looked for in an item
+/// The example of an entry is looked for, whole, in the original and the pseudonymized text of every item of the domain, of a batch under review too, before the entry is written: found, or not looked for in an item
 /// that does not open, the entry is refused; an emptied item or a text that does not exist refuses nothing; each reading is an event of the system, and the example found is an event of who asked.
 /// </summary>
 [Trait("Category", "Database")]
@@ -134,18 +135,67 @@ public sealed class GlossaryExampleCheckTests
     }
 
     [DatabaseFact]
-    public async Task ItemIsLookedInOnceItsBatchIsAccepted()
+    public async Task ExampleInABatchUnderReviewIsRefused()
     {
         await using var world = await IngestionWorld.CreateAsync();
         var batch = await IngestionWorld.OpenAsync(world);
         _ = await IngestionWorld.AddPseudonymizedItemAsync(world, batch, ItemTexts.PseudonymizedItem(Raw, "texto sanitizado zqx", Pseudonymized));
 
-        var inReview = await RecordAsync(world, "Exemplo zqx inteiro");
-        var accepted = await IngestionWorld.AcceptAsync(world, batch);
-        var afterwards = await RecordAsync(world, "Exemplo zqx inteiro");
+        var raw = await RecordAsync(world, "Exemplo zqx inteiro");
+        var pseudonymized = await RecordAsync(world, "outro texto");
 
-        Assert.Equal(
-            (GlossaryOutcome.Recorded, BatchOutcome.Accepted, GlossaryOutcome.ExampleInTheMaterial), (inReview.Outcome, accepted.Outcome, afterwards.Outcome));
+        Assert.Equal((GlossaryOutcome.ExampleInTheMaterial, GlossaryOutcome.ExampleInTheMaterial), (raw.Outcome, pseudonymized.Outcome));
+        Assert.Equal(0L, await world.InDomainAsync(1, Count));
+    }
+
+    [DatabaseFact]
+    public async Task ExampleInAnItemThatCameInWhileTheOthersWereLookedInIsRefused()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        await using var other = await ContentTransaction.BeginAsync(world.DataSource, ContentActor.Of(SystemWork.GlossaryCheck), 1, Token);
+        await ExampleTurn.TakeAsync(other.AsCustodyScope(), 1, Token);
+
+        var recording = RecordAsync(world, "Exemplo zqx inteiro");
+        while (await world.ScalarAsync("SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND NOT granted") is 0L)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(20), Token);
+        }
+
+        _ = await ItemAsync(world, 1);
+        await other.CommitAsync(Token);
+
+        Assert.Equal((GlossaryOutcome.ExampleInTheMaterial, 0L), ((await recording).Outcome, await world.InDomainAsync(1, Count)));
+    }
+
+    [DatabaseFact]
+    public async Task CategoriesWithAnExampleInTheMaterialAreNamedOnceAndInTheirOrder()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var corrupted = await ItemAsync(world, 1);
+        _ = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("somente aqui zqx"), Token);
+        await CorruptAsync(world, corrupted);
+
+        var (categories, unopened) = await new ExampleCheck(world.DataSource, world.Reader).CategoriesInTheMaterialAsync(
+            1, [new("zqx-b", "somente aqui"), new("zqx-c", "ausente zqx"), new("zqx-a", "outro texto"), new("zqx-b", "aqui zqx")], Token);
+
+        Assert.Equal(["zqx-b", "zqx-a"], categories);
+        Assert.Equal(1, unopened);
+    }
+
+    /// <summary>A text under a key declared lost opens to no one ever again: counted, it would refuse every version from then on.</summary>
+    [DatabaseFact]
+    public async Task TextUnderAKeyDeclaredLostIsNotCountedAsUnopenedForTheCategories()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        _ = await ItemAsync(world, 1);
+        Assert.True(KeyLossScope.TryRead("texto-bruto/1/v1", out var scope));
+        var declared = await new CustodyChain(world.DataSource).AppendAsync(CustodyEvent.KeyLossDeclared(scope!, KeyLossAttempts.SafekeepingCopy), Token);
+
+        var (categories, unopened) = await new ExampleCheck(world.DataSource, world.Reader).CategoriesInTheMaterialAsync(1, [new("zqx-a", "ausente zqx")], Token);
+
+        Assert.Equal(CustodyOutcome.Appended, declared.Outcome);
+        Assert.Empty(categories);
+        Assert.Equal(0, unopened);
     }
 
     [DatabaseTheory]

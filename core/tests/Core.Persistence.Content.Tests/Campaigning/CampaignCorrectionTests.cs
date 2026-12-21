@@ -8,10 +8,6 @@ namespace Core.Persistence.Tests.Campaigning;
 [Trait("Category", "Database")]
 public sealed class CampaignCorrectionTests
 {
-    /// <summary>Makes the one annotation there is one of a trial, from before any campaign, which only the superuser can with the guards of the table set aside.</summary>
-    private const string ToTrial =
-        "ALTER TABLE content.annotation DISABLE TRIGGER USER; UPDATE content.annotation SET campaign_id = NULL, recorded_at = '2026-01-01T00:00:00Z'; ALTER TABLE content.annotation ENABLE TRIGGER USER";
-
     [DatabaseFact]
     public async Task CorrectionStaysInItsCampaign()
     {
@@ -23,7 +19,7 @@ public sealed class CampaignCorrectionTests
         _ = await ready.World.AssignAsync(ready.Comments[0], ready.World.First);
 
         var ofEnded = await CampaignCase.RecordAsync(ready.World, row with { Corrects = ended });
-        _ = await ready.World.Content.AsSuperuserAsync(ToTrial);
+        _ = await ready.World.Content.AsSuperuserAsync(CampaignCase.ToTrial);
         var ofTrial = await CampaignCase.RecordAsync(ready.World, row with { Corrects = ended });
         var again = await CampaignCase.RecordAsync(ready.World, row);
         var ofItsOwn = await CampaignCase.RecordAsync(ready.World, row with { Corrects = again.Id });

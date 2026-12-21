@@ -106,6 +106,29 @@ public sealed class CampaignDrawTests
         Assert.Single(drawn, person => person.Value.Contains(2));
     }
 
+    [Fact]
+    public void PairNeverIncludesWhoHasReadTheItem()
+    {
+        var drawn = CampaignDraw.Of(Seed, People(3), ReadByTheFirst(20, 10), 100);
+
+        Assert.DoesNotContain(drawn[1], item => item <= 10);
+        Assert.Equal(20, Paired(drawn).Count());
+    }
+
+    [Fact]
+    public void FreeItemsEvenOutTheLoadsOfTheOnesAlreadyRead()
+    {
+        var drawn = CampaignDraw.Of(Seed, People(2), ReadByTheFirst(10, 5), 0);
+
+        Assert.Equal((5, 5), (drawn[1].Count, drawn[2].Count));
+    }
+
+    [Theory]
+    [InlineData(3, 7, 42)]
+    [InlineData(2, 3, 66)]
+    [InlineData(1, 300, 0)]
+    public void LargestShareIsRoundedDown(int pairable, int items, int percent) => Assert.Equal(percent, CampaignDraw.LargestShare(pairable, items));
+
     [Theory]
     [InlineData(7, 3)]
     [InlineData(10, 10)]
@@ -134,6 +157,9 @@ public sealed class CampaignDrawTests
 
     private static Dictionary<long, IReadOnlySet<long>> Unread(int count) =>
         Enumerable.Range(1, count).ToDictionary(item => (long)item, IReadOnlySet<long> (_) => new HashSet<long>());
+
+    private static Dictionary<long, IReadOnlySet<long>> ReadByTheFirst(int count, int read) =>
+        Enumerable.Range(1, count).ToDictionary(item => (long)item, IReadOnlySet<long> (item) => new HashSet<long>(item <= read ? [1] : []));
 
     private static IEnumerable<long> Paired(IReadOnlyDictionary<long, IReadOnlyList<long>> drawn) =>
         drawn.Values.SelectMany(own => own).CountBy(item => item).Where(times => times.Value == 2).Select(times => times.Key).Order();

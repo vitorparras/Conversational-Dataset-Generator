@@ -13,6 +13,10 @@ internal sealed class CampaignCase : IAsyncDisposable
 {
     internal const string Count = "SELECT count(*) FROM content.campaign";
 
+    /// <summary>Makes the one annotation there is one of a trial, from before any campaign, which only the superuser can with the guards of the table set aside.</summary>
+    internal const string ToTrial =
+        "ALTER TABLE content.annotation DISABLE TRIGGER USER; UPDATE content.annotation SET campaign_id = NULL, recorded_at = '2026-01-01T00:00:00Z'; ALTER TABLE content.annotation ENABLE TRIGGER USER";
+
     internal static readonly CampaignSetting Setting = new(SeededAnnotations.Version, Suggests: true);
 
     internal static readonly CampaignDrawing Drawing = new(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare);

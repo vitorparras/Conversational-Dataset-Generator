@@ -102,6 +102,21 @@ public sealed class CampaignAssignmentTests
         Assert.Equal(more.Order(), (await MineAsync(ready, ready.World.First)).Intersect(await MineAsync(ready, ready.World.Second)).Order());
     }
 
+    [DatabaseFact]
+    public async Task ItemReadInATrialIsNotNewToWhoReadIt()
+    {
+        await using var ready = await CampaignCase.CreateAsync();
+        var first = await ready.OpenedAsync();
+        Assert.Equal(AnnotationOutcome.Recorded, await CampaignCase.AnnotateAsync(ready.World, ready.Comments[0], ready.World.First));
+        _ = await ready.World.Content.AsSuperuserAsync(CampaignCase.ToTrial);
+        Assert.Equal(CampaignOutcome.Done, await ready.CloseAsync(first.Id));
+
+        Assert.Equal(CampaignOutcome.Done, (await ready.OpenAsync(ready.Declared with { PairPercent = 0 })).Outcome);
+
+        Assert.Equal("2,1", await ready.World.Content.InDomainAsync(1, "SELECT string_agg(pairable::text, ',' ORDER BY id) FROM content.campaign"));
+        Assert.Equal([ready.Comments[0]], await MineAsync(ready, ready.World.Second));
+    }
+
     private static async Task<IReadOnlyDictionary<long, string>> CodesAsync(CampaignCase ready, long campaign)
     {
         var listed = Assert.IsType<string>(await ready.World.Content.InDomainAsync(ContentActor.Person(ready.World.Curator), 1, Codes, ("campaign", campaign)));

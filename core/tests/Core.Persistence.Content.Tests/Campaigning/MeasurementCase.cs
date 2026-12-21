@@ -1,0 +1,108 @@
+using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
+using Core.Host.Campaigning;
+using Core.Persistence.Content;
+using Core.Persistence.Content.Campaigning;
+using Core.Persistence.Content.Measuring;
+using Core.Persistence.Tests.Content;
+using Core.Persistence.Tests.Fixtures;
+
+namespace Core.Persistence.Tests.Campaigning;
+
+/// <summary>A campaign open over four comments, each drawn for the same two people, a person who evaluates the domain, and the piece of production that measures.</summary>
+internal sealed class MeasurementCase : IAsyncDisposable
+{
+    internal const string CategoryA = "zqx-cat-a";
+    internal const string CategoryB = "zqx-cat-b";
+
+    /// <summary>The limit of the small slice in the case.</summary>
+    internal const int Limit = 2;
+
+    private readonly CampaignCase opened;
+
+    private MeasurementCase(CampaignCase opened, long evaluator, IReadOnlyList<long> items)
+    {
+        (this.opened, Evaluator, Items) = (opened, evaluator, items);
+        Measurements = new Measurements(World.Content.DataSource, TimeProvider.System, CampaignReadingsMeasure.Measure);
+    }
+
+    internal Measurements Measurements { get; }
+
+    internal long Evaluator { get; }
+
+    internal IReadOnlyList<long> Items { get; }
+
+    internal AssignmentWorld World => opened.World;
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [SuppressMessage("Reliability", "CA2000", Justification = "The case of the campaign goes to the one that is returned, which disposes it.")]
+    internal static async Task<MeasurementCase> CreateAsync()
+    {
+        var opened = await CampaignCase.CreateAsync();
+        await opened.World.Content.Database.RunAsOwnerAsync(["INSERT INTO public.person (name, function_name) VALUES ('zqx-avaliadora', 'Avaliação')", .. SeededGrants.FollowingTheRegistry]);
+        var (_, more) = await opened.World.MaterialAsync("comment", 2, covered: false);
+        return new MeasurementCase(opened, await opened.World.Content.PersonAsync("zqx-avaliadora"), [.. opened.Comments, .. more]);
+    }
+
+    /// <summary>Opens a campaign over the four comments, after closing the one that is open; the first gives every item to the pair, a later one half, since a pair only comes from what neither read.</summary>
+    internal async Task<Campaign> OpenAsync(bool suggestion = false)
+    {
+        var declared = opened.Declared with { Suggestion = suggestion };
+        if (await opened.Campaigns.LatestAsync(1, Token) is { } last)
+        {
+            Assert.Equal(CampaignOutcome.Done, await opened.CloseAsync(last.Id));
+            declared = declared with { PairPercent = 50 };
+        }
+
+        Assert.Equal(CampaignOutcome.Done, (await opened.OpenAsync(declared)).Outcome);
+        return await opened.LatestAsync();
+    }
+
+    /// <summary>Records what the person read in the item, and answers its identifier.</summary>
+    internal async Task<long> ReadAsync(int item, long person, string category = CategoryA, long? corrects = null)
+    {
+        var result = await CampaignCase.RecordAsync(World, SeededAnnotations.Row(1, person, Items[item], category) with { Corrects = corrects });
+        Assert.Equal(AnnotationOutcome.Recorded, result.Outcome);
+        return Assert.IsType<long>(result.Id);
+    }
+
+    /// <summary>Records the same reading of each item by the two people.</summary>
+    internal async Task AgreeAsync(params int[] items)
+    {
+        foreach (var item in items)
+        {
+            _ = await ReadAsync(item, World.First);
+            _ = await ReadAsync(item, World.Second);
+        }
+    }
+
+    internal async Task<MeasurementOutcome> MeasureAsync(long campaign, bool everyReplicated = false, long? person = null) =>
+        (await Measurements.MeasureAsync(new CampaignAct(1, person ?? Evaluator), new MeasurementRequest([campaign], everyReplicated, Limit), Token)).Outcome;
+
+    /// <summary>The measurements kept of the campaign, the last first, read by who evaluates.</summary>
+    internal async Task<IReadOnlyList<Measurement>> KeptAsync(long campaign)
+    {
+        var series = await SeriesAsync(campaign, Evaluator);
+        Assert.Equal(SeriesOutcome.Read, series.Outcome);
+        return series.Measurements;
+    }
+
+    internal Task<MeasurementSeries> SeriesAsync(long campaign, long person) => Measurements.OfCampaignAsync(new CampaignAct(1, person), campaign, Token);
+
+    /// <summary>The number of the grant of the person in the domain of the case.</summary>
+    internal async Task<long> GrantAsync(long person) => long.Parse(
+        Assert.Single(await World.Content.Database.FirstColumnAsOwnerAsync(
+            string.Create(CultureInfo.InvariantCulture, $"SELECT max(id)::text FROM public.domain_grant WHERE person_id = {person} AND domain_id = 1"))),
+        CultureInfo.InvariantCulture);
+
+    /// <summary>The events of the readings of the counts and of the measurements the chain holds, in order: the domain, the reason, the grant with the slice and who read.</summary>
+    internal Task<IReadOnlyList<string>> ReadingsAsync() => World.Content.Database.FirstColumnAsOwnerAsync(
+        "SELECT concat_ws('|', item_kind, item_id, reason, reference, actor_person_id) FROM public.custody_event WHERE step = 'metrics_read' ORDER BY sequence");
+
+    /// <summary>The events of the measurements the chain holds, in order: the measurement, the step, the reason, the grant and who acted.</summary>
+    internal Task<IReadOnlyList<string>> EventsAsync() => World.Content.Database.FirstColumnAsOwnerAsync(
+        "SELECT concat_ws('|', item_id, step, reason, reference, actor_person_id) FROM public.custody_event WHERE item_kind = 'measurement' ORDER BY sequence");
+
+    public ValueTask DisposeAsync() => opened.DisposeAsync();
+}

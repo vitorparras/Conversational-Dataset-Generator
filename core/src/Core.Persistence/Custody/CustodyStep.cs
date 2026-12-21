@@ -194,7 +194,7 @@ public enum CustodyStep
     /// <summary>A person was declared to answer for the key of the reversal or for the owner credential, by the system with the owner credential: the item is the declaration and the reference the role, never a name.</summary>
     CustodianDeclared,
 
-    /// <summary>A person read the counts of a domain, never a text: the item is the domain, the reference the grant and the slice, never a number.</summary>
+    /// <summary>A person read the counts of a domain or the measurements of a campaign, never a text: the item is the domain, the reference the grant and the slice, never a number read.</summary>
     MetricsRead,
 
     /// <summary>A person recorded an annotation: the item is the annotation, never a category nor a word of the material.</summary>
@@ -244,4 +244,7 @@ public enum CustodyStep
 
     /// <summary>Who curates the domain opened the name behind one code of a campaign: the item is the campaign, and the reference is the person, never the code nor the name.</summary>
     CampaignLabelRead,
+
+    /// <summary>A campaign was measured and the measurement kept, under the grant the reference names; the item is the measurement, and nothing says what it gave.</summary>
+    MeasurementRecorded,
 }

@@ -1,11 +1,13 @@
 using System.Numerics;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Core.Agreement.Tests;
 
 /// <summary>The cases of core/tests/fixtures/agreement, each with the answers worked out by hand and why.</summary>
 internal static class KnownAnswers
 {
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
     private static readonly Lazy<IReadOnlyList<KnownCase>> Cases = new(Read);
 
     public static IEnumerable<string> Names => Cases.Value.Select(known => known.Name);
@@ -22,7 +24,7 @@ internal static class KnownAnswers
     private static IReadOnlyList<KnownCase> Read()
     {
         var text = File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "agreement", "known-answers.json"));
-        return JsonSerializer.Deserialize<KnownFile>(text, JsonSerializerOptions.Web)?.Cases ?? throw new InvalidOperationException("The set of known answers is empty.");
+        return JsonSerializer.Deserialize<KnownFile>(text, Json)?.Cases ?? throw new InvalidOperationException("The set of known answers is empty.");
     }
 
     private sealed record KnownFile(IReadOnlyList<KnownCase> Cases);

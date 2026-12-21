@@ -16,4 +16,7 @@ public sealed record ItemReading(long? Item, string Person, IReadOnlyList<string
 
     /// <summary>The stretch marked; none when the annotation is of the whole item.</summary>
     public ReadingSpan? Span { get; init; }
+
+    /// <summary>How the categories relate to the suggestion the person was shown.</summary>
+    public ReadingProvenance Provenance { get; init; }
 }

@@ -59,4 +59,7 @@ public enum CustodyItemKind
 
     /// <summary>A campaign, by its identifier: what its opening and its closing are about.</summary>
     Campaign,
+
+    /// <summary>A divergence between the two readings of an item, by its identifier: what its opening and its resolution are about.</summary>
+    Divergence,
 }

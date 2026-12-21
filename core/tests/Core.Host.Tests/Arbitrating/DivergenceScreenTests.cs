@@ -127,7 +127,8 @@ public sealed class DivergenceScreenTests
     public async Task WithNoDatabaseDeclaredTheQueueSaysItCannot()
     {
         var token = TestContext.Current.CancellationToken;
-        await using var host = await SessionedHost.StartAsync(services => services, DivergenceScreensEndpoint.Map, token);
+        await using var host = await SessionedHost.StartAsync(
+            services => services.AddSingleton(_ => new ServiceCollection().BuildServiceProvider()), DivergenceScreensEndpoint.Map, token);
         var session = host.SeedSession();
 
         using var list = await host.GetAsync(ScreenPaths.Divergences, session, encrypted: true, token);

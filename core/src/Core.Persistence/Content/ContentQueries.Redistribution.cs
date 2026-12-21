@@ -24,6 +24,11 @@ public static partial class ContentQueries
     internal const string ReadCampaignReaders =
         "SELECT m.person_id, m.label FROM content.campaign_person m WHERE m.campaign_id = @campaign AND public.function_in(m.person_id, m.domain_id) IS NOT DISTINCT FROM @annotation";
 
+    /// <summary>The last grant of each person of the campaign who no longer annotates in the domain, whether the daily round has already removed what they had or not.</summary>
+    internal const string ReadEndedReaderGrants =
+        "SELECT pg_catalog.max(g.id) FROM content.campaign_person m JOIN public.domain_grant g ON g.person_id = m.person_id AND g.domain_id = m.domain_id "
+        + "WHERE m.campaign_id = @campaign AND public.function_in(m.person_id, m.domain_id) IS DISTINCT FROM @annotation GROUP BY m.person_id";
+
     /// <summary>
     /// Under each code of the campaign, by code: whether the person still annotates, the items they cover or left, the ones of these drawn for two people, the ones they annotated and the ones
     /// they left. Of the people who no longer cover an item, the last to have it are the ones who left what it lacks, so that the sum over the codes is what the campaign lacks.

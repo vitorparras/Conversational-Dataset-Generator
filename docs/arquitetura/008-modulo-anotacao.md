@@ -95,7 +95,9 @@ Atribuição, entre quem ainda anota: vai a quem não tem o item nem o leu, para
 um. O que ela anotou fica. A semente é o SHA-256 de `<semente da campanha>/redistribution/<n>`, com
 `n` igual ao número de sorteios já feitos: sai da campanha, e ninguém escolhe um sorteio pedindo
 outro. O item que falta a duas pessoas passa duas vezes pela mesma conta. Sem quem possa receber, a
-tela diz quantos ficam sem par, e nada é gravado por eles.
+tela diz quantos ficam sem par, e nada é gravado por eles. Repartir remove também, na mesma
+transação e sem esperar a rodada diária, as atribuições de quem não anota mais: quem volta a ter
+concessão não encontra o que já saiu para outra pessoa.
 
 A Atribuição mostra as pessoas pelo código. O nome sai um código por vez, a pedido da Curadoria, na
 transação que registra a consulta: sem o registro não há nome.

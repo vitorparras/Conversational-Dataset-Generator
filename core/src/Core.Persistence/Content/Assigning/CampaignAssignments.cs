@@ -62,7 +62,10 @@ public sealed class CampaignAssignments
         }
     }
 
-    /// <summary>Draws again the readings left in the campaign among who still annotates in it, and writes them with their events. What was annotated, and what each person has, stays.</summary>
+    /// <summary>
+    /// Draws again the readings left in the campaign among who still annotates in it, and writes them with their events. What was annotated, and what each of them has, stays; who no longer annotates
+    /// loses the assignments still in force.
+    /// </summary>
     /// <param name="act">Who asks, and where.</param>
     /// <param name="campaign">The campaign, which must be the one open in the domain.</param>
     /// <param name="division">The division the person confirmed; when the draw gives another, or nobody can receive, nothing is written.</param>
@@ -87,7 +90,6 @@ public sealed class CampaignAssignments
                 var of = Of(campaign);
                 var draws = await DrawsAsync(scope, of, cancellationToken).ConfigureAwait(false);
                 var drawn = await Redistribution.DrawAsync(scope, drawing, draws, of, cancellationToken).ConfigureAwait(false);
-                await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
                 var received = drawn.Received();
                 if (received.Count == 0 || AssignmentBoard.DivisionOf(drawn.Left, received) != division)
                 {
@@ -95,6 +97,14 @@ public sealed class CampaignAssignments
                     return null;
                 }
 
+                // Before the daily round does it: whoever comes back would hold again what is now given to another, a pair nobody drew.
+                if (await RemoveEndedAsync(scope, of, cancellationToken).ConfigureAwait(false) is { } unremoved)
+                {
+                    unwritten = new CampaignResult(CampaignOutcome.NotRecorded) { Refusal = unremoved };
+                    return null;
+                }
+
+                await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
                 if (await drawn.WriteAsync(scope, act, campaign, cancellationToken).ConfigureAwait(false) is { } refused)
                 {
                     unwritten = new CampaignResult(CampaignOutcome.NotRecorded) { Refusal = refused };
@@ -129,6 +139,20 @@ public sealed class CampaignAssignments
             () => new CampaignResult(CampaignOutcome.LabelUnknown),
             cancellationToken).ConfigureAwait(false);
         return recorded.Outcome == CampaignOutcome.Done ? new LabelLookup(CampaignOutcome.Done, holder.Name, holder.At) : new LabelLookup(recorded.Outcome);
+    }
+
+    /// <summary>Removes, as the system declared, the assignments in force of the people of the campaign who no longer annotate, by the rule of the grant that ended; the answer of the chain that refused one, or none.</summary>
+    private static async Task<CustodyResult?> RemoveEndedAsync(CustodyScope scope, Bound[] of, CancellationToken cancellationToken)
+    {
+        foreach (var grant in await RowsAsync(scope, ContentQueries.ReadEndedReaderGrants, of, row => row.GetInt64(0), cancellationToken).ConfigureAwait(false))
+        {
+            if (await AssignmentRule.OnGrantAsync(scope, grant, cancellationToken).ConfigureAwait(false) is { Outcome: not CustodyOutcome.Appended } refused)
+            {
+                return refused;
+            }
+        }
+
+        return null;
     }
 
     private static Task<List<AssignmentDraw>> DrawsAsync(CustodyScope scope, Bound[] of, CancellationToken cancellationToken) =>

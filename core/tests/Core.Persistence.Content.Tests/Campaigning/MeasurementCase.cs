@@ -45,15 +45,17 @@ internal sealed class MeasurementCase : IAsyncDisposable
         return new MeasurementCase(opened, await opened.World.Content.PersonAsync("zqx-avaliadora"), [.. opened.Comments, .. more]);
     }
 
-    /// <summary>Opens a campaign over the four comments, after closing the one that is open.</summary>
+    /// <summary>Opens a campaign over the four comments, after closing the one that is open; the first gives every item to the pair, a later one half, since a pair only comes from what neither read.</summary>
     internal async Task<Campaign> OpenAsync(bool suggestion = false)
     {
+        var declared = opened.Declared with { Suggestion = suggestion };
         if (await opened.Campaigns.LatestAsync(1, Token) is { } last)
         {
             Assert.Equal(CampaignOutcome.Done, await opened.CloseAsync(last.Id));
+            declared = declared with { PairPercent = 50 };
         }
 
-        Assert.Equal(CampaignOutcome.Done, (await opened.OpenAsync(opened.Declared with { Suggestion = suggestion })).Outcome);
+        Assert.Equal(CampaignOutcome.Done, (await opened.OpenAsync(declared)).Outcome);
         return await opened.LatestAsync();
     }
 

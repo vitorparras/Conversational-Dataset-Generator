@@ -58,10 +58,11 @@ public sealed class MeasurementTests
         Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id));
 
         var results = Assert.Single(await ready.KeptAsync(campaign.Id)).Results;
-        var labels = await ready.World.Content.Database.FirstColumnAsOwnerAsync(
-            string.Create(CultureInfo.InvariantCulture, $"SELECT label FROM content.campaign_person WHERE campaign_id = {campaign.Id}"));
+        var listed = await ready.World.Content.InDomainAsync(
+            ContentActor.Person(ready.World.Curator), 1, "SELECT string_agg(label, ',') FROM content.campaign_person WHERE campaign_id = @campaign", ("campaign", campaign.Id));
+        var labels = Assert.IsType<string>(listed).Split(',');
         var names = await ready.World.Content.Database.FirstColumnAsOwnerAsync("SELECT name FROM public.person");
-        Assert.Equal(2, labels.Count);
+        Assert.Equal(2, labels.Length);
         Assert.All(labels, label => Assert.Contains($"\"person\":\"{label}\"", results, StringComparison.Ordinal));
         Assert.All(names, name => Assert.DoesNotContain(name, results, StringComparison.Ordinal));
         Assert.DoesNotMatch("\"person\":\"?[0-9]+\"?[,}]", results);

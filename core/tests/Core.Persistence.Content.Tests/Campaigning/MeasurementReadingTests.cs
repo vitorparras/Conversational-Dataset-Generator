@@ -21,11 +21,13 @@ public sealed class MeasurementReadingTests
         Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id));
         Assert.Empty(await ready.ReadingsAsync());
 
+        var grant = await ready.GrantAsync(ready.Evaluator);
+
         var read = await ready.SeriesAsync(campaign.Id, ready.Evaluator);
 
         Assert.Equal((SeriesOutcome.Read, 1), (read.Outcome, read.Measurements.Count));
         Assert.Equal(
-            [string.Create(CultureInfo.InvariantCulture, $"domain|1|counts_read|concessao/{await ready.GrantAsync(ready.Evaluator)}/campanha/{campaign.Id}|{ready.Evaluator}")],
+            [string.Create(CultureInfo.InvariantCulture, $"domain|1|counts_read|concessao/{grant}/campanha/{campaign.Id}|{ready.Evaluator}")],
             await ready.ReadingsAsync());
     }
 

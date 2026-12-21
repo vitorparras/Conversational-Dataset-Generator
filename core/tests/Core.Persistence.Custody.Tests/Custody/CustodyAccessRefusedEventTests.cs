@@ -61,7 +61,11 @@ public sealed class CustodyAccessRefusedEventTests
     [Fact]
     public void ReadingOfTheMeasurementsOfACampaignNamesTheGrantAndTheCampaign()
     {
-        Assert.Equal(CustodyEvent.MetricsRead(7, 2, 5, null) with { Reference = "concessao/5/campanha/3" }, CustodyEvent.MeasurementsRead(7, 2, 5, 3));
+        var read = CustodyEvent.MeasurementsRead(7, 2, 5, 3);
+
+        Assert.Equal(
+            (CustodyAuthor.Person(7), new CustodyItem(CustodyItemKind.Domain, 2), CustodyStep.MetricsRead, CustodyReason.CountsRead, "concessao/5/campanha/3"),
+            (read.Author, read.Item, read.Step, read.Reason, read.Reference));
         Assert.Equal("campaignId", Assert.Throws<ArgumentOutOfRangeException>(() => CustodyEvent.MeasurementsRead(7, 2, 5, 0)).ParamName);
     }
 

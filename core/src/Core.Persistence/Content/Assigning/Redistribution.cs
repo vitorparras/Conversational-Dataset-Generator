@@ -58,7 +58,7 @@ internal sealed record Redistribution(string Seed, int Left, IReadOnlyDictionary
         foreach (var (person, items) in Given.Where(share => share.Value.Count > 0))
         {
             var assignment = new AssignmentAct(CustodyAuthor.Person(act.PersonId), new CustodyItem(CustodyItemKind.Campaign, campaign), act.DomainId, person);
-            if (await AssignmentWriting.MakeAsync(scope, assignment, (campaign, Seed), items, cancellationToken).ConfigureAwait(false) is { Outcome: not CustodyOutcome.Appended } refused)
+            if (await AssignmentWriting.MakeAsync(scope, assignment, (campaign, Seed, []), items, cancellationToken).ConfigureAwait(false) is { Outcome: not CustodyOutcome.Appended } refused)
             {
                 return refused;
             }

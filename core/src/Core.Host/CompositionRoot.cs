@@ -1,4 +1,3 @@
-using Core.Agreement;
 using Core.Annotation;
 using Core.Annotation.Suggesting;
 using Core.Boundary.Contracts;
@@ -327,10 +326,10 @@ internal static class CompositionRoot
                 ? new Assignments(source)
                 : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
-                ? new Campaigns(source, provider.GetRequiredService<TimeProvider>(), new CampaignDrawing(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare))
+                ? new Campaigns(source, provider.GetRequiredService<TimeProvider>(), CampaignDraws.Drawing)
                 : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
-                ? new CampaignAssignments(source, provider.GetRequiredService<TimeProvider>(), new CampaignDrawing(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare))
+                ? new CampaignAssignments(source, provider.GetRequiredService<TimeProvider>(), CampaignDraws.Drawing)
                 : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
                 ? new Measurements(source, provider.GetRequiredService<TimeProvider>(), CampaignReadingsMeasure.Measure)

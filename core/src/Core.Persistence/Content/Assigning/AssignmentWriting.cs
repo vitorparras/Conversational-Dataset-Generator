@@ -14,13 +14,18 @@ internal static class AssignmentWriting
 {
     internal const NpgsqlDbType IdentifierArray = (NpgsqlDbType)((int)NpgsqlDbType.Array + (int)NpgsqlDbType.Bigint);
 
-    /// <summary>Assigns the items of the campaign to the person, in the order given and after the ones they have, under the seed they were drawn from; the answer of the chain.</summary>
-    internal static Task<CustodyResult> MakeAsync(CustodyScope scope, AssignmentAct act, (long Campaign, string Seed) draw, IReadOnlyList<long> items, CancellationToken cancellationToken)
+    /// <summary>
+    /// Assigns the items of the campaign to the person, in the order given and after the ones they have, and then the ones among them that come back, under the seed they were drawn from; the
+    /// answer of the chain.
+    /// </summary>
+    internal static Task<CustodyResult> MakeAsync(
+        CustodyScope scope, AssignmentAct act, (long Campaign, string Seed, IReadOnlyList<long> Returning) draw, IReadOnlyList<long> items, CancellationToken cancellationToken)
     {
         Bound[] values =
         [
             new("domain", NpgsqlDbType.Integer, act.DomainId), new("person", NpgsqlDbType.Bigint, act.PersonId), new("by", NpgsqlDbType.Bigint, act.Author.PersonId),
             new("campaign", NpgsqlDbType.Bigint, draw.Campaign), new("seed", NpgsqlDbType.Text, draw.Seed), new("items", IdentifierArray, items.ToArray()),
+            new("returning", IdentifierArray, draw.Returning.ToArray()),
         ];
         return AfterItsEventAsync(scope, CustodyEvent.AssignmentMade(act.Author, act.About, act.PersonId), (ContentQueries.InsertAssignments, values), cancellationToken);
     }

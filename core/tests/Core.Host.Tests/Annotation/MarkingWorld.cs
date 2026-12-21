@@ -2,9 +2,9 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Net;
 using System.Text.Json;
-using Core.Agreement;
 using Core.Annotation;
 using Core.Annotation.Suggesting;
+using Core.Host.Campaigning;
 using Core.Host.Endpoints;
 using Core.Host.Marking;
 using Core.Host.Operators;
@@ -118,7 +118,7 @@ internal sealed class MarkingWorld : IAsyncDisposable
                 .AddSingleton(new DomainListing(source)).AddSingleton<DomainGrants>(new RegisteredDomainGrants(source))
                 .AddSingleton(new AnnotationDrafts(source, DraftLifetime))
                 .AddSingleton(new Annotations(source, TimeProvider.System, SeededAnnotations.Alike)).AddSingleton(new Assignments(source))
-                .AddSingleton(new Campaigns(source, TimeProvider.System, new CampaignDrawing(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare)))
+                .AddSingleton(new Campaigns(source, TimeProvider.System, CampaignDraws.Drawing))
                 .AddSingleton(new PersonalDataReports(source, TimeProvider.System)).AddSingleton(new ItemReports(source, TimeProvider.System))
                 .AddSingleton(new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(world.Key).BuildServiceProvider()).AddSingleton(TimeProvider.System).AddSingleton(ReadingDesk.Of)
                 .AddTransient(_ => new MarkingDesk(world.kept, world.Mechanism, world.Forms)).AddTransient(_ => world.Opened)

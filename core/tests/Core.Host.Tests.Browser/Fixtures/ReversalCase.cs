@@ -1,9 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using Core.Agreement;
 using Core.Annotation;
 using Core.Annotation.Suggesting;
 using Core.Boundary.Contracts;
+using Core.Host.Campaigning;
 using Core.Host.Endpoints;
 using Core.Host.Marking;
 using Core.Ingestion.Contracts.Reversal;
@@ -91,9 +91,9 @@ internal sealed class ReversalCase : IAsyncDisposable
                         .AddSingleton(provider => new Annotations(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System, SeededAnnotations.Alike))
                         .AddSingleton(provider => new Assignments(provider.GetRequiredService<NpgsqlDataSource>()))
                         .AddSingleton(provider => new Campaigns(
-                            provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System, new CampaignDrawing(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare)))
+                            provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System, CampaignDraws.Drawing))
                         .AddSingleton(provider => new CampaignAssignments(
-                            provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System, new CampaignDrawing(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare)))
+                            provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System, CampaignDraws.Drawing))
                         .AddSingleton(provider => new PersonalDataReports(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))
                         .AddSingleton(provider => new ItemReports(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))
                         .AddSingleton(provider => new AnnotationDrafts(provider.GetRequiredService<NpgsqlDataSource>(), TimeSpan.FromDays(7))),

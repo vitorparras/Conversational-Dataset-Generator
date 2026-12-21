@@ -6,8 +6,8 @@ using Npgsql;
 namespace Core.Persistence.Tests.Content;
 
 /// <summary>
-/// No annotation reaches another before the comparison, and the database is what holds it: a person reads only the annotations they wrote, the person who arbitrates reads those of an
-/// item once two other people annotated it, a second pass of the same person is not independent whatever the writer declares, and a person holds one grant in force per domain.
+/// No annotation reaches another before the comparison, and the database is what holds it: a person reads only the annotations they wrote, the person who arbitrates
+/// included, whoever else annotated the item, a second pass of the same person is not independent whatever the writer declares, and a person holds one grant in force per domain.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class AnnotationIndependenceTests
@@ -16,10 +16,6 @@ public sealed class AnnotationIndependenceTests
         "INSERT INTO public.person (name, function_name) VALUES ('zqx-anotadora-b', 'Anotação'), ('zqx-arbitra', 'Arbitragem')";
 
     private const string Reached = "SELECT id FROM content.annotation ORDER BY id";
-
-    // The annotations, then who the transaction acts for and the probe token once the reading is over: the reading gives back the actor it was declared with, and no token.
-    private const string ReachedThenActor =
-        "SELECT id FROM content.annotation ORDER BY id; SELECT current_setting('app.actor', true) || '|' || coalesce(current_setting('app.event_domain_probe', true), '')";
 
     private const string Marks = "SELECT id || ':' || not_independent FROM content.annotation ORDER BY id";
 
@@ -52,20 +48,19 @@ public sealed class AnnotationIndependenceTests
     }
 
     [DatabaseFact]
-    public async Task ArbitrationReachesBothAfterClosing()
+    public async Task ArbitrationReachesNoneAfterTwoPeopleAnnotated()
     {
         await using var world = await WorldAsync();
         var (first, other, arbiter, curator) =
             (await world.PersonAsync("zqx-active"), await world.PersonAsync("zqx-anotadora-b"), await world.PersonAsync("zqx-arbitra"), await world.PersonAsync("zqx-curator"));
-        var (closed, twice) = (await ItemAsync(world), await ItemAsync(world, "outro texto zqx"));
-        var both = $"{await SeededAnnotations.RecordAsync(world.DataSource, 1, first, closed)},{await SeededAnnotations.RecordAsync(world.DataSource, 1, other, closed, "zqx-cat-b")}";
-        _ = await SeededAnnotations.RecordAsync(world.DataSource, 1, first, twice);
-        _ = await SeededAnnotations.RecordAsync(world.DataSource, 1, first, twice, "zqx-cat-b");
+        var item = await ItemAsync(world);
+        _ = await SeededAnnotations.RecordAsync(world.DataSource, 1, first, item);
+        _ = await SeededAnnotations.RecordAsync(world.DataSource, 1, other, item, "zqx-cat-b");
 
-        var byArbiter = await ReadAsync(world, arbiter, ReachedThenActor);
+        var byArbiter = await ReadAsync(world, arbiter, Reached);
         var byCurator = await ReadAsync(world, curator, Reached);
 
-        Assert.Equal(($"{both},person:{arbiter}|", string.Empty), (byArbiter, byCurator));
+        Assert.Equal((string.Empty, string.Empty), (byArbiter, byCurator));
     }
 
     [DatabaseFact]

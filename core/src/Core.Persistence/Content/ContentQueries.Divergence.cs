@@ -15,10 +15,32 @@ public static partial class ContentQueries
     internal const string InsertDivergence =
         "INSERT INTO content.divergence (domain_id, campaign_id, item_id, first_annotation_id, second_annotation_id, differs) VALUES (@domain, @campaign, @item, @first, @second, @differs) RETURNING id";
 
-    /// <summary>The two readings of a divergence, lower number first; no row when the divergence is not there or its item was emptied.</summary>
+    /// <summary>The two readings of a divergence, in the order they are shown; no row when the divergence is not there or its item was emptied.</summary>
     internal const string ReadDivergencePair =
-        "SELECT d.first_annotation_id, d.second_annotation_id FROM content.divergence d WHERE d.id = @divergence "
-        + "AND NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = d.item_id)";
+        "SELECT CASE WHEN o.lower_first THEN d.first_annotation_id ELSE d.second_annotation_id END, CASE WHEN o.lower_first THEN d.second_annotation_id ELSE d.first_annotation_id END "
+        + "FROM content.divergence d CROSS JOIN LATERAL (SELECT public.divergence_lower_first(d.id) AS lower_first) o WHERE d.id = @divergence AND " + DivergenceKeepsItsText;
+
+    /// <summary>The divergences nobody resolved, the oldest first, without those of an item the person annotated. Read by the system.</summary>
+    internal const string ReadOpenDivergences =
+        "SELECT " + DivergenceTold + " FROM content.divergence d WHERE NOT EXISTS (SELECT 1 FROM content.resolution r WHERE r.divergence_id = d.id) "
+        + "AND " + DivergenceKeepsItsText + " AND " + DivergenceOfAnItemNotAnnotated + " ORDER BY d.opened_at, d.id";
+
+    /// <summary>One divergence, resolved or not, with the reasons for not deciding of the version of its campaign; no row for who annotated its item. Read by the system.</summary>
+    internal const string ReadOneDivergence =
+        "SELECT " + DivergenceTold + ", v.undecided_reasons FROM content.divergence d JOIN content.campaign c ON c.id = d.campaign_id "
+        + "JOIN content.taxonomy_version v ON v.domain_id = c.domain_id AND v.version = c.taxonomy_version "
+        + "WHERE d.id = @divergence AND " + DivergenceKeepsItsText + " AND " + DivergenceOfAnItemNotAnnotated;
+
+    /// <summary>The two readings of an open divergence, from the one function that gives them to who arbitrates.</summary>
+    internal const string ReadBlindReadings =
+        "SELECT b.categories, b.principal, b.principal_derived, b.axis_values, b.undecided_reason, b.support_starts, b.support_ends, b.support_stale "
+        + "FROM public.arbitration_readings(@divergence) b ORDER BY b.place";
+
+    /// <summary>How many items were resolved as undecidable, by campaign and reason. Read by the system.</summary>
+    internal const string ReadUndecidableCounts =
+        "SELECT t.campaign, t.undecided_reason, pg_catalog.count(*)::integer FROM (SELECT " + CampaignOfDivergence + " AS campaign, r.undecided_reason "
+        + "FROM content.resolution r JOIN content.divergence d ON d.id = r.divergence_id WHERE r.chosen_annotation_id IS NULL AND " + DivergenceKeepsItsText + ") t "
+        + "GROUP BY t.campaign, t.undecided_reason ORDER BY t.campaign, t.undecided_reason NULLS FIRST";
 
     /// <summary>Writes the resolution, with the reading not chosen as the one refused; the database keeps one per divergence.</summary>
     internal const string InsertResolution =
@@ -41,6 +63,14 @@ public static partial class ContentQueries
         + "AND n.outcome = 'decided') AS decided "
         + "FROM content.campaign_item i LEFT JOIN content.divergence d ON d.campaign_id = i.campaign_id AND d.item_id = i.item_id LEFT JOIN content.resolution r ON r.divergence_id = d.id "
         + "WHERE i.campaign_id = @campaign AND NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = i.item_id) ORDER BY i.item_id";
+
+    private const string CampaignOfDivergence = "(SELECT pg_catalog.count(*) FROM content.campaign o WHERE o.id <= d.campaign_id)::integer";
+
+    private const string DivergenceTold = "d.id, d.item_id, " + CampaignOfDivergence + ", d.differs, d.opened_at";
+
+    private const string DivergenceKeepsItsText = "NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = d.item_id)";
+
+    private const string DivergenceOfAnItemNotAnnotated = "NOT EXISTS (SELECT 1 FROM content.annotation n WHERE n.item_id = d.item_id AND n.author_id = @person)";
 
     /// <summary>Every divergence of the domain declared, for the copy of the data.</summary>
     internal const string ReadCopyDivergence = "SELECT pg_catalog.to_jsonb(t)::text FROM content.divergence t ORDER BY id";

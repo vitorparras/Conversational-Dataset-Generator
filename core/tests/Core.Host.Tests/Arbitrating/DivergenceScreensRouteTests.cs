@@ -162,6 +162,21 @@ public sealed class DivergenceScreensRouteTests
     }
 
     [DatabaseFact]
+    public async Task DecisionTheChainRefusesIsToldAndRecordsNothing()
+    {
+        await using var world = await DivergenceWorld.CreateAsync();
+        var (_, divergence) = await world.DivergeAsync();
+        await world.Marking.RefuseInTheChainAsync("divergence_resolved");
+
+        var refused = await world.DecideAsync(divergence, DivergenceTexts.First, "outro");
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, refused.Status);
+        Assert.Contains("A decisão não foi gravada", refused.Page, StringComparison.Ordinal);
+        Assert.NotNull(MainOf(refused.Page).QuerySelector($"input[name='{DivergenceScreen.DecisionField}'][value='{DivergenceTexts.First}'][checked]"));
+        Assert.Equal(["0"], await world.Marking.ReadAsync("SELECT count(*)::text FROM content.resolution"));
+    }
+
+    [DatabaseFact]
     public async Task DecisionThatLacksAFieldComesBackAndRecordsNothing()
     {
         await using var world = await DivergenceWorld.CreateAsync();

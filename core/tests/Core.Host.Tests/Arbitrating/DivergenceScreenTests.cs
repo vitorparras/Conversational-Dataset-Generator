@@ -101,6 +101,18 @@ public sealed class DivergenceScreenTests
     }
 
     [Fact]
+    public async Task PrincipalThatCameFromATieIsToldAsOne()
+    {
+        var tied = Decided with { Categories = ["zqx-cat-a", "zqx-cat-b"], PrincipalDerived = true };
+
+        var page = await PageAsync(new() { [nameof(DivergenceScreen.Read)] = new BlindDivergence(Open(1), [tied, Decided], []) });
+
+        Assert.Equal(
+            ["Empate entre as marcadas, com Categoria ZQX A como principal", "Categoria ZQX A"],
+            page.QuerySelectorAll(".leitura").Select(reading => Facts(reading).Single(fact => fact.Term == "Principal").Told));
+    }
+
+    [Fact]
     public async Task FormSentBackKeepsWhatWasGivenAndSaysTheErrorAtItsField()
     {
         var page = await PageAsync(new()

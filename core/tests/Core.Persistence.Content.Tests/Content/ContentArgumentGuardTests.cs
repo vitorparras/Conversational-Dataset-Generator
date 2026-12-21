@@ -142,6 +142,9 @@ public sealed class ContentArgumentGuardTests
                 Assert.Throws<ArgumentNullException>(() => MeasurementComparison.PreventedBy(null!, kept)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => MeasurementComparison.PreventedBy(kept, null!)).ParamName,
             ]);
+        Assert.Equal(
+            "request.Limit",
+            (await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => measurements.MeasureAsync(new CampaignAct(1, 1), new MeasurementRequest([1], EveryReplicated: false, 0), Token))).ParamName);
     }
 
     [Theory]

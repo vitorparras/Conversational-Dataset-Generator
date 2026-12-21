@@ -46,6 +46,7 @@ public sealed class Measurements
     {
         ArgumentNullException.ThrowIfNull(act);
         ArgumentNullException.ThrowIfNull(request);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(request.Limit);
         return request.Campaigns.Distinct().ToList() switch
         {
             [] => Task.FromResult(new MeasurementResult(MeasurementOutcome.NotFound)),

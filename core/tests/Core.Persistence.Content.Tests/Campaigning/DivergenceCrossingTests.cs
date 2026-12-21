@@ -11,6 +11,9 @@ namespace Core.Persistence.Tests.Campaigning;
 public sealed class DivergenceCrossingTests
 {
     private const string HeldEvent = "INSERT INTO public.custody_event (actor_system, item_kind, item_id, step, reason) VALUES (true, 'person', 1, 'person_created', 'administrative_act')";
+    private const string NewerVersion =
+        "INSERT INTO content.taxonomy_version (domain_id, version, digest, categories, axis_values, undecided_reasons) "
+        + "SELECT domain_id, 'ensaio-2', repeat('b', 64), categories, axis_values, 'zqx-motivo-novo' FROM content.taxonomy_version";
     private const string Steps = "SELECT step FROM public.custody_event WHERE step IN ('divergence_resolved', 'item_emptied') ORDER BY sequence";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -47,7 +50,14 @@ public sealed class DivergenceCrossingTests
         _ = await ready.ReadAsync(ready.Item, ready.World.First);
         var changed = new TaxonomyVersionRow(
             1, "zqx-dominio-1", "ensaio-2", new string('b', 64), "zqx-cat-a\nzqx-cat-b", "zqx-eixo/baixo\nzqx-eixo/alto", "zqx-motivo-novo");
-        Assert.Null(await new TaxonomyVersions(ready.World.Content.DataSource).RecordAsync([changed], Token));
+        var refused = await new TaxonomyVersions(ready.World.Content.DataSource).RecordAsync([changed], Token);
+        await using (var changing = await ContentTransaction.BeginAsync(ready.World.Content.DataSource, ContentActor.Of(SystemWork.Taxonomy), 1, Token))
+        {
+            // The service refuses the version while the campaign is open, so it goes straight into the database, as a copy would bring it.
+            await using var inserted = changing.CreateCommand(NewerVersion);
+            Assert.Equal(1, await inserted.ExecuteNonQueryAsync(Token));
+            await changing.CommitAsync(Token);
+        }
 
         _ = await ready.ReadAsync(ready.Item, ready.World.Second, DivergenceCase.CategoryB);
         var divergence = Assert.NotNull((await ready.StandingOfAsync(ready.Item)).DivergenceId);
@@ -56,6 +66,7 @@ public sealed class DivergenceCrossingTests
         var ofTheNew = await ready.DecideAsync(divergence, ResolutionMotive.TaxonomyReason, reason: "zqx-motivo-novo");
         var ofItsOwn = await ready.DecideAsync(divergence, ResolutionMotive.TaxonomyReason, reason: "fora-da-taxonomia");
 
+        Assert.Contains("há campanha aberta na versão 'ensaio-1'", refused, StringComparison.Ordinal);
         Assert.Equal(["contexto-insuficiente", "fora-da-taxonomia"], read.UndecidedReasons);
         Assert.Equal((ResolutionOutcome.MotiveNotListed, ResolutionOutcome.Resolved), (ofTheNew, ofItsOwn));
     }

@@ -86,9 +86,9 @@ internal sealed class DivergenceWorld : IAsyncDisposable
     internal Task StaleAsync(int start) => Marking.Submissions.Database.ExecuteAsSuperuserAsync(Text(
         $"SELECT set_config('app.domain', '{SubmissionWorld.Domain}', false); UPDATE content.annotation_support SET stale_at = now() WHERE span_start = {start}"));
 
-    internal Task<Reply> ListAsync(long? person = null, string query = "") => Marking.AnsweredAsync(ScreenPaths.Divergences + query, person: person ?? Arbiter);
+    internal Task<Reply> ListAsync(long? person = null, string query = "") => Marking.AnsweredAsync(ScreenPaths.Divergences + query, person: person ?? Arbiter, leaving: Token);
 
-    internal Task<Reply> PageAsync(long divergence, long? person = null) => Marking.AnsweredAsync(ScreenPaths.DivergenceOf(divergence), person: person ?? Arbiter);
+    internal Task<Reply> PageAsync(long divergence, long? person = null) => Marking.AnsweredAsync(ScreenPaths.DivergenceOf(divergence), person: person ?? Arbiter, leaving: Token);
 
     /// <summary>Opens the first block of the material of the divergence, as many readings of it already made as given.</summary>
     internal Task<Reply> OpenAsync(long divergence, long seen = 0) => PostAsync(divergence, [new(MaterialText.SeenKey, Text($"{seen}")), new(MaterialText.BlockKey, "1")]);
@@ -104,5 +104,5 @@ internal sealed class DivergenceWorld : IAsyncDisposable
     private static string Text(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
 
     private Task<Reply> PostAsync(long divergence, KeyValuePair<string, string>[] fields, long? person = null) =>
-        Marking.AnsweredAsync(ScreenPaths.DivergenceOf(divergence), fields, person ?? Arbiter);
+        Marking.AnsweredAsync(ScreenPaths.DivergenceOf(divergence), fields, person ?? Arbiter, Token);
 }

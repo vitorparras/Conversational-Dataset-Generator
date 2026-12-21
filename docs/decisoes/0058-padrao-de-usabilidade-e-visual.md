@@ -1,6 +1,7 @@
 # 0058 — Padrão de usabilidade e visual das telas
 
-> Decisão vigente. 2026-11-23.
+> Decisão substituída por [0089](0089-primeira-dobra-em-formulario-longo.md) quanto à primeira
+> dobra em formulário longo. 2026-11-23.
 
 ## Contexto
 

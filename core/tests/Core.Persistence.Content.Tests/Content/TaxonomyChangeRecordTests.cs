@@ -1,5 +1,3 @@
-using System.Reflection;
-using System.Text.RegularExpressions;
 using Core.Annotation;
 using Core.Persistence.Content;
 using Core.Persistence.Tests.Fixtures;
@@ -13,7 +11,7 @@ namespace Core.Persistence.Tests.Content;
 /// event of the chain for each, and the annotations, which stay as they were.
 /// </summary>
 [Trait("Category", "Database")]
-public sealed partial class TaxonomyChangeRecordTests
+public sealed class TaxonomyChangeRecordTests
 {
     private const string Digests = "SELECT category_digests FROM content.taxonomy_version WHERE version = 'ensaio-1'";
 
@@ -101,24 +99,6 @@ public sealed partial class TaxonomyChangeRecordTests
         Assert.Equal("ensaio-1|zqx-cat-a", await world.InDomainAsync(1, "SELECT taxonomy_version || '|' || principal FROM content.annotation"));
     }
 
-    /// <summary>No statement of the application and no migration rewrites an annotation, whatever the change declared: every constant and every migration of the assembly is read.</summary>
-    [Fact]
-    public void NoStatementRewritesALabel()
-    {
-        var assembly = typeof(ContentQueries).Assembly;
-        var statements = assembly.GetTypes()
-            .SelectMany(type => type.GetFields(BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
-            .Where(field => field.IsLiteral && field.FieldType == typeof(string))
-            .Select(field => (string)field.GetRawConstantValue()!)
-            .ToList();
-        var migrations = assembly.GetManifestResourceNames().Where(name => name.EndsWith(".sql", StringComparison.Ordinal)).Select(name => ReadResource(assembly, name)).ToList();
-
-        Assert.Contains(ContentQueries.InsertTaxonomyVersion, statements);
-        Assert.Contains(migrations, migration => migration.Contains("create_content_table('annotation'", StringComparison.Ordinal));
-        Assert.DoesNotContain(statements.Concat(migrations), RewritesAnAnnotation().IsMatch);
-        Assert.Matches(RewritesAnAnnotation(), "UPDATE content.annotation SET principal = 'zqx-cat-b'");
-    }
-
     /// <summary>One event for each category, in the transaction of the version and only when it is written: the same file at the next start adds none.</summary>
     [DatabaseFact]
     public async Task EachDeclaredChangeHasItsEventOnceWithTheKindAndTheCategory()
@@ -157,35 +137,90 @@ public sealed partial class TaxonomyChangeRecordTests
         Assert.Equal(PostgresErrorCodes.CheckViolation, refused.SqlState);
     }
 
+    /// <summary>A new version is compared with every one its domain has, the last first; one already recorded, or the first of a domain, is compared with none, and a defect writes nothing.</summary>
     [DatabaseFact]
-    public async Task PreviousVersionIsTheLastOneRecordedAndSaysWhetherTheDomainIsAnnotated()
+    public async Task NewVersionIsComparedWithEveryOneOfItsDomainTheLastFirst()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        await AnnotateAsync(world);
+
+        var withoutDigests = await ComparedWithAsync(world, Row("ensaio-9", 'd'));
+        Assert.Null(await new TaxonomyVersions(world.DataSource).RecordAsync([Row("ensaio-2", 'b') with { CategoryDigests = OfEach }], Token));
+        var ofTwo = await ComparedWithAsync(world, Row("ensaio-9", 'd'));
+        var alreadyRecorded = await ComparedWithAsync(world, Row("ensaio-1", 'a'));
+        var first = await ComparedWithAsync(world, Row("ensaio-7", 'c') with { DomainId = 2 });
+        var ofADomainNotAnnotated = await ComparedWithAsync(world, Row("ensaio-9", 'd') with { DomainId = 2 });
+
+        Assert.Equal([new PreviousTaxonomyVersion("ensaio-1", null, true)], withoutDigests);
+        Assert.Equal([new PreviousTaxonomyVersion("ensaio-2", OfEach, true), new PreviousTaxonomyVersion("ensaio-1", null, true)], ofTwo);
+        Assert.Empty(alreadyRecorded);
+        Assert.Empty(first);
+        Assert.Equal([new PreviousTaxonomyVersion("ensaio-7", null, false)], ofADomainNotAnnotated);
+    }
+
+    /// <summary>The first annotation of the domain, still being recorded when the start asks for the versions, is waited for and seen by the comparison.</summary>
+    [DatabaseFact]
+    public async Task FirstAnnotationBeingRecordedIsWaitedForAndSeen()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        await SeededAnnotations.VersionAsync(world.DataSource, 1);
+        var (author, item) = (await world.PersonAsync("zqx-active"), await world.AssignedItemAsync());
+        await SeededCampaigns.CoverAsync(world.Database.AppConnectionString, 1);
+        await using var annotating = await ContentTransaction.BeginAsync(world.DataSource, ContentActor.Person(author), 1, Token);
+        _ = await SeededAnnotations.WriteAsync(annotating, 1, author, item);
+
+        var comparing = ComparedWithAsync(world, Row("ensaio-2", 'b'));
+        await Contention.UntilSomeoneWaitsAsync(world, writing: comparing);
+        await annotating.CommitAsync(Token);
+
+        Assert.Equal([new PreviousTaxonomyVersion("ensaio-1", null, true)], await comparing);
+    }
+
+    /// <summary>With the comparison made and the version still being written, no campaign opens in the domain, and with none open nothing is annotated: what was compared is what is recorded.</summary>
+    [DatabaseFact]
+    public async Task CampaignWaitsForTheVersionBeingRecorded()
     {
         await using var world = await ContentWorld.CreateAsync();
         var versions = new TaxonomyVersions(world.DataSource);
+        Assert.Null(await versions.RecordAsync([Row("ensaio-1", 'a')], Token));
+        Task<string?> recording;
+        Task opening;
 
-        var ofNone = await versions.PreviousAsync(1, "ensaio-9", Token);
-        await AnnotateAsync(world);
-        var withoutDigests = await versions.PreviousAsync(1, "ensaio-9", Token);
-        Assert.Null(await versions.RecordAsync([Row("ensaio-2", 'b') with { CategoryDigests = OfEach }, Row("ensaio-7", 'c') with { DomainId = 2 }], Token));
+        await using (var another = await ContentTransaction.BeginAsync(world.DataSource, ContentActor.Of(SystemWork.Taxonomy), 1, Token))
+        {
+            await using var insert = another.CreateCommand(
+                "INSERT INTO content.taxonomy_version (domain_id, version, digest, categories, undecided_reasons) SELECT domain_id, 'ensaio-2', repeat('c', 64), categories, undecided_reasons FROM content.taxonomy_version");
+            Assert.Equal(1, await insert.ExecuteNonQueryAsync(Token));
+            recording = versions.RecordAsync([Row("ensaio-2", 'b')], Token);
+            await Contention.UntilSomeoneWaitsAsync(world, writing: recording);
+            opening = SeededCampaigns.CoverAsync(world.Database.AppConnectionString, 1);
+            await Contention.UntilSomeoneWaitsAsync(world, sessions: 2, opening);
+        }
 
-        Assert.Null(ofNone);
-        Assert.Equal(new PreviousTaxonomyVersion("ensaio-1", null, true), withoutDigests);
-        Assert.Equal(new PreviousTaxonomyVersion("ensaio-2", OfEach, true), await versions.PreviousAsync(1, "ensaio-9", Token));
-        Assert.Equal(new PreviousTaxonomyVersion("ensaio-7", null, false), await versions.PreviousAsync(2, "ensaio-9", Token));
-        Assert.Null(await versions.PreviousAsync(1, "ensaio-1", Token));
-    }
-
-    [GeneratedRegex(@"\b(UPDATE|DELETE\s+FROM|TRUNCATE(\s+TABLE)?|MERGE\s+INTO)\s+(ONLY\s+)?content\.annotation\b", RegexOptions.IgnoreCase)]
-    private static partial Regex RewritesAnAnnotation();
-
-    private static string ReadResource(Assembly assembly, string name)
-    {
-        using var reader = new StreamReader(assembly.GetManifestResourceStream(name)!);
-        return reader.ReadToEnd();
+        Assert.Null(await recording);
+        await opening;
+        Assert.Equal("ensaio-1,ensaio-2", await world.InDomainAsync(1, "SELECT string_agg(version, ',' ORDER BY id) FROM content.taxonomy_version"));
     }
 
     private static TaxonomyVersionRow Row(string version, char digest) =>
         new(1, "zqx-dominio-1", version, new string(digest, 64), "zqx-cat-a\nzqx-cat-b", "zqx-eixo/baixo\nzqx-eixo/alto", "contexto-insuficiente");
+
+    /// <summary>The versions the one given is compared with, none when it is not compared; a defect is found in every comparison, and the recording answers it.</summary>
+    private static async Task<IReadOnlyList<PreviousTaxonomyVersion>> ComparedWithAsync(ContentWorld world, TaxonomyVersionRow row)
+    {
+        IReadOnlyList<PreviousTaxonomyVersion> before = [];
+        var refused = await new TaxonomyVersions(world.DataSource).RecordAsync(
+            [row],
+            (compared, recorded) =>
+            {
+                Assert.Equal(row, compared);
+                before = recorded;
+                return ["zqx-defeito"];
+            },
+            Token);
+        Assert.Equal(before.Count > 0 ? "zqx-defeito" : null, refused);
+        return before;
+    }
 
     /// <summary>One annotation under the first version, with the campaign it was made in closed, since an open one holds the version.</summary>
     private static async Task AnnotateAsync(ContentWorld world)

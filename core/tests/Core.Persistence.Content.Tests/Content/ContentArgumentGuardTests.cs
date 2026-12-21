@@ -52,7 +52,7 @@ public sealed class ContentArgumentGuardTests
         var versions = new TaxonomyVersions(dataSource);
 
         Assert.Equal(
-            ["items", "row", "items", "request", "request", "draft", "rows", "version"],
+            ["items", "row", "items", "request", "request", "draft", "rows", "defectsOf", "version"],
             [
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => annotations.ClearancesOfAsync(1, 1, null!, Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => annotations.RecordAsync(null!, Token))).ParamName,
@@ -60,7 +60,8 @@ public sealed class ContentArgumentGuardTests
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => assignments.AssignAsync(null!, Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => new WorkList(dataSource, TimeSpan.FromDays(1)).PageAsync(1, 1, null!, Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => new AnnotationDrafts(dataSource, TimeSpan.FromDays(1)).KeepAsync(1, 1, 1, null!, Token))).ParamName,
-                (await Assert.ThrowsAsync<ArgumentNullException>(() => versions.RecordAsync(null!, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => versions.RecordAsync(null!, (_, _) => [], Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => versions.RecordAsync([], null!, Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => versions.LoadedAtAsync(ContentActor.Person(1), 1, null!, Token))).ParamName,
             ]);
     }

@@ -52,8 +52,8 @@ sai da custódia, vai para o repositório e para a tela. Exemplos são escritos 
   sem valores é recusado, e não há valor por padrão.
 - **undecided_reasons:** a lista fechada dos motivos de não decidir, com pelo menos um, cada um com
   `id` e `label`.
-- **changes:** a única chave opcional: o que mudou nas categorias desde a versão gravada antes
-  desta, como diz a seção seguinte.
+- **changes:** a única chave opcional: o que mudou nas categorias desde as versões gravadas
+  antes desta, como diz a seção seguinte.
 
 Todo `label` é obrigatório e não fica em branco; `"label": null` conta como rótulo que falta. A tela
 mostra o rótulo, e a anotação grava o identificador. O rótulo não se repete entre os valores de um
@@ -65,9 +65,10 @@ algarismo e têm até 64 caracteres. Os identificadores não se repetem dentro d
 
 ## Subir uma versão nova com anotação já feita
 
-A partida compara cada versão nova com a última gravada do domínio. Categoria nova e `label`
-diferente passam. Se o domínio já tem anotação, a categoria que sumiu, ou cuja `definition`,
-`includes` ou `excludes` mudou, precisa estar em `changes`, com o `id` e o tipo da mudança:
+A partida compara cada versão nova com as já gravadas do domínio. Categoria nova e `label` diferente
+passam. Se o domínio já tem anotação, a categoria que sumiu desde a última versão, ou cuja
+`definition`, `includes` ou `excludes` mudou, precisa estar em `changes`, com o `id` e o tipo da
+mudança:
 
 ```json
 "changes": [
@@ -78,21 +79,38 @@ diferente passam. Se o domínio já tem anotação, a categoria que sumiu, ou cu
 
 | `kind` | Quando usar | Vale para |
 |---|---|---|
-| `esclarecida` | O texto mudou, o sentido não | categoria que continua no arquivo |
-| `redefinida` | A categoria passa a cobrir outra coisa | categoria que continua no arquivo |
+| `esclarecida` | O texto mudou, o sentido não | categoria que está no arquivo |
+| `redefinida` | A categoria passa a cobrir outra coisa | categoria que está no arquivo |
 | `removida` | A categoria deixou de existir | categoria que saiu do arquivo |
 | `dividida` | O que ela cobria foi repartido | as duas situações |
+
+O texto de cada categoria é comparado com o da última versão que a teve. Por isso a categoria
+removida que volta com outro texto também precisa ser declarada, e a que volta com o mesmo texto,
+não. Da comparação até a versão ficar gravada, nenhuma anotação entra nas versões comparadas.
 
 A partida confere se a mudança foi declarada e se o tipo cabe, e não julga se o tipo escolhido é o
 justo. As anotações anteriores ficam como estão, na versão em que foram feitas. Cada mudança
 declarada vira um evento da cadeia de custódia, com o tipo e o `id` da categoria, nunca o texto. Na
 versão seguinte, troque `changes` pelas mudanças dela, ou tire a chave. Sem anotação no domínio,
-nada precisa ser declarado. Sem versão anterior, ou com a anterior sem resumo e o domínio sem
+nada precisa ser declarado. Sem versão anterior, ou com a última sem resumo e o domínio sem
 anotação, não há com o que comparar: o que `changes` trouxer é gravado sem conferência.
 
 Para comparar, o banco guarda um resumo SHA-256 do texto de cada categoria, e não o texto. A versão
 gravada antes de esse resumo existir o recebe na primeira partida com o próprio arquivo dela. Com a
 cadeia de custódia quebrada, essa partida é recusada até a cadeia ser verificada.
+
+Só `definition`, `includes` e `excludes` são comparados. Mudança em `parent`, `key`, eixo, valor ou
+motivo não é cobrada. Três mudanças de categoria também passam, e quem mantém o arquivo precisa
+conferi-las:
+
+- **Versão antiga que ficou sem resumo.** Se ela não é a última, não entra na comparação. A
+  categoria que só existiu nela conta como nova quando volta, mesmo com outro texto, e a
+  partida recusa declará-la em `changes`. Se o sentido mudou, dê a ela outro `id`.
+- **Versão gravada antes da primeira anotação.** Ela não é comparada de novo. Se o domínio volta ao
+  arquivo anterior e é anotado nele, a versão já gravada sobe depois sem cobrar o que mudou entre as
+  duas, e as seguintes também não cobram.
+- **Duas partidas ao mesmo tempo com arquivos diferentes.** A versão que a outra grava durante a
+  espera é comparada, mas ainda pode receber a primeira anotação antes de esta terminar.
 
 ## O que a partida recusa
 

@@ -5,8 +5,8 @@ using Core.Tests.Support.Annotation;
 namespace Core.Annotation.Tests;
 
 /// <summary>
-/// What a new version of the taxonomy must declare of what changed since the last one recorded: nothing of a category added or of a caption rewritten, and the kind of the change of
-/// each category gone or with another definition, includes or excludes. The versions compared are the first rehearsal file and the same file rewritten by the case.
+/// What a new version of the taxonomy must declare of what changed since the ones recorded: nothing of a category added or of a caption rewritten, and the kind of the change of each
+/// category gone or with another definition, includes or excludes than in the last version that had it. The versions compared are the first rehearsal file and the same file rewritten by the case.
 /// </summary>
 public sealed class TaxonomyChangeTests
 {
@@ -101,6 +101,58 @@ public sealed class TaxonomyChangeTests
         Assert.Equal([Unchanged], DefectsAfter(file => Declare(_ => { }, file, "redefinida"), annotated: false));
     }
 
+    /// <summary>A category removed that comes back is compared with the last text it had, as the one that never left is, and one that comes back as it was owes nothing.</summary>
+    [Fact]
+    public void RemovedCategoryThatComesBackWithAnotherMeaningIsNamed()
+    {
+        Assert.Equal([Rewritten], DefectsAfterTheRemoval(Rewrite));
+        Assert.Empty(DefectsAfterTheRemoval(_ => { }));
+        Assert.Empty(DefectsAfterTheRemoval(Rewrite, annotated: false));
+    }
+
+    [Theory]
+    [InlineData("esclarecida")]
+    [InlineData("redefinida")]
+    [InlineData("dividida")]
+    public void ReturnWithAnotherMeaningPassesOnceDeclared(string kind) => Assert.Empty(DefectsAfterTheRemoval(file => Declare(Rewrite, file, kind)));
+
+    [Fact]
+    public void ReturnWithAnotherMeaningIsNotARemoval() => Assert.Equal([Rewritten], DefectsAfterTheRemoval(file => Declare(Rewrite, file, "removida")));
+
+    /// <summary>What counts is the last text the category had, not one older: the first text is another meaning once a later version rewrote it.</summary>
+    [Fact]
+    public void ReturnIsComparedWithTheLastVersionThatHadTheCategory()
+    {
+        var rewritten = Recorded("ensaio-meio", Rewrite);
+
+        var asTheFirst = DefectsAfterTheRemoval(_ => { }, rewritten);
+        var asTheLast = DefectsAfterTheRemoval(Rewrite, rewritten);
+
+        Assert.Equal([Rewritten.Replace(Previous, "ensaio-meio", StringComparison.Ordinal)], asTheFirst);
+        Assert.Empty(asTheLast);
+    }
+
+    /// <summary>The removal was declared when it happened: while the category stays out, no later version declares it again, and one that does is refused.</summary>
+    [Fact]
+    public void CategoryAlreadyGoneInTheLastVersionIsNotDeclaredAgain()
+    {
+        Assert.Empty(DefectsAfterTheRemoval(Remove));
+        Assert.Equal([Unchanged.Replace(Previous, "ensaio-sem-b", StringComparison.Ordinal)], DefectsAfterTheRemoval(file => Declare(Remove, file, "removida")));
+    }
+
+    /// <summary>An older version recorded before the digests has nothing to compare: the ones before it still count, and a category only it had comes back as a new one.</summary>
+    [Fact]
+    public void OlderVersionWithoutDigestsIsPassedOver()
+    {
+        RecordedCategories unread = new("ensaio-0", Digests: null);
+
+        Assert.Equal([Rewritten], DefectsAfterTheRemoval(Rewrite, unread));
+        Assert.Empty(TaxonomyComparison.DefectsOf(Read(Rewrite), [Without, unread], annotated: true));
+    }
+
+    [Fact]
+    public void FirstVersionHasNothingToBeComparedWith() => Assert.Empty(TaxonomyComparison.DefectsOf(Read(file => Declare(Rewrite, file, "removida")), [], annotated: true));
+
     /// <summary>A version recorded before the digests cannot be compared: with an annotation in the domain the start says which version it is and how to go on, and with none it goes on.</summary>
     [Fact]
     public void PreviousVersionWithoutDigestsIsNamedOnlyWhenTheDomainHasAnAnnotation()
@@ -109,8 +161,8 @@ public sealed class TaxonomyChangeTests
 
         Assert.Equal(
             ["a versão gravada 'ensaio-1' ainda não tem o resumo das categorias, e o domínio já tem anotação; suba uma vez com o arquivo dela, e depois com o da versão 'ensaio-2'"],
-            TaxonomyComparison.DefectsOf(next, Previous, previousDigests: null, annotated: true));
-        Assert.Empty(TaxonomyComparison.DefectsOf(next, Previous, previousDigests: null, annotated: false));
+            TaxonomyComparison.DefectsOf(next, [new(Previous, Digests: null)], annotated: true));
+        Assert.Empty(TaxonomyComparison.DefectsOf(next, [new(Previous, Digests: null)], annotated: false));
     }
 
     /// <summary>The digest goes to the database and is compared at a start of another release, so the way it is made is fixed here: made elsewhere, over the same text.</summary>
@@ -146,7 +198,15 @@ public sealed class TaxonomyChangeTests
     }
 
     private static IReadOnlyList<string> DefectsAfter(Action<JsonNode> rewrite, bool annotated = true) =>
-        TaxonomyComparison.DefectsOf(Read(rewrite), Previous, TaxonomyComparison.DigestsOf(Read(file => file["version"] = Previous)), annotated);
+        TaxonomyComparison.DefectsOf(Read(rewrite), [Recorded(Previous, _ => { })], annotated);
+
+    /// <summary>The defects of the case after a version without the category, which came after the first rehearsal or after the one given.</summary>
+    private static IReadOnlyList<string> DefectsAfterTheRemoval(Action<JsonNode> rewrite, RecordedCategories? before = null, bool annotated = true) =>
+        TaxonomyComparison.DefectsOf(Read(rewrite), before is null ? [Without, Recorded(Previous, _ => { })] : [Without, before, Recorded(Previous, _ => { })], annotated);
+
+    private static RecordedCategories Without => Recorded("ensaio-sem-b", Remove);
+
+    private static RecordedCategories Recorded(string version, Action<JsonNode> rewrite) => new(version, TaxonomyComparison.DigestsOf(Read(rewrite)));
 
     private static Taxonomy Read(Action<JsonNode> rewrite)
     {

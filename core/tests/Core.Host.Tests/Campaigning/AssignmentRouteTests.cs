@@ -116,7 +116,7 @@ public sealed class AssignmentRouteTests
         var before = await world.ScalarAsync(Draws);
         var left = 3 - int.Parse(had, CultureInfo.InvariantCulture);
         var typed = await ConfirmationAsync(world);
-        var changed = await world.PostAsync(ScreenPaths.CampaignRedistribution, [typed[0], new(RedistributionScreen.DivisionField, $"9{typed[1].Value}")]);
+        var changed = await world.PostAsync(ScreenPaths.CampaignRedistribution, [typed[0], new(RedistributionScreen.DivisionField, $"9{typed[1].Value}"), typed[2]]);
         var refused = await world.ScalarAsync(Draws);
         var drawn = await world.PostAsync(ScreenPaths.CampaignRedistribution, typed);
         var again = await world.PostAsync(ScreenPaths.CampaignRedistribution, typed);
@@ -128,11 +128,29 @@ public sealed class AssignmentRouteTests
         Assert.Contains("o que falta mudou", changed.Page, StringComparison.Ordinal);
         Assert.Equal((HttpStatusCode.OK, "0", "0"), (changed.Status, before, refused));
         Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.CampaignAssignment), (drawn.Status, drawn.Location));
-        Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.CampaignAssignment), (again.Status, again.Location));
+        Assert.Equal(HttpStatusCode.OK, again.Status);
+        Assert.Contains(AssignmentScreen.AlreadyDrawnNote, again.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain(AssignmentScreen.AlreadyDrawnNote, after.Page, StringComparison.Ordinal);
         Assert.Equal(("1", "3"), (await world.ScalarAsync(Draws), await world.ScalarAsync(InForce)));
         Assert.NotEqual("3", had);
         Assert.Contains("Semente da repartição 1", after.Page, StringComparison.Ordinal);
         Assert.DoesNotContain("deixou", after.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task OfTwoConfirmationsAtOnceTheOneThatLosesIsToldTheDivisionWasMade()
+    {
+        await using var world = await OpenAsync("0");
+        await LeaveAsync(world);
+        var typed = await ConfirmationAsync(world);
+
+        var answers = await Task.WhenAll(world.PostAsync(ScreenPaths.CampaignRedistribution, typed), world.PostAsync(ScreenPaths.CampaignRedistribution, typed));
+
+        var drawn = Assert.Single(answers, answer => answer.Status == HttpStatusCode.SeeOther);
+        var lost = Assert.Single(answers, answer => answer.Status == HttpStatusCode.OK);
+        Assert.Equal(ScreenPaths.CampaignAssignment, drawn.Location);
+        Assert.Contains(AssignmentScreen.AlreadyDrawnNote, lost.Page, StringComparison.Ordinal);
+        Assert.Equal(("1", "3"), (await world.ScalarAsync(Draws), await world.ScalarAsync(InForce)));
     }
 
     [DatabaseFact]
@@ -212,12 +230,19 @@ public sealed class AssignmentRouteTests
         SeededGrants.RevokeAsync(world.Submissions.Database, ReversalScreensWorld.Annotator, SubmissionWorld.NameOf(SubmissionWorld.Domain));
 
     // The fields as the page of the confirmation gives them, the division it shows among them.
-    private static async Task<List<KeyValuePair<string, string>>> ConfirmationAsync(ReversalScreensWorld world) =>
-    [
-        new(RedistributionScreen.CampaignField, await CampaignAsync(world)),
-        new(RedistributionScreen.DivisionField, System.Text.RegularExpressions.Regex.Match(
-            (await world.GetAsync(ScreenPaths.CampaignRedistribution)).Page, $"name=\"{RedistributionScreen.DivisionField}\" value=\"([^\"]+)\"").Groups[1].Value),
-    ];
+    private static async Task<List<KeyValuePair<string, string>>> ConfirmationAsync(ReversalScreensWorld world)
+    {
+        var page = (await world.GetAsync(ScreenPaths.CampaignRedistribution)).Page;
+        return
+        [
+            new(RedistributionScreen.CampaignField, await CampaignAsync(world)),
+            new(RedistributionScreen.DivisionField, HiddenOf(RedistributionScreen.DivisionField, page)),
+            new(RedistributionScreen.DrawsField, HiddenOf(RedistributionScreen.DrawsField, page)),
+        ];
+    }
+
+    private static string HiddenOf(string field, string page) =>
+        System.Text.RegularExpressions.Regex.Match(page, $"name=\"{field}\" value=\"([^\"]*)\"").Groups[1].Value;
 
     // The field the page of a code sends: the campaign it showed.
     private static KeyValuePair<string, string> Asked(string campaign) => new(RedistributionScreen.CampaignField, campaign);

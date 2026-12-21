@@ -203,6 +203,22 @@ public sealed class RedistributionTests
     }
 
     [DatabaseFact]
+    public async Task OfTwoRedistributionsAtOnceOnlyOneIsDrawn()
+    {
+        await using var left = await RedistributionCase.CreateAsync();
+        var campaign = await left.OpenAsync(50);
+        await LeaveAsync(left);
+        var seen = (await left.BoardAsync()).Division;
+
+        var drawn = await Task.WhenAll(
+            left.Assignments.RedistributeAsync(left.Ready.Curator, campaign, seen, Token), left.Assignments.RedistributeAsync(left.Ready.Curator, campaign, seen, Token));
+
+        Assert.Equal([CampaignOutcome.Done, CampaignOutcome.Changed], drawn.Select(result => result.Outcome).Order());
+        Assert.Equal(2, (await left.BoardAsync()).Draws.Count);
+        Assert.Single(await left.EventsAsync("campaign_redistributed"));
+    }
+
+    [DatabaseFact]
     public async Task AnotherDivisionOfTheSameTotalIsNotDrawn()
     {
         await using var left = await RedistributionCase.CreateAsync();

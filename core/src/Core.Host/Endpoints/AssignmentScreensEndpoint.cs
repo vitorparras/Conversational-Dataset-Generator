@@ -25,10 +25,7 @@ internal static class AssignmentScreensEndpoint
     }
 
     private static Task<IResult> ShowAsync(HttpContext context, [AsParameters] AssignmentSources sources) => ActingAsync(context, sources, acting =>
-        Task.FromResult<IResult>(ScreenResult.Of(context, typeof(AssignmentScreen), AssignmentScreen.TitleOf(acting.Board), new Dictionary<string, object?>(StringComparer.Ordinal)
-        {
-            [nameof(AssignmentScreen.Board)] = acting.Board,
-        })));
+        Task.FromResult<IResult>(Showing(context, acting.Board, alreadyDrawn: false)));
 
     private static Task<IResult> ConfirmAsync(HttpContext context, [AsParameters] AssignmentSources sources) => ActingAsync(context, sources, acting =>
         Task.FromResult(Confirming(context, acting.Board, RedistributionScreen.Shown.Confirm)));
@@ -40,8 +37,7 @@ internal static class AssignmentScreensEndpoint
         return result.Outcome switch
         {
             CampaignOutcome.NotCuration => ScreenResult.NotFound(context),
-            CampaignOutcome.Changed => Confirming(
-                context, await acting.Assignments.BoardAsync(acting.Act.DomainId, context.RequestAborted) ?? acting.Board, RedistributionScreen.Shown.Changed),
+            CampaignOutcome.Changed => Undrawn(context, await acting.Assignments.BoardAsync(acting.Act.DomainId, context.RequestAborted) ?? acting.Board, DrawsOf(form)),
             CampaignOutcome.NotRecorded => Confirming(context, acting.Board, RedistributionScreen.Shown.NotRecorded),
             _ => PageRedirect.Of(context, ScreenPaths.CampaignAssignment),
         };
@@ -61,6 +57,21 @@ internal static class AssignmentScreensEndpoint
     // None, which no campaign is, when the form does not say it.
     private static long CampaignOf(IFormCollection form) =>
         long.TryParse(form[RedistributionScreen.CampaignField].ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var campaign) ? campaign : 0;
+
+    // More draws than the page had seen: another confirmation came first, and this one is told so instead of being asked again.
+    private static IResult Undrawn(HttpContext context, AssignmentBoard board, int? seen) =>
+        board.Draws.Count > seen ? Showing(context, board, alreadyDrawn: true) : Confirming(context, board, RedistributionScreen.Shown.Changed);
+
+    // None when the form does not say it.
+    private static int? DrawsOf(IFormCollection form) =>
+        int.TryParse(form[RedistributionScreen.DrawsField].ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var draws) ? draws : null;
+
+    private static RazorComponentResult<ScreenFrame> Showing(HttpContext context, AssignmentBoard board, bool alreadyDrawn) =>
+        ScreenResult.Of(context, typeof(AssignmentScreen), AssignmentScreen.TitleOf(board), new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            [nameof(AssignmentScreen.Board)] = board,
+            [nameof(AssignmentScreen.AlreadyDrawn)] = alreadyDrawn,
+        });
 
     // With nothing left there is nothing to confirm: the page of the assignment says how it is now.
     private static IResult Confirming(HttpContext context, AssignmentBoard board, RedistributionScreen.Shown shown)

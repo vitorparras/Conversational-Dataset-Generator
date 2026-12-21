@@ -70,7 +70,7 @@ public sealed partial class DrawnItemTests
         Assert.Equal("0", Assert.Single(await world.ReadAsync(Annotations)));
     }
 
-    // Every answer the person gets about the item, from its page to the annotation recorded, with the tokens drawn for each opening taken out.
+    // Every answer the person gets about the item, from its page to the annotation recorded, with the tokens drawn for each opening and the moment the criteria were asked taken out.
     private static async Task<string[]> AnswersAsync(MarkingWorld world)
     {
         var page = await world.ScreenAsync(world.Item, leaving: Token);
@@ -109,6 +109,6 @@ public sealed partial class DrawnItemTests
     [GeneratedRegex("name=\"abertura\" value=\"([0-9a-f]{64})\"", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Opening();
 
-    [GeneratedRegex("[0-9a-f]{64}", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex("[0-9a-f]{64}|(?<=Em vigor em\\s*)<time [^>]*>[^<]*</time>", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Drawn();
 }

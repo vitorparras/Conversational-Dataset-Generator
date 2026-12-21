@@ -1,4 +1,5 @@
 using Core.Persistence.Content;
+using Core.Persistence.Content.Arbitrating;
 using Npgsql;
 
 namespace Core.Persistence.Tests.Fixtures;
@@ -14,6 +15,9 @@ internal static class SeededAnnotations
 
     /// <summary>The campaign open in the domain declared, as a value of the insertion of an annotation.</summary>
     public const string OpenCampaign = "(SELECT c.id FROM content.campaign c WHERE c.closed_at IS NULL)";
+
+    /// <summary>A comparison that finds no difference, for a world where no divergence is asked about.</summary>
+    public static DivergenceComparison Alike => static (_, _, _, _, _) => [];
 
     private const string Insert =
         "INSERT INTO content.annotation (domain_id, author_id, taxonomy_version, target_kind, item_id, outcome, categories, principal, principal_derived, axis_values, provenance, "
@@ -80,7 +84,7 @@ internal static class SeededAnnotations
     {
         ArgumentNullException.ThrowIfNull(row);
         await SeededCampaigns.CoverAsync(app.ConnectionString, row.DomainId);
-        return await new Annotations(app, TimeProvider.System).RecordAsync(await InOpenCampaignAsync(app, row), TestContext.Current.CancellationToken);
+        return await new Annotations(app, TimeProvider.System, Alike).RecordAsync(await InOpenCampaignAsync(app, row), TestContext.Current.CancellationToken);
     }
 
     /// <summary>The annotation given as marked in a form of the campaign open now, or of none when none is.</summary>

@@ -661,6 +661,14 @@ public sealed record CustodyEvent
     /// <summary>The event of the open campaign closed by the person, about the same campaign.</summary>
     internal static CustodyEvent CampaignClosed(long personId, long campaignId) => AboutCampaign(personId, campaignId, CustodyStep.CampaignClosed);
 
+    /// <summary>The event of a divergence opened by the system, in the transaction that writes the second reading; the item is the divergence, and nothing says what differed nor who read.</summary>
+    internal static CustodyEvent DivergenceOpened(long divergenceId) =>
+        new(CustodyAuthor.System, new CustodyItem(CustodyItemKind.Divergence, divergenceId), CustodyStep.DivergenceOpened, CustodyReason.AdministrativeAct);
+
+    /// <summary>The event of a divergence resolved by the person who arbitrates, about the same divergence; nothing says which reading was chosen.</summary>
+    internal static CustodyEvent DivergenceResolved(long personId, long divergenceId) =>
+        new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Divergence, divergenceId), CustodyStep.DivergenceResolved, CustodyReason.AdministrativeAct);
+
     private static CustodyEvent AboutCampaign(long personId, long campaignId, CustodyStep step) =>
         new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Campaign, campaignId), step, CustodyReason.AdministrativeAct);
 

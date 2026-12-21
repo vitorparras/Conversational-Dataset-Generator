@@ -43,7 +43,7 @@ public sealed class RestoredGlossaryDoubtsTests
 
         await world.RunAsOwnerAsync(SeededGrants.FollowingTheRegistry);
         await world.AssignAsync(1);
-        var annotations = new Annotations(world.DataSource, TimeProvider.System);
+        var annotations = new Annotations(world.DataSource, TimeProvider.System, SeededAnnotations.Alike);
         foreach (var item in items)
         {
             var clearance = Assert.NotNull(await annotations.ClearanceOfAsync(1, 1, item, Token));

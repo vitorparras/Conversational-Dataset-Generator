@@ -76,7 +76,7 @@ public sealed class ConfirmedReportRerunTests : IClassFixture<RerunDatabase>
     {
         await rerun.AssignAsync();
         var author = await rerun.AnnotatorAsync();
-        var clearance = Assert.NotNull(await new Annotations(rerun.Application, TimeProvider.System).ClearanceOfAsync(author, rerun.DomainId, item, Token));
+        var clearance = Assert.NotNull(await new Annotations(rerun.Application, TimeProvider.System, SeededAnnotations.Alike).ClearanceOfAsync(author, rerun.DomainId, item, Token));
         _ = await new PersonalDataReports(rerun.Application, TimeProvider.System)
             .RecordAsync(new(author, rerun.DomainId, [new AnnotationSupport(item, 1, 0, 5, clearance)], ReportMotive.Name), Token);
         var items = new ItemReports(rerun.Application, TimeProvider.System);

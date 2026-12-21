@@ -6,6 +6,9 @@ public static class PersonFunctions
     /// <summary>The function that reads the items of the domain and annotates them.</summary>
     public static string Annotation => "Anotação";
 
+    /// <summary>The function that resolves the divergences between the readings of others.</summary>
+    public static string Arbitration => "Arbitragem";
+
     /// <summary>The function that empties an item of the content: the curation of the collection.</summary>
     public static string Curation => "Curadoria do acervo";
 
@@ -19,7 +22,7 @@ public static class PersonFunctions
     public static IReadOnlyList<string> Accepted =>
     [
         Annotation,
-        "Arbitragem",
+        Arbitration,
         Curation,
         "Avaliação",
         Audit,

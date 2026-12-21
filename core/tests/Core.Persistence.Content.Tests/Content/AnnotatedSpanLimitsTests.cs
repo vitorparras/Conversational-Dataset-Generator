@@ -64,7 +64,7 @@ public sealed class AnnotatedSpanLimitsTests
     {
         await using var world = await WorldAsync();
         var (author, curator, item) = (await world.PersonAsync("zqx-active"), await world.PersonAsync("zqx-curator"), await ItemAsync(world));
-        var measured = Assert.NotNull(await new Annotations(world.DataSource, TimeProvider.System).ClearanceOfAsync(author, 1, item, Token));
+        var measured = Assert.NotNull(await new Annotations(world.DataSource, TimeProvider.System, SeededAnnotations.Alike).ClearanceOfAsync(author, 1, item, Token));
 
         await using var changing = await ContentTransaction.BeginAsync(world.DataSource, ContentActor.Person(curator), 1, IsolationLevel.Serializable, Token);
         await ExecuteAsync(changing, ContentWorld.EmptiedEvent, ("id", item));

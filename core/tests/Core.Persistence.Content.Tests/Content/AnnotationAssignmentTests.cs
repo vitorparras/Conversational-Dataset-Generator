@@ -38,7 +38,7 @@ public sealed class AnnotationAssignmentTests
         var (batch, item) = await world.ConversationAsync();
         _ = await world.AssignAsync(item, world.Second);
         _ = await world.AssignAsync((await world.ConversationAsync()).Item, world.First);
-        var annotations = new Annotations(world.Content.DataSource, TimeProvider.System);
+        var annotations = new Annotations(world.Content.DataSource, TimeProvider.System, SeededAnnotations.Alike);
 
         var reached = (await annotations.ReachesConversationAsync(world.First, 1, batch, Token), await annotations.ReachesConversationAsync(world.Second, 1, batch, Token));
         var refused = await RecordAsync(world, OfConversation(world, batch));

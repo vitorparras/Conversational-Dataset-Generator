@@ -86,7 +86,7 @@ public sealed class SecondPassTests
 
     private static async Task OnSpanAsync(ContentWorld world, long author, long item, (int Start, int End) span)
     {
-        var clearance = Assert.NotNull(await new Annotations(world.DataSource, TimeProvider.System).ClearanceOfAsync(author, 1, item, Token));
+        var clearance = Assert.NotNull(await new Annotations(world.DataSource, TimeProvider.System, SeededAnnotations.Alike).ClearanceOfAsync(author, 1, item, Token));
         var row = SeededAnnotations.Row(1, author, item) with { Span = new AnnotationSpan(span.Start, span.End, clearance) };
         Assert.Equal(AnnotationOutcome.Recorded, (await SeededAnnotations.TryRecordAsync(world.DataSource, row)).Outcome);
     }

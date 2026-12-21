@@ -9,7 +9,7 @@ public enum ReportOutcome
     /// <summary>The person does not annotate in the domain by a grant valid there any more, and nothing was written.</summary>
     WithoutGrant,
 
-    /// <summary>One of the items is not assigned to the person, and nothing was written.</summary>
+    /// <summary>One of the items is of a material the person has no item of, and nothing was written.</summary>
     ItemNotFound,
 
     /// <summary>The text of one of the items changed since it was shown, and nothing was written.</summary>

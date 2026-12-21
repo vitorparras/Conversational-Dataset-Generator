@@ -22,6 +22,9 @@ public sealed partial class ReportRouteTests
 
     private const string Clearances = "SELECT string_agg(concat_ws(':', item_id, id), ',' ORDER BY id) FROM content.item_cleared";
 
+    private const string ItemsRead =
+        "SELECT coalesce(string_agg(item_id::text, ',' ORDER BY sequence), '') FROM public.custody_event WHERE step = 'pseudonymized_text_read'";
+
     private static readonly string[] Texts = ["zqx parte 1. zqx fim 1.", "zqx inteiro"];
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -136,7 +139,7 @@ public sealed partial class ReportRouteTests
     }
 
     [DatabaseFact]
-    public async Task OnlyWhoHasTheItemToAnnotateReportsIt()
+    public async Task OnlyWhoHasTheItemToAnnotateReportsFromItsPage()
     {
         await using var world = await MarkingWorld.CreateAsync();
         var (_, items) = await world.MaterialAsync("conversation", Texts);
@@ -192,22 +195,69 @@ public sealed partial class ReportRouteTests
         Assert.Equal($"{items[1]}|0|11|name|open", await world.ReadDraftsAsync(Recorded));
     }
 
-    // The conversation is read whole by who has one item of it, and only the items of the person are theirs to report.
+    // The conversation is read whole by who has one item of it, and what they find in any item of it is theirs to report.
     [DatabaseFact]
-    public async Task ItemOfAnotherIsReadBesideAndNeverOfferedToReport()
+    public async Task ItemOfAnotherInTheConversationIsReadAndReportedOnce()
     {
         await using var world = await MarkingWorld.CreateAsync();
         var (_, items) = await world.MaterialAsync("conversation", Texts);
         await world.RemoveAssignmentAsync(items[1]);
         var asked = await AskedAsync(world, items[0]);
+        var read = await world.ReadDraftsAsync(ItemsRead);
 
-        var forged = await SendAsync(world, items[0], asked, "nome", $"{items[1]}:0");
-        var afterForged = await world.ReadDraftsAsync(Recorded);
-        var sent = await SendAsync(world, items[0], forged, "nome", $"{items[0]}:1");
+        var first = await SendAsync(world, items[0], asked, "nome", $"{items[1]}:0");
+        var again = await SendAsync(world, items[0], asked, "nome", $"{items[1]}:0");
 
-        Assert.Equal([$"{items[0]}:1", $"{items[0]}:2"], Pieces().Matches(FormOf(asked)).Select(found => found.Groups[1].Value));
-        Assert.Equal((HttpStatusCode.BadRequest, "", HttpStatusCode.SeeOther), (forged.Status, afterForged, sent.Status));
-        Assert.Equal($"{items[0]}|0|12|name|open", await world.ReadDraftsAsync(Recorded));
+        Assert.Equal([$"{items[0]}:1", $"{items[0]}:2", $"{items[1]}:0"], Pieces().Matches(FormOf(asked)).Select(found => found.Groups[1].Value));
+        Assert.Equal($"{items[0]},{items[1]}", read);
+        Assert.Equal((HttpStatusCode.SeeOther, HttpStatusCode.SeeOther), (first.Status, again.Status));
+        Assert.Equal($"{items[1]}|0|11|name|open", await world.ReadDraftsAsync(Recorded));
+    }
+
+    [DatabaseFact]
+    public async Task ReportAnswersTheSameBytesWhoeverHasTheItem()
+    {
+        await using var ofBoth = await MarkingWorld.CreateAsync();
+        await using var ofAnother = await MarkingWorld.CreateAsync();
+        var (_, items) = await ofBoth.MaterialAsync("conversation", Texts);
+        var (_, same) = await ofAnother.MaterialAsync("conversation", Texts);
+        _ = (await ofBoth.SecondPersonAsync(), await ofAnother.SecondPersonAsync());
+        await ofAnother.RemoveAssignmentAsync(same[1]);
+
+        var (ofThePair, ofTheOther) = (await AnswersAsync(ofBoth, items), await AnswersAsync(ofAnother, same));
+
+        Assert.Equal(items, same);
+        Assert.Equal(ofThePair, ofTheOther);
+    }
+
+    [DatabaseFact]
+    public async Task ItemOfAConversationThePersonHasNothingOfIsNeverReported()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Texts);
+        var (_, outside) = await world.MaterialAsync("conversation", Texts);
+        await world.RemoveAssignmentAsync(outside[0]);
+        await world.RemoveAssignmentAsync(outside[1]);
+        var asked = await AskedAsync(world, items[0]);
+
+        var opened = await world.ScreenAsync(outside[0], Fields(asked, ReportRegion.OpenAct), leaving: Token);
+        var sent = await SendAsync(world, outside[0], asked, "nome", $"{outside[0]}:1");
+        var missing = await SendAsync(world, 999_999, asked, "nome", $"{outside[0]}:1");
+        var forged = await SendAsync(world, items[0], asked, "nome", $"{outside[0]}:1");
+
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound), (opened.Status, sent.Status, missing.Status));
+        Assert.Equal(HttpStatusCode.BadRequest, forged.Status);
+        Assert.DoesNotContain($"{outside[0]}:", FormOf(forged), StringComparison.Ordinal);
+        Assert.Equal("", await world.ReadDraftsAsync(Recorded));
+    }
+
+    // Every answer to a report of the second item, from the sentences offered to the sending refused and the one recorded, with the tokens drawn for each opening taken out.
+    private static async Task<string[]> AnswersAsync(MarkingWorld world, IReadOnlyList<long> items)
+    {
+        var asked = await AskedAsync(world, items[0]);
+        var refused = await SendAsync(world, items[0], asked, "zqx", $"{items[1]}:0");
+        var sent = await SendAsync(world, items[0], refused, "nome", $"{items[1]}:0");
+        return [.. new[] { asked, refused, sent }.Select(answer => Drawn().Replace($"{answer.Status} {answer.Location} {answer.Page}", "zqx"))];
     }
 
     /// <summary>Sends while the drafts are held, which the screen reads after the gate and before the report, and lets it go on after the act given.</summary>
@@ -253,6 +303,9 @@ public sealed partial class ReportRouteTests
     private static string OpeningOf(Reply page) => Assert.Single(Opening().Matches(page.Page)).Groups[1].Value;
 
     private static string FormOf(Reply page) => Assert.Single(ReportForm().Matches(page.Page)).Value;
+
+    [GeneratedRegex("[0-9a-f]{64}")]
+    private static partial Regex Drawn();
 
     [GeneratedRegex("<form id=\"relato-abrir\".*?name=\"ficha\" value=\"([0-9a-f]{64})\"", RegexOptions.Singleline)]
     private static partial Regex Opening();

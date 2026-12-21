@@ -8,7 +8,7 @@ using Core.Persistence.Content.Reporting;
 namespace Core.Host.Endpoints;
 
 /// <summary>
-/// The report of personal data made from the screen of annotation: the sentences of the block the person may mark, cut as the support is, and the sending of the ones marked. The page
+/// The report of personal data made from the screen of annotation: the sentences of every item of the block, whoever annotates it, cut as the support is, and the sending of the ones marked. The page
 /// sends only the names of the pieces and a motive of the list, and the limits are always the ones of the cut kept under the opening of the form.
 /// </summary>
 internal static class MarkingReport
@@ -22,7 +22,7 @@ internal static class MarkingReport
     /// <summary>The address of the item after the report was sent, which keeps the opening of the form beside it.</summary>
     internal static string SentAddressOf(long item, string opening) => $"{CriteriaRegion.Keeping(opening, ScreenPaths.MarkingItemOf(item))}&{SentMark}";
 
-    /// <summary>What the post asks of the report: nothing yet when it only opens it, and what became of it when it sends it; none when an item is not assigned to the person any more.</summary>
+    /// <summary>What the post asks of the report: nothing yet when it only opens it, and what became of it when it sends it; none when the person has no item of its material any more.</summary>
     internal static async Task<ReportRegion.Given?> AnsweredAsync(MarkingSources sources, ServedForm target, ReadItems read, IFormCollection form, CancellationToken cancellationToken)
     {
         if (form[MaterialText.ActKey] != ReportRegion.SendAct)

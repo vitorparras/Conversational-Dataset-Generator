@@ -1,3 +1,4 @@
+using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Reversal;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
@@ -128,11 +129,11 @@ public sealed class PersonalDataReports
         return (ReportOutcome.Recorded, null);
     }
 
-    /// <summary>Why the span is not reported, read in the transaction that writes: the item was taken from the person, or its text is not the one shown any more.</summary>
+    /// <summary>Why the span is not reported, read in the transaction that writes: the person has no item of its material any more, or its text is not the one shown.</summary>
     private static async Task<ReportOutcome?> RefusalOfAsync(CustodyScope scope, long personId, AnnotationSupport span, CancellationToken cancellationToken)
     {
-        Bound[] values = [new("person", NpgsqlDbType.Bigint, personId), new("item", NpgsqlDbType.Bigint, span.ItemId)];
-        if (await ScalarAsync(scope, (ContentQueries.ReadAssignmentsInForce, values), cancellationToken).ConfigureAwait(false) is null)
+        Bound[] values = [new("person", NpgsqlDbType.Bigint, personId), new("items", AssignmentWriting.IdentifierArray, new[] { span.ItemId })];
+        if (await ScalarAsync(scope, (ContentQueries.ReadItemsReached, values), cancellationToken).ConfigureAwait(false) is null)
         {
             return ReportOutcome.ItemNotFound;
         }

@@ -97,9 +97,10 @@ public sealed class ContentArgumentGuardTests
         var assignments = new CampaignAssignments(dataSource, TimeProvider.System, CampaignCase.Drawing);
 
         Assert.Equal(
-            ["act", "act", "label"],
+            ["act", "division", "act", "label"],
             [
-                (await Assert.ThrowsAsync<ArgumentNullException>(() => assignments.RedistributeAsync(null!, 1, 1, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => assignments.RedistributeAsync(null!, 1, string.Empty, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => assignments.RedistributeAsync(new CampaignAct(1, 1), 1, null!, Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => assignments.LookUpAsync(null!, 1, "AAA-AAA", Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => assignments.LookUpAsync(new CampaignAct(1, 1), 1, null!, Token))).ParamName,
             ]);

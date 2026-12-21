@@ -20,8 +20,8 @@ internal static class AssignmentScreensEndpoint
         _ = endpoints.MapGet(ScreenPaths.CampaignAssignment, ShowAsync).WithMetadata(ScreenAccess.WithoutEntry(PersonFunctions.Curation));
         _ = endpoints.MapGet(ScreenPaths.CampaignRedistribution, ConfirmAsync).WithMetadata(ScreenAccess.WithoutEntry(PersonFunctions.Curation));
         _ = endpoints.MapPost(ScreenPaths.CampaignRedistribution, RedistributeAsync).WithMetadata(ScreenAccess.WithoutEntry(PersonFunctions.Curation));
-        _ = endpoints.MapGet(ScreenPaths.CampaignPerson, AskAsync).WithMetadata(ScreenAccess.WithoutEntry(PersonFunctions.Curation));
-        _ = endpoints.MapPost(ScreenPaths.CampaignPerson, LookUpAsync).WithMetadata(ScreenAccess.WithoutEntry(PersonFunctions.Curation));
+        _ = endpoints.MapGet(ScreenPaths.CampaignCode, AskAsync).WithMetadata(ScreenAccess.WithoutEntry(PersonFunctions.Curation));
+        _ = endpoints.MapPost(ScreenPaths.CampaignCode, LookUpAsync).WithMetadata(ScreenAccess.WithoutEntry(PersonFunctions.Curation));
     }
 
     private static Task<IResult> ShowAsync(HttpContext context, [AsParameters] AssignmentSources sources) => ActingAsync(context, sources, acting =>
@@ -37,8 +37,7 @@ internal static class AssignmentScreensEndpoint
     {
         var form = await RequestReader.FormAsync(context) ?? FormCollection.Empty;
         _ = long.TryParse(form[RedistributionScreen.CampaignField].ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var campaign);
-        _ = int.TryParse(form[RedistributionScreen.LeftField].ToString(), NumberStyles.None, CultureInfo.InvariantCulture, out var left);
-        var result = await acting.Assignments.RedistributeAsync(acting.Act, campaign, left, context.RequestAborted);
+        var result = await acting.Assignments.RedistributeAsync(acting.Act, campaign, form[RedistributionScreen.DivisionField].ToString(), context.RequestAborted);
         return result.Outcome switch
         {
             CampaignOutcome.NotCuration => ScreenResult.NotFound(context),
@@ -75,12 +74,12 @@ internal static class AssignmentScreensEndpoint
         return page;
     }
 
-    private static RazorComponentResult<ScreenFrame> Naming(HttpContext context, string label, LabelLookup? found)
+    private static RazorComponentResult<ScreenFrame> Naming(HttpContext context, string code, LabelLookup? found)
     {
-        var page = ScreenResult.Of(context, typeof(LabelScreen), LabelScreen.TitleOf(label, found), new Dictionary<string, object?>(StringComparer.Ordinal)
+        var page = ScreenResult.Of(context, typeof(CodeScreen), CodeScreen.TitleOf(code, found), new Dictionary<string, object?>(StringComparer.Ordinal)
         {
-            [nameof(LabelScreen.Label)] = label,
-            [nameof(LabelScreen.Found)] = found,
+            [nameof(CodeScreen.Code)] = code,
+            [nameof(CodeScreen.Found)] = found,
         });
         page.StatusCode = found?.Outcome is CampaignOutcome.NotRecorded ? StatusCodes.Status503ServiceUnavailable : StatusCodes.Status200OK;
         return page;

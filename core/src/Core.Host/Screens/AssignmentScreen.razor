@@ -24,7 +24,7 @@
                 <td data-header="@Columns[2]" role="cell">@CampaignFacts.Number(share.Paired)</td>
                 <td data-header="@Columns[3]" role="cell">@CampaignFacts.Number(share.Decided)</td>
                 <td data-header="@Columns[4]" role="cell"><StateMark Kind="@(share.Annotates ? StateMark.Tone.Good : StateMark.Tone.Plain)">@(share.Annotates ? "Anota" : "Saiu")</StateMark></td>
-                <td data-header="@Columns[5]" role="cell"><a href="@ScreenPaths.CampaignPersonOf(share.Label)">Ver quem é<span class="visually-hidden"> @share.Label</span></a></td>
+                <td data-header="@Columns[5]" role="cell"><a href="@ScreenPaths.CampaignCodeOf(share.Label)">Ver quem é<span class="visually-hidden"> @share.Label</span></a></td>
             </tr>
         }
     </tbody>

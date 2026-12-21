@@ -25,7 +25,7 @@ else if (Showing == Shown.NotRecorded)
 <form class="form" method="post" action="@ScreenPaths.CampaignRedistribution" data-wait="repartir-espera">
     <PageDomain />
     <input type="hidden" name="@CampaignField" value="@Board.Campaign.ToString(CultureInfo.InvariantCulture)" />
-    <input type="hidden" name="@LeftField" value="@Board.Left.ToString(CultureInfo.InvariantCulture)" />
+    <input type="hidden" name="@DivisionField" value="@Board.Division" />
     <WaitNotice Id="repartir-espera" Text="Repartindo os itens; a resposta pode levar alguns segundos." />
     <div class="actions">
         @if (Board.Receives.Count > 0)
@@ -42,8 +42,8 @@ else if (Showing == Shown.NotRecorded)
     /// <summary>The campaign the page was about, so that a page left behind never draws in another.</summary>
     internal const string CampaignField = "campanha";
 
-    /// <summary>How many items the page said were left, so that nobody confirms a number they did not see.</summary>
-    internal const string LeftField = "faltam";
+    /// <summary>What the page said each code would receive, so that nobody confirms a division they did not see.</summary>
+    internal const string DivisionField = "divisao";
 
     /// <summary>Why the page is shown.</summary>
     public enum Shown

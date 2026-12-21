@@ -162,23 +162,44 @@ public sealed class RedistributionTests
         await using var left = await RedistributionCase.CreateAsync();
         var campaign = await left.OpenAsync(50);
         await LeaveAsync(left);
-        var seen = (await left.BoardAsync()).Left;
+        var seen = (await left.BoardAsync()).Division;
         var by = left.Ready.Curator;
 
         var refused = new[]
         {
-            (await left.Assignments.RedistributeAsync(by, campaign, seen + 1, Token)).Outcome,
+            (await left.Assignments.RedistributeAsync(by, campaign, $"9{seen}", Token)).Outcome,
             (await left.Assignments.RedistributeAsync(by, campaign + 1, seen, Token)).Outcome,
             (await left.Assignments.RedistributeAsync(by with { PersonId = left.People[1] }, campaign, seen, Token)).Outcome,
         };
         var drawn = await left.Assignments.RedistributeAsync(by, campaign, seen, Token);
         var again = await left.Assignments.RedistributeAsync(by, campaign, seen, Token);
         Assert.Equal(CampaignOutcome.Done, await left.Ready.CloseAsync(campaign));
-        var closed = await left.Assignments.RedistributeAsync(by, campaign, 0, Token);
+        var closed = await left.Assignments.RedistributeAsync(by, campaign, seen, Token);
 
         Assert.Equal([CampaignOutcome.Changed, CampaignOutcome.NotOpen, CampaignOutcome.NotCuration], refused);
         Assert.Equal((CampaignOutcome.Done, CampaignOutcome.Changed, CampaignOutcome.NotOpen), (drawn.Outcome, again.Outcome, closed.Outcome));
         Assert.Single(await left.EventsAsync("campaign_redistributed"));
+    }
+
+    [DatabaseFact]
+    public async Task AnotherDivisionOfTheSameTotalIsNotDrawn()
+    {
+        await using var left = await RedistributionCase.CreateAsync();
+        var campaign = await left.OpenAsync(100);
+        await LeaveAsync(left);
+        var seen = await left.BoardAsync();
+
+        // Who comes back still left the items, and now receives some of them: the total is the one of before.
+        await SeededGrants.GrantAsync(left.Ready.World.Content.Database, left.First, "zqx-domain-a", "Anotação");
+        var now = await left.BoardAsync();
+        var refused = await left.Assignments.RedistributeAsync(left.Ready.Curator, campaign, seen.Division, Token);
+        var untouched = await left.EventsAsync("campaign_redistributed");
+        var drawn = await left.Assignments.RedistributeAsync(left.Ready.Curator, campaign, now.Division, Token);
+
+        Assert.Equal(seen.Left, now.Left);
+        Assert.NotEqual(seen.Receives, now.Receives);
+        Assert.Equal((CampaignOutcome.Changed, CampaignOutcome.Done), (refused.Outcome, drawn.Outcome));
+        Assert.Empty(untouched);
     }
 
     private static async Task LeaveAsync(RedistributionCase left) =>

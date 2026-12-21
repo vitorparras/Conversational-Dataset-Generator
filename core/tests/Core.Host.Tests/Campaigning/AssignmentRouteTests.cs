@@ -33,7 +33,7 @@ public sealed class AssignmentRouteTests
 
         var shown = await world.GetAsync(ScreenPaths.CampaignAssignment);
         var confirming = await world.GetAsync(ScreenPaths.CampaignRedistribution);
-        var asking = await world.GetAsync(ScreenPaths.CampaignPersonOf(first));
+        var asking = await world.GetAsync(ScreenPaths.CampaignCodeOf(first));
 
         Assert.All([shown, confirming, asking], answer =>
         {
@@ -59,19 +59,19 @@ public sealed class AssignmentRouteTests
         var (first, second) = (await LabelAsync(world, First), await LabelAsync(world, Second));
         var campaign = await CampaignAsync(world);
 
-        _ = await world.GetAsync(ScreenPaths.CampaignPersonOf(first));
+        _ = await world.GetAsync(ScreenPaths.CampaignCodeOf(first));
         var before = await world.ScalarAsync(Lookups);
-        var one = await world.PostAsync(ScreenPaths.CampaignPersonOf(first), []);
-        var other = await world.PostAsync(ScreenPaths.CampaignPersonOf(second), []);
-        var again = await world.PostAsync(ScreenPaths.CampaignPersonOf(first), []);
-        var unknown = await world.PostAsync(ScreenPaths.CampaignPersonOf("AAA-AAA"), []);
+        var one = await world.PostAsync(ScreenPaths.CampaignCodeOf(first), []);
+        var other = await world.PostAsync(ScreenPaths.CampaignCodeOf(second), []);
+        var again = await world.PostAsync(ScreenPaths.CampaignCodeOf(first), []);
+        var unknown = await world.PostAsync(ScreenPaths.CampaignCodeOf("AAA-AAA"), []);
         var missing = await world.GetAsync(Missing);
 
         Assert.Equal(string.Empty, before);
         AssertFact("Pessoa", First, one.Page);
         AssertFact("Pessoa", Second, other.Page);
         AssertFact("Pessoa", First, again.Page);
-        Assert.Equal((HttpStatusCode.NotFound, missing.Status), (unknown.Status, (await world.GetAsync(ScreenPaths.CampaignPersonOf("AAA-AAA"))).Status));
+        Assert.Equal((HttpStatusCode.NotFound, missing.Status), (unknown.Status, (await world.GetAsync(ScreenPaths.CampaignCodeOf("AAA-AAA"))).Status));
         Assert.Equal(string.Join(',', new[] { first, second, first }.Select(label => $"{world.Curator}|{campaign}|{label}|t")), await world.ScalarAsync(Lookups));
     }
 
@@ -81,7 +81,7 @@ public sealed class AssignmentRouteTests
         await using var world = await OpenAsync("0");
         await LeaveAsync(world);
         var label = await LabelAsync(world, First);
-        string[] read = [ScreenPaths.CampaignAssignment, ScreenPaths.CampaignRedistribution, ScreenPaths.CampaignPersonOf(label)];
+        string[] read = [ScreenPaths.CampaignAssignment, ScreenPaths.CampaignRedistribution, ScreenPaths.CampaignCodeOf(label)];
         var redistributing = await ConfirmationAsync(world);
 
         var missing = await world.GetAsync(Missing, ReversalScreensWorld.Annotator);
@@ -100,7 +100,7 @@ public sealed class AssignmentRouteTests
 
         // Who curates another domain works in it, and finds neither the campaign nor the code of this one.
         Assert.Equal(HttpStatusCode.SeeOther, (await world.GetAsync(ScreenPaths.CampaignAssignment, world.Other)).Status);
-        Assert.NotEqual(HttpStatusCode.OK, (await world.PostAsync(ScreenPaths.CampaignPersonOf(label), [], world.Other)).Status);
+        Assert.NotEqual(HttpStatusCode.OK, (await world.PostAsync(ScreenPaths.CampaignCodeOf(label), [], world.Other)).Status);
         Assert.Equal(string.Empty, await world.ScalarAsync(Lookups));
     }
 
@@ -114,15 +114,17 @@ public sealed class AssignmentRouteTests
         var shown = await world.GetAsync(ScreenPaths.CampaignAssignment);
         var confirming = await world.GetAsync(ScreenPaths.CampaignRedistribution);
         var before = await world.ScalarAsync(Draws);
+        var left = 3 - int.Parse(had, CultureInfo.InvariantCulture);
         var typed = await ConfirmationAsync(world);
-        var changed = await world.PostAsync(ScreenPaths.CampaignRedistribution, [typed[0], new(RedistributionScreen.LeftField, "9")]);
+        var changed = await world.PostAsync(ScreenPaths.CampaignRedistribution, [typed[0], new(RedistributionScreen.DivisionField, $"9{typed[1].Value}")]);
         var refused = await world.ScalarAsync(Draws);
         var drawn = await world.PostAsync(ScreenPaths.CampaignRedistribution, typed);
         var again = await world.PostAsync(ScreenPaths.CampaignRedistribution, typed);
         var after = await world.GetAsync(ScreenPaths.CampaignAssignment);
 
         Assert.Contains($"href=\"{ScreenPaths.CampaignRedistribution}\"", shown.Page, StringComparison.Ordinal);
-        AssertFact($"Para {label}", typed[1].Value == "1" ? "1 item" : $"{typed[1].Value} itens", confirming.Page);
+        AssertFact($"Para {label}", left == 1 ? "1 item" : $"{left} itens", confirming.Page);
+        Assert.Equal($"{left}:{label}={left}", typed[1].Value);
         Assert.Contains("o que falta mudou", changed.Page, StringComparison.Ordinal);
         Assert.Equal((HttpStatusCode.OK, "0", "0"), (changed.Status, before, refused));
         Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.CampaignAssignment), (drawn.Status, drawn.Location));
@@ -140,7 +142,7 @@ public sealed class AssignmentRouteTests
         await LeaveAsync(world);
         await world.RefuseInTheChainAsync("campaign_label_read");
 
-        var asked = await world.PostAsync(ScreenPaths.CampaignPersonOf(await LabelAsync(world, First)), []);
+        var asked = await world.PostAsync(ScreenPaths.CampaignCodeOf(await LabelAsync(world, First)), []);
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, asked.Status);
         Assert.Contains("a consulta não pôde ser registrada", asked.Page, StringComparison.Ordinal);
@@ -166,7 +168,7 @@ public sealed class AssignmentRouteTests
     {
         await using var world = await ReversalScreensWorld.StartAsync();
 
-        foreach (var route in new[] { ScreenPaths.CampaignAssignment, ScreenPaths.CampaignRedistribution, ScreenPaths.CampaignPersonOf("AAA-AAA") })
+        foreach (var route in new[] { ScreenPaths.CampaignAssignment, ScreenPaths.CampaignRedistribution, ScreenPaths.CampaignCodeOf("AAA-AAA") })
         {
             var answered = await world.GetAsync(route);
             Assert.Equal((HttpStatusCode.SeeOther, ScreenPaths.Campaign), (answered.Status, answered.Location));
@@ -188,10 +190,12 @@ public sealed class AssignmentRouteTests
     private static Task LeaveAsync(ReversalScreensWorld world) =>
         SeededGrants.RevokeAsync(world.Submissions.Database, ReversalScreensWorld.Annotator, SubmissionWorld.NameOf(SubmissionWorld.Domain));
 
+    // The fields as the page of the confirmation gives them, the division it shows among them.
     private static async Task<List<KeyValuePair<string, string>>> ConfirmationAsync(ReversalScreensWorld world) =>
     [
         new(RedistributionScreen.CampaignField, await CampaignAsync(world)),
-        new(RedistributionScreen.LeftField, (3 - int.Parse(await world.ScalarAsync(InForce), CultureInfo.InvariantCulture)).ToString(CultureInfo.InvariantCulture)),
+        new(RedistributionScreen.DivisionField, System.Text.RegularExpressions.Regex.Match(
+            (await world.GetAsync(ScreenPaths.CampaignRedistribution)).Page, $"name=\"{RedistributionScreen.DivisionField}\" value=\"([^\"]+)\"").Groups[1].Value),
     ];
 
     private static Task<string> CampaignAsync(ReversalScreensWorld world) => world.ScalarAsync("SELECT max(id)::text FROM content.campaign");

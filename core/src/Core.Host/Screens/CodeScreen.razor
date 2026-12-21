@@ -3,7 +3,7 @@
 
 @if (Found?.Name is { } name)
 {
-    <h1>@Label</h1>
+    <h1>@Code</h1>
     <FactList>
         <Fact Term="Pessoa">@name</Fact>
         <Fact Term="Consulta registrada em"><Moment At="Found.At" /></Fact>
@@ -12,13 +12,13 @@
 }
 else
 {
-    <h1>Ver quem é @Label?</h1>
+    <h1>Ver quem é @Code?</h1>
     @if (Found is not null)
     {
         <Notice Kind="Notice.Tone.Error">a consulta não pôde ser registrada, e por isso o nome não aparece; tente de novo em instantes.</Notice>
     }
     <p class="status">A consulta fica registrada com o seu nome.</p>
-    <form class="form" method="post" action="@ScreenPaths.CampaignPersonOf(Label)" data-wait="consulta-espera">
+    <form class="form" method="post" action="@ScreenPaths.CampaignCodeOf(Code)" data-wait="consulta-espera">
         <PageDomain />
         <WaitNotice Id="consulta-espera" Text="Registrando a consulta; a resposta pode levar alguns segundos." />
         <div class="actions">
@@ -30,11 +30,11 @@ else
 
 @code {
     [Parameter, EditorRequired]
-    public string Label { get; set; } = "";
+    public string Code { get; set; } = "";
 
     /// <summary>What became of the lookup; none before it is asked for.</summary>
     [Parameter]
     public LabelLookup? Found { get; set; }
 
-    internal static string TitleOf(string label, LabelLookup? found) => found?.Name is null ? $"Ver quem é {label}" : label;
+    internal static string TitleOf(string code, LabelLookup? found) => found?.Name is null ? $"Ver quem é {code}" : code;
 }

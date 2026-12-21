@@ -57,7 +57,7 @@ internal sealed class RedistributionCase : IAsyncDisposable
 
     /// <summary>Draws again what the board says was left, as the curator who has just seen it.</summary>
     internal async Task<CampaignResult> RedistributeAsync(long campaign) =>
-        await Assignments.RedistributeAsync(Ready.Curator, campaign, (await BoardAsync()).Left, Token);
+        await Assignments.RedistributeAsync(Ready.Curator, campaign, (await BoardAsync()).Division, Token);
 
     /// <summary>The items the person was given under the seed, or under every one but it, in the order of their work.</summary>
     internal async Task<IReadOnlyList<long>> GivenAsync(long person, string seed, bool under = true)

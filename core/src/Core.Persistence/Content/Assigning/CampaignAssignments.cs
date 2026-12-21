@@ -50,14 +50,14 @@ public sealed class CampaignAssignments
 
             var of = Of(latest.Campaign);
             var draws = await DrawsAsync(scope, of, cancellationToken).ConfigureAwait(false);
-            var (items, pairs) = (await RowsAsync(scope, ContentQueries.ReadAssignedTotals, of, row => (row.GetInt32(0), row.GetInt32(1)), cancellationToken).ConfigureAwait(false)).Single();
+            var (items, pairs) = (await RowsAsync(scope, ContentQueries.ReadAssignedTotals, of, row => (row.GetInt32(0), row.GetInt32(1)), cancellationToken).ConfigureAwait(false)).SingleOrDefault();
             return latest with
             {
                 Items = items,
                 Pairs = pairs,
                 Shares = await RowsAsync(scope, ContentQueries.ReadAssignmentShares, of, ShareOf, cancellationToken).ConfigureAwait(false),
                 Draws = draws,
-                Receives = latest.Open ? (await Redistribution.DrawAsync(scope, drawing, draws, of, cancellationToken).ConfigureAwait(false)).Received() : [],
+                Receives = latest.Open ? (await Redistribution.DrawAsync(scope, drawing, draws, of, cancellationToken).ConfigureAwait(false)).Received() : []
             };
         }
     }
@@ -65,11 +65,12 @@ public sealed class CampaignAssignments
     /// <summary>Draws again the readings left in the campaign among who still annotates in it, and writes them with their events. What was annotated, and what each person has, stays.</summary>
     /// <param name="act">Who asks, and where.</param>
     /// <param name="campaign">The campaign, which must be the one open in the domain.</param>
-    /// <param name="left">How many readings were left when the person confirmed; with another number, or none that somebody can receive, nothing is written.</param>
+    /// <param name="division">The division the person confirmed; when the draw gives another, or nobody can receive, nothing is written.</param>
     /// <param name="cancellationToken">Cancels the writing.</param>
-    public Task<CampaignResult> RedistributeAsync(CampaignAct act, long campaign, int left, CancellationToken cancellationToken)
+    public Task<CampaignResult> RedistributeAsync(CampaignAct act, long campaign, string division, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(act);
+        ArgumentNullException.ThrowIfNull(division);
         var unwritten = new CampaignResult(CampaignOutcome.NotOpen);
         return writing.RunAsync(
             act,
@@ -87,7 +88,8 @@ public sealed class CampaignAssignments
                 var draws = await DrawsAsync(scope, of, cancellationToken).ConfigureAwait(false);
                 var drawn = await Redistribution.DrawAsync(scope, drawing, draws, of, cancellationToken).ConfigureAwait(false);
                 await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
-                if (drawn.Left != left || drawn.Received().Count == 0)
+                var received = drawn.Received();
+                if (received.Count == 0 || AssignmentBoard.DivisionOf(drawn.Left, received) != division)
                 {
                     unwritten = new CampaignResult(CampaignOutcome.Changed);
                     return null;

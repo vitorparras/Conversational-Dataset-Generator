@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Core.Persistence.Content.Assigning;
 
 /// <summary>Who has what of a campaign, by code and without a name.</summary>
@@ -26,4 +28,11 @@ public sealed record AssignmentBoard(long Campaign, int Number, bool Open)
 
     /// <summary>How many of the readings left nobody can receive, since who still annotates has the item or already read it.</summary>
     public int Unplaced => Left - Receives.Sum(received => received.Value);
+
+    /// <summary>How many readings were left and how many each code would receive, in one line: what the person confirms.</summary>
+    public string Division => DivisionOf(Left, Receives);
+
+    /// <summary>The division in one line, the same for the same numbers under the same codes.</summary>
+    internal static string DivisionOf(int left, IReadOnlyList<KeyValuePair<string, int>> received) =>
+        string.Create(CultureInfo.InvariantCulture, $"{left}:{string.Join(',', received.Select(share => string.Create(CultureInfo.InvariantCulture, $"{share.Key}={share.Value}")))}");
 }

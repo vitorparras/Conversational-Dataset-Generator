@@ -6,6 +6,7 @@ using Core.Boundary.Fake;
 using Core.Boundary.Http;
 using Core.Boundary.Text;
 using Core.Host.Analysis;
+using Core.Host.Campaigning;
 using Core.Host.Domains;
 using Core.Host.Endpoints;
 using Core.Host.Marking;
@@ -23,6 +24,7 @@ using Core.Persistence.Content;
 using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Drafting;
+using Core.Persistence.Content.Measuring;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Reporting;
 using Core.Persistence.Content.Rotation;
@@ -326,6 +328,9 @@ internal static class CompositionRoot
                 : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
                 ? new Campaigns(source, provider.GetRequiredService<TimeProvider>(), new CampaignDrawing(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare))
+                : null!)
+            .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
+                ? new Measurements(source, provider.GetRequiredService<TimeProvider>(), CampaignReadingsMeasure.Measure)
                 : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
                 ? new PersonalDataReports(source, provider.GetRequiredService<TimeProvider>())

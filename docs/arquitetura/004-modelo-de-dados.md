@@ -3,8 +3,8 @@
 > Descrição. 2026-10-04.
 > Estado no código: o esquema em `core/src/Core.Persistence/Migrations/Sql` guarda o domínio, a
 > pessoa e a concessão por domínio, o evento de custódia, o lote, o item com o texto e o mapa de
-> reversão e a anotação de um item, de um trecho ou de uma conversa; medição e exportação ainda não
-> existem. Ver o [roadmap](../roadmap/README.md).
+> reversão e a anotação de um item, de um trecho ou de uma conversa e a medição de uma
+> campanha; exportação ainda não existe. Ver o [roadmap](../roadmap/README.md).
 
 As entidades do sistema e o que as liga, em nível conceitual — sem tabela nem coluna.
 
@@ -51,6 +51,10 @@ e o piso —, a versão da taxonomia e os itens que entraram. Depois de aberta s
 com quantos itens faltavam. Guarda o código sorteado de cada pessoa e de quantos itens a dupla pôde
 sair. A anotação aponta a campanha sob a qual foi feita; a que é anterior a qualquer campanha não
 aponta nenhuma.
+
+A **medição** é de uma campanha: os números da concordância, as convenções com que foram calculados,
+quantas anotações ficaram fora, o resumo criptográfico das leituras, quem mediu e quando. Não muda
+nem se apaga; medir de novo grava outra — ver [validação](009-modulo-validacao.md).
 
 A **atribuição** liga uma pessoa a um item que ela anota numa campanha: a posição na ordem dela, a
 semente do sorteio, quem atribuiu, quando, e quando foi removida. O estado do item não é entidade

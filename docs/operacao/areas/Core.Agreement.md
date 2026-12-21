@@ -8,7 +8,8 @@
 - Fase: 8
 - Motivo: Só contas, sem banco e sem texto: a concordância observada sobre o conjunto de
   categorias, a principal, cada dimensão e a fronteira, o kappa por par de pessoas e o alfa da
-  campanha, com a base e o que ficou fora dela por motivo (requisito 013), e o sorteio da dupla, da
+  campanha, com a base e o que ficou fora dela por motivo (requisito 013), tudo com e sem sugestão
+  aceita (requisito 010), o texto que se guarda da medição, e o sorteio da dupla, da
   carga e da ordem por semente (requisito 016); um número errado sai com a mesma aparência de um
   certo e sustenta a conclusão de quem o lê. É testado pelo
   `Core.Agreement.Tests`, contra um conjunto sintético com respostas calculadas à mão.

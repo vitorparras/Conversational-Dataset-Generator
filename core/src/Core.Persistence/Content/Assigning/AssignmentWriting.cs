@@ -14,21 +14,21 @@ internal static class AssignmentWriting
 {
     internal const NpgsqlDbType IdentifierArray = (NpgsqlDbType)((int)NpgsqlDbType.Array + (int)NpgsqlDbType.Bigint);
 
-    /// <summary>Assigns the items of the campaign to the person, in the order given; the answer of the chain.</summary>
-    internal static Task<CustodyResult> MakeAsync(CustodyScope scope, AssignmentAct act, long campaign, IReadOnlyList<long> items, CancellationToken cancellationToken)
+    /// <summary>Assigns the items of the campaign to the person, in the order given and after the ones they have, under the seed they were drawn from; the answer of the chain.</summary>
+    internal static Task<CustodyResult> MakeAsync(CustodyScope scope, AssignmentAct act, (long Campaign, string Seed) draw, IReadOnlyList<long> items, CancellationToken cancellationToken)
     {
         Bound[] values =
         [
             new("domain", NpgsqlDbType.Integer, act.DomainId), new("person", NpgsqlDbType.Bigint, act.PersonId), new("by", NpgsqlDbType.Bigint, act.Author.PersonId),
-            new("campaign", NpgsqlDbType.Bigint, campaign), new("items", IdentifierArray, items.ToArray()),
+            new("campaign", NpgsqlDbType.Bigint, draw.Campaign), new("seed", NpgsqlDbType.Text, draw.Seed), new("items", IdentifierArray, items.ToArray()),
         ];
         return AfterItsEventAsync(scope, CustodyEvent.AssignmentMade(act.Author, act.About, act.PersonId), (ContentQueries.InsertAssignments, values), cancellationToken);
     }
 
-    /// <summary>Removes the assignments in force the act reaches, and never an annotation; the answer of the chain, or null when there was none.</summary>
+    /// <summary>Removes the assignments in force of the person, and never an annotation; the answer of the chain, or null when there was none.</summary>
     internal static async Task<CustodyResult?> RemoveAsync(CustodyScope scope, AssignmentAct act, CancellationToken cancellationToken)
     {
-        Bound[] values = [new("person", NpgsqlDbType.Bigint, act.PersonId), new("by", NpgsqlDbType.Bigint, act.Author.PersonId), new("item", NpgsqlDbType.Bigint, act.OnlyItem)];
+        Bound[] values = [new("person", NpgsqlDbType.Bigint, act.PersonId), new("by", NpgsqlDbType.Bigint, act.Author.PersonId)];
         return await ScalarAsync(scope, (ContentQueries.ReadRemovableAssignments, values), cancellationToken).ConfigureAwait(false) is null
             ? null
             : await AfterItsEventAsync(

@@ -10,7 +10,7 @@ namespace Core.Persistence.Tests.Content;
 
 /// <summary>
 /// The assignment of the items: two people hold the same item and neither learns of the other, what a person decided leaves their list and nobody else's, how far an item is
-/// comes from its decisions, only who annotates in the domain is assigned, a grant assigns nothing by itself, and its end takes the assignments and never an annotation.
+/// comes from its decisions, a grant assigns nothing by itself, and its end takes the assignments and never an annotation.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class AssignmentTests
@@ -25,11 +25,9 @@ public sealed class AssignmentTests
         await using var world = await AssignmentWorld.CreateAsync();
         var item = await world.ItemAsync();
 
-        var outcomes = new[] { (await world.AssignAsync(item, world.First)).Outcome, (await world.AssignAsync(item, world.Second)).Outcome };
-        var again = await world.AssignAsync(item, world.First);
+        _ = await world.AssignAsync(item, world.First);
+        _ = await world.AssignAsync(item, world.Second);
 
-        Assert.Equal([AssignmentOutcome.Assigned, AssignmentOutcome.Assigned], outcomes);
-        Assert.Equal(AssignmentOutcome.AlreadyAssigned, again.Outcome);
         Assert.Equal(($"{item}", $"{item}"), (await world.MineAsync(world.First), await world.MineAsync(world.Second)));
         const string Seen = "SELECT string_agg(person_id::text, ',' ORDER BY id) FROM content.assignment";
         Assert.Equal(($"{world.First}", $"{world.Second}"), (await world.AsAsync(ContentActor.Person(world.First), Seen), await world.AsAsync(ContentActor.Person(world.Second), Seen)));
@@ -60,29 +58,6 @@ public sealed class AssignmentTests
         Assert.Equal((ItemAnnotationState.Partial, 1, 1), (one.State, one.Made, one.Missing));
         Assert.Equal((ItemAnnotationState.Closed, 2, 0), (both.State, both.Made, both.Missing));
         Assert.Null(await world.Assignments.ProgressAsync(2, item, Token));
-    }
-
-    [DatabaseFact]
-    public async Task AssignmentWithoutGrantIsRefusedAndRecorded()
-    {
-        await using var world = await AssignmentWorld.CreateAsync();
-        var item = await world.ItemAsync();
-
-        var refused = await world.AssignAsync(item, world.Arbiter);
-        await world.Content.Database.RunAsOwnerAsync("INSERT INTO public.person (name, function_name) VALUES ('zqx-sem-concessao', 'Anotação')");
-        var ungranted = await world.Content.PersonAsync("zqx-sem-concessao");
-        var without = await world.AssignAsync(item, ungranted);
-        var nowhere = await world.AssignAsync(item + 100, world.First);
-
-        Assert.Equal(
-            (AssignmentOutcome.WithoutGrant, AssignmentOutcome.WithoutGrant, AssignmentOutcome.ItemNotFound), (refused.Outcome, without.Outcome, nowhere.Outcome));
-        Assert.Equal(
-            [
-                $"item_text|{item}|assignment_refused|assignee_without_grant|pessoa/{world.Arbiter}|{world.Curator}",
-                $"item_text|{item}|assignment_refused|assignee_without_grant|pessoa/{ungranted}|{world.Curator}",
-            ],
-            await world.EventsAsync());
-        Assert.Equal(0L, await world.AsAsync(ContentActor.Person(world.Curator), "SELECT count(*) FROM content.assignment"));
     }
 
     [DatabaseFact]
@@ -163,11 +138,9 @@ public sealed class AssignmentTests
         _ = await world.AssignAsync(item, world.Second);
         _ = await SeededAnnotations.RecordAsync(world.Content.DataSource, 1, world.Second, item);
 
-        var removed = await world.RemoveAsync(item, world.First);
-        var again = await world.RemoveAsync(item, world.First);
+        _ = await world.RemoveAsync(item, world.First);
 
         var left = await ProgressAsync(world, item);
-        Assert.Equal((AssignmentOutcome.Removed, AssignmentOutcome.NotAssigned), (removed.Outcome, again.Outcome));
         Assert.Equal((ItemAnnotationState.Closed, 1, 0), (left.State, left.Made, left.Missing));
         Assert.Equal($"{world.Second}", await world.AsAsync(ContentActor.Of(SystemWork.Assignment), AnnotationsOfItem));
         Assert.Equal((string.Empty, false), (await world.MineAsync(world.First), await world.Assignments.IsMineAsync(1, world.First, item, Token)));

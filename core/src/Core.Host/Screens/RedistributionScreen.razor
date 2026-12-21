@@ -1,0 +1,61 @@
+@using System.Globalization
+@using Core.Host.Endpoints
+@using Core.Persistence.Content.Assigning
+
+<h1>Repartir @CampaignFacts.ItemsOf(Board.Left)?</h1>
+@if (Showing == Shown.Changed)
+{
+    <Notice>o que falta mudou depois que a página foi aberta, e nada foi repartido; confira os números de agora.</Notice>
+}
+else if (Showing == Shown.NotRecorded)
+{
+    <Notice Kind="Notice.Tone.Error">o sorteio não pôde ser gravado, e nada foi repartido; tente de novo em instantes.</Notice>
+}
+<p class="status">@(Board.Receives.Count > 0 ? "Por novo sorteio, com semente própria. O que já foi feito fica." : "Ninguém que ainda anota pode receber estes itens.")</p>
+<FactList>
+    @foreach (var (label, items) in Board.Receives)
+    {
+        <Fact Term="@($"Para {label}")">@CampaignFacts.ItemsOf(items)</Fact>
+    }
+    @if (Board.Unplaced > 0)
+    {
+        <Fact Term="Ficam sem par ou sem leitura">@CampaignFacts.ItemsOf(Board.Unplaced): quem ainda anota já leu ou já tem o item</Fact>
+    }
+</FactList>
+<form class="form" method="post" action="@ScreenPaths.CampaignRedistribution" data-wait="repartir-espera">
+    <PageDomain />
+    <input type="hidden" name="@CampaignField" value="@Board.Campaign.ToString(CultureInfo.InvariantCulture)" />
+    <input type="hidden" name="@DivisionField" value="@Board.Division" />
+    <WaitNotice Id="repartir-espera" Text="Repartindo os itens; a resposta pode levar alguns segundos." />
+    <div class="actions">
+        @if (Board.Receives.Count > 0)
+        {
+            <Button Id="repartir" Kind="Button.Look.Primary">Repartir</Button>
+        }
+        <Button Href="@ScreenPaths.CampaignAssignment" Kind="Button.Look.Quiet">Voltar</Button>
+    </div>
+</form>
+
+@code {
+    internal const string Title = "Repartir o que falta";
+
+    /// <summary>The campaign the page was about, so that a page left behind never draws in another.</summary>
+    internal const string CampaignField = "campanha";
+
+    /// <summary>What the page said each code would receive, so that nobody confirms a division they did not see.</summary>
+    internal const string DivisionField = "divisao";
+
+    /// <summary>Why the page is shown.</summary>
+    public enum Shown
+    {
+        Confirm,
+        Changed,
+        NotRecorded,
+    }
+
+    [Parameter, EditorRequired]
+    public AssignmentBoard Board { get; set; } = null!;
+
+    [Parameter]
+    public Shown Showing { get; set; }
+}

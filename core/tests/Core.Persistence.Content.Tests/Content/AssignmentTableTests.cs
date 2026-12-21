@@ -143,10 +143,9 @@ public sealed class AssignmentTableTests
         var alone = await world.RefusalAsync(curator, remove);
         _ = await world.AsAsync(curator, remove, Event(world, item, world.First, "assignment_removed"));
         var again = await world.RefusalAsync(curator, remove, Event(world, item, world.First, "assignment_removed"));
-        var back = await world.AssignAsync(item, world.First);
+        _ = await world.AssignAsync(item, world.First);
 
         Assert.Equal((WithoutEvent, WrittenOnce), (alone, again));
-        Assert.Equal(AssignmentOutcome.Assigned, back.Outcome);
         const string Rows = "SELECT string_agg((removed_at IS NULL)::text || ':' || coalesce(removed_by::text, '-'), ',' ORDER BY id) FROM content.assignment";
         Assert.Equal($"false:{Text(world.Curator)},true:-", await world.AsAsync(curator, Rows));
     }

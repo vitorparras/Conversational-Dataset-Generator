@@ -7,7 +7,7 @@ using Npgsql;
 
 namespace Core.Persistence.Tests.Content;
 
-/// <summary>The content world with a second person who annotates and one who arbitrates, and the assignments asked for by the curator.</summary>
+/// <summary>The content world with a second person who annotates and one who arbitrates, and the assignments given by the curator.</summary>
 internal sealed class AssignmentWorld : IAsyncDisposable
 {
     internal static readonly TimeSpan DraftLifetime = TimeSpan.FromDays(7);
@@ -16,7 +16,7 @@ internal sealed class AssignmentWorld : IAsyncDisposable
     {
         Content = content;
         (First, Second, Arbiter, Curator) = people;
-        Assignments = new Assignments(content.DataSource, TimeProvider.System);
+        Assignments = new Assignments(content.DataSource);
         Work = new WorkList(content.DataSource, DraftLifetime);
     }
 
@@ -82,9 +82,11 @@ internal sealed class AssignmentWorld : IAsyncDisposable
         return (batch, items[0]);
     }
 
-    internal Task<AssignmentResult> AssignAsync(long item, long person) => Assignments.AssignAsync(new AssignmentRequest(1, item, person, Curator), Token);
+    /// <summary>Gives the item to the person, by the curator; zero when the person already has it.</summary>
+    internal Task<long> AssignAsync(long item, long person) => SeededAssignments.GiveAsync(Content.DataSource, 1, Curator, person, item);
 
-    internal Task<AssignmentResult> RemoveAsync(long item, long person) => Assignments.RemoveAsync(new AssignmentRequest(1, item, person, Curator), Token);
+    /// <summary>Takes the item from the person, by the curator; zero when the person did not have it.</summary>
+    internal Task<long> RemoveAsync(long item, long person) => SeededAssignments.TakeAsync(Content.DataSource, 1, Curator, person, item);
 
     /// <summary>The items the person still has to annotate, in order.</summary>
     internal async Task<string> MineAsync(long person) =>

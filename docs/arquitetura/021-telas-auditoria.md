@@ -24,8 +24,9 @@ telas da função estão no documento 015, listadas abaixo.
   reescreve o passado.
 - A recusa aparece na lista como evento, sem dizer se o item existe (requisito 017).
 - Nenhuma tela da auditoria mostra texto de item; só identificadores e contagens.
-- A U1 mostra a pessoa pelo nome de uso a quem audita. O rótulo estável por campanha entra com a
-  #119, na fase 8.
+- A U1 mostra a pessoa pelo nome de uso a quem audita. A consulta de quem é um código da campanha
+  aparece com quem consultou, quando e em que campanha; a tela não diz de quem era o código, que
+  fica só na referência do evento.
 - O domínio de cada linha vem de `public.event_domain`, que lê só o domínio do item, nunca o
   material. A recusa de rota e a leitura do mapa de reversão não têm domínio na cadeia: aparecem
   com "–" e saem do filtro por domínio.

@@ -88,10 +88,11 @@ ALTER TABLE content.measurement ENABLE ALWAYS TRIGGER measurement_never_changes;
 ALTER TABLE content.measurement ENABLE ALWAYS TRIGGER measurement_is_never_truncated;
 ALTER TABLE content.measurement ENABLE ALWAYS TRIGGER measurement_needs_event;
 
--- The chain learns the measurement: by the person who measured, about it, naming only their grant. Only the lists grow, from the 202612211400.
+-- The chain learns the measurement: by the person who measured, about it, naming only their grant. Only the lists grow, from the 202612211500 (steps, and the steps that carry a reference) and the 202612211400 (kinds of item).
 ALTER TABLE public.custody_event
     DROP CONSTRAINT custody_event_item_kind_listed,
     DROP CONSTRAINT custody_event_step_listed,
+    DROP CONSTRAINT custody_event_emptying_shape,
     ADD CONSTRAINT custody_event_item_kind_listed CHECK (item_kind IN
         ('person', 'item_text', 'reversal_map', 'custody_chain', 'content_epoch', 'domain', 'sign_in_attempt', 'master_key', 'ingestion_batch', 'configuration_change',
          'sanitization_rerun', 'reversal_request', 'reversal_authorization', 'reversal_revelation', 'domain_grant', 'custodian', 'annotation', 'report', 'campaign', 'divergence', 'measurement')),
@@ -109,7 +110,30 @@ ALTER TABLE public.custody_event
          'access_refused', 'custodian_declared', 'metrics_read', 'annotation_recorded',
          'assignment_made', 'assignment_removed', 'assignment_refused', 'glossary_example_refused',
          'report_recorded', 'report_confirmed', 'report_rejected', 'taxonomy_change_declared',
-         'campaign_opened', 'campaign_closed', 'free_text_confirmed', 'divergence_opened', 'divergence_resolved', 'measurement_recorded')),
+         'campaign_opened', 'campaign_closed', 'free_text_confirmed', 'divergence_opened', 'divergence_resolved',
+         'campaign_redistributed', 'campaign_label_read', 'measurement_recorded')),
+    ADD CONSTRAINT custody_event_emptying_shape CHECK (
+        (step IN ('recovery_tested', 'verify_chain')
+            OR step IN ('raw_text_read', 'sanitized_text_read', 'pseudonymized_text_read', 'occurrences_read', 'origin_read')
+            OR (reference IS NOT NULL)
+                = (step IN ('item_emptied', 'item_emptying_refused', 'domain_label_rotated', 'key_loss_declared', 'owner_window_opened', 'owner_window_closed', 'restored',
+                            'restore_rehearsed', 'domain_label_revoked', 'password_changed', 'configuration_approved', 'configuration_refused', 'configuration_in_force',
+                            'configuration_not_applied', 'batch_sanitized', 'sanitization_rerun', 'item_resanitized',
+                            'reversal_requested', 'reversal_request_refused', 'reversal_authorized', 'reversal_revealed', 'domain_granted', 'password_reset_issued',
+                            'access_refused', 'custodian_declared', 'metrics_read', 'assignment_made', 'assignment_removed', 'assignment_refused',
+                            'report_recorded', 'report_confirmed', 'report_rejected', 'taxonomy_change_declared', 'campaign_label_read', 'measurement_recorded')
+                    OR reason = 'batch_rejected'))
+        AND (step NOT IN ('raw_text_read', 'sanitized_text_read', 'pseudonymized_text_read', 'occurrences_read', 'origin_read')
+            OR reference IS NULL OR (actor_person_id IS NOT NULL AND reference ~ '^concessao/[1-9][0-9]{0,17}$'))
+        AND (step <> 'verify_chain' OR reference IS NULL OR reference ~ '^requested-by/[1-9][0-9]{0,17}$'
+            OR (reference ~ '^(requested-by/[1-9][0-9]{0,17}/)?seal/(count-below|digest-differs)$' AND reason = 'verification_failed' AND corrects IS NULL))
+        AND (reference IS NULL OR step IN ('owner_window_opened', 'owner_window_closed', 'restored', 'taxonomy_change_declared') OR reference ~ '^[A-Za-z0-9._/-]{1,64}$')
+        AND (step NOT IN ('owner_window_opened', 'owner_window_closed', 'restored') OR reference ~ '^[a-z0-9=;]{1,160}$')
+        AND (step <> 'restore_rehearsed' OR reference ~ '^[a-z]+(\.[a-z]+)*$')
+        AND (step NOT IN ('item_emptied', 'item_emptying_refused') OR item_kind = 'item_text')
+        AND (step = 'item_emptied') = (reason IN ('removal_requested_by_subject', 'contract_requirement'))
+        AND (step = 'item_emptying_refused') = (reason IN ('author_without_function', 'item_already_emptied'))
+        AND (step <> 'item_emptied' OR actor_person_id IS NOT NULL)),
     ADD CONSTRAINT custody_event_measurement_shape CHECK (
         (step = 'measurement_recorded') = (item_kind = 'measurement')
         AND (item_kind <> 'measurement'

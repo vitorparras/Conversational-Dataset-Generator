@@ -324,10 +324,13 @@ internal static class CompositionRoot
                 ? new Annotations(source, provider.GetRequiredService<TimeProvider>(), DivergenceReading.Compare)
                 : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
-                ? new Assignments(source, provider.GetRequiredService<TimeProvider>())
+                ? new Assignments(source)
                 : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
                 ? new Campaigns(source, provider.GetRequiredService<TimeProvider>(), new CampaignDrawing(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare))
+                : null!)
+            .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
+                ? new CampaignAssignments(source, provider.GetRequiredService<TimeProvider>(), new CampaignDrawing(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare))
                 : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
                 ? new Measurements(source, provider.GetRequiredService<TimeProvider>(), CampaignReadingsMeasure.Measure)

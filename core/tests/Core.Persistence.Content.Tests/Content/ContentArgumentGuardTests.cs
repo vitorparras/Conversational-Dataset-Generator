@@ -21,16 +21,18 @@ public sealed class ContentArgumentGuardTests
         using var dataSource = Unreachable();
 
         Assert.Equal(
-            ["dataSource", "time", "comparison", "dataSource", "time", "dataSource", "time", "drawing", "dataSource", "time", "dataSource", "time", "measuring", "dataSource", "dataSource"],
+            ["dataSource", "time", "comparison", "dataSource", "dataSource", "time", "drawing", "dataSource", "time", "drawing", "dataSource", "time", "dataSource", "time", "measuring", "dataSource", "dataSource"],
             [
                 Assert.Throws<ArgumentNullException>(() => new Annotations(null!, TimeProvider.System, SeededAnnotations.Alike)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Annotations(dataSource, null!, SeededAnnotations.Alike)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Annotations(dataSource, TimeProvider.System, null!)).ParamName,
-                Assert.Throws<ArgumentNullException>(() => new Assignments(null!, TimeProvider.System)).ParamName,
-                Assert.Throws<ArgumentNullException>(() => new Assignments(dataSource, null!)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new Assignments(null!)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Campaigns(null!, TimeProvider.System, CampaignCase.Drawing)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Campaigns(dataSource, null!, CampaignCase.Drawing)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Campaigns(dataSource, TimeProvider.System, null!)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new CampaignAssignments(null!, TimeProvider.System, CampaignCase.Drawing)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new CampaignAssignments(dataSource, null!, CampaignCase.Drawing)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new CampaignAssignments(dataSource, TimeProvider.System, null!)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Divergences(null!, TimeProvider.System)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Divergences(dataSource, null!)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Measurements(null!, TimeProvider.System, Nothing)).ParamName,
@@ -59,16 +61,15 @@ public sealed class ContentArgumentGuardTests
     {
         using var dataSource = Unreachable();
         var annotations = new Annotations(dataSource, TimeProvider.System, SeededAnnotations.Alike);
-        var assignments = new Assignments(dataSource, TimeProvider.System);
+        var assignments = new Assignments(dataSource);
         var versions = new TaxonomyVersions(dataSource);
 
         Assert.Equal(
-            ["items", "row", "items", "request", "request", "draft", "rows", "defectsOf", "version"],
+            ["items", "row", "items", "request", "draft", "rows", "defectsOf", "version"],
             [
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => annotations.ClearancesOfAsync(1, 1, null!, Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => annotations.RecordAsync(null!, Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => assignments.AreReachedAsync(1, 1, null!, Token))).ParamName,
-                (await Assert.ThrowsAsync<ArgumentNullException>(() => assignments.AssignAsync(null!, Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => new WorkList(dataSource, TimeSpan.FromDays(1)).PageAsync(1, 1, null!, Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => new AnnotationDrafts(dataSource, TimeSpan.FromDays(1)).KeepAsync(1, 1, 1, null!, Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => versions.RecordAsync(null!, (_, _) => [], Token))).ParamName,
@@ -95,6 +96,22 @@ public sealed class ContentArgumentGuardTests
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => campaigns.CloseAsync(null!, 1, Token))).ParamName,
                 Assert.Throws<ArgumentNullException>(() => CampaignRule.DefectsOf(null!, new CampaignGround(setting, [], 0, AnotherOpen: false))).ParamName,
                 Assert.Throws<ArgumentNullException>(() => CampaignRule.DefectsOf(declared, null!)).ParamName,
+            ]);
+    }
+
+    [Fact]
+    public async Task AssignmentOfACampaignIsAskedOnlyWithEverythingItNeeds()
+    {
+        using var dataSource = Unreachable();
+        var assignments = new CampaignAssignments(dataSource, TimeProvider.System, CampaignCase.Drawing);
+
+        Assert.Equal(
+            ["act", "division", "act", "label"],
+            [
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => assignments.RedistributeAsync(null!, 1, string.Empty, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => assignments.RedistributeAsync(new CampaignAct(1, 1), 1, null!, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => assignments.LookUpAsync(null!, 1, "AAA-AAA", Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => assignments.LookUpAsync(new CampaignAct(1, 1), 1, null!, Token))).ParamName,
             ]);
     }
 

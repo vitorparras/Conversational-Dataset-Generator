@@ -31,17 +31,15 @@ public sealed class RestoredAssignmentsTests
         var token = TestContext.Current.CancellationToken;
         await world.RunAsOwnerAsync([.. SeededGrants.FollowingTheRegistry]);
         await SeededAnnotations.VersionAsync(world.DataSource, 1);
-        var assignments = new Assignments(world.DataSource, TimeProvider.System);
         foreach (var text in new[] { "um", "dois" })
         {
             var item = await world.Writer.AddPseudonymizedItemAsync(
                 1, ItemTexts.PseudonymizedItem($"texto bruto {text} zqx", $"texto sanitizado {text} zqx", $"texto pseudonimizado {text} zqx"), token);
             await SeededCampaigns.CoverAsync(world.DataSource.ConnectionString, 1);
-            var request = new AssignmentRequest(1, item, PersonId: 1, ById: 1);
-            Assert.Equal(AssignmentOutcome.Assigned, (await assignments.AssignAsync(request, token)).Outcome);
+            Assert.NotEqual(0, await SeededAssignments.GiveAsync(world.DataSource, 1, curator: 1, person: 1, item));
             if (string.Equals(text, "um", StringComparison.Ordinal))
             {
-                Assert.Equal(AssignmentOutcome.Removed, (await assignments.RemoveAsync(request, token)).Outcome);
+                Assert.NotEqual(0, await SeededAssignments.TakeAsync(world.DataSource, 1, curator: 1, person: 1, item));
             }
         }
 

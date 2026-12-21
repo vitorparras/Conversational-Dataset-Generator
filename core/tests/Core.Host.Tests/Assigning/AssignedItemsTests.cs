@@ -59,14 +59,14 @@ public sealed class AssignedItemsTests
         var item = await MaterialAsync(world);
         var readings = new Dictionary<string, string> { ["leituras"] = "0" };
         var assigned = await world.GetAsync(ScreenPaths.MarkingItemOf(item), ReversalScreensWorld.Annotator);
-        var removed = await new Assignments(world.Submissions.DataSource, TimeProvider.System)
-            .RemoveAsync(new AssignmentRequest(SubmissionWorld.Domain, item, ReversalScreensWorld.Annotator, world.Curator), Token);
+        var removed = await SeededAssignments.TakeAsync(world.Submissions.DataSource, SubmissionWorld.Domain, world.Curator, ReversalScreensWorld.Annotator, item);
 
         var page = await world.GetAsync(ScreenPaths.MarkingItemOf(item), ReversalScreensWorld.Annotator);
         var opened = await world.PostAsync(ScreenPaths.MarkingItemOf(item), readings, ReversalScreensWorld.Annotator);
         var missing = await world.GetAsync(ScreenPaths.MarkingItemOf(999_999), ReversalScreensWorld.Annotator);
 
-        Assert.Equal((HttpStatusCode.OK, AssignmentOutcome.Removed), (assigned.Status, removed.Outcome));
+        Assert.Equal(HttpStatusCode.OK, assigned.Status);
+        Assert.NotEqual(0, removed);
         Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound), (page.Status, opened.Status));
         Assert.Equal(Without(missing.Page, 999_999), Without(page.Page, item));
         Assert.DoesNotContain("zqx secao unica", opened.Page, StringComparison.Ordinal);

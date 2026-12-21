@@ -81,6 +81,9 @@ public static class ContentColumns
     /// <summary>The table of the items of each campaign.</summary>
     public static string CampaignItem => "campaign_item";
 
+    /// <summary>The table of the measurements of the campaigns: numbers, codes and the digest of the readings, never a word of the material.</summary>
+    public static string Measurement => "measurement";
+
     /// <summary>The table of the reports of personal data: identifiers, limits, a motive of a closed list and the decision, never a word of the material.</summary>
     public static string PersonalDataReport => "personal_data_report";
 
@@ -416,6 +419,18 @@ public static class ContentColumns
         new(CampaignItem, "domain_id", ClearKind.Domain),
         new(CampaignItem, "campaign_id", ClearKind.Identifier),
         new(CampaignItem, "item_id", ClearKind.Identifier),
+        new(Measurement, "id", ClearKind.Identifier),
+        new(Measurement, "domain_id", ClearKind.Domain),
+        new(Measurement, "campaign_id", ClearKind.Identifier),
+        new(Measurement, "replicated", ClearKind.Status),
+        new(Measurement, "decimal_places", ClearKind.Epoch),
+        new(Measurement, "later_readings", ClearKind.Epoch),
+        new(Measurement, "span_readings", ClearKind.Epoch),
+        new(Measurement, "results", ClearKind.Measures),
+        new(Measurement, "base_digest", ClearKind.Motive),
+        new(Measurement, "parts", ClearKind.Counts),
+        new(Measurement, "measured_by", ClearKind.Identifier),
+        new(Measurement, "measured_at", ClearKind.Moment),
         new(AnnotationStale, "id", ClearKind.Identifier),
         new(AnnotationStale, "domain_id", ClearKind.Domain),
         new(AnnotationStale, "annotation_id", ClearKind.Identifier),

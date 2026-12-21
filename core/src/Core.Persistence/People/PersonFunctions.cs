@@ -9,6 +9,9 @@ public static class PersonFunctions
     /// <summary>The function that empties an item of the content: the curation of the collection.</summary>
     public static string Curation => "Curadoria do acervo";
 
+    /// <summary>The function that measures how much who annotates agrees.</summary>
+    public static string Evaluation => "Avaliação";
+
     /// <summary>The function that makes, deactivates and restores the people who operate.</summary>
     public static string Administration => "Administração técnica";
 
@@ -21,7 +24,7 @@ public static class PersonFunctions
         Annotation,
         "Arbitragem",
         Curation,
-        "Avaliação",
+        Evaluation,
         Audit,
         Administration,
     ];

@@ -1,0 +1,210 @@
+using Core.Ingestion.Contracts.Measuring;
+using Core.Persistence.Content.Campaigning;
+using Core.Persistence.Custody;
+using Core.Persistence.Custody.Chain;
+using Core.Persistence.Domains;
+using Npgsql;
+using NpgsqlTypes;
+using static Core.Persistence.Content.Rerun.RerunRows;
+
+namespace Core.Persistence.Content.Measuring;
+
+/// <summary>
+/// The measurements of the campaigns: measures one over its original independent readings, keeps the numbers with the base they were made over, and reads what was kept. A measurement too close to
+/// the last one of the campaign is refused, since the two together would tell what the limit of the small slice hides.
+/// </summary>
+public sealed class Measurements
+{
+    private const int Attempts = 3;
+    private const NpgsqlDbType IntegerArray = (NpgsqlDbType)((int)NpgsqlDbType.Array + (int)NpgsqlDbType.Integer);
+    private const string Every = "every";
+    private const string Once = "once";
+    private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(200);
+    private readonly NpgsqlDataSource dataSource;
+    private readonly RetryPlan plan;
+    private readonly CampaignMeasuring measuring;
+
+    /// <summary>The measurements over the source with the credential of the application.</summary>
+    /// <param name="dataSource">The source of the connections.</param>
+    /// <param name="time">The clock the pause before another attempt is measured by.</param>
+    /// <param name="measuring">The arithmetic of the agreement.</param>
+    public Measurements(NpgsqlDataSource dataSource, TimeProvider time, CampaignMeasuring measuring)
+    {
+        ArgumentNullException.ThrowIfNull(dataSource);
+        ArgumentNullException.ThrowIfNull(time);
+        ArgumentNullException.ThrowIfNull(measuring);
+        this.dataSource = dataSource;
+        this.measuring = measuring;
+        plan = new RetryPlan(Attempts, cancellationToken => Task.Delay(Pause, time, cancellationToken));
+    }
+
+    /// <summary>Measures the campaign and keeps the result with its event, or says why nothing was kept.</summary>
+    /// <param name="act">Who measures, and where.</param>
+    /// <param name="request">What is measured.</param>
+    /// <param name="cancellationToken">Cancels the measuring.</param>
+    public Task<MeasurementResult> MeasureAsync(CampaignAct act, MeasurementRequest request, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(act);
+        ArgumentNullException.ThrowIfNull(request);
+        return request.Campaigns.Distinct().ToList() switch
+        {
+            [] => Task.FromResult(new MeasurementResult(MeasurementOutcome.NotFound)),
+            [var campaign] => ConflictRetry.RunAsync(
+                () => OnceAsync(act, request, campaign, cancellationToken), result => result.Refusal?.Outcome == CustodyOutcome.Conflict, plan, cancellationToken),
+            _ => Task.FromResult(new MeasurementResult(MeasurementOutcome.SeveralCampaigns)),
+        };
+    }
+
+    /// <summary>The measurements kept of the campaign, the last first; none for who does not evaluate the domain.</summary>
+    /// <param name="act">Who asks, and where.</param>
+    /// <param name="campaign">The campaign.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public async Task<IReadOnlyList<Measurement>> OfCampaignAsync(CampaignAct act, long campaign, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(act);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            return await RowsAsync(transaction.AsCustodyScope(), ContentQueries.ReadMeasurements, [Of(campaign)], MeasurementOf, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private static Bound Of(long campaign) => new("campaign", NpgsqlDbType.Bigint, campaign);
+
+    private static bool IsTooClose(LastMeasurement last, MeasuredCampaign measured, int limit) =>
+        last.BaseDigest == measured.BaseDigest
+            ? last.CountedThatWay
+            : !SuccessiveCountsRule.Replaces([.. last.Parts.Select(part => (long)part)], [.. measured.Parts.Select(part => (long)part)], limit);
+
+    private static async Task<long> KeepAsync(CustodyScope scope, CampaignAct act, Material material, MeasuredCampaign measured, CancellationToken cancellationToken)
+    {
+        Bound[] values =
+        [
+            new("domain", NpgsqlDbType.Integer, act.DomainId),
+            Of(material.Campaign),
+            new("replicated", NpgsqlDbType.Text, material.Readings.EveryReplicated ? Every : Once),
+            new("places", NpgsqlDbType.Integer, measured.DecimalPlaces),
+            new("later", NpgsqlDbType.Integer, material.LaterReadings),
+            new("spans", NpgsqlDbType.Integer, material.SpanReadings),
+            new("results", NpgsqlDbType.Text, measured.Results),
+            new("digest", NpgsqlDbType.Text, measured.BaseDigest),
+            new("parts", IntegerArray, measured.Parts.ToArray()),
+            new("person", NpgsqlDbType.Bigint, act.PersonId),
+        ];
+        return (long)(await ScalarAsync(scope, (ContentQueries.InsertMeasurement, values), cancellationToken).ConfigureAwait(false))!;
+    }
+
+    private static async Task<Material?> MaterialAsync(CustodyScope scope, MeasurementRequest request, long campaign, CancellationToken cancellationToken)
+    {
+        var measured = await RowsAsync(
+            scope,
+            ContentQueries.ReadMeasuredCampaign,
+            [Of(campaign)],
+            row => (Suggestion: row.GetBoolean(0), AxisValues: LinesOf(row, 1), Later: row.GetInt32(2), Spans: row.GetInt32(3)),
+            cancellationToken).ConfigureAwait(false);
+        if (measured is not [var declared])
+        {
+            return null;
+        }
+
+        var readings = await RowsAsync(scope, ContentQueries.ReadCampaignReadings, [Of(campaign)], ReadingOf, cancellationToken).ConfigureAwait(false);
+        return new Material(campaign, new CampaignReadings(readings, declared.AxisValues, declared.Suggestion, request.EveryReplicated), declared.Later, declared.Spans);
+    }
+
+    private static async Task<LastMeasurement?> LastAsync(CustodyScope scope, Material material, CancellationToken cancellationToken)
+    {
+        Bound[] values = [Of(material.Campaign), new("replicated", NpgsqlDbType.Text, material.Readings.EveryReplicated ? Every : Once)];
+        return (await RowsAsync(
+            scope, ContentQueries.ReadLastMeasurement, values, row => new LastMeasurement(row.GetFieldValue<int[]>(0), row.GetString(1), row.GetBoolean(2)), cancellationToken)
+            .ConfigureAwait(false)).SingleOrDefault();
+    }
+
+    private static string[] LinesOf(NpgsqlDataReader row, int column) => row.IsDBNull(column) ? [] : row.GetString(column).Split('\n');
+
+    private static CampaignReading ReadingOf(NpgsqlDataReader row) => new(row.IsDBNull(0) ? null : row.GetInt64(0), row.GetString(1), row.GetString(2))
+    {
+        Categories = LinesOf(row, 3),
+        Principal = row.IsDBNull(4) ? null : row.GetString(4),
+        PrincipalDerived = !row.IsDBNull(5) && row.GetBoolean(5),
+        AxisValues = LinesOf(row, 6),
+        FirstOccurrence = row.IsDBNull(7) ? null : row.GetInt64(7),
+    };
+
+    private static Measurement MeasurementOf(NpgsqlDataReader row)
+    {
+        var declared = new MeasurementBase
+        {
+            DomainId = row.GetInt32(1),
+            CampaignId = row.GetInt64(2),
+            TaxonomyVersion = row.GetString(3),
+            Unit = row.GetString(4),
+            EveryReplicated = row.GetBoolean(5),
+            Credit = row.GetString(6),
+            Distance = row.GetString(7),
+            Suggestion = row.GetBoolean(8),
+            DecimalPlaces = row.GetInt32(9),
+        };
+        return new Measurement(row.GetInt64(0), declared)
+        {
+            Items = row.GetInt32(10),
+            Pairable = row.GetInt32(11),
+            LaterReadings = row.GetInt32(12),
+            SpanReadings = row.GetInt32(13),
+            Results = row.GetString(14),
+            BaseDigest = row.GetString(15),
+            MeasuredAt = row.GetFieldValue<DateTimeOffset>(16),
+        };
+    }
+
+    private async Task<MeasurementResult> OnceAsync(CampaignAct act, MeasurementRequest request, long campaign, CancellationToken cancellationToken)
+    {
+        var unwritten = MeasurementOutcome.NotEvaluation;
+        try
+        {
+            var recorded = await CustodyTransaction.AppendAfterAsync(
+                dataSource,
+                async scope =>
+                {
+                    await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
+                    if (await DomainGrantRegistry.InForceAsync(scope.CreateCommand, act.PersonId, act.DomainId, cancellationToken).ConfigureAwait(false) is not { } grant
+                        || !await DomainFunction.IsEvaluationAsync(scope, act.PersonId, act.DomainId, cancellationToken).ConfigureAwait(false))
+                    {
+                        return null;
+                    }
+
+                    // The system reads, since an annotation of another is hidden from a person, and the person keeps the measurement.
+                    await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Of(SystemWork.Assignment), act.DomainId, cancellationToken).ConfigureAwait(false);
+                    if (await MaterialAsync(scope, request, campaign, cancellationToken).ConfigureAwait(false) is not { } material)
+                    {
+                        unwritten = MeasurementOutcome.NotFound;
+                        return null;
+                    }
+
+                    var measured = measuring(material.Readings);
+                    if (await LastAsync(scope, material, cancellationToken).ConfigureAwait(false) is { } last && IsTooClose(last, measured, request.Limit))
+                    {
+                        unwritten = MeasurementOutcome.TooCloseToTheLast;
+                        return null;
+                    }
+
+                    await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
+                    return CustodyEvent.MeasurementRecorded(act.PersonId, await KeepAsync(scope, act, material, measured, cancellationToken).ConfigureAwait(false), grant);
+                },
+                cancellationToken).ConfigureAwait(false);
+            return recorded switch
+            {
+                null => new MeasurementResult(unwritten),
+                { Outcome: CustodyOutcome.Appended } => new MeasurementResult(MeasurementOutcome.Kept),
+                _ => new MeasurementResult(MeasurementOutcome.NotRecorded) { Refusal = recorded },
+            };
+        }
+        catch (PostgresException failed) when (failed.SqlState == CustodyStatements.ChainBrokenSqlState)
+        {
+            return new MeasurementResult(MeasurementOutcome.NotRecorded) { Refusal = CustodyRefusals.ChainBroken() };
+        }
+    }
+
+    private sealed record LastMeasurement(IReadOnlyList<int> Parts, string BaseDigest, bool CountedThatWay);
+
+    private sealed record Material(long Campaign, CampaignReadings Readings, int LaterReadings, int SpanReadings);
+}

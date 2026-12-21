@@ -2,6 +2,7 @@ using Core.Persistence.Content;
 using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Drafting;
+using Core.Persistence.Content.Measuring;
 using Core.Persistence.Tests.Campaigning;
 using Npgsql;
 
@@ -18,7 +19,7 @@ public sealed class ContentArgumentGuardTests
         using var dataSource = Unreachable();
 
         Assert.Equal(
-            ["dataSource", "time", "dataSource", "time", "dataSource", "time", "drawing", "dataSource", "dataSource"],
+            ["dataSource", "time", "dataSource", "time", "dataSource", "time", "drawing", "dataSource", "time", "measuring", "dataSource", "dataSource"],
             [
                 Assert.Throws<ArgumentNullException>(() => new Annotations(null!, TimeProvider.System)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Annotations(dataSource, null!)).ParamName,
@@ -27,6 +28,9 @@ public sealed class ContentArgumentGuardTests
                 Assert.Throws<ArgumentNullException>(() => new Campaigns(null!, TimeProvider.System, CampaignCase.Drawing)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Campaigns(dataSource, null!, CampaignCase.Drawing)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Campaigns(dataSource, TimeProvider.System, null!)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new Measurements(null!, TimeProvider.System, Nothing)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new Measurements(dataSource, null!, Nothing)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new Measurements(dataSource, TimeProvider.System, null!)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new WorkList(null!, TimeSpan.FromDays(1))).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new AnnotationDrafts(null!, TimeSpan.FromDays(1))).ParamName,
             ]);
@@ -89,6 +93,35 @@ public sealed class ContentArgumentGuardTests
             ]);
     }
 
+    [Fact]
+    public async Task CampaignIsMeasuredOnlyWithEverythingItNeeds()
+    {
+        using var dataSource = Unreachable();
+        var measurements = new Measurements(dataSource, TimeProvider.System, Nothing);
+        var kept = new MeasurementBase
+        {
+            DomainId = 1,
+            CampaignId = 1,
+            TaxonomyVersion = "zqx",
+            Unit = "zqx",
+            EveryReplicated = false,
+            Credit = "zqx",
+            Distance = "zqx",
+            Suggestion = false,
+            DecimalPlaces = 6,
+        };
+
+        Assert.Equal(
+            ["act", "request", "act", "first", "second"],
+            [
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => measurements.MeasureAsync(null!, new MeasurementRequest([1], EveryReplicated: false, 1), Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => measurements.MeasureAsync(new CampaignAct(1, 1), null!, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => measurements.OfCampaignAsync(null!, 1, Token))).ParamName,
+                Assert.Throws<ArgumentNullException>(() => MeasurementComparison.PreventedBy(null!, kept)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => MeasurementComparison.PreventedBy(kept, null!)).ParamName,
+            ]);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(101)]
@@ -115,4 +148,6 @@ public sealed class ContentArgumentGuardTests
     }
 
     private static NpgsqlDataSource Unreachable() => NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
+
+    private static MeasuredCampaign Nothing(CampaignReadings campaign) => throw new NotSupportedException("Nothing is measured here.");
 }

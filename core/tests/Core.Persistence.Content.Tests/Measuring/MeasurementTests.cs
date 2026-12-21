@@ -1,0 +1,146 @@
+using System.Globalization;
+using System.Text.Json;
+using Core.Persistence.Content.Campaigning;
+using Core.Persistence.Content.Measuring;
+using Core.Persistence.Tests.Fixtures;
+
+namespace Core.Persistence.Tests.Measuring;
+
+/// <summary>A campaign measured is kept with the base it was measured over, again only when enough changed, and only by who evaluates (docs/requisitos/013-concordancia-comparavel.md).</summary>
+[Trait("Category", "Database")]
+public sealed class MeasurementTests
+{
+    [DatabaseFact]
+    public async Task MeasurementCarriesItsWholeBase()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = await ready.OpenAsync();
+        await ready.AgreeAsync(0);
+        var first = await ready.ReadAsync(1, ready.World.First);
+        _ = await ready.ReadAsync(1, ready.World.Second, MeasurementCase.CategoryB);
+        _ = await ready.ReadAsync(1, ready.World.First, MeasurementCase.CategoryB, corrects: first);
+        _ = await ready.ReadAsync(2, ready.World.First);
+
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id));
+
+        var kept = Assert.Single(await ready.KeptAsync(campaign.Id));
+        Assert.Equal(
+            new MeasurementBase
+            {
+                DomainId = 1,
+                CampaignId = campaign.Id,
+                TaxonomyVersion = SeededAnnotations.Version,
+                Unit = "comment",
+                EveryReplicated = false,
+                Credit = "jaccard",
+                Distance = "nominal",
+                Suggestion = false,
+                DecimalPlaces = 6,
+            },
+            kept.Base);
+        Assert.Equal((4, 4, 1, 0), (kept.Items, kept.Pairable, kept.LaterReadings, kept.SpanReadings));
+        using var results = JsonDocument.Parse(kept.Results);
+        var (all, without) = (results.RootElement.GetProperty("all").GetProperty("observed"), results.RootElement.GetProperty("without_accepted").GetProperty("observed"));
+        Assert.Equal("""[{"readings":1,"items":1},{"readings":2,"items":2}]""", results.RootElement.GetProperty("people").GetRawText());
+        Assert.Equal((2, 1), (all.GetProperty("base").GetProperty("items").GetInt32(), all.GetProperty("base").GetProperty("single_reading").GetInt32()));
+        Assert.Equal(("0.5", "0.5"), (all.GetProperty("total").GetProperty("value").GetRawText(), without.GetProperty("total").GetProperty("value").GetRawText()));
+        Assert.False(results.RootElement.GetProperty("suggestion").GetProperty("offered").GetBoolean());
+        Assert.DoesNotContain("ZQX-", kept.Results, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task RecomputingGivesTheSameBytes()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = await ready.OpenAsync();
+        await ready.AgreeAsync(0, 1);
+        _ = await ready.ReadAsync(2, ready.World.First, MeasurementCase.CategoryB);
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id));
+        var before = Assert.Single(await ready.KeptAsync(campaign.Id));
+
+        _ = await ready.World.Content.AsSuperuserAsync(
+            "ALTER TABLE content.measurement DISABLE TRIGGER measurement_never_changes; DELETE FROM content.measurement; "
+            + "ALTER TABLE content.measurement ENABLE ALWAYS TRIGGER measurement_never_changes");
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id));
+
+        var after = Assert.Single(await ready.KeptAsync(campaign.Id));
+        Assert.NotEqual(before.Id, after.Id);
+        Assert.Equal((before.Results, before.BaseDigest), (after.Results, after.BaseDigest));
+    }
+
+    [DatabaseFact]
+    public async Task ComparisonNamesWhatPreventsIt()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var plain = await ready.OpenAsync();
+        await ready.AgreeAsync(0);
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(plain.Id));
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(plain.Id, everyReplicated: true));
+        var suggested = await ready.OpenAsync(suggestion: true);
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(suggested.Id));
+
+        var (every, once) = (await ready.KeptAsync(plain.Id)) is [var last, var first] ? (last.Base, first.Base) : throw new InvalidOperationException("The campaign was not measured twice.");
+        var other = Assert.Single(await ready.KeptAsync(suggested.Id)).Base;
+
+        Assert.Equal([MeasurementPoint.Suggestion], MeasurementComparison.PreventedBy(once, other));
+        Assert.Equal([MeasurementPoint.Replicated], MeasurementComparison.PreventedBy(once, every));
+        Assert.Equal([MeasurementPoint.Replicated, MeasurementPoint.Suggestion], MeasurementComparison.PreventedBy(every, other));
+    }
+
+    [DatabaseFact]
+    public async Task TwoCampaignsAreRefusedTogether()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var first = await ready.OpenAsync();
+        await ready.AgreeAsync(0);
+        var second = await ready.OpenAsync(suggestion: true);
+
+        var refused = await ready.Measurements.MeasureAsync(
+            new CampaignAct(1, ready.Evaluator), new MeasurementRequest([first.Id, second.Id], EveryReplicated: false, MeasurementCase.Limit), TestContext.Current.CancellationToken);
+
+        Assert.Equal(MeasurementOutcome.SeveralCampaigns, refused.Outcome);
+        Assert.Empty(await ready.KeptAsync(first.Id));
+        Assert.Empty(await ready.KeptAsync(second.Id));
+    }
+
+    [DatabaseFact]
+    public async Task MeasurementTooCloseToTheLastIsRefused()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = await ready.OpenAsync();
+        await ready.AgreeAsync(0, 1);
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id));
+
+        Assert.Equal(MeasurementOutcome.TooCloseToTheLast, await ready.MeasureAsync(campaign.Id));
+        await ready.AgreeAsync(2);
+        Assert.Equal(MeasurementOutcome.TooCloseToTheLast, await ready.MeasureAsync(campaign.Id));
+        Assert.Equal(MeasurementOutcome.TooCloseToTheLast, await ready.MeasureAsync(campaign.Id, everyReplicated: true));
+        _ = Assert.Single(await ready.KeptAsync(campaign.Id));
+        _ = Assert.Single(await ready.EventsAsync());
+
+        await ready.AgreeAsync(3);
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id));
+        Assert.Equal(2, (await ready.KeptAsync(campaign.Id)).Count);
+    }
+
+    [DatabaseFact]
+    public async Task MeasuringIsRecordedWithTheGrant()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = await ready.OpenAsync();
+        await ready.AgreeAsync(0);
+        var grant = Assert.Single(await ready.World.Content.Database.FirstColumnAsOwnerAsync(
+            string.Create(CultureInfo.InvariantCulture, $"SELECT max(id)::text FROM public.domain_grant WHERE person_id = {ready.Evaluator} AND domain_id = 1")));
+
+        Assert.Equal(MeasurementOutcome.NotEvaluation, await ready.MeasureAsync(campaign.Id, person: ready.World.Curator));
+        Assert.Equal(MeasurementOutcome.NotEvaluation, await ready.MeasureAsync(campaign.Id, person: ready.World.First));
+        Assert.Equal(MeasurementOutcome.NotFound, await ready.MeasureAsync(campaign.Id + 1));
+        Assert.Empty(await ready.EventsAsync());
+
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id));
+
+        var kept = Assert.Single(await ready.KeptAsync(campaign.Id));
+        Assert.Equal([string.Create(CultureInfo.InvariantCulture, $"{kept.Id}|measurement_recorded|administrative_act|concessao/{grant}|{ready.Evaluator}")], await ready.EventsAsync());
+        Assert.Empty(await ready.KeptAsync(campaign.Id, ready.World.Curator));
+    }
+}

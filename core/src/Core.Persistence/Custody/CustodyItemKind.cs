@@ -59,4 +59,7 @@ public enum CustodyItemKind
 
     /// <summary>A campaign, by its identifier: what its opening and its closing are about.</summary>
     Campaign,
+
+    /// <summary>A measurement of a campaign, by its identifier: what its keeping is about.</summary>
+    Measurement,
 }

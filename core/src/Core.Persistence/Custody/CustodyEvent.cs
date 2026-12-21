@@ -661,6 +661,17 @@ public sealed record CustodyEvent
     /// <summary>The event of the open campaign closed by the person, about the same campaign.</summary>
     internal static CustodyEvent CampaignClosed(long personId, long campaignId) => AboutCampaign(personId, campaignId, CustodyStep.CampaignClosed);
 
+    /// <summary>The event of a measurement kept by the person; the item is the measurement and the reference the grant it was made under, and the event says nothing of the numbers.</summary>
+    internal static CustodyEvent MeasurementRecorded(long personId, long measurementId, long grantId)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(grantId);
+        return new CustodyEvent(
+            CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Measurement, measurementId), CustodyStep.MeasurementRecorded, CustodyReason.AdministrativeAct)
+        {
+            Reference = string.Create(CultureInfo.InvariantCulture, $"concessao/{grantId}"),
+        };
+    }
+
     private static CustodyEvent AboutCampaign(long personId, long campaignId, CustodyStep step) =>
         new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Campaign, campaignId), step, CustodyReason.AdministrativeAct);
 

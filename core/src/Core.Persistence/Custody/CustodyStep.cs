@@ -232,4 +232,7 @@ public enum CustodyStep
 
     /// <summary>Who curates confirmed that what looked like personal data in the text of an entry of the glossary or of a criterion is not: the item is the domain, and nothing says which text.</summary>
     FreeTextConfirmed,
+
+    /// <summary>A campaign was measured and the measurement kept, under the grant the reference names; the item is the measurement, and nothing says what it gave.</summary>
+    MeasurementRecorded,
 }

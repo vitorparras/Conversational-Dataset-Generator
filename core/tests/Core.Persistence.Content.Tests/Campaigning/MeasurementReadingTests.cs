@@ -1,4 +1,5 @@
 using System.Globalization;
+using Core.Agreement;
 using Core.Persistence.Content.Measuring;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
@@ -29,6 +30,34 @@ public sealed class MeasurementReadingTests
         Assert.Equal(
             [string.Create(CultureInfo.InvariantCulture, $"domain|1|counts_read|concessao/{grant}/campanha/{campaign.Id}|{ready.Evaluator}")],
             await ready.ReadingsAsync());
+    }
+
+    [DatabaseFact]
+    public async Task CampaignIsNumberedAndComesWithTheOneBefore()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var first = await ready.OpenAsync();
+        var second = await ready.OpenAsync(suggestion: true);
+
+        var (alone, after) = (await ready.SeriesAsync(first.Id, ready.Evaluator), await ready.SeriesAsync(second.Id, ready.Evaluator));
+
+        Assert.Equal((first.Id, 1, false), (alone.Campaign!.Id, alone.Campaign.Number, alone.Campaign.Suggestion));
+        Assert.Null(alone.Before);
+        Assert.Equal((second.Id, 2, true, "comment"), (after.Campaign!.Id, after.Campaign.Number, after.Campaign.Suggestion, after.Campaign.Unit));
+        Assert.Equal(alone.Campaign, after.Before);
+    }
+
+    [DatabaseFact]
+    public async Task CategoryNobodyUsedIsKeptWithNoItem()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = await ready.OpenAsync();
+        await ready.AgreeAsync(0, 1);
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id));
+
+        var diagnosis = MeasurementText.Parse(Assert.Single(await ready.KeptAsync(campaign.Id)).Results).Diagnosis;
+
+        Assert.Equal([(MeasurementCase.CategoryA, 2), (MeasurementCase.CategoryB, 0)], diagnosis!.Categories.Select(used => (used.Category, used.Items)));
     }
 
     [DatabaseFact]

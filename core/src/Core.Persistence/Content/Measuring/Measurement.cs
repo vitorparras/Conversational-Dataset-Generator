@@ -23,6 +23,9 @@ public sealed record Measurement(long Id, MeasurementBase Base)
     /// <summary>The digest of the readings measured.</summary>
     public required string BaseDigest { get; init; }
 
+    /// <summary>How many items read more than once the progress was telling when it was kept; none when it told no such count.</summary>
+    public int? ReadTwice { get; init; }
+
     /// <summary>When it was kept.</summary>
     public required DateTimeOffset MeasuredAt { get; init; }
 }

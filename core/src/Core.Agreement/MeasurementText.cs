@@ -18,12 +18,16 @@ public static class MeasurementText
 
     public static string Of(CampaignMeasurement measurement) => JsonSerializer.Serialize(measurement, Options);
 
+    /// <summary>The measurement a text was made of, with every value as it was rounded and not as it was measured: enough to tell it, and not to measure from it.</summary>
+    /// <exception cref="JsonException">The text is of no measurement.</exception>
+    public static CampaignMeasurement Parse(string text) => JsonSerializer.Deserialize<CampaignMeasurement>(text, Options) ?? throw new JsonException("The text is of no measurement.");
+
     private sealed class RoundedFraction : JsonConverter<Fraction>
     {
         private static readonly BigInteger Scale = BigInteger.Pow(10, Places);
 
         public override Fraction Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
-            throw new NotSupportedException("A rounded value does not give back the exact one.");
+            Fraction.Of(new BigInteger(reader.GetDecimal() * (decimal)Scale), Scale);
 
         public override void Write(Utf8JsonWriter writer, Fraction value, JsonSerializerOptions options) => writer.WriteNumberValue(Rounded(value));
 

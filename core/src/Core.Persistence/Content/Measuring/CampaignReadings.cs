@@ -11,4 +11,7 @@ public sealed record CampaignReadings(IReadOnlyList<CampaignReading> Readings, I
 {
     /// <summary>How many items were drawn to come back to each person, by their code in the campaign.</summary>
     public IReadOnlyDictionary<string, int> Returning { get; init; } = ReadOnlyDictionary<string, int>.Empty;
+
+    /// <summary>The identifiers of the categories the version of the taxonomy has, each without its parent.</summary>
+    public IReadOnlyList<string> Categories { get; init; } = [];
 }

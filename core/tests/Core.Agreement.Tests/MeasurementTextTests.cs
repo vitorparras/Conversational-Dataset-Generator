@@ -53,6 +53,33 @@ public sealed class MeasurementTextTests
     }
 
     [Fact]
+    public void WhatIsReadBackGivesTheSameText()
+    {
+        ItemReading[] readings =
+        [
+            .. Campaign.Where(reading => reading.Item is not null), Valued(4, "P1", "b"), Valued(4, "P2", "b"), Valued(5, "P1", "a", "b"), Valued(5, "P2", "a"),
+            Valued(1, "P1", "a") with { SecondPass = true }, Valued(6, "P1", "a") with { Provenance = ReadingProvenance.Accepted },
+        ];
+        var text = MeasurementText.Of(CampaignMeasure.Of(
+            readings, new CampaignConventions(ReplicatedCounting.Every, [Tone], SuggestionOffered: true) { Categories = ["a", "b", "c"], Returning = new Dictionary<string, int> { ["P1"] = 2 } }));
+
+        Assert.Equal(text, MeasurementText.Of(MeasurementText.Parse(text)));
+    }
+
+    [Fact]
+    public void TextKeptBeforeTheDiagnosisIsRead()
+    {
+        var measured = CampaignMeasure.Of(Campaign, new CampaignConventions(ReplicatedCounting.Once, [Tone], SuggestionOffered: true));
+        var text = MeasurementText.Of(measured with { Diagnosis = null }).Replace(",\"diagnosis\":null", "", StringComparison.Ordinal);
+
+        Assert.DoesNotContain("diagnosis", text, StringComparison.Ordinal);
+        Assert.Equal((null, 3), (MeasurementText.Parse(text).Diagnosis, MeasurementText.Parse(text).All.Observed.Base.Items));
+    }
+
+    [Fact]
+    public void TextOfNoMeasurementIsRefused() => Assert.Throws<JsonException>(() => MeasurementText.Parse("null"));
+
+    [Fact]
     public void AnyReadingThatDiffersGivesAnotherDigest()
     {
         var reading = Valued(1, "P1", "a", "b");

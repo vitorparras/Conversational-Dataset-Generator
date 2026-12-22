@@ -2,7 +2,8 @@
 
 > Descrição. 2026-11-04.
 > Estado no código: existem a campanha, em `/campanha`, a atribuição, em `/campanha/atribuicao`,
-> e o andamento, em `/andamento`; as rotas estão em `core/src/Core.Host/Endpoints/`.
+> o andamento, em `/andamento`, e a concordância, em `/concordancia`; as rotas estão em
+> `core/src/Core.Host/Endpoints/`.
 
 Campanha de anotação, andamento, concordância e parecer do recorte. Nenhuma tela mostra texto:
 a métrica é sem texto (requisito 029) e consultá-la fica registrado como acesso.
@@ -12,7 +13,7 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
 | P1 | Campanha | Curadoria | Regra de dupla anotação, arbitragem, sugestão automática, critério de parada; congelada enquanto roda | Declara e congela | 8 | #621 (regra #136) |
 | P2 | Atribuição | Curadoria | Por código: itens, decididos, dupla e o que deixou quem saiu; a semente de cada sorteio | Reparte o que falta e consulta de quem é um código | 8 | #622 (regra #137, #138) |
 | M1 | Andamento | Avaliação | Contagens e estado da campanha, sem texto | Consulta | 6 | #623 (regra #118) |
-| M1 | Concordância | Avaliação | Total, parcial, principal, dimensões, fronteira; onde a divergência se concentra; "recorte pequeno demais" no lugar do número | Consulta | 8 | #624 (regra #145) |
+| M1 | Concordância | Avaliação | Total, parcial, alfa, principal, dimensões; onde a divergência se concentra; "Pequeno demais para mostrar" no lugar do número | Consulta e mede | 8 | #624 (regra #145) |
 | M2 | Parecer do recorte | Avaliação | Sim ou não, com a lista do que impediu; o coeficiente só como informação | Consulta | 8 | #625 (regra #152) |
 
 ## Observações
@@ -40,9 +41,24 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   ([0080](../decisoes/0080-supressao-complementar-do-recorte-pequeno.md)). A regra não vale quando não há medição
   guardada nem quando N está entre 1 e o limite menos 1, porque aí a concordância já esconde N.
   Cada medição guarda N contado uma vez e contado sempre, e a concordância pode mostrar qualquer
-  medição guardada. Por isso a regra vale contra todo N da campanha. Se uma medição nova chegar
-  perto de uma contagem já mostrada, quem publica por último esconde o seu número: a concordância
-  esconde N.
+  medição guardada. Por isso a regra vale contra todo N da campanha.
+- A concordância são quatro visões da última medição de uma campanha (`/concordancia` abre a mais
+  recente, `/concordancia/{id}` a pedida): o resumo, onde diverge (`?ver=onde`), por pessoa
+  (`?ver=pessoas`) e as medições anteriores (`?ver=anteriores`). Só o botão "Medir agora" mede. As
+  pessoas aparecem pelo código da campanha, e nenhuma visão diz que o número aprova ou reprova.
+- Todo resultado da concordância traz a sua base. Abaixo de 30 itens, ou do número que o domínio
+  declara ([060](../operacao/060-configuracao-do-nucleo.md)), sai com a marca "Base pequena". O que
+  a tela esconde está no [009](009-modulo-validacao.md). A fronteira não aparece, porque a medição
+  guardada não a tem.
+- Entre o andamento e a concordância, a tela que publica por último esconde o seu número. Se o
+  andamento já mostrava "Com mais de uma leitura" quando a medição foi feita, e entre essa
+  contagem e N a diferença vai de um até o limite do recorte pequeno menos um, a concordância
+  esconde N, mesmo acima do limite; com diferença zero, nada se esconde. A medição guarda a
+  contagem que o andamento mostrava, porque ele a troca depois, e nada guarda quando ele a escondia
+  ou nunca tinha sido aberto.
+- Os itens medidos são a base de todo valor, e várias taxas juntas os devolvem: escondidos eles,
+  nenhum número da medição aparece, só o aviso que diz por quê. O custo é perder a medição inteira
+  na tela quando poucos itens ficaram fora da conta e o andamento já tinha sido aberto.
 - A campanha são quatro telas: a situação (`/campanha`), a declaração (`/campanha/nova`), a
   conferência do que congela (`/campanha/conferir`) e o encerramento (`/campanha/encerrar`), que diz
   quantos itens faltam e quantas divergências estão abertas, que ainda se arbitram depois dele.

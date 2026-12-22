@@ -29,7 +29,7 @@ public sealed class RestoredMeasurementTests
         await SeededCampaigns.CoverAsync(world.DataSource.ConnectionString, 1);
         var evaluator = long.Parse(Assert.Single(await world.OwnerColumnAsync("SELECT id::text FROM public.person WHERE name = 'zqx-avaliadora'")), System.Globalization.CultureInfo.InvariantCulture);
         var campaign = Assert.IsType<long>(await FidelityWorld.InSystemScopeAsync(world.DataSource, 1, "SELECT id FROM content.campaign"));
-        var measurements = new Measurements(world.DataSource, TimeProvider.System, _ => new MeasuredCampaign("""{"all":[]}""", 6, new string('a', 64), [0]));
+        var measurements = new Measurements(world.DataSource, TimeProvider.System, _ => new MeasuredCampaign("""{"all":[]}""", 6, new string('a', 64), [0]), (_, _, _, _) => null);
 
         Assert.Equal(MeasurementOutcome.Kept, (await measurements.MeasureAsync(new CampaignAct(1, evaluator), new MeasurementRequest([campaign], EveryReplicated: false, 1), token)).Outcome);
     }

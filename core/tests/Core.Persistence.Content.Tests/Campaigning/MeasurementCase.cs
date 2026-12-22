@@ -23,7 +23,7 @@ internal sealed class MeasurementCase : IAsyncDisposable
     private MeasurementCase(CampaignCase opened, long evaluator, IReadOnlyList<long> items)
     {
         (this.opened, Evaluator, Items) = (opened, evaluator, items);
-        Measurements = new Measurements(World.Content.DataSource, TimeProvider.System, CampaignReadingsMeasure.Measure);
+        Measurements = new Measurements(World.Content.DataSource, TimeProvider.System, CampaignReadingsMeasure.Measure, ReadTwiceCut.Told);
     }
 
     internal Measurements Measurements { get; }

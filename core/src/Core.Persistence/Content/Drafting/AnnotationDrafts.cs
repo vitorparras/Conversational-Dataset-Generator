@@ -102,7 +102,7 @@ public sealed class AnnotationDrafts
                     return DraftOutcome.NotAssigned;
                 }
 
-                if (await ScalarAsync(scope, (ContentQueries.InsertDraft, Values(domainId, personId, itemId, draft)), cancellationToken).ConfigureAwait(false) is null)
+                if (await ScalarAsync(scope, (ContentQueries.InsertDraft, [.. Values(domainId, personId, itemId, draft), LifetimeOf()]), cancellationToken).ConfigureAwait(false) is null)
                 {
                     return DraftOutcome.Superseded;
                 }

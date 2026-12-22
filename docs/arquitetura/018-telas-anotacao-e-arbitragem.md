@@ -153,8 +153,8 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   mensagem ou a seção, só o do material inteiro ainda recebe envios, e só se já existia.
 - O formulário abre com o rascunho salvo por último. O do outro nível continua guardado e volta
   quando a pessoa abre o item depois de gravar esse.
-- O rascunho do material inteiro guardado antes de vencer o intervalo segura a volta do item, até
-  ser mudado, gravado ou vencer: ao reabrir com ele, a pessoa saberia que já passou por ali.
+- O rascunho do material inteiro começado antes de vencer o intervalo segura a volta do item até ser
+  gravado ou vencer, mesmo se for mudado: ao reabrir com ele, a pessoa saberia que já passou ali.
 - Trocar de nível na página deixa guardado o rascunho do nível anterior e segue com o que está
   marcado nela, também o apoio dos blocos que ela não mostra.
 - Se chegaram marcas que a página não mostrou, a gravação não grava na primeira vez: o formulário

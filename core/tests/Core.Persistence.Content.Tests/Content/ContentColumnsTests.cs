@@ -384,6 +384,7 @@ public sealed class ContentColumnsTests
                 new ClearColumn("annotation_draft", "saved_at", ClearKind.Moment),
                 new ClearColumn("annotation_draft", "whole", ClearKind.Flag),
                 new ClearColumn("annotation_draft", "support", ClearKind.Motive),
+                new ClearColumn("annotation_draft", "begun_at", ClearKind.Moment),
                 new ClearColumn("criterion_decision", "id", ClearKind.Identifier),
                 new ClearColumn("criterion_decision", "domain_id", ClearKind.Domain),
                 new ClearColumn("criterion_decision", "dek_epoch", ClearKind.Epoch),

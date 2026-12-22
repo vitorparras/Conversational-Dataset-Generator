@@ -66,7 +66,7 @@ public sealed class CampaignReturnTests
         Assert.Equal(returning, await world.MineAsync(person));
     }
 
-    // A draft of the whole from before the interval, still offered when the item comes back, would tell the person that they had been there.
+    // A draft of the whole begun before the interval, still offered when the item comes back, would tell the person that they had been there, however late it was changed.
     [DatabaseFact]
     public async Task ItemComesBackOnlyWithNoDraftOfTheWholeFromBeforeTheInterval()
     {
@@ -83,10 +83,16 @@ public sealed class CampaignReturnTests
         await CampaignCase.AgeAsync(world, TimeSpan.FromDays(1));
         var due = await ReachesAsync(world, person, items);
         _ = await drafts.KeepAsync(1, person, items[0], whole, Token);
+        var changed = await ReachesAsync(world, person, items);
+        _ = await world.Content.AsSuperuserAsync("UPDATE content.annotation_draft SET saved_at = saved_at - @by", ("by", TimeSpan.FromDays(8)));
+        var expired = await ReachesAsync(world, person, items);
+        _ = await drafts.KeepAsync(1, person, items[0], whole, Token);
 
         Assert.Equal([ItemReach.FirstReading, ItemReach.FirstReading], unread);
         Assert.Equal([ItemReach.ForTheWhole, ItemReach.None], recorded);
         Assert.Equal([ItemReach.ForTheWhole, ItemReach.SecondReading], due);
+        Assert.Equal(due, changed);
+        Assert.Equal([ItemReach.SecondReading, ItemReach.SecondReading], expired);
         Assert.Equal([ItemReach.SecondReading, ItemReach.SecondReading], await ReachesAsync(world, person, items));
     }
 
@@ -141,15 +147,18 @@ public sealed class CampaignReturnTests
     public async Task SecondPassOpensNoDivergence()
     {
         await using var ready = await DivergenceCase.CreateAsync(repeatPercent: 100);
-        _ = await ready.ReadAsync(ready.Item, ready.World.First);
-        _ = await ready.ReadAsync(ready.Item, ready.World.Second);
-        var before = await ready.StandingOfAsync(ready.Item);
+        var first = await ready.ReadAsync(ready.Item, ready.World.First);
         await CampaignCase.AgeAsync(ready.World, TimeSpan.FromDays(7));
-
         _ = await ready.ReadAsync(ready.Item, ready.World.First, DivergenceCase.CategoryB);
+        var alone = await ready.StandingOfAsync(ready.Item);
 
-        Assert.Null(before.DivergenceId);
-        Assert.Equal(before, await ready.StandingOfAsync(ready.Item));
+        var second = await ready.ReadAsync(ready.Item, ready.World.Second, DivergenceCase.CategoryB);
+
+        // The second reading of the first person agrees with the other one, and the divergence is still between the two first readings.
+        Assert.Null(alone.DivergenceId);
+        Assert.Equal(
+            string.Create(CultureInfo.InvariantCulture, $"{first},{second}"),
+            await ready.SeenAsync("SELECT string_agg(concat_ws(',', first_annotation_id, second_annotation_id), ';') FROM content.divergence"));
     }
 
     private static List<long> Sorted(string items) => [.. items.Split(',').Select(item => long.Parse(item, CultureInfo.InvariantCulture)).Order()];

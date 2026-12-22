@@ -46,11 +46,12 @@ internal sealed class MarkingWorld : IAsyncDisposable
 
     private string session = string.Empty;
 
-    private readonly TaxonomiesInForce kept = new();
+    private readonly TaxonomiesInForce kept;
 
     private MarkingWorld(SubmissionWorld submissions, (long Own, long Other) items)
     {
         this.submissions = submissions;
+        kept = submissions.Taxonomies;
         (Item, OtherItem) = items;
         Forms = new MarkingForms(Clock);
         Opened = new OpenedForms(Clock);
@@ -153,7 +154,7 @@ internal sealed class MarkingWorld : IAsyncDisposable
         await SeededCampaigns.CloseAsync(submissions.Database.AppConnectionString, SubmissionWorld.Domain);
         return await new TaxonomyCheck(
                 _ => Task.FromResult<IReadOnlyList<TaxonomyDomain>>([new(SubmissionWorld.Domain, SubmissionWorld.NameOf(SubmissionWorld.Domain))]), folder,
-                CodebookParts.RecorderOf(submissions.DataSource), kept)
+                CodebookParts.RecorderOf(submissions.DataSource, Key), kept)
             .RunAsync(Token);
     }
 

@@ -56,7 +56,7 @@ public sealed class TaxonomyRowsTests
         var kept = new TaxonomiesInForce();
         await using var unreachable = NpgsqlDataSource.Create(UnreachableDatabase.ConnectionString);
 
-        var check = await CheckOf(kept, CodebookParts.RecorderOf(unreachable)).RunAsync(Token);
+        var check = await CheckOf(kept, CodebookParts.RecorderOf(unreachable, new ReversalScreensWorld.MapKeySource())).RunAsync(Token);
 
         Assert.Equal((CheckStatus.Failed, "nenhum domínio sobe: o banco não gravou as versões da taxonomia; confira o banco e inicie de novo"), (check.Status, check.Message));
         Assert.Null(kept.Of(1));

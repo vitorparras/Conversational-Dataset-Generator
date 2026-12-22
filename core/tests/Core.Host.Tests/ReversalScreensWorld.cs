@@ -128,7 +128,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
                 .AddSingleton(provider => new OperatorAdministration(
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
                 .AddSingleton<DomainGrants>(new GrantedTo((SubmissionWorld.Domain, [people.Curator, people.Second, Annotator]), (SubmissionWorld.OtherDomain, [people.Other, people.Curator])))
-                .AddSingleton(new DomainListing(source)).AddSingleton(new TaxonomyVersions(source)).AddSingleton(new TaxonomiesInForce())
+                .AddSingleton(new DomainListing(source)).AddSingleton(new TaxonomyVersions(source)).AddSingleton(submissions.Taxonomies)
                 .AddSingleton(new Campaigns(source, clock, CampaignDraws.Drawing))
                 .AddSingleton(new CampaignAssignments(source, clock, CampaignDraws.Drawing)).AddSingleton(new WorkList(source, TimeSpan.FromDays(7)))
                 .AddSingleton(provider => new MarkingDesk(provider.GetRequiredService<TaxonomiesInForce>(), SuggestionMechanism.Exercise, new MarkingForms(clock)))
@@ -141,6 +141,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
                 ReportScreensEndpoint.Map(routes);
                 MarkingScreensEndpoint.Map(routes);
                 CodebookScreensEndpoint.Map(routes);
+                CodebookEndpoint.Map(routes);
                 EventsScreensEndpoint.Map(routes);
                 CampaignScreensEndpoint.Map(routes);
                 AssignmentScreensEndpoint.Map(routes);
@@ -308,7 +309,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
     {
         var check = await new TaxonomyCheck(
                 _ => Task.FromResult<IReadOnlyList<TaxonomyDomain>>([new(SubmissionWorld.Domain, SubmissionWorld.NameOf(SubmissionWorld.Domain))]),
-                new RehearsalTaxonomy(RehearsalFolders.First).Folder, CodebookParts.RecorderOf(Submissions.DataSource), Host.Services.GetRequiredService<TaxonomiesInForce>())
+                new RehearsalTaxonomy(RehearsalFolders.First).Folder, CodebookParts.RecorderOf(Submissions.DataSource, key), Host.Services.GetRequiredService<TaxonomiesInForce>())
             .RunAsync(Token);
         Assert.Equal(CheckStatus.Passed, check.Status);
     }

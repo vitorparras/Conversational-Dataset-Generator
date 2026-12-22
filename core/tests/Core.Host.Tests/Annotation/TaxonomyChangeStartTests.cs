@@ -16,6 +16,8 @@ public sealed class TaxonomyChangeStartTests : IDisposable
 {
     private const string Versions = "SELECT version FROM content.taxonomy_version ORDER BY id";
 
+    private const string ReadBySystem = "SELECT count(*)::text FROM public.custody_event WHERE step LIKE '%text_read' AND actor_person_id IS NULL";
+
     private const string Declared = "SELECT concat_ws('|', item_kind, item_id, reference) FROM public.custody_event WHERE step = 'taxonomy_change_declared' ORDER BY sequence";
 
     private readonly string folder = Directory.CreateTempSubdirectory("zqx-taxonomy-").FullName;
@@ -123,6 +125,76 @@ public sealed class TaxonomyChangeStartTests : IDisposable
         Assert.Equal(["ensaio-1", "ensaio-2"], await world.ReadAsync(Versions));
     }
 
+    [DatabaseTheory]
+    [InlineData("includes")]
+    [InlineData("excludes")]
+    public async Task TaxonomyExampleFoundInTheMaterialRefusesStartNamingTheCategory(string list)
+    {
+        await using var world = await MarkingWorld.CreateAsync(RehearsalFolders.First);
+        _ = await world.MaterialAsync("document", "antes zqx secao unica depois");
+        Write(file => file["categories"]![2]![list] = new JsonArray("zqx ausente do material", "ZQX  secao unica"));
+
+        var refused = await world.StartAsync(folder);
+        Write(file => file["categories"]![2]![list] = new JsonArray("zqx ausente do material"));
+        var corrected = await world.StartAsync(folder);
+
+        Assert.Equal(
+            (CheckStatus.Failed,
+                "nenhum domínio sobe: domínio 'zqx-domain-a', arquivo 'zqx-domain-a.json': a categoria 'zqx-cat-b' tem um exemplo que aparece no material; escreva outro no arquivo"),
+            (refused.Status, refused.Message));
+        Assert.Equal(CheckStatus.Passed, corrected.Status);
+        Assert.Equal(["ensaio-1", "ensaio-2"], await world.ReadAsync(Versions));
+    }
+
+    /// <summary>The material that came in after the version was recorded holds an example of it, and the key is lost: neither is looked at by a start over the same version.</summary>
+    [DatabaseFact]
+    public async Task VersionAlreadyCheckedIsNotCheckedAgain()
+    {
+        await using var world = await MarkingWorld.CreateAsync(RehearsalFolders.First);
+        _ = await world.MaterialAsync("document", "exemplo sintético zqx um");
+        var before = await world.ReadAsync(ReadBySystem);
+        world.Key.Lost = true;
+
+        var again = await world.StartAsync(TaxonomyFiles.Folder);
+
+        Assert.Equal(CheckStatus.Passed, again.Status);
+        Assert.Equal(["2"], before);
+        Assert.Equal(before, await world.ReadAsync(ReadBySystem));
+    }
+
+    [DatabaseFact]
+    public async Task NewVersionWithTheKeyLostRefusesStart()
+    {
+        await using var world = await MarkingWorld.CreateAsync(RehearsalFolders.First);
+        world.Key.Lost = true;
+        Write(_ => { });
+
+        var check = await world.StartAsync(folder);
+
+        Assert.Equal(CheckStatus.Failed, check.Status);
+        Assert.Contains("a chave mestra não pôde ser lida, e os exemplos da versão nova da taxonomia não foram procurados no material", check.Message, StringComparison.Ordinal);
+        Assert.Equal(["ensaio-1"], await world.ReadAsync(Versions));
+    }
+
+    [DatabaseTheory]
+    [InlineData(1, "1 item do material não abriu, e os exemplos não foram procurados nele por inteiro")]
+    [InlineData(2, "2 itens do material não abriram, e os exemplos não foram procurados neles por inteiro")]
+    public async Task NewVersionOverMaterialThatDoesNotOpenRefusesStartSayingOnlyHowManyItems(int items, string said)
+    {
+        await using var world = await MarkingWorld.CreateAsync(RehearsalFolders.First);
+        var (_, written) = await world.MaterialAsync("document", items);
+        await world.Submissions.Database.ExecuteAsSuperuserAsync(
+            "ALTER TABLE content.item_text DISABLE TRIGGER USER; "
+            + $"UPDATE content.item_text SET raw_text = set_byte(raw_text, length(raw_text) - 1, get_byte(raw_text, length(raw_text) - 1) # 1) WHERE id IN ({string.Join(", ", written)}); "
+            + "ALTER TABLE content.item_text ENABLE TRIGGER USER");
+        Write(_ => { });
+
+        var check = await world.StartAsync(folder);
+
+        Assert.Equal((CheckStatus.Failed, $"nenhum domínio sobe: domínio 'zqx-domain-a', arquivo 'zqx-domain-a.json': {said}"), (check.Status, check.Message));
+        Assert.Equal(["ensaio-1"], await world.ReadAsync(Versions));
+    }
+
     /// <summary>Every domain is compared before any is recorded: the defects of both come in the one message, and no version is written.</summary>
     [DatabaseFact]
     public async Task DefectsOfEveryDomainComeAtOnceAndNoVersionIsRecorded()
@@ -146,7 +218,7 @@ public sealed class TaxonomyChangeStartTests : IDisposable
     }
 
     private static TaxonomyCheck CheckOf(NpgsqlDataSource source, string folder) =>
-        new(CodebookParts.DomainsOf(source), folder, CodebookParts.RecorderOf(source), new TaxonomiesInForce());
+        new(CodebookParts.DomainsOf(source), folder, CodebookParts.RecorderOf(source, new ReversalScreensWorld.MapKeySource()), new TaxonomiesInForce());
 
     /// <summary>The world of the form under the first rehearsal, with one annotation recorded.</summary>
     private static async Task<MarkingWorld> AnnotatedAsync()

@@ -84,7 +84,7 @@ public sealed class TaxonomyRouteTests
         await database.RunAsOwnerAsync($"INSERT INTO public.domain (name) VALUES ('{Loaded}')", "REVOKE INSERT ON content.taxonomy_version FROM app");
         await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
 
-        var check = await new TaxonomyCheck(CodebookParts.DomainsOf(source), TaxonomyFiles.Folder, CodebookParts.RecorderOf(source), new TaxonomiesInForce()).RunAsync(Token);
+        var check = await new TaxonomyCheck(CodebookParts.DomainsOf(source), TaxonomyFiles.Folder, CodebookParts.RecorderOf(source, new ReversalScreensWorld.MapKeySource()), new TaxonomiesInForce()).RunAsync(Token);
 
         Assert.Equal((CheckStatus.Failed, "nenhum domínio sobe: o banco não gravou as versões da taxonomia (SQLSTATE 42501); confira o banco e inicie de novo"), (check.Status, check.Message));
     }
@@ -100,7 +100,7 @@ public sealed class TaxonomyRouteTests
         var old = new TaxonomyVersionRow(1, Loaded, "zqx-antes-1", new string('a', 64), "zqx-cat-a", "zqx-eixo/baixo\nzqx-eixo/alto", "contexto-insuficiente");
         Assert.Null(await new TaxonomyVersions(source).RecordAsync([old], Token));
 
-        var check = await new TaxonomyCheck(CodebookParts.DomainsOf(source), TaxonomyFiles.Folder, CodebookParts.RecorderOf(source), new TaxonomiesInForce()).RunAsync(Token);
+        var check = await new TaxonomyCheck(CodebookParts.DomainsOf(source), TaxonomyFiles.Folder, CodebookParts.RecorderOf(source, new ReversalScreensWorld.MapKeySource()), new TaxonomiesInForce()).RunAsync(Token);
 
         Assert.Equal(CheckStatus.Passed, check.Status);
         await using var reading = await ContentTransaction.BeginAsync(source, ContentActor.Of(SystemWork.Taxonomy), 1, Token);

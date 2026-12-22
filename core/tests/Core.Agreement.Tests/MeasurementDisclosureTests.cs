@@ -61,6 +61,9 @@ public sealed class MeasurementDisclosureTests
 
         Assert.Equal([29, null, null], shown.Pairs.Select(row => row.Result.Items));
         Assert.Equal([Together, Together], shown.Pairs.Skip(1).Select(row => row.Result));
+
+        // Three people are enough for what one of them read, less the pair told, to give the hidden one.
+        Assert.Equal([Together, Together, Together], shown.Uses.Select(row => row.Result));
     }
 
     [Fact]
@@ -90,7 +93,7 @@ public sealed class MeasurementDisclosureTests
     }
 
     [Fact]
-    public void PairOfTheOnlyTwoPeopleLeavesWhatTheyUsed()
+    public void FewLeftOutOfThePrincipalHideTheSmallestCategoryOfTheOnlyTwoPeople()
     {
         ItemReading[] alike = [.. Items(1, 20, "a", "a"), .. Items(21, 10, "b", "b")];
 
@@ -99,17 +102,48 @@ public sealed class MeasurementDisclosureTests
         // The kappa goes with the count, though it has a value here.
         Assert.Equal((Together, null), (Assert.Single(shown.Pairs).Result, shown.Pairs[0].BeyondChance));
         Assert.NotNull(Assert.Single(Shown(alike).Pairs).BeyondChance);
-        Assert.Equal([22, 10, 22, 10], shown.Uses.Select(row => row.Result.Items));
+
+        // Of two people what each read is the base: one more category for each of the two left out would add up to two more than it.
+        Assert.Equal([22, null], shown.Categories.Select(row => row.Result.Items));
+        Assert.Equal([22, null, 22, null], shown.Uses.Select(row => row.Result.Items));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(10)]
+    public void FewLeftOutOfThePrincipalHideTheSmallestSwapAndThatThereIsNone(int exchanged)
+    {
+        // The items not agreed on, which the rate of all of them tells, less the ones exchanged would be the two left out.
+        var shown = Shown(
+        [
+            .. Items(1, 20, "a", "a"), .. Items(21, exchanged, "a", "b"), .. Items(41, 2, "a", "a").Select(reading => reading.Person == "P1" ? reading with { Categories = ["a", "c"], PrincipalDerived = true } : reading),
+        ]);
+
+        Assert.Equal((Together, true), (shown.ChosenAgainstTied, shown.HidesSwaps));
+        Assert.Empty(shown.Swaps);
     }
 
     [Fact]
     public void SmallUseOfOnePersonHidesTheNextCategoryOfEverybody()
     {
-        // Six items on "c" for the first and three for the second: only what is hidden of the second is small.
-        var shown = Shown([.. Items(1, 20, "a", "a"), .. Items(21, 8, "b", "b"), .. Items(29, 3, "c", "c"), .. Items(32, 3, "c", "b")]);
+        // The first used "c" in six items and the second in three: only what is hidden of the second is small. The two others read as much, so nobody read about everything.
+        var shown = Shown(
+        [
+            .. Items(1, 20, "a", "a"), .. Items(21, 8, "b", "b"), .. Items(29, 3, "c", "c"), .. Items(32, 3, "c", "b"), .. Between(35, 20, "P3", "P4"),
+        ]);
 
-        Assert.Equal([20, 11, 6], shown.Categories.Select(row => row.Result.Items));
-        Assert.Equal([20, null, null, 20, null, null], shown.Uses.Select(row => row.Result.Items));
+        Assert.Equal([40, 11, 6], shown.Categories.Select(row => row.Result.Items));
+        Assert.Equal([20, null, null, 20, null, null, 20, null, null, 20, null, null], shown.Uses.Select(row => row.Result.Items));
+    }
+
+    [Fact]
+    public void SmallUseOfWhoReadEverythingHidesEveryUse()
+    {
+        // Nobody exchanged "a", so each used it in the fifteen items told; of the sixty-four, less these and the forty-five of "c", the second would have used "b" in four.
+        var shown = Shown([.. Items(1, 15, "a", "a"), .. Items(16, 4, "b", "b"), .. Items(20, 36, "c", "c"), .. Items(56, 9, "b", "c")]);
+
+        Assert.Equal([15, 13, 45], shown.Categories.Select(row => row.Result.Items));
+        Assert.All(shown.Uses, row => Assert.Equal(Together, row.Result));
     }
 
     [Fact]
@@ -163,9 +197,9 @@ public sealed class MeasurementDisclosureTests
     [Fact]
     public void SmallSwapTakesTheNextAlongAndTheMostFrequentComesFirst()
     {
-        var shown = Shown([.. Items(1, 6, "a", "b"), .. Items(7, 30, "a", "c"), .. Items(37, 2, "b", "c"), .. Items(39, 20, "b", "d")]);
+        var shown = Shown([.. Items(1, 6, "a", "b"), .. Items(7, 20, "a", "c"), .. Items(27, 2, "b", "c"), .. Items(29, 30, "b", "d")]);
 
-        Assert.Equal([("a", "c", 30), ("b", "d", 20)], shown.Swaps.Select(row => (row.Codes[0], row.Codes[1], row.Result.Items)));
+        Assert.Equal([("b", "d", 30), ("a", "c", 20)], shown.Swaps.Select(row => (row.Codes[0], row.Codes[1], row.Result.Items)));
         Assert.True(shown.HidesSwaps);
         Assert.False(Shown(Items(1, 6, "a", "b")).HidesSwaps);
     }
@@ -223,6 +257,19 @@ public sealed class MeasurementDisclosureTests
         var shown = MeasurementDisclosure.Of([measured], Limit)!;
 
         Assert.Equal([("P1", 8), ("P2", null)], shown.Consistency.Select(row => (row.Codes[0], row.Result.Items)));
+    }
+
+    [Fact]
+    public void PersonWhoLeftOrArrivedIsWeighedFromZero()
+    {
+        var before = Measured([.. Between(1, 20, "P1", "P2"), .. Between(21, 8, "P1", "P9")]);
+        ItemReading[] first = [.. Between(1, 40, "P1", "P2")];
+        var after = Measured([.. first, .. first.Where(reading => reading is { Person: "P1", Item: <= Limit }).Select(reading => reading with { SecondPass = true })], [], new Dictionary<string, int> { ["P1"] = Limit });
+
+        var shown = MeasurementDisclosure.Of([before, after], Limit)!;
+
+        Assert.Equal([("P1", 40), ("P2", 40), ("P9", 0)], shown.Uses.Select(row => (row.Codes[0], row.Result.Items)));
+        Assert.Equal(Limit, Assert.Single(shown.Consistency).Result.Items);
     }
 
     [Fact]

@@ -39,7 +39,7 @@ public sealed record ShownMeasurement
     /// <summary>The principals exchanged that may be told, the most frequent first.</summary>
     public required IReadOnlyList<ShownRow> Swaps { get; init; }
 
-    /// <summary>Whether there are others, hidden.</summary>
+    /// <summary>Whether others may be hidden; that there are none is hidden too when it would give something away.</summary>
     public required bool HidesSwaps { get; init; }
 
     /// <summary>The principal between each two people.</summary>

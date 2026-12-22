@@ -54,8 +54,10 @@ public sealed class MeasurementDisclosure
         // The base is told, and every item of it is of a pair or left out of the principal: the ones left out are a row like the pairs.
         var hiddenPairs = whole.Minus(tied).GivesAway ? [Tied, .. pairs.Keys] : HiddenRows.Of(pairs.Append(new(Tied, tied)));
         var categories = Rows(one => (one.Diagnosis?.Categories ?? []).Select(category => (category.Category, category.Items)));
-        var hiddenCategories = HiddenRows.Of(categories);
-        var (swaps, hidesSwaps) = Swaps();
+
+        // The categories add up to the base, the items exchanged and the ones left out of the principal: with these hidden, one category at least is.
+        var hiddenCategories = HiddenRows.Of(categories, hiddenPairs.Contains(Tied));
+        var (swaps, hidesSwaps) = Swaps(hiddenPairs.Contains(Tied));
 
         // The progress tells the items read more than once: less the ones measured, they are these two added up.
         var (undecided, replicated) = (Count(one => one.All.Observed.Base.Undecided), Count(one => one.All.Observed.Base.Replicated));
@@ -76,7 +78,7 @@ public sealed class MeasurementDisclosure
             Swaps = swaps,
             HidesSwaps = hidesSwaps,
             Pairs = [.. last.All.Kappa.Select(pair => Pair(pair, pairs, hiddenPairs))],
-            Uses = Uses(hiddenCategories, hiddenPairs),
+            Uses = Uses(whole, hiddenCategories, hiddenPairs),
             Consistency = [.. last.Consistency.Select(Consistency)],
         };
     }
@@ -96,12 +98,13 @@ public sealed class MeasurementDisclosure
         return [.. new[] { measured.Observed.Total.Value, measured.Observed.Partial.Value, measured.Alpha.Overlap.Value }.Select(value => items.Shown(value, hidden))];
     }
 
-    // The rates of the categories may give a hidden swap back, so it is not even named.
-    private (IReadOnlyList<ShownRow> Told, bool Hides) Swaps()
+    // The rates of the categories may give a hidden swap back, so it is not even named. The items not agreed on are the ones exchanged and the ones left out of the principal: with these hidden, one swap at
+    // least is, and that there is none is not told either.
+    private (IReadOnlyList<ShownRow> Told, bool Hides) Swaps(bool leftOutHidden)
     {
         var swaps = Rows(one => (one.Diagnosis?.Swaps ?? []).Select(swap => (Key(swap.First, swap.Second), swap.Items)));
-        var hidden = HiddenRows.Of(swaps);
-        return ([.. swaps.Where(row => !hidden.Contains(row.Key)).Select(row => new ShownRow(row.Key.Split(Between), row.Value.Shown(null))).OrderByDescending(row => row.Result.Items)], hidden.Count > 0);
+        var hidden = HiddenRows.Of(swaps, leftOutHidden);
+        return ([.. swaps.Where(row => !hidden.Contains(row.Key)).Select(row => new ShownRow(row.Key.Split(Between), row.Value.Shown(null))).OrderByDescending(row => row.Result.Items)], leftOutHidden || hidden.Count > 0);
     }
 
     private static ShownRow Pair(PairKappa pair, SortedDictionary<string, TrackedCount> pairs, HashSet<string> hidden)
@@ -113,18 +116,25 @@ public sealed class MeasurementDisclosure
 
     // The people of a category add up to its uses, which its rate gives back, and the categories of a person to what they read: a category is hidden for everybody or for nobody.
     // What a person read, less the pairs told, gives back the hidden one: everything of the people in it is hidden. Of two people only, what each read is the base, already told.
-    private IReadOnlyList<ShownRow> Uses(HashSet<string> hiddenCategories, HashSet<string> hiddenPairs)
+    // Of who read about everything, the total is the base, and a category told tells about how much they used it: no use is hidden while its category is told, unless they all are.
+    private IReadOnlyList<ShownRow> Uses(TrackedCount whole, HashSet<string> hiddenCategories, HashSet<string> hiddenPairs)
     {
         List<string> people = [.. measurements.SelectMany(one => one.Diagnosis?.People ?? []).Select(person => person.Person).Distinct().Order(StringComparer.Ordinal)];
         var uses = people.ConvertAll(person => Rows(one => (UsesOf(one, person) ?? []).Select(use => (use.Category, use.Items))));
         var none = Count(_ => 0);
-        var hiddenPeople = people.Count < 3 ? [] : people.FindAll(person => hiddenPairs.Any(pair => pair == Tied || pair.Split(Between).Contains(person)));
         List<KeyValuePair<string, IReadOnlyList<TrackedCount>>> categories =
         [
             .. uses.SelectMany(person => person.Keys).Distinct().Order(StringComparer.Ordinal)
                 .Select(category => new KeyValuePair<string, IReadOnlyList<TrackedCount>>(category, uses.ConvertAll(person => person.GetValueOrDefault(category, none))))
         ];
         var hidden = HiddenRows.Of(categories, hiddenCategories);
+        var readAll = people.Exists(person => whole.Minus(Count(one => (UsesOf(one, person) ?? []).Sum(use => use.Items))).Readings.Any(left => left < limit));
+        var hiddenPeople = (readAll && !hidden.IsSubsetOf(hiddenCategories), people.Count < 3) switch
+        {
+            (true, _) => people,
+            (_, true) => [],
+            _ => people.FindAll(person => hiddenPairs.Any(pair => pair == Tied || pair.Split(Between).Contains(person))),
+        };
         return
         [
             .. people.SelectMany((person, column) => categories.Select(row =>

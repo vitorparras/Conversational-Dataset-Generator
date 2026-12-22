@@ -6,6 +6,7 @@ using Core.Host.Campaigning;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
 using Core.Persistence.Content.Measuring;
+using Core.Persistence.Ingestion;
 using static Core.Host.Tests.Campaigning.MeasurementCase;
 
 namespace Core.Host.Tests.Campaigning;
@@ -161,6 +162,44 @@ public sealed partial class MeasurementScreensRenderTests
         Assert.Empty(RowsOf(summary, "resultado-da-medicao"));
         Assert.Equal([$"{ScreenPaths.MeasurementOf(Campaign.Id)}?ver=anteriores"], summary.QuerySelectorAll(".actions a").Select(link => link.GetAttribute("href")));
         Assert.Equal([ProgressScreen.Hidden, "50 itens"], series.QuerySelectorAll("tbody tr").Select(row => Cells(row)[^1]));
+    }
+
+    [Fact]
+    public async Task CountThatChangedLittleSinceTheMeasurementBeforeIsHiddenOnTheScreen()
+    {
+        var view = View([.. Items(1, 30, A, A), .. Items(31, 20, B, B)], [.. Items(1, 50, A, A), .. Items(51, 22, B, B)]);
+
+        var page = await PageAsync(typeof(MeasurementWhereScreen), view);
+
+        Assert.Equal([ProgressScreen.Hidden, ProgressScreen.Hidden], RowsOf(page, "companhia").Take(2).Select(row => Cells(row)[^1]));
+    }
+
+    [Fact]
+    public async Task EveryCountTheProgressToldIsWeighed()
+    {
+        var told = After(View(Items(1, 40, A, A), Items(1, 60, A, A)), 62, 70).Told;
+
+        Assert.Equal((Concealment.Together, Concealment.None), (told[0].Withheld, told[1].Withheld));
+    }
+
+    // The progress published how many items were read more than once, of a hundred, and then sixty were measured. Told and a few away, the measurement hides; told and equal or apart by the
+    // limit, it shows; hidden on the progress, by the few of the hundred it leaves or by a measurement of before, there is nothing to subtract from, and it shows.
+    [Theory]
+    [InlineData(62, 62, false)]
+    [InlineData(56, 56, false)]
+    [InlineData(60, 60, true)]
+    [InlineData(65, 65, true)]
+    [InlineData(97, null, true)]
+    [InlineData(62, null, true, 64L)]
+    public async Task MeasurementAfterTheProgressHidesByWhatTheProgressTold(int twice, int? told, bool shows, params long[] measured)
+    {
+        var kept = View(Items(1, 60, A, A)).Told[0].Kept with { ReadTwice = (int?)ReadTwiceCut.Told(twice, 100, measured, Limit) };
+        var progress = ProgressDesk.CampaignOf(new ProgressCampaign(2, true, 60, Decided: 50, Waiting: 0, Twice: twice, Items: 100, Measured: measured), Limit);
+
+        var page = await PageAsync(typeof(MeasurementScreen), View() with { Told = ToldMeasurement.Of([kept], Limit) });
+
+        Assert.Equal((told, told), (kept.ReadTwice, (int?)progress.Twice.Parts[0]));
+        Assert.Equal(shows, page.Body!.TextContent.Contains("60 itens", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -143,15 +143,30 @@ eles se escondem, nenhum número da medição aparece.
 Uma tabela também não devolve o que a outra esconde. Quando a contagem de um par de pessoas some,
 some o que as pessoas dele usaram, porque o total de cada uma, menos os pares à vista, seria a
 contagem; quando some a dos itens fora da principal, some o de todas. Com só duas pessoas o total é
-a base, que já aparece, e nada mais some. Os itens que alguém não decidiu e os repetidos aparecem
-juntos ou não aparecem, porque o andamento dá a soma dos dois. A troca escondida sai da tabela sem o
-nome das categorias, e a tela só diz que há trocas com poucos itens.
+a base, que já aparece, e isso não acrescenta nada. Quando some a dos itens fora da principal, some
+também a menor categoria, se nenhuma estava escondida, porque as categorias somadas, menos a base,
+dariam esses itens. Some ainda a menor troca, e a tela não diz que não há nenhuma, porque os
+desacordos, que a taxa do conjunto dá, menos as trocas, os dariam.
 
-**O que ainda se deduz.** A proporção de acertos aparece mesmo com poucos desacordos, e por isso as
-taxas dizem quantas são as trocas escondidas ao todo e quanto essa soma mudou desde a medição
-anterior. Com duas leituras por item e uma categoria em cada uma, elas dizem também quais são: se a
-divergência fica entre duas ou três categorias, todas à vista, sempre há uma só resposta; com
-quatro ou mais, só em alguns casos, como o de uma categoria que está em todas as trocas.
+Quando alguém leu quase tudo, o total dessa pessoa é a base: se um uso se esconde e a categoria dele
+não, some o de todas as pessoas, porque a tabela de categorias o devolveria. Os itens que alguém não
+decidiu e os repetidos aparecem juntos ou não aparecem, porque o andamento dá a soma dos dois. A
+troca escondida sai da tabela sem o nome das categorias, e a tela só diz que trocas com poucos itens
+não aparecem.
+
+**O que ainda se deduz.** Primeiro, as trocas escondidas. Com duas leituras por item e uma categoria
+em cada uma, os itens das categorias somados, menos a base, são as trocas ao todo: 26 e 26 em 50
+itens dão 2. As contagens bastam, e esconder a taxa não mudaria isso; a taxa da principal diz o
+mesmo. Se a divergência fica entre duas ou três categorias, todas à vista, sempre se sabe também
+entre quais; com quatro ou mais, só em alguns casos, como o de uma categoria que está em todas as
+trocas. A taxa de cada par diz entre que pessoas foi. Entre duas medições, sabe-se quanto cada soma
+dessas mudou.
+
+Segundo, a soma dos itens que alguém não decidiu com os repetidos, e quanto ela mudou, por quem
+anotou as duas telas nas duas medições; quanto é de cada um, não. Terceiro, o alfa e o kappa: não
+são soma, mas em bases pequenas estreitam a categoria escondida, às vezes a uma só resposta. Quarto,
+os itens fora da principal por empate: as taxas total e parcial dão um teto para eles, que é o
+número certo quando toda leitura com duas categorias foi empate.
 
 Guardar não basta. Toda métrica que acompanha um dataset precisa ser refazível por quem o recebe, a
 partir do que está no artefato ([requisito 016](../requisitos/016-metricas-recalculaveis.md)).

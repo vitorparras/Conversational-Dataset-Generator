@@ -5,6 +5,7 @@ using Core.Persistence.Content;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Measuring;
 using Core.Persistence.Tests.Fixtures;
+using Core.Persistence.Tests.Reversal;
 
 namespace Core.Persistence.Tests.Campaigning;
 
@@ -105,7 +106,7 @@ public sealed class MeasurementTests
             }
 
             return CampaignReadingsMeasure.Measure(readings);
-        });
+        }, ReadTwiceCut.Told);
         Task<MeasurementResult> MeasuringAsync() => Task.Run(
             () => meeting.MeasureAsync(new CampaignAct(1, ready.Evaluator), new MeasurementRequest([campaign.Id], false, MeasurementCase.Limit), TestContext.Current.CancellationToken),
             TestContext.Current.CancellationToken);
@@ -115,6 +116,20 @@ public sealed class MeasurementTests
         Assert.Equivalent(new[] { MeasurementOutcome.Kept, MeasurementOutcome.TooCloseToTheLast }, results.Select(result => result.Outcome), strict: true);
         Assert.Equal(3, counted);
         _ = Assert.Single(await ready.KeptAsync(campaign.Id));
+    }
+
+    [DatabaseFact]
+    public async Task MeasurementThatLosesTheLinkNineTimesIsKeptInTheTenth()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = await ready.OpenAsync();
+        await ready.AgreeAsync(0);
+        await ReversalReveals.RefuseTheFirstInTheChainAsync(ready.World.Content, "measurement_recorded", 9, "40001");
+
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id));
+
+        _ = Assert.Single(await ready.KeptAsync(campaign.Id));
+        _ = Assert.Single(await ready.EventsAsync());
     }
 
     [DatabaseFact]

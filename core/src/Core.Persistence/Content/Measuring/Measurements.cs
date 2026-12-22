@@ -16,11 +16,9 @@ namespace Core.Persistence.Content.Measuring;
 /// </summary>
 public sealed class Measurements
 {
-    private const int Attempts = 3;
     private const NpgsqlDbType IntegerArray = (NpgsqlDbType)((int)NpgsqlDbType.Array + (int)NpgsqlDbType.Integer);
     private const string Every = "every";
     private const string Once = "once";
-    private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(200);
     private readonly NpgsqlDataSource dataSource;
     private readonly RetryPlan plan;
     private readonly CampaignMeasuring measuring;
@@ -40,7 +38,7 @@ public sealed class Measurements
         this.dataSource = dataSource;
         this.measuring = measuring;
         this.telling = telling;
-        plan = new RetryPlan(Attempts, cancellationToken => Task.Delay(Pause, time, cancellationToken));
+        plan = RetryPlan.OfTheChain(time);
     }
 
     /// <summary>Measures the campaign and keeps the result with its event, or says why nothing was kept.</summary>

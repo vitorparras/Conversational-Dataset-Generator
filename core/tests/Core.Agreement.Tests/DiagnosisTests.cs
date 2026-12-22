@@ -58,6 +58,10 @@ public sealed class DiagnosisTests
             Diagnose(Readings.Of(1, "P1", "c"), Readings.Of(1, "P2", "a"), Readings.Of(1, "P3", "b")).Swaps);
 
     [Fact]
+    public void SwapTwoPairsOfTheSameItemMakeCountsOnce() =>
+        Assert.Equal([new CategorySwap("a", "b", 1)], Diagnose(Readings.Of(1, "P1", "a"), Readings.Of(1, "P2", "a"), Readings.Of(1, "P3", "b")).Swaps);
+
+    [Fact]
     public void EachPersonIsToldByCodeWithTheirOwnCompany()
     {
         var people = Diagnose(Campaign).People;

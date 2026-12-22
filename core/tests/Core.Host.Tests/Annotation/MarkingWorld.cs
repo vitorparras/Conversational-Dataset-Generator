@@ -101,9 +101,10 @@ internal sealed class MarkingWorld : IAsyncDisposable
             ]);
         var writer = new ContentWriter(source, submissions.Content).As(ContentActor.Person(SubmissionWorld.Person));
         var items = new List<long>();
-        foreach (var domain in new[] { SubmissionWorld.Domain, SubmissionWorld.OtherDomain })
+        foreach (var (domain, sanitized) in new[] { (SubmissionWorld.Domain, "zqx-limpo"), (SubmissionWorld.OtherDomain, null) })
         {
-            var written = await writer.AddPseudonymizedItemAsync(domain, domain, ItemTexts.PseudonymizedItem("zqx-bruto", null, "zqx-pseudonimizado"), Token);
+            // Without a sanitized text the item is withheld, and the start refuses the taxonomy of a domain whose material it cannot look in.
+            var written = await writer.AddPseudonymizedItemAsync(domain, domain, ItemTexts.PseudonymizedItem("zqx-bruto", sanitized, "zqx-pseudonimizado"), Token);
             items.Add(Assert.NotNull(written.ItemId));
         }
 
@@ -329,7 +330,7 @@ internal sealed class MarkingWorld : IAsyncDisposable
     internal async Task<long> ItemNotAssignedAsync()
     {
         var writer = new ContentWriter(submissions.DataSource, submissions.Content).As(ContentActor.Person(SubmissionWorld.Person));
-        var item = ItemTexts.PseudonymizedItem("zqx-bruto-b", null, "zqx-pseudonimizado-b");
+        var item = ItemTexts.PseudonymizedItem("zqx-bruto-b", "zqx-limpo-b", "zqx-pseudonimizado-b");
         return Assert.NotNull((await writer.AddPseudonymizedItemAsync(SubmissionWorld.Domain, SubmissionWorld.Domain, item, Token)).ItemId);
     }
 

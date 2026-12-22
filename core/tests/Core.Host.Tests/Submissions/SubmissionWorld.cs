@@ -93,7 +93,7 @@ internal sealed class SubmissionWorld : IAsyncDisposable
         }
 
         var conditions = OriginConditions.Of([Strictest, "zqx_media", Loosest]);
-        var content = SealingOf(labels ?? ["texto-bruto/1/v1", "texto-bruto/2/v1", "mapa-reversao/1/v1", "mapa-reversao/2/v1"]);
+        var content = SealingOf(labels ?? ReversalScreensWorld.Labels);
         var taxonomies = new TaxonomiesInForce();
         var intake = Intake(maxBytes, conditions, content, dataSource, replication, recognizer: recognizer);
         intake = intake with
@@ -108,11 +108,14 @@ internal sealed class SubmissionWorld : IAsyncDisposable
         return new SubmissionWorld(database, dataSource, (service, content, batches, log)) { Taxonomies = taxonomies };
     }
 
+    /// <summary>The bytes of the synthetic key the texts of the world are sealed with.</summary>
+    internal static byte[] KeyBytes() => [.. Enumerable.Range(0, MasterKey.Length).Select(index => (byte)(0x5A ^ ((index * 29) + 3)))];
+
     /// <summary>The path of protected content over a synthetic key that holds the labels given, as the installation would load them.</summary>
     internal static ProtectedContent SealingOf(IReadOnlyList<string> labels)
     {
         var loaded = DerivationLabels.Of(labels);
-        var key = Enumerable.Range(0, MasterKey.Length).Select(index => (byte)(0x5A ^ ((index * 29) + 3))).ToArray();
+        var key = KeyBytes();
         var secret = Enumerable.Range(0, MasterKey.Length).Select(index => (byte)(0xA7 ^ ((index * 31) + 11))).ToArray();
         var reading = MasterKeyReading.FromBytes(key, loaded, CustodyEpochs.Of(new Dictionary<int, byte[]> { [1] = secret }), "synthetic");
         return new ProtectedContent(loaded, new ItemKeys(new KeyDerivation(reading.Key!, loaded), reading.Epochs), new HashSet<string>(labels, StringComparer.Ordinal));

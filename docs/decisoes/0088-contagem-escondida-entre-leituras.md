@@ -1,6 +1,7 @@
 # 0088 — A contagem escondida segue escondida entre leituras em momentos diferentes
 
-> Decisão vigente. 2026-12-21. Completa a decisão 0080 e o requisito 029.
+> Decisão substituída por [0093](0093-medicoes-seguidas-podem-devolver-contagem.md) quanto a medições
+> seguidas da mesma campanha. 2026-12-21. Completa a decisão 0080 e o requisito 029.
 
 ## Contexto
 

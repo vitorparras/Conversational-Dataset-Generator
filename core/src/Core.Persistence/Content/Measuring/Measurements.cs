@@ -105,7 +105,7 @@ public sealed class Measurements
             scope,
             ContentQueries.ReadMeasuredCampaign,
             [Of(campaign)],
-            row => (Suggestion: row.GetBoolean(0), AxisValues: LinesOf(row, 1), Later: row.GetInt32(2), Spans: row.GetInt32(3)),
+            row => (Suggestion: row.GetBoolean(0), AxisValues: LinesOf(row, 1), Later: row.GetInt32(2), Spans: row.GetInt32(3), Categories: LinesOf(row, 4)),
             cancellationToken).ConfigureAwait(false);
         if (measured is not [var declared])
         {
@@ -117,6 +117,7 @@ public sealed class Measurements
         var measurable = new CampaignReadings(readings, declared.AxisValues, declared.Suggestion, request.EveryReplicated)
         {
             Returning = returning.ToDictionary(drawn => drawn.Person, drawn => drawn.Items, StringComparer.Ordinal),
+            Categories = [.. declared.Categories.Select(written => written[(written.LastIndexOf('/') + 1)..])],
         };
         return new Material(campaign, measurable, declared.Later, declared.Spans);
     }
@@ -139,6 +140,16 @@ public sealed class Measurements
         AxisValues = LinesOf(row, 6),
         FirstOccurrence = row.IsDBNull(7) ? null : row.GetInt64(7),
         SecondPass = row.GetBoolean(8),
+    };
+
+    private static NumberedCampaign NumberedOf(NpgsqlDataReader row) => new(row.GetInt64(0), row.GetInt32(1))
+    {
+        DomainId = row.GetInt32(2),
+        TaxonomyVersion = row.GetString(3),
+        Unit = row.GetString(4),
+        Credit = row.GetString(5),
+        Distance = row.GetString(6),
+        Suggestion = row.GetBoolean(7),
     };
 
     private static Measurement MeasurementOf(NpgsqlDataReader row)
@@ -209,6 +220,7 @@ public sealed class Measurements
     {
         var unread = SeriesOutcome.NotEvaluation;
         IReadOnlyList<Measurement> kept = [];
+        List<NumberedCampaign> campaigns = [];
         var recorded = await AppendedAsync(
             async scope =>
             {
@@ -217,7 +229,8 @@ public sealed class Measurements
                     return null;
                 }
 
-                if (await ScalarAsync(scope, (ContentQueries.ReadCampaignIdentity, [Of(campaign)]), cancellationToken).ConfigureAwait(false) is null)
+                campaigns = await RowsAsync(scope, ContentQueries.ReadCampaignAndTheOneBefore, [Of(campaign)], NumberedOf, cancellationToken).ConfigureAwait(false);
+                if (campaigns.Count == 0)
                 {
                     unread = SeriesOutcome.NotFound;
                     return null;
@@ -230,7 +243,7 @@ public sealed class Measurements
         return recorded switch
         {
             null => new MeasurementSeries(unread),
-            { Outcome: CustodyOutcome.Appended } => new MeasurementSeries(SeriesOutcome.Read) { Measurements = kept },
+            { Outcome: CustodyOutcome.Appended } => new MeasurementSeries(SeriesOutcome.Read) { Measurements = kept, Campaign = campaigns[0], Before = campaigns.ElementAtOrDefault(1) },
             _ => new MeasurementSeries(SeriesOutcome.NotRecorded) { Refusal = recorded },
         };
     }

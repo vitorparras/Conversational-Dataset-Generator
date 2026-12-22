@@ -35,10 +35,27 @@ public sealed class SuccessiveCountsRuleTests
     public void PartsThatChangedByTheSameToOppositeSidesAreEachWeighed() => Assert.False(SuccessiveCountsRule.Replaces([20, 10], [22, 8], Limit));
 
     [Fact]
+    public void CampaignTotalThatChangedByLessKeepsThePublished()
+    {
+        // Ten items gain a second reading and one is emptied: each count moves by ten or stays, but the total moves by the one emptied.
+        var before = CampaignParts.Of(decided: 512, waiting: 20, twice: 214, items: 1240);
+        var now = CampaignParts.Of(decided: 522, waiting: 9, twice: 224, items: 1239);
+
+        Assert.False(SuccessiveCountsRule.Replaces(before, now, Limit));
+    }
+
+    [Fact]
     public void LimitOfOneLetsAnyChangeThrough() => Assert.True(SuccessiveCountsRule.Replaces([20], [21], 1));
 
     [Fact]
     public void ReadingsOfOtherPartsAreRefused() => Assert.Throws<ArgumentException>(() => SuccessiveCountsRule.Replaces([20], [20, 5], Limit));
+
+    [Fact]
+    public void FirstReadingPublishes() => Assert.True(SuccessiveCountsRule.Publishes(null, [0, 1, 2], Limit));
+
+    [Fact]
+    public void LaterReadingPublishesOnlyWhatReplacesThePublished() =>
+        Assert.Equal((false, true), (SuccessiveCountsRule.Publishes([20, 10], [21, 10], Limit), SuccessiveCountsRule.Publishes([20, 10], [25, 10], Limit)));
 
     [Fact]
     public void LimitBelowOneIsRefused() => Assert.Throws<ArgumentOutOfRangeException>(() => SuccessiveCountsRule.Replaces([20], [25], 0));

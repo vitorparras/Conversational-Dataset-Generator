@@ -1,0 +1,123 @@
+using Core.Persistence.Content;
+using Core.Persistence.Content.Emptying;
+using Core.Persistence.Content.Measuring;
+using Core.Persistence.Ingestion;
+using Core.Persistence.Tests.Fixtures;
+using Npgsql;
+
+namespace Core.Persistence.Tests.Campaigning;
+
+/// <summary>
+/// The campaign in the progress follows the rule of the batches (0088): its first reading publishes its counts, and a change of a part by less than the limit, the total among them, gives
+/// the counts of before and their date.
+/// </summary>
+[Trait("Category", "Database")]
+public sealed class CampaignProgressTests
+{
+    private const int Limit = 5;
+    private const string PublishedParts = "SELECT parts::text FROM content.published_count WHERE campaign_id IS NOT NULL";
+
+    // The second message replicates the first: counted once the two items are one, counted every time they are two. Neither is written after the batch is accepted.
+    private const string Replicate =
+        "ALTER TABLE content.replication_occurrence DISABLE TRIGGER USER; ALTER TABLE content.replication_mark DISABLE TRIGGER USER; "
+        + "INSERT INTO content.replication_occurrence (domain_id, batch_id, item_id, message_position, text_digest, sender_digest, text_length, said_at) "
+        + "SELECT t.domain_id, t.batch_id, t.id, 0, repeat('a', 64), repeat('b', 64), 40, now() FROM content.item_text t WHERE t.id IN (@first, @item); "
+        + "INSERT INTO content.replication_mark (domain_id, batch_id, item_id, message_position, first_item_id, first_message_position) "
+        + "SELECT t.domain_id, t.batch_id, t.id, 0, @first, 0 FROM content.item_text t WHERE t.id = @item; "
+        + "ALTER TABLE content.replication_occurrence ENABLE TRIGGER USER; ALTER TABLE content.replication_mark ENABLE TRIGGER USER";
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [DatabaseFact]
+    public async Task CampaignFollowsTheSameRule()
+    {
+        await using var ready = await CampaignCase.CreateAsync();
+        var opened = await ready.OpenedAsync();
+        var reader = await ready.World.Content.PersonAsync("zqx-active");
+        var counts = new ProgressCounts(ready.World.Content.DataSource);
+        var first = await counts.ReadAsync(reader, 1, null, Limit, Token);
+        Assert.Equal(AnnotationOutcome.Recorded, await CampaignCase.AnnotateAsync(ready.World, ready.Comments[0], ready.World.First));
+
+        var second = await counts.ReadAsync(reader, 1, null, Limit, Token);
+
+        // Two comments, none read yet: nothing decided, nothing waiting, none read twice; one reading after moves one item to waiting, less than the limit.
+        Assert.Equal(new ProgressCampaign(opened.Number, true, 100, 0, 0, 0, 2), first.Campaign);
+        Assert.Equal(first.Campaign, second.Campaign);
+        Assert.Equal(first.PublishedAt, second.PublishedAt);
+        Assert.Equal(["{0,0,2,0,2,2}"], await PublishedAsync(ready.World.Content.Database));
+    }
+
+    [DatabaseFact]
+    public async Task CampaignChangedByTheLimitPublishesAnew()
+    {
+        await using var ready = await CampaignCase.CreateAsync();
+        var opened = await ready.OpenedAsync();
+        var reader = await ready.World.Content.PersonAsync("zqx-active");
+        var counts = new ProgressCounts(ready.World.Content.DataSource);
+        var first = await counts.ReadAsync(reader, 1, null, 1, Token);
+        Assert.Equal(AnnotationOutcome.Recorded, await CampaignCase.AnnotateAsync(ready.World, ready.Comments[0], ready.World.First));
+
+        var second = await counts.ReadAsync(reader, 1, null, 1, Token);
+
+        // With the limit of one, the reading that moves one item to waiting changes each part that changed by the limit: the campaign publishes anew, at a later moment.
+        Assert.Equal(new ProgressCampaign(opened.Number, true, 100, 0, 1, 0, 2), second.Campaign);
+        Assert.True(second.PublishedAt > first.PublishedAt);
+        Assert.Equal(["{0,1,1,0,2,2}"], await PublishedAsync(ready.World.Content.Database));
+    }
+
+    [DatabaseFact]
+    public async Task EveryMeasurementKeptReachesTheCampaignAsItsItemsMeasured()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = await ready.OpenAsync();
+        var counts = new ProgressCounts(ready.World.Content.DataSource);
+        var before = await counts.ReadAsync(ready.Evaluator, 1, null, Limit, Token);
+        _ = await ready.World.Content.AsSuperuserAsync(Replicate, ("first", ready.Items[0]), ("item", ready.Items[1]));
+        await ready.AgreeAsync(0, 1);
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id));
+        await ready.AgreeAsync(2, 3);
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id, everyReplicated: true));
+
+        var after = await counts.ReadAsync(ready.Evaluator, 1, null, Limit, Token);
+
+        // None measured before the first; then two items read by both, one of them a replica, so one counted once and two every time; then four, three counted once. Every count
+        // of every measurement, whichever way the measurement counted.
+        Assert.Null(Assert.IsType<ProgressCampaign>(before.Campaign).Measured);
+        Assert.Equal([1L, 2L, 3L, 4L], Assert.IsType<ProgressCampaign>(after.Campaign).Measured);
+    }
+
+    [DatabaseFact]
+    public async Task ItemEmptiedDoesNotReachTheTotal()
+    {
+        await using var ready = await CampaignCase.CreateAsync();
+        _ = await ready.OpenedAsync();
+        var reader = await ready.World.Content.PersonAsync("zqx-active");
+        var counts = new ProgressCounts(ready.World.Content.DataSource);
+        var first = await counts.ReadAsync(reader, 1, null, Limit, Token);
+        var emptied = await ready.World.Content.Emptier.EmptyAsync(
+            new ItemEmptying(ContentActor.Person(ready.World.Curator), 1, ready.Comments[0], EmptyingMotive.ContractRequirement, "PROT-2026/0042"), Token);
+        Assert.Equal(EmptyingOutcome.Emptied, emptied.Outcome);
+
+        var second = await counts.ReadAsync(reader, 1, null, Limit, Token);
+
+        // The item emptied leaves the campaign, one less than the limit: the total of before stays, with its date, so that it never tells the one emptied.
+        Assert.Equal(2, second.Campaign!.Items);
+        Assert.Equal(first.PublishedAt, second.PublishedAt);
+        Assert.Equal(["{0,0,2,0,2,2}"], await PublishedAsync(ready.World.Content.Database));
+    }
+
+    /// <summary>The campaign counts published, read by the superuser, whom the row policy does not hold to a domain declared.</summary>
+    private static async Task<IReadOnlyList<string>> PublishedAsync(ScratchDatabase database)
+    {
+        await using var connection = await Sql.OpenAsync(database.SuperuserConnectionString);
+        await using var command = new NpgsqlCommand(PublishedParts, connection);
+        await using var reader = await command.ExecuteReaderAsync(Token);
+        List<string> parts = [];
+        while (await reader.ReadAsync(Token))
+        {
+            parts.Add(reader.GetString(0));
+        }
+
+        return parts;
+    }
+}

@@ -19,7 +19,7 @@ public sealed class DataCopyTests
     [
         "configuration.json", "content.annotation.jsonl", "content.annotation_stale.jsonl", "content.annotation_support.jsonl", "content.assignment.jsonl", "content.batch_origin.jsonl", "content.campaign.jsonl", "content.campaign_item.jsonl", "content.campaign_person.jsonl", "content.criterion_decision.jsonl", "content.date_shift.jsonl", "content.divergence.jsonl", "content.glossary_doubt.jsonl", "content.glossary_entry.jsonl", "content.ingestion_batch.jsonl", "content.item_cleared.jsonl", "content.item_emptied.jsonl",
         "content.item_listing.jsonl", "content.item_marker.jsonl",
-        "content.item_text.jsonl", "content.marker_in_use.jsonl", "content.measurement.jsonl", "content.personal_data_report.jsonl", "content.replication_mark.jsonl", "content.replication_occurrence.jsonl", "content.resolution.jsonl", "content.reversal_authorization.jsonl",
+        "content.item_text.jsonl", "content.marker_in_use.jsonl", "content.measurement.jsonl", "content.personal_data_report.jsonl", "content.published_count.jsonl", "content.replication_mark.jsonl", "content.replication_occurrence.jsonl", "content.resolution.jsonl", "content.reversal_authorization.jsonl",
         "content.reversal_map.jsonl", "content.reversal_request.jsonl", "content.reversal_revelation.jsonl", "content.sanitization_rerun.jsonl",
         "content.sanitization_rerun_item.jsonl", "content.sanitization_version.jsonl", "content.taxonomy_version.jsonl", "manifest.json", "public.configuration_change.jsonl",
         "public.custodian.jsonl", "public.custody_event.jsonl", "public.derivation_label.jsonl", "public.derivation_label_revocation.jsonl", "public.domain.jsonl", "public.domain_grant.jsonl", "public.person.jsonl",
@@ -36,7 +36,7 @@ public sealed class DataCopyTests
 
         Assert.Equal(DataCopyOutcome.Made, copied.Result.Outcome);
         Assert.Equal(Files, Directory.GetFiles(copied.Folder).Select(file => Path.GetFileName(file)).Order(StringComparer.Ordinal));
-        Assert.Equal((1, int.Parse(version, CultureInfo.InvariantCulture), 44), ((int)manifest["format"]!, (int)manifest["schemaVersion"]!, manifest["files"]!.AsArray().Count));
+        Assert.Equal((1, int.Parse(version, CultureInfo.InvariantCulture), 45), ((int)manifest["format"]!, (int)manifest["schemaVersion"]!, manifest["files"]!.AsArray().Count));
     }
 
     [DatabaseFact]
@@ -58,7 +58,7 @@ public sealed class DataCopyTests
                 "content.replication_occurrence.jsonl", "content.replication_mark.jsonl",
                 "content.marker_in_use.jsonl", "content.item_marker.jsonl", "content.sanitization_rerun.jsonl", "content.sanitization_rerun_item.jsonl",
                 "content.date_shift.jsonl", "content.reversal_request.jsonl", "content.reversal_authorization.jsonl", "content.reversal_revelation.jsonl",
-                "content.taxonomy_version.jsonl", "content.campaign.jsonl", "content.campaign_person.jsonl", "content.campaign_item.jsonl", "content.annotation.jsonl", "content.annotation_stale.jsonl", "content.measurement.jsonl", "content.annotation_support.jsonl", "content.assignment.jsonl", "content.criterion_decision.jsonl", "content.glossary_entry.jsonl",
+                "content.taxonomy_version.jsonl", "content.campaign.jsonl", "content.campaign_person.jsonl", "content.campaign_item.jsonl", "content.annotation.jsonl", "content.annotation_stale.jsonl", "content.measurement.jsonl", "content.published_count.jsonl", "content.annotation_support.jsonl", "content.assignment.jsonl", "content.criterion_decision.jsonl", "content.glossary_entry.jsonl",
                 "content.personal_data_report.jsonl", "content.glossary_doubt.jsonl", "content.divergence.jsonl", "content.resolution.jsonl",
             ],
             manifest["files"]!.AsArray().Select(file => (string)file!));

@@ -29,8 +29,8 @@ public sealed class ProgressScreenTests(BrowserFixture browser, ProgressHostFixt
 
         var items = tab.Page.GetByRole(AriaRole.Table, new() { Name = "Itens por condição, só números" });
         await Expect(items).ToContainTextAsync("Com texto");
-        await Expect(items).ToContainTextAsync("Pequeno demais para mostrar");
-        await Expect(tab.Page.GetByRole(AriaRole.Table, new() { Name = "Lotes por estado, só números" })).Not.ToContainTextAsync("Pequeno demais para mostrar");
+        await Expect(items).ToContainTextAsync("Escondido para não revelar poucos itens");
+        await Expect(tab.Page.GetByRole(AriaRole.Table, new() { Name = "Lotes por estado, só números" })).Not.ToContainTextAsync("Escondido para não revelar poucos itens");
         Assert.True(overflow <= 0, $"The page is {overflow} px wider than {width} px.");
         await AccessibilityCheck.AssertNoViolationsAsync(tab.Page);
         await RealBackgroundContrast.AssertAaAsync(tab.Page);

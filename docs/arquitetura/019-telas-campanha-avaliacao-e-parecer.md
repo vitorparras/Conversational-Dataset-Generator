@@ -19,7 +19,30 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
 
 - A M1 tem duas telas: o andamento nasce na fase 6 e a concordância, na 8 (requisitos 013 e 016).
 - O andamento mostra itens por condição, do domínio ou de um lote (`?lote=N`), e lotes por estado,
-  só do domínio. O estado da campanha ainda não aparece nele.
+  só do domínio. No domínio, mostra também a campanha aberta, ou a última encerrada: os itens
+  decididos por todos, os que esperam outra leitura e os que têm mais de uma, com o total e a
+  porcentagem declarada. Sem campanha, diz que não há.
+- Os números do andamento são os últimos publicados, com a data, pela
+  [0088](../decisoes/0088-contagem-escondida-entre-leituras.md). As partes de cada lote são
+  os itens com texto, os esvaziados e os com pedido de reversão; o domínio soma o que os lotes
+  publicaram. As partes da campanha são os decididos, os que esperam outra leitura, o resto do
+  total, os que têm mais de uma leitura, o resto do total e o próprio total, que perde o item
+  esvaziado. Os lotes por estado não apontam item e não entram na regra.
+- Como o total de um lote e o da campanha aparecem em outras telas, a parte escondida leva junto a
+  menor seguinte, até as escondidas somarem o limite. O aviso no lugar das duas é o
+  mesmo, "Escondido para não revelar poucos itens": dois avisos diriam qual delas é a pequena, e a
+  soma a devolveria.
+- Os itens com mais de uma leitura ficam ao lado de N, os itens medidos que a concordância mostra.
+  Pela [0088](../decisoes/0088-contagem-escondida-entre-leituras.md), a subtração entre as duas
+  telas não pode devolver um número pequeno. Por isso a contagem só aparece quando a diferença
+  para N é zero ou chega ao limite; entre 1 e o limite menos 1, ela se esconde, com a
+  porcentagem, e ficam o total e o declarado. Zero aparece porque não é número pequeno
+  ([0080](../decisoes/0080-supressao-complementar-do-recorte-pequeno.md)). A regra não vale quando não há medição
+  guardada nem quando N está entre 1 e o limite menos 1, porque aí a concordância já esconde N.
+  Cada medição guarda N contado uma vez e contado sempre, e a concordância pode mostrar qualquer
+  medição guardada. Por isso a regra vale contra todo N da campanha. Se uma medição nova chegar
+  perto de uma contagem já mostrada, quem publica por último esconde o seu número: a concordância
+  esconde N.
 - A campanha são quatro telas: a situação (`/campanha`), a declaração (`/campanha/nova`), a
   conferência do que congela (`/campanha/conferir`) e o encerramento (`/campanha/encerrar`), que diz
   quantos itens faltam e quantas divergências estão abertas, que ainda se arbitram depois dele.

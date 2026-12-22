@@ -1,15 +1,15 @@
 @using System.Globalization
 
 <tr role="row">
-    <th data-header="@Columns[0]" scope="row" role="rowheader">@Name</th>
+    <th data-header="@Columns[0]" scope="row" role="rowheader" class="data-table__plain">@Name</th>
     <td data-header="@Columns[1]" role="cell">
         @if (Count is { } count)
         {
-            @count.ToString("N0", Format)
+            @count.ToString("N0", Format)@Tail
         }
         else
         {
-            <StateMark Kind="StateMark.Tone.Hidden">@ProgressScreen.TooSmall</StateMark>
+            <StateMark Kind="StateMark.Tone.Hidden">@ProgressScreen.Hidden</StateMark>@Tail
         }
     </td>
 </tr>
@@ -25,7 +25,11 @@
     [Parameter, EditorRequired]
     public string Name { get; set; } = "";
 
-    /// <summary>The count; none when it is too small to show.</summary>
+    /// <summary>The count; none when it is hidden.</summary>
     [Parameter]
     public long? Count { get; set; }
+
+    /// <summary>What follows the count in its cell, as the total it is a share of; none for a count alone.</summary>
+    [Parameter]
+    public string? Tail { get; set; }
 }

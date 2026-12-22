@@ -28,7 +28,7 @@ public sealed class ProgressCountsTests
 
     private const string WaitingToRecord =
         "SELECT pid FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%INSERT INTO public.custody_event%'";
-    private const string HeldByTheRecording = "SELECT count(*) FROM pg_locks WHERE pid = @pid AND granted AND relation = 'content.ingestion_batch'::regclass";
+    private const string HeldByTheRecording = "SELECT count(*) FROM pg_locks WHERE pid = @pid AND granted AND mode = 'AccessShareLock' AND relation = 'content.ingestion_batch'::regclass";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -40,7 +40,7 @@ public sealed class ProgressCountsTests
         var reader = await world.PersonAsync("zqx-active");
         var sealedColumns = ContentColumns.Protected.Select(column => column.Name).Distinct(StringComparer.Ordinal).ToArray();
 
-        var read = await new ProgressCounts(world.DataSource).ReadAsync(reader, 1, null, Token);
+        var read = await new ProgressCounts(world.DataSource).ReadAsync(reader, 1, null, 1, Token);
 
         Assert.Equal(ProgressOutcome.Read, read.Outcome);
         Assert.All([ContentQueries.ReadConditionCounts, ContentQueries.ReadBatchStateCounts], statement =>
@@ -48,7 +48,7 @@ public sealed class ProgressCountsTests
             Assert.DoesNotContain("content.item_text", statement, StringComparison.Ordinal);
             Assert.Empty(SealedColumnUse.Named(statement, sealedColumns));
         });
-        Assert.Equal(["Outcome", "Conditions", "ConditionsByBatch", "Batches"], typeof(ProgressRead).GetProperties().Select(property => property.Name));
+        Assert.Equal(["Outcome", "Conditions", "ConditionsByBatch", "Batches", "PublishedAt", "Campaign"], typeof(ProgressRead).GetProperties().Select(property => property.Name));
         Assert.Equal(0L, await world.ScalarAsync(ReadingEvents));
     }
 
@@ -62,8 +62,8 @@ public sealed class ProgressCountsTests
         var reader = await world.PersonAsync("zqx-active");
         var counts = new ProgressCounts(world.DataSource);
 
-        var first = await counts.ReadAsync(reader, 1, null, Token);
-        var second = await counts.ReadAsync(reader, 2, null, Token);
+        var first = await counts.ReadAsync(reader, 1, null, 1, Token);
+        var second = await counts.ReadAsync(reader, 2, null, 1, Token);
 
         Assert.Equal([KeyValuePair.Create(CollectionCondition.Held, 2L)], first.Conditions);
         Assert.Equal([KeyValuePair.Create(BatchState.Accepted, 1L)], first.Batches);
@@ -84,8 +84,8 @@ public sealed class ProgressCountsTests
         var reader = await world.PersonAsync("zqx-active");
         var counts = new ProgressCounts(world.DataSource);
 
-        var ofTheDomain = await counts.ReadAsync(reader, 1, null, Token);
-        var ofItsBatch = await counts.ReadAsync(reader, 1, 1, Token);
+        var ofTheDomain = await counts.ReadAsync(reader, 1, null, 1, Token);
+        var ofItsBatch = await counts.ReadAsync(reader, 1, 1, 1, Token);
 
         var expected = new Dictionary<CollectionCondition, long> { [CollectionCondition.Held] = 1, [CollectionCondition.Emptied] = 1, [CollectionCondition.Reversal] = 1 };
         Assert.Equal(expected, ofTheDomain.Conditions);
@@ -102,9 +102,9 @@ public sealed class ProgressCountsTests
         var reader = await world.PersonAsync("zqx-active");
         var counts = new ProgressCounts(world.DataSource);
 
-        var ofTheDomain = await counts.ReadAsync(reader, IngestionWorld.Domain, null, Token);
-        var ofTheFirst = await counts.ReadAsync(reader, IngestionWorld.Domain, first, Token);
-        var ofTheSecond = await counts.ReadAsync(reader, IngestionWorld.Domain, second, Token);
+        var ofTheDomain = await counts.ReadAsync(reader, IngestionWorld.Domain, null, 1, Token);
+        var ofTheFirst = await counts.ReadAsync(reader, IngestionWorld.Domain, first, 1, Token);
+        var ofTheSecond = await counts.ReadAsync(reader, IngestionWorld.Domain, second, 1, Token);
 
         Assert.Equal([KeyValuePair.Create(CollectionCondition.Held, 3L)], ofTheDomain.Conditions);
         Assert.Equal([KeyValuePair.Create(BatchState.Accepted, 2L)], ofTheDomain.Batches);
@@ -121,7 +121,7 @@ public sealed class ProgressCountsTests
         _ = await ItemAsync(world, 2);
         var reader = await world.PersonAsync("zqx-active");
 
-        var read = await new ProgressCounts(world.DataSource).ReadAsync(reader, 1, 2, Token);
+        var read = await new ProgressCounts(world.DataSource).ReadAsync(reader, 1, 2, 1, Token);
 
         Assert.Equal((ProgressOutcome.NotFound, 0, 0L), (read.Outcome, read.Conditions.Count, await world.ScalarAsync(MetricsEvents)));
     }
@@ -134,7 +134,7 @@ public sealed class ProgressCountsTests
         var reader = await world.PersonAsync("zqx-active");
         var grant = await world.ScalarAsync(GrantOf, ("person", reader), ("domain", 1));
 
-        var read = await new ProgressCounts(world.DataSource).ReadAsync(reader, 1, 1, Token);
+        var read = await new ProgressCounts(world.DataSource).ReadAsync(reader, 1, 1, 1, Token);
 
         Assert.Equal(ProgressOutcome.Read, read.Outcome);
         Assert.Equal(string.Create(CultureInfo.InvariantCulture, $"metrics_read counts_read domain 1 {reader} {grant}/lote/1"), await world.ScalarAsync(MetricsEvent));
@@ -154,7 +154,7 @@ public sealed class ProgressCountsTests
             _ = await hold.ExecuteNonQueryAsync(Token);
         }
 
-        var reading = new ProgressCounts(world.DataSource).ReadAsync(reader, 1, null, Token);
+        var reading = new ProgressCounts(world.DataSource).ReadAsync(reader, 1, null, 1, Token);
         var held = await HeldWhileRecordingAsync(world);
         await holding.RollbackAsync(Token);
 
@@ -170,7 +170,7 @@ public sealed class ProgressCountsTests
         var reader = await world.PersonAsync("zqx-active");
         _ = await world.ScalarAsync(Revoke, ("person", reader));
 
-        var read = await new ProgressCounts(world.DataSource).ReadAsync(reader, 1, null, Token);
+        var read = await new ProgressCounts(world.DataSource).ReadAsync(reader, 1, null, 1, Token);
 
         Assert.Equal((ProgressOutcome.WithoutGrant, 0, 0, 0L), (read.Outcome, read.Conditions.Count, read.Batches.Count, await world.ScalarAsync(MetricsEvents)));
     }
@@ -183,7 +183,7 @@ public sealed class ProgressCountsTests
         var reader = await world.PersonAsync("zqx-active");
         await world.BreakTheChainAsync();
 
-        var read = await new ProgressCounts(world.DataSource).ReadAsync(reader, 1, null, Token);
+        var read = await new ProgressCounts(world.DataSource).ReadAsync(reader, 1, null, 1, Token);
 
         Assert.Equal((ProgressOutcome.NotRecorded, 0, 0, 0L), (read.Outcome, read.Conditions.Count, read.Batches.Count, await world.ScalarAsync(MetricsEvents)));
     }

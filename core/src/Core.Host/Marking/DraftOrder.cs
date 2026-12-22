@@ -97,6 +97,7 @@ internal sealed class DraftOrder
         }
 
         var late = place is not null && Last is not null && lastOf.TryGetValue(place.Page, out var later) && later > place.Number;
+        // An item forgotten beyond the limit counts as never shown, and the late sending brings it back.
         HashSet<long> current = late ? [.. seen.Where(item => !shown.TryGetValue((read, item), out var by) || (by is not null && by.Page == place!.Page && by.Number < place.Number))] : seen;
         foreach (var item in current)
         {

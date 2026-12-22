@@ -78,7 +78,7 @@ deliberada e justificada.
 | [0061](0061-reexecucao-numa-conversa.md) | A reexecução numa conversa segue a regra da entrada | Decisão vigente |
 | [0062](0062-partes-da-mutacao-de-content.md) | As partes da mutação de Content e da escrita | Substituída por 0082 |
 | [0063](0063-tipo-separa-pessoa-de-lugar.md) | O tipo dado pelo reconhecedor separa pessoa de lugar | Decisão vigente |
-| [0064](0064-ensaio-le-no-escopo-do-sistema.md) | O ensaio de recuperação lê as amostras no escopo do sistema | Decisão vigente |
+| [0064](0064-ensaio-le-no-escopo-do-sistema.md) | O ensaio de recuperação lê as amostras no escopo do sistema | Substituída por 0090 quanto a o ensaio ser a única leitura no escopo do sistema |
 | [0065](0065-portao-rapido-e-regua-noturna.md) | Portão rápido no pull request e régua pesada à noite | Substituída por 0073 na prova da régua |
 | [0066](0066-limites-viram-relatorio.md) | Limites de tamanho viram relatório | Substituída por 0070 no teto do pull request e por 0072 na classe pública por arquivo do serviço |
 | [0067](0067-readme-em-ingles.md) | README em inglês, com uma versão por idioma | Decisão vigente |
@@ -101,9 +101,11 @@ deliberada e justificada.
 | [0084](0084-o-que-a-camada-de-cliente-faz.md) | O que a camada de cliente faz, com o envio do rascunho | Substituída por 0086 |
 | [0085](0085-a-curadoria-decide-o-relato.md) | A Curadoria decide o relato de dado pessoal | Decisão vigente |
 | [0086](0086-cookie-do-ultimo-envio-do-rascunho.md) | O que a camada de cliente faz, com o cookie do último envio do rascunho | Substituída por 0087 quanto ao rascunho único da pessoa no item |
-| [0087](0087-rascunho-por-nivel.md) | O rascunho da anotação é um por pessoa, item e nível | Decisão vigente |
+| [0087](0087-rascunho-por-nivel.md) | O rascunho da anotação é um por pessoa, item e nível | Substituída por 0091 quanto ao que a tela diz do rascunho do outro nível |
 | [0088](0088-contagem-escondida-entre-leituras.md) | A contagem escondida segue escondida entre leituras em momentos diferentes | Decisão vigente |
 | [0089](0089-primeira-dobra-em-formulario-longo.md) | Em formulário longo, a ação principal pode ficar depois da primeira dobra | Decisão vigente |
+| [0090](0090-conferencia-dos-exemplos-le-lote-em-revisao.md) | A conferência dos exemplos lê também o lote em revisão | Decisão vigente |
+| [0091](0091-aviso-das-marcas-no-outro-nivel.md) | O formulário avisa que há marcas no outro nível e leva até elas | Decisão vigente |
 
 ## Formato
 

@@ -22,7 +22,7 @@ public sealed partial class MarkingTwoTabsRouteTests
 
     private const string Kept = "SELECT categories || '|' || coalesce(support, '-') FROM content.annotation_draft";
 
-    private const string Readings = "SELECT count(*)::text FROM public.custody_event WHERE step = 'pseudonymized_text_read'";
+    private const string Readings = "SELECT count(*)::text FROM public.custody_event WHERE step = 'pseudonymized_text_read' AND actor_person_id IS NOT NULL";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 

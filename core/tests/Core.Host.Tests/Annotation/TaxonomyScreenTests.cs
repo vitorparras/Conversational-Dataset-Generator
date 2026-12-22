@@ -49,6 +49,22 @@ public sealed class TaxonomyScreenTests
         Assert.Matches("<dt>Categoria ZQX B</dt>\\s*<dd>\\s*<p class=\"field__hint\"><code>zqx-cat-b</code> · tecla <kbd>q</kbd></p>", page);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CategoryWithAnExampleWithheldSaysSoOnlyToTheCuration(bool recordsEntries)
+    {
+        var shown = Synthetic with { Categories = [Synthetic.Categories[0] with { Includes = [], Excludes = [] }, new("zqx-cat-b", "Categoria ZQX B", "Outra definição sintética.", ["exemplo zqx tres"], [], "q")] };
+
+        var page = await RenderAsync("zqx-dominio-a", shown, since: null, recordsEntries: recordsEntries, withheld: ["zqx-cat-a"]);
+
+        const string told = "Exemplo retirado: aparece no material.";
+        var second = page.IndexOf("<dt>Categoria ZQX B</dt>", StringComparison.Ordinal);
+        Assert.Equal((recordsEntries, false), (page[..second].Contains(told, StringComparison.Ordinal), page[second..].Contains(told, StringComparison.Ordinal)));
+        Assert.Equal(1, page.Split("<dt>Inclui</dt>").Length - 1);
+        Assert.Contains("exemplo zqx tres", page, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task EachAxisAndEachOfItsValuesIsShownByItsLabel()
     {
@@ -166,7 +182,7 @@ public sealed class TaxonomyScreenTests
         [nameof(CodebookScreen.Glossary)] = glossary,
     });
 
-    private static async Task<string> RenderAsync(string domain, Taxonomy? taxonomy, DateTimeOffset? since, CriteriaList.View? criteria = null, GlossaryList.View? glossary = null, bool recordsEntries = false)
+    private static async Task<string> RenderAsync(string domain, Taxonomy? taxonomy, DateTimeOffset? since, CriteriaList.View? criteria = null, GlossaryList.View? glossary = null, bool recordsEntries = false, IReadOnlyList<string>? withheld = null)
     {
         await using var services = new ServiceCollection().BuildServiceProvider();
         await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
@@ -178,6 +194,7 @@ public sealed class TaxonomyScreenTests
             [nameof(CodebookScreen.Criteria)] = criteria ?? new CriteriaList.View([], WithReplaced: false),
             [nameof(CodebookScreen.Glossary)] = glossary,
             [nameof(CodebookScreen.RecordsEntries)] = recordsEntries,
+            [nameof(CodebookScreen.Withheld)] = withheld ?? [],
         };
         var html = await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<CodebookScreen>(ParameterView.FromDictionary(given))).ToHtmlString());
         return WebUtility.HtmlDecode(html);

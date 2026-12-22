@@ -22,6 +22,9 @@ public sealed class ReversalScreenTests(BrowserFixture browser, ReversalHostFixt
     private const string FocusIsSeen =
         "() => { const s = getComputedStyle(document.activeElement); return document.activeElement.matches(':focus-visible') && s.outlineStyle !== 'none' && parseFloat(s.outlineWidth) > 0; }";
 
+    /// <summary>Two lines, as a real request has: with one the buttons fit even with the block of who asked above them.</summary>
+    private static readonly string TwoLines = string.Join(' ', Enumerable.Repeat("zqx", 45));
+
     [Fact]
     public async Task RequestFormIsFilledByKeyboardAndPassesTheAccessibilityCheck()
     {
@@ -166,21 +169,46 @@ public sealed class ReversalScreenTests(BrowserFixture browser, ReversalHostFixt
     [InlineData("Dark")]
     public async Task AuthorizeAndDeclineFitTheFirstFoldOfANotebook(string mode)
     {
-        // Two lines each, as a real request has: with one line the buttons fit even with the block of who asked above them.
-        var twoLines = string.Join(' ', Enumerable.Repeat("zqx", 45));
-        var (asked, _, _) = await reversal.Case.AskedAsync(twoLines, twoLines);
-        await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Case.Second, $"/reversao/autorizar/{asked}");
+        await using var tab = await DecisionAsync(TwoLines);
         await MediaMode.Named(mode).ApplyAsync(tab.Page);
-        await tab.Page.SetViewportSizeAsync(1366, 768);
 
         await Expect(tab.Page.Locator("#autorizar")).ToHaveTextAsync("Autorizar");
         await Expect(tab.Page.Locator("#recusar")).ToHaveTextAsync("Recusar");
         await Expect(tab.Page.Locator("#cabecalho-menu .nav a:visible")).ToHaveCountAsync(14);
         Assert.Equal((0d, 0), (await tab.Page.EvaluateAsync<double>(Scrolled), await tab.Page.EvaluateAsync<int>(EmptyingPages.Overflow)));
-        var ends = await tab.Page.EvaluateAsync<double[]>("() => [...document.querySelectorAll('#autorizar, #recusar')].map(shown => shown.getBoundingClientRect().bottom)");
-        Assert.Equal(2, ends.Length);
-        Assert.All(ends, end => Assert.InRange(end, 1, 768));
-        await CaptureAsync(tab.Page, "reversao-decisao-duas-linhas");
+        await AssertButtonsEndWithinAsync(tab.Page, 768);
+        await CaptureAsync(tab.Page, "reversao-decisao-duas-linhas", MediaMode.Named(mode));
+    }
+
+    [Fact]
+    public async Task AuthorizeAndDeclineFitTheFirstFoldOfANotebookWithTheDayRefused()
+    {
+        await using var tab = await DecisionAsync(TwoLines);
+
+        await tab.Page.Locator("#validade").FillAsync("2020-01-01");
+        await tab.Page.Locator("#autorizar").ClickAsync();
+
+        await Expect(tab.Page.Locator("#validade-erro")).ToBeVisibleAsync();
+        Assert.Equal(0d, await tab.Page.EvaluateAsync<double>(Scrolled));
+        await AssertButtonsEndWithinAsync(tab.Page, 768);
+        await CaptureAsync(tab.Page, "reversao-decisao-validade-recusada");
+    }
+
+    // A long request takes the buttons down by its own lines and by nothing else, and they are reached by scrolling.
+    [Fact]
+    public async Task LongRequestPushesTheButtonsOnlyByItsOwnLines()
+    {
+        await using var tab = await DecisionAsync(string.Join(' ', Enumerable.Repeat("zqxw", 105)));
+
+        var lines = await tab.Page.EvaluateAsync<double[]>(
+            "() => [...document.querySelectorAll('.facts dd')].slice(0, 2).map(text => Math.round(text.clientHeight / parseFloat(getComputedStyle(text).lineHeight)))");
+        var line = await tab.Page.EvaluateAsync<double>("() => parseFloat(getComputedStyle(document.querySelector('.facts dd')).lineHeight)");
+        Assert.All(lines, count => Assert.InRange(count, 4, 8));
+        await AssertButtonsEndWithinAsync(tab.Page, 768 + (line * (lines.Sum() - 4)));
+        await tab.Page.Keyboard.PressAsync("End");
+        await Expect(tab.Page.Locator("#autorizar")).ToBeInViewportAsync(new() { Ratio = 1 });
+        await Expect(tab.Page.Locator("#recusar")).ToBeInViewportAsync(new() { Ratio = 1 });
+        await CaptureAsync(tab.Page, "reversao-decisao-quatro-linhas");
     }
 
     [Theory]
@@ -299,14 +327,33 @@ public sealed class ReversalScreenTests(BrowserFixture browser, ReversalHostFixt
         Assert.Equal(["true", "true", RevealWait], submits[1]);
     }
 
-    /// <summary>The page in the light on the phone and on the common width of a notebook, kept when the run asks for captures; the width of the checks comes back after.</summary>
-    private static async Task CaptureAsync(IPage page, string screen)
+    /// <summary>The page, on the common size of a notebook, that decides a request with the text given as its reason and its use.</summary>
+    private async Task<BrowserTab> DecisionAsync(string text)
     {
-        await MediaMode.Light.ApplyAsync(page);
+        var (asked, _, _) = await reversal.Case.AskedAsync(text, text);
+        var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Case.Second, $"/reversao/autorizar/{asked}");
+        await tab.Page.SetViewportSizeAsync(1366, 768);
+        return tab;
+    }
+
+    private static async Task AssertButtonsEndWithinAsync(IPage page, double most)
+    {
+        var ends = await page.EvaluateAsync<double[]>("() => [...document.querySelectorAll('#autorizar, #recusar')].map(shown => shown.getBoundingClientRect().bottom)");
+        Assert.Equal(2, ends.Length);
+        Assert.All(ends, end => Assert.InRange(end, 1, most));
+    }
+
+    /// <summary>The page in the light on the phone and on the common width of a notebook, kept when the run asks for captures; the width of the checks comes back after.</summary>
+    private static Task CaptureAsync(IPage page, string screen) => CaptureAsync(page, screen, MediaMode.Light);
+
+    /// <summary>The same in the setting given, whose name the file takes.</summary>
+    private static async Task CaptureAsync(IPage page, string screen, MediaMode mode)
+    {
+        await mode.ApplyAsync(page);
         foreach (var (width, height) in new[] { (390, 844), (1366, 768) })
         {
             await page.SetViewportSizeAsync(width, height);
-            await ModeCapture.SaveAsync(page, string.Create(CultureInfo.InvariantCulture, $"{width}x{height}"), screen);
+            await ModeCapture.SaveAsync(page, string.Create(CultureInfo.InvariantCulture, $"{mode.Slug}-{width}x{height}"), screen);
         }
 
         await page.SetViewportSizeAsync(1280, 800);

@@ -36,6 +36,20 @@ esse nome. A tela não altera essa chave nem os arquivos. Criar domínio
 documento, no arquivo de uma instalação ou num teste, copia trecho de conversa do acervo: o arquivo
 sai da custódia, vai para o repositório e para a tela. Exemplos são escritos para o arquivo.
 
+O sistema confere isso nos dois sentidos, procurando o exemplo inteiro, sem diferenciar maiúsculas
+nem espaços; trecho alterado ou cortado não é encontrado:
+
+- **Versão nova sobre material que já existe.** A partida procura cada exemplo nos textos do
+  domínio, inclusive os de lote em revisão, e recusa a versão que tem um deles. A busca custa cerca
+  de 15 ms por item, e a partida espera por ela. A versão em uso não é conferida de novo.
+- **Material novo sobre versão em vigor.** O material entra, e o exemplo que aparece nele deixa de
+  ser mostrado nas telas e em `GET /taxonomy`. Para trocá-lo, suba uma versão nova.
+
+Quatro casos ficam fora: a versão gravada antes de essa conferência existir; o material que outro
+processo grava entre a conferência da partida e a gravação da versão; o item cuja chave foi
+declarada perdida, que não abre e não impede a partida; e o texto que a reexecução da sanitização
+regrava, que não é comparado de novo com os exemplos.
+
 ## O que o arquivo tem
 
 - **version:** o nome da versão. A primeira carga de uma versão fica gravada com o resumo SHA-256
@@ -112,6 +126,19 @@ conferi-las:
 - **Duas partidas ao mesmo tempo com arquivos diferentes.** A versão que a outra grava durante a
   espera é comparada, mas ainda pode receber a primeira anotação antes de esta terminar.
 
+## Voltar a uma versão já gravada
+
+O material que entra é comparado só com os exemplos da versão em uso. Por isso, a versão que volta
+a valer depois de outra, seja uma antiga ou a última gravada, é conferida na partida se entrou
+material desde a última conferência dela. A categoria que já teve o exemplo retirado não entra na
+conferência, porque não aparece em tela nenhuma.
+
+A partida registra na cadeia, como do sistema, a versão que voltou e o último item do domínio
+naquele momento. A conferência leva cerca de 15 ms por item do domínio, pela medida da #1411, de
+quando cada leitura entrava sozinha na cadeia; hoje entram juntas, até 500 itens por vez.
+Partir de novo com a versão em uso não confere nada, e o domínio que nunca trocou de versão não
+paga esse tempo. O material que outro processo do núcleo grava durante a partida não é visto.
+
 ## O que a partida recusa
 
 A partida para, e a recusa nomeia o domínio, o arquivo e o defeito, quando:
@@ -128,11 +155,18 @@ A partida para, e a recusa nomeia o domínio, o arquivo e o defeito, quando:
 - o domínio tem anotação, o arquivo é de versão nova e a última gravada ainda não tem o resumo das
   categorias: a recusa diz a versão gravada. Suba uma vez com o arquivo dela, e depois com o novo;
 - o domínio tem campanha aberta em outra versão: a recusa diz qual. Volte o arquivo anterior e só
-  suba o novo depois de encerrar a campanha.
+  suba o novo depois de encerrar a campanha;
+- um exemplo de versão nova, ou de versão que volta a valer, aparece no material: a recusa diz a
+  categoria, e nunca o exemplo nem o item. Escreva outro no arquivo, com versão nova;
+- os exemplos precisam ser conferidos e a chave mestra não pôde ser lida, ou algum item não abriu. A
+  recusa diz quantos itens foram. Item com texto retido, à espera da reexecução da sanitização,
+  conta como não aberto: volte o arquivo anterior, reexecute e só então suba o novo;
+- a versão volta a valer e a cadeia de custódia não aceita o registro da volta.
 
 Com um domínio recusado, nenhum sobe. A partida que carrega diz, por domínio, a versão, o arquivo e
-o resumo, e a rota `GET /taxonomy` ([060](060-configuracao-do-nucleo.md)) devolve o que carregou.
-Domínio criado com o núcleo no ar fica sem taxonomia até a partida seguinte.
+o resumo, e a rota `GET /taxonomy` ([060](060-configuracao-do-nucleo.md)) devolve o que carregou,
+sem os exemplos retirados. Domínio criado com o núcleo no ar fica sem taxonomia até a partida
+seguinte.
 
 ## Arquivo anterior aos rótulos
 

@@ -21,6 +21,14 @@ public sealed class ExampleComparisonTests
     [Fact]
     public void AccentOverALetterThatDoesNotTakeItStaysAsItWasWritten() => Assert.Equal("z\u0303qx a", ExampleCheck.Evened("z\u0303qx  a"));
 
+    [Theory]
+    [InlineData("um EXEMPLO zqx inteiro", " exemplo\nzqx ", true)]
+    [InlineData("um exemplo inteiro zqx", "exemplo zqx", false)]
+    [InlineData("um exemplo zqx", " ", false)]
+    [InlineData("um exemplo zqx", "", false)]
+    public void ExampleOccursOnlyWholeAndABlankOneNowhere(string text, string example, bool occurs) =>
+        Assert.Equal(occurs, ExampleCheck.OccursIn([ExampleCheck.Evened(text)], example));
+
     [Fact]
     public void LettersThatDifferByTheAccentStayApart() => Assert.NotEqual(ExampleCheck.Evened("pais"), ExampleCheck.Evened("pai\u0301s"));
 }

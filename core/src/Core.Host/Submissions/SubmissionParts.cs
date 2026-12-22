@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Core.Annotation;
 using Core.Boundary.Contracts;
 using Core.Ingestion;
 using Core.Persistence.Domains;
@@ -59,7 +60,7 @@ internal static class SubmissionParts
             var registered = failed ? ImmutableHashSet<string>.Empty : await RegisteredLabels.ReadAsync(source, cancellationToken).ConfigureAwait(false);
             var revoked = failed ? ImmutableHashSet<string>.Empty : await LabelRevocations.ReadAsync(source, cancellationToken).ConfigureAwait(false);
             var admission = (AdmissionConfiguration.Conditions(values), AdmissionConfiguration.MaxBytes(values), ReplicationConfiguration.Rule(values));
-            var settings = new SubmissionSettings(batches, admission.Item1, admission.Item2, registered, revoked, admission.Item3, recognizer);
+            var settings = new SubmissionSettings(batches, admission.Item1, admission.Item2, registered, revoked, admission.Item3, recognizer, startup.GetService<TaxonomiesInForce>() ?? new TaxonomiesInForce());
             var service = ServiceOf(source, reading, settings, logger);
             if (reading.Failure is null)
             {

@@ -516,6 +516,26 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
         await Expect(tab.Page.GetByText(MarkingForm.Draft)).ToHaveCountAsync(0);
     }
 
+    [Fact]
+    public async Task WarningLeadsToTheOtherLevel()
+    {
+        await using var tab = await OpenAsync();
+        await CheckAsync(tab.Page, First);
+        await CheckAsync(tab.Page, $"input[name={MarkingForm.LevelField}][value={MarkingForm.WholeLevel}]");
+        await CheckAsync(tab.Page, Second);
+        await WaitForTheDraftAsync(tab.Page.Url, "zqx-cat-a\nzqx-cat-a1", whole: true);
+
+        _ = await tab.Page.ReloadAsync();
+        await Expect(Levels(tab.Page).Last).ToBeCheckedAsync();
+        await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Light, "anotacao-outro-nivel");
+        await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Dark, "anotacao-outro-nivel");
+        await tab.Page.GetByRole(AriaRole.Link, new() { Name = "Ver essas marcas" }).ClickAsync();
+
+        await Expect(Levels(tab.Page).First).ToBeCheckedAsync();
+        await Expect(tab.Page.Locator(First)).ToBeCheckedAsync();
+        await Expect(tab.Page.Locator(Second)).Not.ToBeCheckedAsync();
+    }
+
     /// <summary>Checks the field given and waits for the server to have kept the draft it sends.</summary>
     private static async Task CheckAsync(IPage page, string field)
     {

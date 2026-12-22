@@ -137,7 +137,7 @@ public sealed class TaxonomyScreenRouteTests
 
         var loaded = int.Parse((await database.FirstColumnAsOwnerAsync($"SELECT id::text FROM public.domain WHERE name = '{Loaded}'"))[0], CultureInfo.InvariantCulture);
         var kept = new TaxonomiesInForce();
-        var check = await new TaxonomyCheck(_ => Task.FromResult<IReadOnlyList<TaxonomyDomain>>([new(loaded, Loaded)]), TaxonomyFiles.Folder, CodebookParts.RecorderOf(source), kept)
+        var check = await new TaxonomyCheck(_ => Task.FromResult<IReadOnlyList<TaxonomyDomain>>([new(loaded, Loaded)]), TaxonomyFiles.Folder, CodebookParts.RecorderOf(source, new ReversalScreensWorld.MapKeySource()), kept)
             .RunAsync(Token);
         Assert.Equal(CheckStatus.Passed, check.Status);
         var staff = new OperatorAdministration(

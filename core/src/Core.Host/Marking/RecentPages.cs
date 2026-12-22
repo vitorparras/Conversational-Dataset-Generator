@@ -13,6 +13,10 @@ internal sealed class RecentPages<TKey, T>
 
     private readonly int limit;
 
+    private readonly Dictionary<TKey, (T Said, long Turn)> of = [];
+
+    private long turns;
+
     /// <summary>Keeps as many pages as the forms a person keeps open.</summary>
     internal RecentPages()
         : this(Limit)
@@ -22,10 +26,6 @@ internal sealed class RecentPages<TKey, T>
     /// <summary>Keeps as many pages as the limit given.</summary>
     /// <param name="limit">How many pages are kept.</param>
     internal RecentPages(int limit) => this.limit = limit;
-
-    private readonly Dictionary<TKey, (T Said, long Turn)> of = [];
-
-    private long turns;
 
     /// <summary>Keeps what the page says now, forgetting the page silent for longest when there are more than the limit.</summary>
     internal void Set(TKey page, T said)

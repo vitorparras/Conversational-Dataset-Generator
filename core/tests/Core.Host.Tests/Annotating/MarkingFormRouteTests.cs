@@ -60,6 +60,24 @@ public sealed partial class MarkingFormRouteTests
         Assert.Equal(["zqx-cat-a,zqx-cat-b|zqx-cat-b|zqx-eixo/alto|created"], await world.ReadAsync(Rows));
     }
 
+    /// <summary>The form given back shows the taxonomy again: an example withheld after the page was opened is not in it, and the marks are.</summary>
+    [DatabaseFact]
+    public async Task RefusedFormComesBackWithoutTheExampleWithheld()
+    {
+        const string example = "exemplo sintético zqx um";
+        await using var world = await MarkingWorld.CreateAsync();
+        var opened = await world.ScreenAsync(world.Item);
+        var (submitted, _) = await world.Submissions.SubmitUntilKeptAsync(SubmissionWorld.Messages(("ZQXUM", $"antes {example} depois")));
+
+        var refused = await world.ScreenAsync(world.Item, Marked(OpeningOf(opened), ["zqx-cat-a", "zqx-cat-b"], principal: null));
+
+        Assert.NotNull(submitted.Batch);
+        Assert.Contains(example, opened.Page, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
+        Assert.Equal(["zqx-cat-a", "zqx-cat-b", "alto"], CheckedIn(refused.Page));
+        Assert.DoesNotContain(example, refused.Page, StringComparison.Ordinal);
+    }
+
     [DatabaseFact]
     public async Task EachOtherFieldMissingIsNamed()
     {
@@ -276,13 +294,16 @@ public sealed partial class MarkingFormRouteTests
     }
 
     // The form has no field for the provenance: the one sent goes by the name of the JSON and by the one a field of the form would have.
-    [DatabaseTheory]
-    [InlineData(false, "accepted", "created")]
-    [InlineData(true, "created", "accepted")]
-    public async Task ProvenanceSentByTheFormIsIgnored(bool suggested, string forged, string derived)
+    [DatabaseFact]
+    public Task AcceptanceSentByTheFormWithNothingSuggestedIsIgnored() => ProvenanceIsIgnoredAsync(SuggestionMechanism.None, "accepted", "created");
+
+    [DatabaseFact]
+    public Task CreationSentByTheFormOfWhatWasSuggestedIsIgnored() => ProvenanceIsIgnoredAsync(SuggestionMechanism.Exercise, "created", "accepted");
+
+    private static async Task ProvenanceIsIgnoredAsync(SuggestionMechanism mechanism, string forged, string derived)
     {
         await using var world = await MarkingWorld.CreateAsync();
-        world.Mechanism = suggested ? SuggestionMechanism.Exercise : world.Mechanism;
+        world.Mechanism = mechanism;
         List<KeyValuePair<string, string>> fields =
             [.. Marked(OpeningOf(await world.ScreenAsync(world.Item)), ["zqx-cat-a"], "zqx-cat-a"), new("provenance", forged), new("procedencia", forged)];
 

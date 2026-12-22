@@ -6,7 +6,7 @@ namespace Core.Persistence.Content.Glossary;
 /// <param name="Term">The term it explains.</param>
 /// <param name="Meaning">What the term means in the material of the domain.</param>
 /// <param name="Context">In which context it appears.</param>
-/// <param name="Example">A synthetic example of use.</param>
+/// <param name="Example">A synthetic example of use; empty once it is withheld.</param>
 public sealed record GlossaryEntry(long Id, DateTimeOffset WrittenAt, string Term, string Meaning, string Context, string Example)
 {
     /// <summary>What the term means in common use; none when the domain gives it its only meaning.</summary>
@@ -14,6 +14,9 @@ public sealed record GlossaryEntry(long Id, DateTimeOffset WrittenAt, string Ter
 
     /// <summary>What tells the two meanings apart; given whenever the common one is.</summary>
     public string? Distinction { get; init; }
+
+    /// <summary>Whether the example occurs in material that came in after it was written, and then it is not given.</summary>
+    public bool ExampleWithheld { get; init; }
 
     /// <summary>The entry this one took the place of.</summary>
     public GlossaryReference? Replaces { get; init; }

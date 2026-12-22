@@ -3,7 +3,9 @@ using System.Globalization;
 using Core.Host.Campaigning;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Campaigning;
+using Core.Persistence.Content.Emptying;
 using Core.Persistence.Content.Measuring;
+using Core.Persistence.Content.Opinions;
 using Core.Persistence.Tests.Content;
 using Core.Persistence.Tests.Fixtures;
 
@@ -19,11 +21,13 @@ internal sealed class MeasurementCase : IAsyncDisposable
     internal const int Limit = 2;
 
     private readonly CampaignCase opened;
+    private readonly ReadinessOpinions opinions;
 
     private MeasurementCase(CampaignCase opened, long evaluator, IReadOnlyList<long> items)
     {
         (this.opened, Evaluator, Items) = (opened, evaluator, items);
         Measurements = new Measurements(World.Content.DataSource, TimeProvider.System, CampaignReadingsMeasure.Measure, ReadTwiceCut.Told);
+        opinions = new ReadinessOpinions(World.Content.DataSource, TimeProvider.System, CampaignOpinion.Judge, CampaignReadingsMeasure.Measure, ReadTwiceCut.Told);
     }
 
     internal Measurements Measurements { get; }
@@ -89,6 +93,19 @@ internal sealed class MeasurementCase : IAsyncDisposable
     }
 
     internal Task<MeasurementSeries> SeriesAsync(long campaign, long person) => Measurements.OfCampaignAsync(new CampaignAct(1, person), campaign, Token);
+
+    internal async Task CloseAsync(long campaign) => Assert.Equal(CampaignOutcome.Done, await opened.CloseAsync(campaign));
+
+    internal async Task EmptyAsync(int item)
+    {
+        var emptied = await World.Content.Emptier.EmptyAsync(
+            new ItemEmptying(ContentActor.Person(World.Curator), 1, Items[item], EmptyingMotive.ContractRequirement, "PROT-2026/0042"), Token);
+        Assert.Equal(EmptyingOutcome.Emptied, emptied.Outcome);
+    }
+
+    internal Task<OpinionOutcome> IssueAsync(long campaign, long? person = null) => opinions.IssueAsync(new CampaignAct(1, person ?? Evaluator), campaign, Limit, Token);
+
+    internal Task<OpinionReading> OpinionsAsync(long person) => opinions.LatestAsync(new CampaignAct(1, person), Token);
 
     /// <summary>The number of the grant of the person in the domain of the case.</summary>
     internal async Task<long> GrantAsync(long person) => long.Parse(

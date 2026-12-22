@@ -29,11 +29,13 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   total, os que têm mais de uma leitura, o resto do total e o próprio total, que perde o item
   esvaziado. Os lotes por estado não apontam item e não entram na regra.
 - Como o total de um lote e o da campanha aparecem em outras telas, a parte escondida leva junto a
-  menor seguinte, até as escondidas somarem o limite. A tela diz "Escondido junto" no lugar dela.
+  menor seguinte, até as escondidas somarem o limite. O aviso no lugar das duas é o
+  mesmo, "Escondido para não revelar poucos itens": dois avisos diriam qual delas é a pequena, e a
+  soma a devolveria.
 - Os itens com mais de uma leitura ficam ao lado de N, os itens medidos que a concordância mostra.
   Pela [0088](../decisoes/0088-contagem-escondida-entre-leituras.md), a subtração entre as duas
   telas não pode devolver um número pequeno. Por isso a contagem só aparece quando a diferença
-  para N é zero ou chega ao limite; entre 1 e o limite menos 1, ela se esconde junto, com a
+  para N é zero ou chega ao limite; entre 1 e o limite menos 1, ela se esconde, com a
   porcentagem, e ficam o total e o declarado. Zero aparece porque não é número pequeno
   ([0080](../decisoes/0080-supressao-complementar-do-recorte-pequeno.md)). A regra não vale quando não há medição
   guardada nem quando N está entre 1 e o limite menos 1, porque aí a concordância já esconde N.

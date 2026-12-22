@@ -11,20 +11,20 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace Core.Host.Tests;
 
 /// <summary>
-/// The screen of the progress rendered as the server renders it, before any route: each count in its row under the header of its column, a count hidden as too small in words, the
+/// The screen of the progress rendered as the server renders it, before any route: each count in its row under the header of its column, a count hidden in words, the same for every one, the
 /// batches only for the domain whole, the notice that there is no campaign or the campaign with its share and its total, and the date of the numbers.
 /// </summary>
 public sealed class ProgressScreenTests
 {
     [Fact]
-    public async Task EachCountIsARowAndAHiddenOneIsSaidTooSmall()
+    public async Task EachCountIsARowAndAHiddenOneIsSaidHidden()
     {
         var page = await RenderAsync(new SlicedCounts([1234, null, 0], null), new SlicedCounts([0, 3, 0], 3), batch: null);
 
         Assert.Contains("<h1>Andamento de zqx-dominio-a</h1>", page, StringComparison.Ordinal);
         Assert.Contains("<th data-header=\"Condição\" scope=\"row\" role=\"rowheader\" class=\"data-table__plain\">Com texto</th>", page, StringComparison.Ordinal);
         Assert.Contains("<td data-header=\"Itens\" role=\"cell\">1.234</td>", page, StringComparison.Ordinal);
-        Assert.Contains($"•••</span>{ProgressScreen.TooSmall}</span>", page, StringComparison.Ordinal);
+        Assert.Contains($"•••</span>{ProgressScreen.Hidden}</span>", page, StringComparison.Ordinal);
         Assert.Contains("<td data-header=\"Lotes\" role=\"cell\">3</td>", page, StringComparison.Ordinal);
         Assert.Contains("Aviso:</span> Nenhuma campanha neste domínio.", page, StringComparison.Ordinal);
     }
@@ -60,17 +60,20 @@ public sealed class ProgressScreenTests
 
         var page = await RenderAsync(new SlicedCounts([40, 0, 0], 40), null, batch: null, campaign: campaign);
 
-        Assert.Contains($"•••</span>{ProgressScreen.TooSmall}</span> de 40; declarado: 30%</td>", page, StringComparison.Ordinal);
+        Assert.Contains($"•••</span>{ProgressScreen.Hidden}</span> de 40; declarado: 30%</td>", page, StringComparison.Ordinal);
         Assert.Contains("campanha 2 encerrada", page, StringComparison.Ordinal);
     }
 
     [Fact]
-    public async Task CountHiddenAlongIsSaidApartFromOneTooSmall()
+    public async Task HiddenCountsDoNotTellWhichOneIsSmall()
     {
-        var page = await RenderAsync(SmallSliceRule.WithTotalKnown([40, 2, 30], 5), null, batch: 4);
+        var page = await RenderAsync(SmallSliceRule.WithTotalKnown([29, 5, 1], 5), null, batch: 4);
+        var swapped = await RenderAsync(SmallSliceRule.WithTotalKnown([29, 1, 5], 5), null, batch: 4);
 
-        Assert.Matches($"""Esvaziado</th>\s*<td data-header="Itens" role="cell"><span class="mark mark--hidden"><span class="mark__shape" aria-hidden="true">•••</span>{ProgressScreen.TooSmall}</span></td>""", page);
-        Assert.Matches($"""Com pedido de reversão</th>\s*<td data-header="Itens" role="cell"><span class="mark mark--hidden"><span class="mark__shape" aria-hidden="true">•••</span>{ProgressScreen.HiddenAlong}</span></td>""", page);
+        // Thirty-five in all, known from another screen, and twenty-nine shown: the two hidden add up to six, one and five in either order, and the page is the same in both.
+        Assert.Matches("""Com texto</th>\s*<td data-header="Itens" role="cell">29</td>""", page);
+        Assert.Matches($"""Esvaziado</th>\s*<td data-header="Itens" role="cell"><span class="mark mark--hidden"><span class="mark__shape" aria-hidden="true">•••</span>{ProgressScreen.Hidden}</span></td>""", page);
+        Assert.Equal(page, swapped);
     }
 
     [Fact]
@@ -112,7 +115,7 @@ public sealed class ProgressScreenTests
     {
         var page = await RenderAsync(new SlicedCounts([100, 0, 0], 100), null, batch: null, campaign: TwentyReadTwiceBeside(measured));
 
-        Assert.Matches($"""Com mais de uma leitura</th>\s*<td data-header="Itens" role="cell"><span class="mark mark--hidden"><span class="mark__shape" aria-hidden="true">•••</span>{ProgressScreen.HiddenAlong}</span> de 100; declarado: 20%</td>""", page);
+        Assert.Matches($"""Com mais de uma leitura</th>\s*<td data-header="Itens" role="cell"><span class="mark mark--hidden"><span class="mark__shape" aria-hidden="true">•••</span>{ProgressScreen.Hidden}</span> de 100; declarado: 20%</td>""", page);
     }
 
     [Fact]
@@ -137,9 +140,8 @@ public sealed class ProgressScreenTests
 
         // The total of the campaign shows, so the two decided hidden take the thirty waiting along, and the three read twice take the rest.
         Assert.Equal<long?>([null, null, 68L], campaign.Advance.Parts);
-        Assert.Equal([1], campaign.Advance.Along);
         Assert.Equal<long?>([null, null], campaign.Twice.Parts);
-        Assert.Matches($"""Esperando outra leitura</th>\s*<td data-header="Itens" role="cell"><span class="mark mark--hidden"><span class="mark__shape" aria-hidden="true">•••</span>{ProgressScreen.HiddenAlong}</span></td>""", page);
+        Assert.Matches($"""Esperando outra leitura</th>\s*<td data-header="Itens" role="cell"><span class="mark mark--hidden"><span class="mark__shape" aria-hidden="true">•••</span>{ProgressScreen.Hidden}</span></td>""", page);
     }
 
     private static ProgressScreen.CampaignView TwentyReadTwiceBeside(params long[] measured) =>

@@ -9,7 +9,7 @@
         }
         else
         {
-            <StateMark Kind="StateMark.Tone.Hidden">@(Along ? ProgressScreen.HiddenAlong : ProgressScreen.TooSmall)</StateMark>@Tail
+            <StateMark Kind="StateMark.Tone.Hidden">@ProgressScreen.Hidden</StateMark>@Tail
         }
     </td>
 </tr>
@@ -28,10 +28,6 @@
     /// <summary>The count; none when it is hidden.</summary>
     [Parameter]
     public long? Count { get; set; }
-
-    /// <summary>Whether a count hidden is not too small itself, but hidden along with a smaller one, so that a total known never gives that one back.</summary>
-    [Parameter]
-    public bool Along { get; set; }
 
     /// <summary>What follows the count in its cell, as the total it is a share of; none for a count alone.</summary>
     [Parameter]

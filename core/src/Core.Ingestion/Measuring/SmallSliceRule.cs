@@ -45,7 +45,7 @@ public static class SmallSliceRule
     /// <summary>The parts and the total that may be shown when the total is known elsewhere, as a campaign tells how many items it has: what hides takes the smallest parts shown along until it reaches the limit.</summary>
     /// <param name="parts">The counts of the table, none of them negative.</param>
     /// <param name="limit">The limit of the small slice of the domain, one at least.</param>
-    public static SlicedCounts WithTotalKnown(IReadOnlyList<long> parts, int limit) => Along(parts, Of(parts, limit).Parts, limit, [parts]);
+    public static SlicedCounts WithTotalKnown(IReadOnlyList<long> parts, int limit) => Along(parts, Of(parts, limit).Parts, limit);
 
     /// <summary>
     /// The parts and the total of the domain that may be shown, out of the counts of each of its batches, each with its total known: a part hidden in any batch hides from the domain, and what
@@ -65,11 +65,11 @@ public static class SmallSliceRule
         var sums = Enumerable.Range(0, width).Select(part => batches.Sum(batch => batch[part])).ToArray();
         var cuts = batches.Select(batch => WithTotalKnown(batch, limit)).ToArray();
         var shown = Of(sums, limit).Parts.Select((count, part) => cuts.Any(cut => cut.Parts[part] is null) ? null : count).ToArray();
-        return Along(sums, shown, limit, [sums, .. batches]);
+        return Along(sums, shown, limit);
     }
 
     // The total less the parts shown gives back the sum of what hides, so the smallest part shown above zero hides too until that sum reaches the limit or nothing is left to take.
-    private static SlicedCounts Along(IReadOnlyList<long> parts, IReadOnlyList<long?> cut, int limit, IReadOnlyList<IReadOnlyList<long>> tables)
+    private static SlicedCounts Along(IReadOnlyList<long> parts, IReadOnlyList<long?> cut, int limit)
     {
         var shown = cut.ToArray();
         while (shown.Contains(null) && parts.Where((_, part) => shown[part] is null).Sum() < limit && shown.Any(count => count > 0))
@@ -77,8 +77,7 @@ public static class SmallSliceRule
             shown[Array.IndexOf(shown, shown.Where(count => count > 0).Min())] = null;
         }
 
-        int[] along = [.. Enumerable.Range(0, shown.Length).Where(part => shown[part] is null && tables.All(table => !IsSmall(table[part], limit)))];
-        return new SlicedCounts(shown, shown.Contains(null) ? null : parts.Sum()) { Along = along };
+        return new SlicedCounts(shown, shown.Contains(null) ? null : parts.Sum());
     }
 
     private static bool IsSmall(long count, int limit) => count > 0 && count < limit;

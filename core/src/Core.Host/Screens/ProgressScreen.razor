@@ -11,9 +11,9 @@
 {
     <DataTable Id="campanha" Caption="@($"Campanha {campaign.Number}")" Headers="CampaignColumns">
         <tbody role="rowgroup">
-            <CountRow Columns="CampaignColumns" Name="Decididos por todos" Count="campaign.Advance.Parts[0]" Along="campaign.Advance.Along.Contains(0)" />
-            <CountRow Columns="CampaignColumns" Name="Esperando outra leitura" Count="campaign.Advance.Parts[1]" Along="campaign.Advance.Along.Contains(1)" />
-            <CountRow Columns="CampaignColumns" Name="Com mais de uma leitura" Count="campaign.Twice.Parts[0]" Along="campaign.Twice.Along.Contains(0)" Tail="@ShareOf(campaign)" />
+            <CountRow Columns="CampaignColumns" Name="Decididos por todos" Count="campaign.Advance.Parts[0]" />
+            <CountRow Columns="CampaignColumns" Name="Esperando outra leitura" Count="campaign.Advance.Parts[1]" />
+            <CountRow Columns="CampaignColumns" Name="Com mais de uma leitura" Count="campaign.Twice.Parts[0]" Tail="@ShareOf(campaign)" />
         </tbody>
     </DataTable>
 }
@@ -25,7 +25,7 @@ else if (Batch is null)
     <tbody role="rowgroup">
         @for (var index = 0; index < ConditionNames.Length; index++)
         {
-            <CountRow Columns="ItemColumns" Name="@ConditionNames[index]" Count="Items.Parts[index]" Along="Items.Along.Contains(index)" />
+            <CountRow Columns="ItemColumns" Name="@ConditionNames[index]" Count="Items.Parts[index]" />
         }
         <CountRow Columns="ItemColumns" Name="Total" Count="Items.Total" />
     </tbody>
@@ -44,7 +44,7 @@ else if (Batch is null)
 }
 <details class="more">
     <summary>Por que um número pode faltar</summary>
-    <p>Contagens abaixo do limite deste domínio não aparecem, para que ninguém reconheça um item pelo número. Quando uma parte não aparece, o total também não, e uma condição pequena em algum lote some também do domínio, para não deixar descobrir a parte pela conta. Como o total é conhecido, quando um número some, some outro com ele. Cada consulta fica registrada.</p>
+    <p>Contagens abaixo do limite deste domínio não aparecem, para que ninguém reconheça um item pelo número. Quando uma parte não aparece, o total também não, e uma condição pequena em algum lote some também do domínio, para não deixar descobrir a parte pela conta. Como o total é conhecido, quando um número some, some outro com ele, e o aviso é o mesmo nos dois, para não dizer qual é o pequeno. O número de itens com mais de uma leitura some também quando fica perto do de itens medidos na concordância. Cada consulta fica registrada.</p>
 </details>
 <details class="more">
     <summary>Por que a data não é a de hoje</summary>
@@ -61,11 +61,8 @@ else if (Batch is null)
     /// <summary>The key of the batch in the address, which keeps it so that going back and sharing work.</summary>
     internal const string BatchKey = "lote";
 
-    /// <summary>What a count below the limit of the small slice shows in its place.</summary>
-    internal const string TooSmall = "Pequeno demais para mostrar";
-
-    /// <summary>What a count hidden along with a smaller one shows in its place.</summary>
-    internal const string HiddenAlong = "Escondido junto, para não revelar o seguinte";
+    /// <summary>What a count hidden shows in its place, the same for the small one and for the one hidden along: with the total known, telling them apart would give the small one back.</summary>
+    internal const string Hidden = "Escondido para não revelar poucos itens";
 
     /// <summary>The conditions of an item, in the order of the rows.</summary>
     internal static readonly CollectionCondition[] Conditions = [CollectionCondition.Held, CollectionCondition.Emptied, CollectionCondition.Reversal];

@@ -26,7 +26,7 @@ public sealed partial class ProgressScreensRouteTests
     private const string Missing = "/zqx-nao-existe-6230";
     private const string First = "zqx-domain-a";
     private const string Second = "zqx-domain-b";
-    private const string Hidden = "•••" + ProgressScreen.TooSmall;
+    private const string Hidden = "•••" + ProgressScreen.Hidden;
     private const int Limit = 5;
     private const string MetricsEvents = "SELECT count(*)::text FROM public.custody_event WHERE step = 'metrics_read'";
 

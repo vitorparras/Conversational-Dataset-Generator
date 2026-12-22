@@ -92,7 +92,6 @@ public sealed class SmallSliceRuleTests
         var cut = SmallSliceRule.WithTotalKnown([40, 2, 30], 5);
 
         Assert.Equal<long?>([40L, null, null], cut.Parts);
-        Assert.Equal([2], cut.Along);
         Assert.Null(cut.Total);
     }
 
@@ -102,7 +101,6 @@ public sealed class SmallSliceRuleTests
         var cut = SmallSliceRule.WithTotalKnown([40, 2, 0, 3], 5);
 
         Assert.Equal<long?>([40L, null, 0L, null], cut.Parts);
-        Assert.Empty(cut.Along);
     }
 
     [Fact]
@@ -111,7 +109,6 @@ public sealed class SmallSliceRuleTests
         var cut = SmallSliceRule.WithTotalKnown([2, 0, 9, 9], 5);
 
         Assert.Equal<long?>([null, 0L, null, 9L], cut.Parts);
-        Assert.Equal([2], cut.Along);
     }
 
     [Fact]
@@ -120,7 +117,6 @@ public sealed class SmallSliceRuleTests
         var cut = SmallSliceRule.WithTotalKnown([5, 0, 7], 5);
 
         Assert.Equal<long?>([5L, 0L, 7L], cut.Parts);
-        Assert.Empty(cut.Along);
         Assert.Equal((long?)12, cut.Total);
     }
 
@@ -130,7 +126,6 @@ public sealed class SmallSliceRuleTests
         var cut = SmallSliceRule.OfBatches([[40, 2, 30], [10, 10, 10]], 3, 5);
 
         Assert.Equal<long?>([50L, null, null], cut.Parts);
-        Assert.Equal([2], cut.Along);
     }
 
     [Fact]
@@ -139,7 +134,6 @@ public sealed class SmallSliceRuleTests
         var cut = SmallSliceRule.OfBatches([[1, 0, 0], [0, 0, 50]], 3, 5);
 
         Assert.Equal<long?>([null, 0L, null], cut.Parts);
-        Assert.Equal([2], cut.Along);
     }
 
     [Fact]

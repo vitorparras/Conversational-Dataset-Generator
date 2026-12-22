@@ -62,7 +62,7 @@ internal sealed class ProgressDesk
         var twice = SmallSliceRule.WithTotalKnown([campaign.Twice, campaign.Items - campaign.Twice], limit);
         if (!(campaign.Measured ?? []).All(measured => SmallSliceRule.ShowsBeside(campaign.Twice, measured, limit)))
         {
-            twice = new SlicedCounts([null, null], null) { Along = [.. twice.Along, .. Enumerable.Range(0, 2).Where(part => twice.Parts[part] is not null)] };
+            twice = new SlicedCounts([null, null], null);
         }
 
         return new(campaign.Number, campaign.Open, campaign.PairPercent,

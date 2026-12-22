@@ -47,9 +47,9 @@ internal sealed class DivergenceDesk
     internal Task<MaterialOutline?> OutlineAsync(long reader, int domainId, long itemId, CancellationToken cancellationToken) =>
         new MaterialOutlineReader(source).ReadAsync(ContentActor.Person(reader), domainId, itemId, cancellationToken);
 
-    /// <summary>How many times the person opened the texts of the items given, which a page posts back so that a post sent again reads nothing.</summary>
-    internal Task<long> ReadingsAsync(long reader, int domainId, IReadOnlyList<long> items, CancellationToken cancellationToken) =>
-        new ItemReadings(source).CountAsync(ContentActor.Person(reader), domainId, items, cancellationToken);
+    /// <summary>How many times the person opened the texts of the items given, of the material of the item of the divergence, which a page posts back so that a post sent again reads nothing.</summary>
+    internal Task<long> ReadingsAsync(long reader, int domainId, (IReadOnlyList<long> Items, long Target) asked, CancellationToken cancellationToken) =>
+        new ItemReadings(source).CountAsync(ContentActor.Person(reader), domainId, asked.Items, asked.Target, cancellationToken);
 
     /// <summary>The texts of the items given, all of the material of a divergence the person already reached; none when the key cannot be read, and then nothing was read.</summary>
     internal Task<BlockRead?> OpenAsync(long reader, int domainId, IReadOnlyList<long> items, CancellationToken cancellationToken) =>

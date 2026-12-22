@@ -1,5 +1,6 @@
 using Core.Annotation;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Assigning;
 
 namespace Core.Host.Marking;
 
@@ -9,7 +10,7 @@ namespace Core.Host.Marking;
 /// </summary>
 internal static class MarkingRecording
 {
-    /// <summary>Records the label asked for the target; a target not assigned to the person answers as one that does not exist.</summary>
+    /// <summary>Records the label asked for the target; a target not in the queue of the person answers as one that does not exist.</summary>
     internal static async Task<MarkingAnswer> RecordAsync(MarkingParts parts, ServedForm target, AnnotationRequest asked, CancellationToken cancellationToken)
     {
         if (AnnotationCheck.TargetDefect(asked) is { } unclear)
@@ -27,7 +28,7 @@ internal static class MarkingRecording
             return await earlier.ConfigureAwait(false);
         }
 
-        if (!await MarkingTarget.IsMineAsync(parts.Store, parts.Assignments, target, cancellationToken).ConfigureAwait(false))
+        if (!await MarkingTarget.IsMineAsync(parts.Store, parts.Queue, target, cancellationToken).ConfigureAwait(false))
         {
             return new MarkingAnswer(null, new AnnotationResult(AnnotationOutcome.ItemNotFound));
         }
@@ -51,6 +52,13 @@ internal static class MarkingRecording
         if (await MarkingScope.OfAsync(parts.Reading, served, cancellationToken).ConfigureAwait(false) is not { } scope)
         {
             return new MarkingAnswer(null, new AnnotationResult(AnnotationOutcome.ItemNotFound));
+        }
+
+        // An item that came back answers as a new one, which has no decision to correct.
+        if (asked.Corrects is not null && target.Item is { } item
+            && await parts.Queue.ReachAsync(target.Domain, target.Reader, item, cancellationToken).ConfigureAwait(false) == ItemReach.SecondReading)
+        {
+            return new MarkingAnswer(null, new AnnotationResult(AnnotationOutcome.CorrectedNotFound));
         }
 
         var row = judged with { Scope = scope, Span = span };

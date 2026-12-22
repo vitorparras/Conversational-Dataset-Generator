@@ -7,8 +7,8 @@ using Core.Persistence.Tests.Fixtures;
 namespace Core.Host.Tests.Annotation;
 
 /// <summary>
-/// What POST /annotations makes of a request sent again or by whom it is not for: the same annotation with the same load is one, whoever comes first, another content or another load is
-/// another annotation, a provenance of any type is ignored, and who does not annotate is refused at the gate.
+/// What POST /annotations makes of a request sent again or by whom it is not for: the same annotation with the same load is one, whoever comes first, another content or another load for
+/// an item already recorded records nothing, a provenance of any type is ignored, and who does not annotate is refused at the gate.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class AnnotationResentTests
@@ -74,22 +74,18 @@ public sealed class AnnotationResentTests
     }
 
     [DatabaseFact]
-    public async Task AnotherContentOrAnotherLoadIsAnotherAnnotation()
+    public async Task AnotherContentOrAnotherLoadForAnItemAlreadyRecordedRecordsNothing()
     {
         await using var world = await MarkingWorld.CreateAsync();
         var names = world.Taxonomy;
-        var load = await LoadAsync(world);
+        var (load, openedBefore) = (await LoadAsync(world), await LoadAsync(world));
 
-        (HttpStatusCode Status, JsonElement Body)[] answers =
-        [
-            await world.PostWithAsync(world.Item, names.Label(names.First), load),
-            await world.PostWithAsync(world.Item, names.Label(names.Last), load),
-            await world.PostAsync(world.Item, names.Label(names.First)),
-        ];
+        var first = await world.PostWithAsync(world.Item, names.Label(names.First), load);
+        var (content, _) = await world.PostWithAsync(world.Item, names.Label(names.Last), load);
+        var (another, _) = await world.PostWithAsync(world.Item, names.Label(names.First), openedBefore);
 
-        Assert.All(answers, answer => Assert.Equal(HttpStatusCode.Created, answer.Status));
-        Assert.Equal(answers.Select(answer => IdOf(answer.Body)), await world.ReadAsync(Ids));
-        Assert.Equal(3, answers.Select(answer => IdOf(answer.Body)).Distinct().Count());
+        Assert.Equal((HttpStatusCode.Created, HttpStatusCode.NotFound, HttpStatusCode.NotFound), (first.Status, content, another));
+        Assert.Equal([IdOf(first.Body)], await world.ReadAsync(Ids));
     }
 
     [DatabaseTheory]

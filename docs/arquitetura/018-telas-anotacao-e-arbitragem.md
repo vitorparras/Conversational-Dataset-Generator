@@ -32,21 +32,32 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - Só os itens atribuídos a quem entrou e ainda não gravados por essa pessoa, na ordem sorteada para
   ela, sem data, 50 por página, cortados no servidor. O filtro (todos, a fazer, rascunho) e a página
   ficam no endereço.
+- O item gravado sai da lista na hora. O que foi sorteado para voltar reaparece depois do intervalo
+  da campanha, igual a um item novo, e sai de vez com a segunda gravação.
 - O item com rascunho dentro do prazo diz "Rascunho" e continua contado entre os itens a fazer. No
   acervo, ele segue sem anotação.
 - O rascunho do material inteiro marca só o item em que foi guardado, porque abri-lo retoma esse
-  rascunho. A anotação do material inteiro não tira nenhum item da lista, nem conta no acervo.
+  rascunho. A anotação do material inteiro não tira nenhum item da lista, nem conta no acervo. O
+  item já gravado continua na lista enquanto esse rascunho estiver no prazo.
 - Nada na página fala de outra pessoa: nem nome, nem quantas decisões o item tem, nem se ele foi
   reapresentado. O item que outra pessoa já decidiu dá a mesma página, byte a byte
-  (`ItemDecidedByTheOtherLooksTheSameAsAnItemOnlyMine`).
+  (`ItemDecidedByTheOtherLooksTheSameAsAnItemOnlyMine`), e o que voltou dá as de um item nunca visto
+  (`ItemThatCameBackLooksLikeANewOne`).
 - O início diz à Anotação quantos itens ela tem a fazer e leva à lista.
 
 ## A leitura do item na N2 (#126)
 
 - `/anotar/itens/{id}`, só da Anotação do domínio de trabalho; outra função, item não atribuído a
-  quem abre e item fora do acervo aceito do domínio recebem o endereço que não existe. O item que a
-  pessoa já anotou segue aberto a ela. A conversa abre inteira a quem tem ao menos um item dela; os
-  itens de outra pessoa são só leitura, e cada um traz essa marca, sem dizer de quem é.
+  quem abre e item fora do acervo aceito do domínio recebem o endereço que não existe. A conversa
+  abre inteira a quem tem ao menos um item dela; os itens de outra pessoa são só leitura, e cada um
+  traz essa marca, sem dizer de quem é.
+- O item que a pessoa já gravou também recebe o endereço que não existe, na tela, nos critérios, no
+  glossário, no rascunho e na rota JSON, que responde 404 também à correção dele. Assim, a decisão
+  anterior não volta a ela por nenhum caminho, volte o item ou não.
+- A exceção é o item com rascunho vivo do material inteiro. Ele reabre só para gravar o material
+  inteiro: o "Alvo" não oferece a mensagem ou a seção, e a tela não diz o que foi gravado. Sem esse
+  rascunho, o material inteiro se marca por outro item aberto da conversa ou do documento; depois do
+  último, não se marca mais pela tela.
 - A tela tem três peças: a página, a região do texto (`texto`) e o formulário ao lado, fora da
   região. O endereço mostra o contorno do bloco e não abre texto. Bloco, busca, ordem e autoria vão
   por POST, como no acervo, e a região é trocada. O POST reenviado responde 409 e não lê nada.
@@ -97,12 +108,14 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   aba já gravou. "Abrir o bloco" mostra o texto de novo, e essa leitura é registrada.
 - A página leva só um número de abertura. A ficha do formulário fica no servidor, e a abertura vale
   por oito horas, só para a pessoa e o item que a abriram. Vencida, o envio não grava nada, e a tela
-  diz isso e abre um formulário novo. Reenviar a mesma página não grava a segunda anotação, e a tela
-  diz que a primeira já estava gravada.
-- Com a mesma página em duas abas e marcas diferentes, grava a que chega primeiro. A outra recebe um
-  aviso, a lista do que foi gravado e as próprias marcas, e só grava se a pessoa enviar de novo. Dos
-  trechos de apoio voltam os do bloco que ela mostra; os outros saem com o rascunho da gravação.
-- "Anotação gravada" só aparece para a abertura que gravou. O endereço escrito à mão não diz nada.
+  diz isso e abre um formulário novo. Reenviar a mesma página não grava a segunda anotação.
+- Gravada a anotação, a pessoa vai para a lista, que diz "Anotação gravada". O reenvio da mesma
+  página leva à lista com o aviso de que ela já estava gravada. Nenhum dos dois diz qual item foi.
+- Com a mesma página em duas abas e marcas diferentes, grava a que chega primeiro. Gravada a
+  mensagem ou a seção, a outra aba só fica sabendo que já estava gravada. Gravado o material
+  inteiro, ela recebe um aviso, a lista do que foi gravado e as próprias marcas, e só grava se a
+  pessoa enviar de novo. Dos trechos de apoio voltam os do bloco que ela mostra; os outros saem com
+  o rascunho da gravação.
 - A N2 lê e grava na mesma tela, exceção declarada à regra de um propósito por tela
   ([0058](../decisoes/0058-padrao-de-usabilidade-e-visual.md)): quem anota precisa do texto
   à vista enquanto marca.
@@ -136,9 +149,12 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   desde o que mostrou. Com a abertura já esquecida pelo servidor, ele só acrescenta, sem desmarcar.
   Depois de uma gravação, a página que ficou aberta leva ao rascunho novo tudo o que ela marca.
 - A gravação encerra só o rascunho do nível gravado, e o envio atrasado de antes dela não o traz de
-  volta. O rascunho do outro nível fica como está, e o atrasado dele se soma a ele.
+  volta. O rascunho do outro nível fica como está, e o atrasado dele se soma a ele. Gravada a
+  mensagem ou a seção, só o do material inteiro ainda recebe envios, e só se já existia.
 - O formulário abre com o rascunho salvo por último. O do outro nível continua guardado e volta
   quando a pessoa abre o item depois de gravar esse.
+- O rascunho do material inteiro começado antes de vencer o intervalo segura a volta do item até ser
+  gravado ou vencer, mesmo se for mudado: ao reabrir com ele, a pessoa saberia que já passou ali.
 - Trocar de nível na página deixa guardado o rascunho do nível anterior e segue com o que está
   marcado nela, também o apoio dos blocos que ela não mostra.
 - Se chegaram marcas que a página não mostrou, a gravação não grava na primeira vez: o formulário

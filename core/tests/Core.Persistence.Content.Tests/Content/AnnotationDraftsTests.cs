@@ -241,17 +241,43 @@ public sealed class AnnotationDraftsTests
     public async Task DraftSentBeforeTheRecordingIsNotKeptAfterIt()
     {
         await using var world = await AssignmentWorld.CreateAsync();
-        var (item, drafts) = (await AssignedAsync(world), Lasting(world));
-        var before = await drafts.LastRecordedAsync(1, world.First, item, false, Token);
-        var annotation = await SeededAnnotations.RecordAsync(world.Content.DataSource, 1, world.First, item);
+        var (batch, items) = await world.MaterialAsync("conversation", 2);
+        var (item, drafts, ofWhole) = (items[0], Lasting(world), Decided with { Whole = true });
+        _ = await world.AssignAsync(item, world.First);
+        _ = await world.AssignAsync(item, world.Second);
+        var before = await drafts.LastRecordedAsync(1, world.First, item, true, Token);
+        var recorded = await SeededAnnotations.TryRecordAsync(world.Content.DataSource, SeededAnnotations.Row(1, world.First, item: null) with { BatchId = batch });
 
-        var late = await drafts.KeepAsync(1, world.First, item, Decided with { After = before }, Token);
-        var ofTheOther = await drafts.KeepAsync(1, world.Second, item, NotDecided, Token);
-        var since = await drafts.LastRecordedAsync(1, world.First, item, false, Token);
+        var late = await drafts.KeepAsync(1, world.First, item, ofWhole with { After = before }, Token);
+        var ofTheOther = await drafts.KeepAsync(1, world.Second, item, ofWhole, Token);
+        var since = await drafts.LastRecordedAsync(1, world.First, item, true, Token);
 
-        Assert.Equal((null, annotation), (before, since));
+        Assert.Equal((null, recorded.Id), (before, since));
         Assert.Equal((DraftOutcome.Superseded, DraftOutcome.Kept, 1L), (late, ofTheOther, await StoredAsync(world)));
-        Assert.Equal(DraftOutcome.Kept, await drafts.KeepAsync(1, world.First, item, Decided with { After = since }, Token));
+        Assert.Equal(DraftOutcome.Kept, await drafts.KeepAsync(1, world.First, item, ofWhole with { After = since }, Token));
+    }
+
+    [DatabaseFact]
+    public async Task ItemRecordedKeepsNoDraftButOneOfTheWholeWhileAnotherOfItStands()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", 2);
+        var (drafts, ofWhole) = (Lasting(world), Decided with { Whole = true });
+        foreach (var item in items)
+        {
+            _ = await world.AssignAsync(item, world.First);
+        }
+
+        _ = await drafts.KeepAsync(1, world.First, items[0], ofWhole, Token);
+        _ = await SeededAnnotations.RecordAsync(world.Content.DataSource, 1, world.First, items[0]);
+        _ = await SeededAnnotations.RecordAsync(world.Content.DataSource, 1, world.First, items[1]);
+
+        var standing = (await drafts.KeepAsync(1, world.First, items[0], Decided, Token), await drafts.KeepAsync(1, world.First, items[0], ofWhole, Token));
+        var without = (await drafts.KeepAsync(1, world.First, items[1], Decided, Token), await drafts.KeepAsync(1, world.First, items[1], ofWhole, Token));
+
+        Assert.Equal((DraftOutcome.NotAssigned, DraftOutcome.Kept), standing);
+        Assert.Equal((DraftOutcome.NotAssigned, DraftOutcome.NotAssigned), without);
+        Assert.Equal(1L, await StoredAsync(world));
     }
 
     [DatabaseFact]

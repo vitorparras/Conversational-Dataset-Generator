@@ -44,9 +44,9 @@ public sealed class ReadingArgumentGuardTests
         Assert.Equal(
             ["actor", "itemIds", "domainId"],
             [
-                (await Assert.ThrowsAsync<ArgumentNullException>(() => readings.CountAsync(null!, 1, [1L], Token))).ParamName,
-                (await Assert.ThrowsAsync<ArgumentNullException>(() => readings.CountAsync(Reader, 1, null!, Token))).ParamName,
-                (await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => readings.CountAsync(TheSystem, 0, [1L], Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => readings.CountAsync(null!, 1, [1L], 1, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => readings.CountAsync(Reader, 1, null!, 1, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => readings.CountAsync(TheSystem, 0, [1L], 1, Token))).ParamName,
             ]);
     }
 
@@ -73,7 +73,7 @@ public sealed class ReadingArgumentGuardTests
         using var dataSource = Unreachable();
         using var custody = SyntheticCustody.Holding(ContentWorld.Labels);
 
-        var counted = await Assert.ThrowsAsync<ArgumentException>(() => new ItemReadings(dataSource).CountAsync(TheSystem, 1, [1L], Token));
+        var counted = await Assert.ThrowsAsync<ArgumentException>(() => new ItemReadings(dataSource).CountAsync(TheSystem, 1, [1L], 1, Token));
         var opened = await Assert.ThrowsAsync<ArgumentException>(() => new MaterialReader(dataSource, custody.Content).OpenAsync(TheSystem, 1, [1L], Token));
 
         Assert.StartsWith("Only a person reads the text of an item.", counted.Message, StringComparison.Ordinal);

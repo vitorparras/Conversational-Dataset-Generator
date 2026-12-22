@@ -61,11 +61,11 @@ versão da taxonomia do domínio ([0016](../decisoes/0016-mudanca-de-taxonomia-c
 A gravação que cruza o encerramento espera por ele e é recusada.
 
 A correção fica na campanha do que ela corrige: o que foi anotado no ensaio, ou numa campanha
-encerrada, não se corrige dentro da aberta, e a pessoa marca o item de novo. O formulário guarda a
-campanha em que foi aberto: se ela já não é a aberta, nada é gravado e a tela devolve o marcado. Se
-a nova campanha não deu o item à pessoa, ela recebe só o que marcou, sem o texto e sem saber de
-quem o item é. Isso vale enquanto o servidor guarda a abertura do formulário; depois, o endereço
-não existe.
+encerrada, não se corrige dentro da aberta, e a pessoa marca o item de novo. O item gravado sai do
+alcance de quem o gravou, que não o corrige. O formulário guarda a campanha em que foi aberto: se
+ela já não é a aberta, nada é gravado e a tela devolve o marcado. Se a nova campanha não deu o item
+à pessoa, ela recebe só o que marcou, sem o texto e sem saber de quem o item é. Isso vale enquanto o
+servidor guarda a abertura do formulário; depois, o endereço não existe.
 
 O critério de parada avisa, e quem encerra é a Curadoria, que vê antes quantos itens faltam.
 
@@ -86,6 +86,13 @@ outros vão uma vez, a quem não leu, se houver. A porcentagem continua sobre to
 faltam itens para ela, a campanha não abre, e a recusa diz a maior porcentagem possível e as saídas:
 baixá-la, incluir pessoa ou acrescentar material. A campanha guarda de quantos itens a dupla pôde
 sair.
+
+O mesmo ato sorteia os itens que voltam a cada pessoa para medir se ela concorda consigo: a
+porcentagem declarada, sobre tudo o que saiu para ela, tirada só do que ela nunca leu e do que não é
+replicado. Faltando desses, voltam menos. O item sorteado volta à lista quando passa o intervalo da
+campanha desde a primeira gravação dela; não há tarefa agendada, a lista compara as datas. A segunda
+gravação é uma anotação nova, marcada como não independente: não corrige a primeira nem abre
+divergência. O item repartido por alguém ter saído não volta.
 
 A revogação, ou a concessão de outra função, remove as atribuições da pessoa. No vencimento o
 domínio se fecha à pessoa na hora, e a rodada diária das concessões remove as atribuições dela,

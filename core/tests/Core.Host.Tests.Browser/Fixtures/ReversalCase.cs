@@ -1,6 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using Core.Agreement;
 using Core.Annotation;
 using Core.Annotation.Suggesting;
 using Core.Boundary.Contracts;
@@ -96,11 +95,11 @@ internal sealed class ReversalCase : IAsyncDisposable
                         .AddSingleton(TimeProvider.System)
                         .AddSingleton(DivergenceDesk.Of)
                         .AddSingleton(provider => new Annotations(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System, SeededAnnotations.Alike))
-                        .AddSingleton(provider => new Assignments(provider.GetRequiredService<NpgsqlDataSource>()))
+                        .AddSingleton(provider => new WorkList(provider.GetRequiredService<NpgsqlDataSource>(), TimeSpan.FromDays(7)))
                         .AddSingleton(provider => new Campaigns(
-                            provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System, new CampaignDrawing(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare)))
+                            provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System, CampaignDraws.Drawing))
                         .AddSingleton(provider => new CampaignAssignments(
-                            provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System, new CampaignDrawing(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare)))
+                            provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System, CampaignDraws.Drawing))
                         .AddSingleton(provider => new PersonalDataReports(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))
                         .AddSingleton(provider => new ItemReports(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System))
                         .AddSingleton(provider => new AnnotationDrafts(provider.GetRequiredService<NpgsqlDataSource>(), TimeSpan.FromDays(7))),
@@ -109,6 +108,7 @@ internal sealed class ReversalCase : IAsyncDisposable
                     BatchRoutes.Map(routes);
                     MarkingScreensEndpoint.Map(routes);
                     MarkingDraftEndpoint.Map(routes);
+                    WorkListScreensEndpoint.Map(routes);
                     DivergenceScreensEndpoint.Map(routes);
                     CodebookScreensEndpoint.Map(routes);
                     CampaignScreensEndpoint.Map(routes);

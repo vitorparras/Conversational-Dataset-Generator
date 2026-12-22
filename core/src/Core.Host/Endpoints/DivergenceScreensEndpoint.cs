@@ -160,7 +160,7 @@ internal static class DivergenceScreensEndpoint
     private static async Task<Reached> CountedAsync(HttpContext context, Reached reached)
     {
         long[] items = [.. reached.Outline.Parts.Select(part => part.ItemId)];
-        return reached with { Readings = await reached.Desk.ReadingsAsync(reached.Of.Reader, reached.Of.Domain, items, context.RequestAborted) };
+        return reached with { Readings = await reached.Desk.ReadingsAsync(reached.Of.Reader, reached.Of.Domain, (items, reached.Read.Open.ItemId), context.RequestAborted) };
     }
 
     private static int BlockIn(IFormCollection form, Reached reached)

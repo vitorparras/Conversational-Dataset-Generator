@@ -1,4 +1,3 @@
-using Core.Agreement;
 using Core.Annotation;
 using Core.Annotation.Suggesting;
 using Core.Boundary.Contracts;
@@ -106,7 +105,7 @@ internal static class CompositionRoot
             .AddSingleton(RerunDesk.Of)
             .AddSingleton(ReversalDesk.Of)
             .AddSingleton(ItemDesk.Of)
-            .AddSingleton(ReadingDesk.Of)
+            .AddSingleton(ReadingDeskOf)
             .AddSingleton(DivergenceDesk.Of)
             .AddSingleton(provider => provider.GetService<ServiceProvider>()?.GetService<NpgsqlDataSource>() is { } source ? new CustodianRegistry(source) : null!);
         // The trace id changes with each request and would tell apart refusals meant to read the same; no log names it.
@@ -127,6 +126,13 @@ internal static class CompositionRoot
     /// <summary>The grants of the screens and the daily warning of the ones that end soon, both under the limits of the configuration.</summary>
     internal static void AddGrants(IServiceCollection services, IReadOnlyDictionary<string, string> values) =>
         _ = services.AddSingleton(provider => GrantDesk.Of(provider, values)).AddHostedService(provider => GrantEndingService.Of(provider, values));
+
+    /// <summary>The desk of the readings, over the queue of each person; none with no database.</summary>
+    internal static ReadingDesk ReadingDeskOf(IServiceProvider provider)
+    {
+        var startup = provider.GetRequiredService<ServiceProvider>();
+        return startup.GetService<NpgsqlDataSource>() is { } source && provider.GetService<WorkList>() is { } queue ? new ReadingDesk(startup, source, queue) : null!;
+    }
 
     /// <summary>The desk of the annotation, with the mechanism the configuration chose, the openings of its form, one of each for the host, so that what the form gave is known when it comes back, the drafts with their discard and the list of what is still to annotate.</summary>
     internal static void AddMarking(IServiceCollection services, IReadOnlyDictionary<string, string> values) =>
@@ -325,13 +331,10 @@ internal static class CompositionRoot
                 ? new Annotations(source, provider.GetRequiredService<TimeProvider>(), DivergenceReading.Compare)
                 : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
-                ? new Assignments(source)
+                ? new Campaigns(source, provider.GetRequiredService<TimeProvider>(), CampaignDraws.Drawing)
                 : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
-                ? new Campaigns(source, provider.GetRequiredService<TimeProvider>(), new CampaignDrawing(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare))
-                : null!)
-            .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
-                ? new CampaignAssignments(source, provider.GetRequiredService<TimeProvider>(), new CampaignDrawing(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare))
+                ? new CampaignAssignments(source, provider.GetRequiredService<TimeProvider>(), CampaignDraws.Drawing)
                 : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
                 ? new Measurements(source, provider.GetRequiredService<TimeProvider>(), CampaignReadingsMeasure.Measure)

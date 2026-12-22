@@ -10,11 +10,15 @@ public static partial class ContentQueries
 
     private const string OfLastCampaign = "a.campaign_id = (" + ReadLastCampaign + ") ";
 
-    /// <summary>Assigns the items of the campaign to the person, in the order given and after the ones the person already has in it, as a first reading; a campaign out of reach is refused, never skipped.</summary>
+    /// <summary>
+    /// Assigns the items of the campaign to the person, in the order given and after the ones the person already has in it, as a first reading, and then the ones that come back, as a second; a
+    /// campaign out of reach is refused, never skipped.
+    /// </summary>
     internal const string InsertAssignments =
         "INSERT INTO content.assignment (domain_id, person_id, item_id, made_by, campaign_id, position, passage, seed) SELECT @domain, @person, i.item_id, @by, @campaign, "
-        + "i.place::integer + COALESCE((SELECT pg_catalog.max(p.position) FROM content.assignment p WHERE p.campaign_id = @campaign AND p.person_id = @person), 0), 1, @seed "
-        + "FROM pg_catalog.unnest(@items::bigint[]) WITH ORDINALITY AS i (item_id, place)";
+        + "i.place::integer + COALESCE((SELECT pg_catalog.max(p.position) FROM content.assignment p WHERE p.campaign_id = @campaign AND p.person_id = @person), 0), "
+        + "CASE WHEN i.place <= pg_catalog.cardinality(@items::bigint[]) THEN 1 ELSE 2 END, @seed "
+        + "FROM pg_catalog.unnest(@items::bigint[] || @returning::bigint[]) WITH ORDINALITY AS i (item_id, place)";
 
     /// <summary>Whether the item is assigned to the person in the last campaign of the domain declared; no row when it is not.</summary>
     internal const string ReadAssignmentsInForce =
@@ -33,14 +37,33 @@ public static partial class ContentQueries
     internal const string RemoveAssignments =
         "UPDATE content.assignment a SET removed_by = @by WHERE a.person_id = @person AND " + InForce;
 
-    /// <summary>What the person still has to annotate in the campaign open: assigned, not emptied and with no annotation of theirs on the item in it; each with whether a draft of theirs stands on it.</summary>
+    /// <summary>That the annotation <c>n</c> is of the person of the assignment <c>a</c>, of its item and in its campaign.</summary>
+    private const string OfAssignment =
+        "n.campaign_id = a.campaign_id AND n.item_id = a.item_id AND n.author_id = a.person_id AND n.target_kind = 'item' ";
+
+    /// <summary>
+    /// The items in the queue of the person, once each: the ones they never recorded in the last campaign, what comes back to them once the interval of the campaign <c>c</c> has passed since they
+    /// did, and one recorded while their draft <c>d</c> of the whole material stands on it. A draft of the whole begun before the item was due holds its return for as
+    /// long as it stands, or the item would open for more than the whole again under the eyes of the person.
+    /// </summary>
+    internal const string ReadMyQueue =
+        "SELECT a.item_id, a.person_id, a.made_at, a.position, a.passage, r.times, c.closed_at FROM content.assignment a JOIN content.campaign c ON c.id = a.campaign_id "
+        + "CROSS JOIN LATERAL (SELECT pg_catalog.count(*) AS times, pg_catalog.min(n.recorded_at) + pg_catalog.make_interval(days => c.repeat_days) AS due FROM content.annotation n WHERE " + OfAssignment + "AND n.corrects IS NULL) r "
+        + "LEFT JOIN content.annotation_draft d ON d.person_id = a.person_id AND d.item_id = a.item_id AND d.whole AND " + DraftStands + " "
+        + "CROSS JOIN LATERAL (SELECT (r.times = 1 AND r.due <= pg_catalog.now() AND (d.saved_at IS NULL OR d.begun_at >= r.due) AND EXISTS (SELECT 1 FROM content.assignment s "
+        + "WHERE s.campaign_id = a.campaign_id AND s.person_id = a.person_id AND s.item_id = a.item_id AND s.passage = 2 AND s.removed_at IS NULL)) IS TRUE AS back) b "
+        + "WHERE a.person_id = @person AND " + InForce + "AND " + OfLastCampaign + "AND CASE a.passage WHEN 1 THEN r.times = 0 OR (d.saved_at IS NOT NULL AND NOT b.back) ELSE b.back END";
+
+    /// <summary>How the item is in the queue of the person, by the number of its <c>ItemReach</c>; no row when it is not in it.</summary>
+    internal const string ReadItemReach =
+        "SELECT CASE WHEN a.passage = 2 THEN 3 WHEN a.times = 0 THEN 2 ELSE 1 END FROM (" + ReadMyQueue + ") a WHERE a.item_id = @item";
+
+    /// <summary>The queue of the person in the campaign open, but for the items emptied, each with whether a draft of theirs stands on it.</summary>
     internal const string ReadMyAssignments =
         "SELECT a.item_id, COALESCE(l.accommodated_into, b.declared_form) AS form, a.position, EXISTS (SELECT 1 FROM content.annotation_draft d "
         + "WHERE d.person_id = a.person_id AND d.item_id = a.item_id AND " + DraftStands + ") AS drafted "
-        + "FROM content.assignment a JOIN content.item_listing l ON l.item_id = a.item_id JOIN content.ingestion_batch b ON b.id = l.batch_id "
-        + "JOIN content.campaign c ON c.id = a.campaign_id AND c.closed_at IS NULL "
-        + "WHERE a.person_id = @person AND " + InForce + "AND NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = a.item_id) "
-        + "AND NOT EXISTS (SELECT 1 FROM content.annotation n WHERE n.campaign_id = c.id AND n.item_id = a.item_id AND n.author_id = a.person_id AND n.target_kind = 'item')";
+        + "FROM (" + ReadMyQueue + ") a JOIN content.item_listing l ON l.item_id = a.item_id JOIN content.ingestion_batch b ON b.id = l.batch_id "
+        + "WHERE a.closed_at IS NULL AND NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = a.item_id)";
 
     /// <summary>A page of <see cref="ReadMyAssignments"/>, in the order drawn for the person; only the items with a draft, or only those without, when one is asked.</summary>
     internal const string ReadMyWork =
@@ -51,14 +74,14 @@ public static partial class ContentQueries
     internal const string ReadMyWorkTotals = "SELECT count(*), count(*) FILTER (WHERE w.drafted) FROM (" + ReadMyAssignments + ") w HAVING count(*) > 0";
 
     /// <summary>
-    /// Of each item, how many people annotated it, and how many it is assigned to in the last campaign have not in it: only who still annotates in the domain counts as missing, so a grant
+    /// Of each item, how many people annotated it, and how many it is assigned to for a first reading in the last campaign have not in it: only who still annotates in the domain counts as missing, so a grant
     /// that expired stops counting at that moment.
     /// </summary>
     internal const string ReadItemsProgress =
         "SELECT l.item_id, l.batch_id, (SELECT pg_catalog.count(DISTINCT n.author_id) FROM content.annotation n WHERE n.item_id = l.item_id AND n.target_kind = 'item')::integer AS decided, "
-        + "(SELECT pg_catalog.count(*) FROM content.assignment a WHERE a.item_id = l.item_id AND " + InForce + "AND " + OfLastCampaign
+        + "(SELECT pg_catalog.count(*) FROM content.assignment a WHERE a.item_id = l.item_id AND a.passage = 1 AND " + InForce + "AND " + OfLastCampaign
         + "AND public.function_in(a.person_id, a.domain_id) IS NOT DISTINCT FROM @annotation "
-        + "AND NOT EXISTS (SELECT 1 FROM content.annotation n WHERE n.campaign_id = a.campaign_id AND n.item_id = a.item_id AND n.author_id = a.person_id AND n.target_kind = 'item'))::integer AS lacking "
+        + "AND NOT EXISTS (SELECT 1 FROM content.annotation n WHERE " + OfAssignment + "))::integer AS lacking "
         + "FROM content.item_listing l";
 
     /// <summary>How many people annotated the item, and how many it is assigned to have not. No row for an item the domain does not hold.</summary>

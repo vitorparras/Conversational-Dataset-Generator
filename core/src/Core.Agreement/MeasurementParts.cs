@@ -4,10 +4,24 @@ namespace Core.Agreement;
 public static class MeasurementParts
 {
     /// <summary>
-    /// For each way of counting the replicated messages, the items measured, the ones measured without the suggestions accepted, and the difference between the two, always in this order.
+    /// For each way of counting the replicated messages, the items measured, the ones measured without the suggestions accepted, and the difference between the two, always in this order. Then, for each person
+    /// with items to come back, in the order of their codes, the ones not read again, the ones compared, the ones compared without the suggestions accepted, and the difference between these two.
     /// </summary>
-    public static IReadOnlyList<int> Of(IReadOnlyCollection<ItemReading> readings) =>
-        [.. new[] { ReplicatedCounting.Once, ReplicatedCounting.Every }.SelectMany(counting => Counted(readings, counting))];
+    public static IReadOnlyList<int> Of(IReadOnlyCollection<ItemReading> readings, CampaignConventions conventions)
+    {
+        List<ItemReading> first = [.. readings.Where(reading => !reading.SecondPass)];
+        return
+        [
+            .. new[] { ReplicatedCounting.Once, ReplicatedCounting.Every }.SelectMany(counting => Counted(first, counting)),
+            .. ConsistencyMeasure.Of(readings, conventions).SelectMany(Counted),
+        ];
+    }
+
+    private static int[] Counted(PersonConsistency person)
+    {
+        var (all, withoutAccepted) = (person.All.Base.Items, person.WithoutAccepted.Base.Items);
+        return [person.NotReturned, all, withoutAccepted, all - withoutAccepted];
+    }
 
     private static int[] Counted(IReadOnlyCollection<ItemReading> readings, ReplicatedCounting counting)
     {

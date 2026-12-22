@@ -59,20 +59,21 @@ public sealed partial class AnnotationScopeRouteTests
         await using var world = await MarkingWorld.CreateAsync();
         var (batch, items) = await world.MaterialAsync("conversation", parts: 6);
 
-        var none = await ReadingAsync(world, items[1]);
+        var none = await ReadingAsync(world, items[0]);
         var own = await ReadingAsync(world, items[1], 1);
-        var both = await ReadingAsync(world, items[1], 1, 2);
-        var whole = await ReadingAsync(world, items[1], 2);
-        foreach (var (opening, level) in new[] { (none, MarkingForm.ItemLevel), (own, MarkingForm.ItemLevel), (both, MarkingForm.ItemLevel), (whole, MarkingForm.WholeLevel) })
+        var both = await ReadingAsync(world, items[2], 1, 2);
+        var whole = await ReadingAsync(world, items[3], 2);
+        foreach (var (item, opening, level) in new[]
+            { (items[0], none, MarkingForm.ItemLevel), (items[1], own, MarkingForm.ItemLevel), (items[2], both, MarkingForm.ItemLevel), (items[3], whole, MarkingForm.WholeLevel) })
         {
-            Assert.Equal(HttpStatusCode.SeeOther, (await world.ScreenAsync(items[1], Marked(opening, level), leaving: Token)).Status);
+            Assert.Equal(HttpStatusCode.SeeOther, (await world.ScreenAsync(item, Marked(opening, level), leaving: Token)).Status);
         }
 
         Assert.Equal(
             [
-                $"item|{items[1]}|{items[0]}|{items[3]}|false|0",
+                $"item|{items[0]}|{items[0]}|{items[3]}|false|0",
                 $"item|{items[1]}|{items[0]}|{items[3]}|false|4",
-                $"item|{items[1]}|{items[0]}|{items[3]}|true|6",
+                $"item|{items[2]}|{items[0]}|{items[3]}|true|6",
                 $"batch|{batch}|-|-|-|2",
             ],
             await world.ReadAsync(Scopes));
@@ -99,16 +100,15 @@ public sealed partial class AnnotationScopeRouteTests
     {
         await using var world = await MarkingWorld.CreateAsync();
         var (_, items) = await world.MaterialAsync("conversation", parts: 6);
-        var (_, form) = await world.OpenAsync(items[5]);
+        var (_, form) = await world.OpenAsync(items[4]);
         var label = world.Taxonomy.Label(world.Taxonomy.First);
 
-        var (status, _) = await world.PostWithAsync(items[5], "{\"scope\":{\"first\":1,\"last\":2,\"neighbourRead\":true,\"itemsRead\":6}," + label[1..], form.GetProperty("load").GetString());
+        var (status, _) = await world.PostWithAsync(items[4], "{\"scope\":{\"first\":1,\"last\":2,\"neighbourRead\":true,\"itemsRead\":6}," + label[1..], form.GetProperty("load").GetString());
         List<KeyValuePair<string, string>> fields = [.. Marked(OpeningOf(await world.ScreenAsync(items[5], leaving: Token)), MarkingForm.ItemLevel), new("escopo", "material"), new(MaterialText.BlockKey, "1")];
         var sent = await world.ScreenAsync(items[5], fields, leaving: Token);
 
         Assert.Equal((HttpStatusCode.Created, HttpStatusCode.SeeOther), (status, sent.Status));
-        var derived = $"item|{items[5]}|{items[4]}|{items[5]}|false|0";
-        Assert.Equal([derived, derived], await world.ReadAsync(Scopes));
+        Assert.Equal([$"item|{items[4]}|{items[4]}|{items[5]}|false|0", $"item|{items[5]}|{items[4]}|{items[5]}|false|0"], await world.ReadAsync(Scopes));
     }
 
     [DatabaseFact]
@@ -116,6 +116,10 @@ public sealed partial class AnnotationScopeRouteTests
     {
         await using var world = await MarkingWorld.CreateAsync();
         var (batch, items) = await world.MaterialAsync("conversation", parts: 6);
+
+        // With every item recorded, only the draft of the whole still opens the conversation.
+        var opening = OpeningOf(await world.ScreenAsync(items[0], leaving: Token));
+        Assert.Equal(HttpStatusCode.NoContent, await world.KeepDraftAsync(items[0], Marked(opening, MarkingForm.WholeLevel)));
         foreach (var item in items)
         {
             await RecordAsync(world, item, MarkingForm.ItemLevel);
@@ -177,7 +181,7 @@ public sealed partial class AnnotationScopeRouteTests
         await using var world = await MarkingWorld.CreateAsync();
         var (_, items) = await world.MaterialAsync("conversation", parts: 6);
 
-        // Recorded while a block held one item more, which put this one in the first block, and then again by the screen, whose blocks put it in the second.
+        // Recorded while a block held one item more, which put this one in the first block, and then another by the screen, whose blocks are smaller.
         var former = ReadingScope.OfBlock(items, items[4], items, MaterialBlocks.Size + 1);
         var row = new AnnotationRow(SubmissionWorld.Domain, SubmissionWorld.Person, world.Taxonomy.Version, items[4])
         {
@@ -187,10 +191,10 @@ public sealed partial class AnnotationScopeRouteTests
         var recorded = await new Annotations(world.Submissions.DataSource, TimeProvider.System, SeededAnnotations.Alike)
             .RecordAsync(await SeededAnnotations.InOpenCampaignAsync(world.Submissions.DataSource, row), Token);
 
-        await RecordAsync(world, items[4], MarkingForm.ItemLevel);
+        await RecordAsync(world, items[5], MarkingForm.ItemLevel);
 
         Assert.Equal(AnnotationOutcome.Recorded, recorded.Outcome);
-        Assert.Equal([$"item|{items[4]}|{items[0]}|{items[4]}|true|6", $"item|{items[4]}|{items[4]}|{items[5]}|false|0"], await world.ReadAsync(Scopes));
+        Assert.Equal([$"item|{items[4]}|{items[0]}|{items[4]}|true|6", $"item|{items[5]}|{items[4]}|{items[5]}|false|0"], await world.ReadAsync(Scopes));
     }
 
     [DatabaseTheory]

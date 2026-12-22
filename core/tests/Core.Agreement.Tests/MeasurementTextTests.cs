@@ -60,7 +60,7 @@ public sealed class MeasurementTextTests
         [
             reading with { Item = 2 }, reading with { Item = null }, reading with { Person = "P2" }, reading with { Categories = ["a"] }, reading with { Principal = "b" },
             reading with { PrincipalDerived = true }, reading with { FirstOccurrence = 2 }, reading with { Dimensions = new Dictionary<string, string> { ["tone"] = "high" } },
-            reading with { Provenance = ReadingProvenance.Accepted }, reading with { Span = new ReadingSpan(0, 1, Stale: false) },
+            reading with { Provenance = ReadingProvenance.Accepted }, reading with { Span = new ReadingSpan(0, 1, Stale: false) }, reading with { SecondPass = true },
         ];
 
         var digests = others.Select(other => ReadingsDigest.Of([other])).Append(ReadingsDigest.Of([reading])).Append(ReadingsDigest.Of([])).ToList();

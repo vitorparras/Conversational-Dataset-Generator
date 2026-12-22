@@ -16,6 +16,9 @@ public static partial class ContentQueries
     internal const string ReadItemReaders =
         "SELECT DISTINCT n.item_id, n.author_id FROM content.annotation n WHERE n.item_id = ANY (@items::bigint[]) AND n.author_id = ANY (@people::bigint[])";
 
+    /// <summary>The items, among the ones given, with a message that appears in another item too; the first to have it is marked as the others are.</summary>
+    internal const string ReadReplicatedItems = "SELECT DISTINCT m.item_id FROM content.replication_mark m WHERE m.item_id = ANY (@items::bigint[])";
+
     /// <summary>Who annotates in the domain, by name.</summary>
     internal const string ReadAnnotators =
         "SELECT p.id, p.name FROM public.person p WHERE public.function_in(p.id, @domain) IS NOT DISTINCT FROM @annotation ORDER BY p.name";
@@ -74,15 +77,22 @@ public static partial class ContentQueries
         + "(SELECT pg_catalog.count(*) FROM (SELECT n.item_id FROM content.annotation n WHERE n.campaign_id = c.id AND n.target_kind = 'item' "
         + "GROUP BY n.item_id HAVING pg_catalog.count(DISTINCT n.author_id) > 1) r)::integer FROM content.campaign c WHERE c.id = @campaign";
 
-    /// <summary>For each category of the version of the campaign, in its order, how many of the items drawn for two people have it in an annotation no other corrects; zero for one left out.</summary>
+    /// <summary>For each category of the version of the campaign, in its order, how many of the items drawn for two people have it in an annotation no other corrects, the second reading of an item that came back aside; zero for one left out.</summary>
     internal const string ReadPairedCategories =
         "WITH marked AS MATERIALIZED (SELECT DISTINCT n.item_id, g.category FROM content.annotation n "
         + "CROSS JOIN LATERAL pg_catalog.unnest(pg_catalog.string_to_array(n.categories, E'\\n')) AS g (category) "
         + "WHERE n.campaign_id = @campaign AND n.target_kind = 'item' AND n.item_id IN (" + ReadDrawnPairs + ") "
-        + "AND NOT EXISTS (SELECT 1 FROM content.annotation o WHERE o.corrects = n.id)) "
+        + "AND NOT EXISTS (SELECT 1 FROM content.annotation o WHERE o.corrects = n.id) AND NOT " + IsSecondPass + ") "
         + "SELECT k.category, (SELECT pg_catalog.count(*) FROM marked m WHERE m.category = k.category)::integer FROM content.campaign c "
         + "JOIN content.taxonomy_version v ON v.domain_id = c.domain_id AND v.version = c.taxonomy_version CROSS JOIN LATERAL (SELECT pg_catalog.regexp_replace(t.entry, '^.*/', ''), t.place "
         + "FROM pg_catalog.unnest(pg_catalog.string_to_array(v.categories, E'\\n')) WITH ORDINALITY AS t (entry, place)) AS k (category, place) WHERE c.id = @campaign ORDER BY k.place";
+
+    /// <summary>The items drawn to come back to each person, of every campaign.</summary>
+    internal const string ReadItemsReturning = "SELECT r.campaign_id, r.person_id, r.item_id FROM content.assignment r WHERE r.passage = 2";
+
+    /// <summary>Whether the annotation <c>n</c> is what its author read again in an item that came back to them, instead of a correction or of the reading of an item known from before.</summary>
+    private const string IsSecondPass =
+        "(n.not_independent AND n.corrects IS NULL AND n.target_kind = 'item' AND (n.campaign_id, n.author_id, n.item_id) IN (" + ReadItemsReturning + ")) ";
 
     /// <summary>The items of the campaign that the draw gave to two people.</summary>
     internal const string ReadDrawnPairs =

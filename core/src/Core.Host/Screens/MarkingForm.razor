@@ -36,7 +36,7 @@
             }
             @if (WholeOf is { } form)
             {
-                <ChoiceGroup Name="@LevelField" Legend="Alvo" Options="LevelsOf(form)" Value="@(Shown.Given.Whole ? WholeLevel : ItemLevel)" Required="true" Inline="true" />
+                <ChoiceGroup Name="@LevelField" Legend="Alvo" Options="[.. LevelsOf(form).Where(level => !WholeAlone || level.Value == WholeLevel)]" Value="@(WholeAlone || Shown.Given.Whole ? WholeLevel : ItemLevel)" Required="true" Inline="true" />
             }
             <div class="anotar__indecisao">
                 <Checkbox Id="@UndecidedField" Caption="Não foi possível decidir" Checked="@Shown.Given.Undecided" />
@@ -254,6 +254,9 @@
     /// <summary>What the form says when the page had recorded another annotation, which is listed right below.</summary>
     internal const string AnotherRecorded = "O que está marcado aqui não foi gravado: este formulário já tinha gravado a anotação abaixo, em outra aba ou em um envio anterior. Se quiser gravar esta também, confira e grave de novo.";
 
+    /// <summary>The same of a decision on the item, which is not shown again.</summary>
+    internal const string ItemRecorded = "O que está marcado aqui não foi gravado: este formulário já tinha gravado o item, em outra aba ou em um envio anterior. Confira e grave de novo.";
+
     internal const string NothingInForce = "Este domínio não tem taxonomia carregada, e por isso nada pode ser anotado aqui.";
 
     /// <summary>The form; none when the domain has no taxonomy loaded.</summary>
@@ -263,6 +266,10 @@
     /// <summary>The form of the material, when it is annotated as a whole besides item by item; none when it is not.</summary>
     [Parameter]
     public string? WholeOf { get; set; }
+
+    /// <summary>Whether only the material as a whole can be annotated here, the item having been recorded by the person.</summary>
+    [Parameter]
+    public bool WholeAlone { get; set; }
 
     /// <summary>The name the value of an axis is sent under.</summary>
     internal static string AxisFieldOf(string axis) => $"eixo-{axis}";
@@ -279,7 +286,7 @@
         Problem.SupportChanged => $"Nada foi gravado: o texto de um apoio mudou desde que você marcou. Tire da lista o que está como “{SupportList.Unresolved}” e marque de novo.",
         Problem.SupportOutside => "Nada foi gravado: o apoio marcado em outro item só vale para o material inteiro. Tire-o da lista ou mude o alvo.",
         Problem.SupportTooLong => $"Nada foi gravado: o apoio passa de {MarkingSupport.Most} trechos. Tire alguns da lista e grave de novo.",
-        Problem.AnotherRecorded => AnotherRecorded,
+        Problem.AnotherRecorded => Shown.Recorded is null ? ItemRecorded : AnotherRecorded,
         Problem.OtherPageMarked => "Nada foi gravado: chegaram marcas de outra página deste item; confira e grave de novo.",
         Problem.NoCampaign => "Nada foi gravado: nenhuma campanha está aberta. O que você marcou continua aqui; a curadoria é quem abre.",
         Problem.OtherCampaign => "Nada foi gravado: a campanha em que você abriu este item já não é a aberta. O que você marcou continua aqui; confira e grave de novo.",

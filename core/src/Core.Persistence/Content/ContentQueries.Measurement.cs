@@ -14,15 +14,20 @@ public static partial class ContentQueries
         + "WHERE c.id = @campaign GROUP BY c.id, c.suggestion, v.axis_values";
 
     /// <summary>
-    /// The original independent readings of the campaign, each under the code of who read; a correction is never independent. The first occurrence is of the item whose every message repeats one
+    /// The original independent readings of the campaign and the second ones of the items that came back, told apart, each under the code of who read; a correction is neither. The first occurrence is of the item whose every message repeats one
     /// single earlier item. Read by the system, since an annotation of another is hidden from a person.
     /// </summary>
     internal const string ReadCampaignReadings =
         "SELECT n.item_id, p.label, n.provenance, n.categories, n.principal, n.principal_derived, n.axis_values, "
         + "(SELECT CASE WHEN pg_catalog.count(DISTINCT m.first_item_id) = 1 AND pg_catalog.count(*) = (SELECT pg_catalog.count(*) FROM content.replication_occurrence o WHERE o.item_id = n.item_id) "
-        + "THEN pg_catalog.min(m.first_item_id) END FROM content.replication_mark m WHERE m.item_id = n.item_id) "
-        + "FROM content.annotation n JOIN content.campaign_person p ON p.campaign_id = n.campaign_id AND p.person_id = n.author_id "
-        + "WHERE n.campaign_id = @campaign AND n.target_kind <> 'span' AND NOT n.not_independent";
+        + "THEN pg_catalog.min(m.first_item_id) END FROM content.replication_mark m WHERE m.item_id = n.item_id), "
+        + "n.not_independent AS second_pass FROM content.annotation n JOIN content.campaign_person p ON p.campaign_id = n.campaign_id AND p.person_id = n.author_id "
+        + "WHERE n.campaign_id = @campaign AND n.target_kind <> 'span' AND (NOT n.not_independent OR (" + IsSecondPass + "))";
+
+    /// <summary>How many items were drawn to come back to each person of the campaign, by code, the ones removed from them since included: what was drawn at the opening does not change.</summary>
+    internal const string ReadReturning =
+        "SELECT p.label, pg_catalog.count(*)::integer FROM content.assignment a JOIN content.campaign_person p ON p.campaign_id = a.campaign_id AND p.person_id = a.person_id "
+        + "WHERE a.campaign_id = @campaign AND a.passage = 2 GROUP BY p.label";
 
     /// <summary>The counts and the digest of the last measurement of the campaign, and whether the readings were ever measured with the replicated messages counted that way; no row before the first.</summary>
     internal const string ReadLastMeasurement =

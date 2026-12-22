@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Core.Agreement;
+using Core.Host.Campaigning;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Arbitrating;
 using Core.Persistence.Content.Assigning;
@@ -21,7 +22,7 @@ internal sealed class CampaignCase : IAsyncDisposable
 
     internal static readonly CampaignSetting Setting = new(SeededAnnotations.Version, Suggests: true);
 
-    internal static readonly CampaignDrawing Drawing = new(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare);
+    internal static readonly CampaignDrawing Drawing = CampaignDraws.Drawing;
 
     private CampaignCase(AssignmentWorld world, IReadOnlyList<long> comments, long document)
     {
@@ -48,7 +49,7 @@ internal sealed class CampaignCase : IAsyncDisposable
         Form = "comment",
         People = [World.First, World.Second],
         PairPercent = 100,
-        RepeatPercent = 5,
+        RepeatPercent = 0,
         RepeatDays = 7,
         CountsCategories = true,
         CountsAxes = true,
@@ -79,6 +80,10 @@ internal sealed class CampaignCase : IAsyncDisposable
     /// <summary>Records the annotation given, in the campaign open if there is one, by the piece of production alone.</summary>
     internal static async Task<AnnotationResult> RecordAsync(AssignmentWorld world, AnnotationRow row) =>
         await new Annotations(world.Content.DataSource, TimeProvider.System, Compare).RecordAsync(await SeededAnnotations.InOpenCampaignAsync(world.Content.DataSource, row), Token);
+
+    /// <summary>Moves every annotation back in time, which only the superuser can with the guards of the table set aside.</summary>
+    internal static Task AgeAsync(AssignmentWorld world, TimeSpan by) => world.Content.AsSuperuserAsync(
+        "ALTER TABLE content.annotation DISABLE TRIGGER USER; UPDATE content.annotation SET recorded_at = recorded_at - @by; ALTER TABLE content.annotation ENABLE TRIGGER USER", ("by", by));
 
     /// <summary>The reading as the measures of the agreement take it.</summary>
     internal static ItemReading ReadingOf(AnnotationReading reading, long? item = null) =>

@@ -57,10 +57,13 @@ internal sealed record CampaignOpening(CustodyScope Scope, CampaignDrawing Drawi
         _ = await ScalarAsync(Scope, (ContentQueries.InsertCampaignPeople, [.. of, .. people]), cancellationToken).ConfigureAwait(false);
         Bound items = new("items", AssignmentWriting.IdentifierArray, ground.Readers.Keys.ToArray());
         _ = await ScalarAsync(Scope, (ContentQueries.InsertCampaignItems, [.. of, items]), cancellationToken).ConfigureAwait(false);
+        var replicated = (await RowsAsync(Scope, ContentQueries.ReadReplicatedItems, [items], row => row.GetInt64(0), cancellationToken).ConfigureAwait(false)).ToHashSet();
         foreach (var (person, share) in Drawing.Split(seed, codes, ground.Readers, declared.PairPercent ?? 0).Where(drawn => drawn.Value.Count > 0))
         {
+            var candidates = share.Select(item => new ReturnCandidate(item, ground.Readers[item].Contains(person), replicated.Contains(item)));
+            var returning = Drawing.Returning(seed, codes[person], [.. candidates], declared.RepeatPercent ?? 0);
             var assignment = new AssignmentAct(CustodyAuthor.Person(Act.PersonId), new CustodyItem(CustodyItemKind.Campaign, campaign), Act.DomainId, person);
-            if (await AssignmentWriting.MakeAsync(Scope, assignment, (campaign, seed), share, cancellationToken).ConfigureAwait(false) is { Outcome: not CustodyOutcome.Appended } refused)
+            if (await AssignmentWriting.MakeAsync(Scope, assignment, (campaign, seed, returning), share, cancellationToken).ConfigureAwait(false) is { Outcome: not CustodyOutcome.Appended } refused)
             {
                 return (campaign, refused);
             }

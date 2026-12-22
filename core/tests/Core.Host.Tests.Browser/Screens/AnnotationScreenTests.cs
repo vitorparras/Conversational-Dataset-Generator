@@ -132,7 +132,7 @@ public sealed class AnnotationScreenTests(BrowserFixture browser, ReversalHostFi
         await tab.Page.GetByRole(AriaRole.Radiogroup, new() { Name = "Motivo" }).GetByRole(AriaRole.Radio).First.CheckAsync();
         await tab.Page.Locator("#gravar").ClickAsync();
 
-        await Expect(tab.Page.GetByText(MarkingScreen.RecordedNow)).ToBeVisibleAsync();
+        await Expect(tab.Page.GetByText(WorkListScreen.RecordedNow)).ToBeVisibleAsync();
         Assert.Equal(8, await ItemsReadAsync(items[0]));
     }
 

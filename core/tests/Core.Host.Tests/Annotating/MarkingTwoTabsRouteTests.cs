@@ -27,22 +27,17 @@ public sealed partial class MarkingTwoTabsRouteTests
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [DatabaseFact]
-    public async Task SecondTabWithOtherMarksIsToldWhichAnnotationWasRecordedAndRecordsItsOwnWhenSentAgain()
+    public async Task SecondTabWithOtherMarksIsToldTheItemWasRecordedAndRecordsNothing()
     {
         await using var world = await MarkingWorld.CreateAsync();
         var opening = OpeningOf(await world.ScreenAsync(world.Item, leaving: Token));
         var first = await world.ScreenAsync(world.Item, Marked(opening, "zqx-cat-a"), leaving: Token);
 
         var second = await world.ScreenAsync(world.Item, Marked(opening, "zqx-cat-b"), leaving: Token);
-        var before = await world.ReadAsync(Rows);
-        var again = await world.ScreenAsync(world.Item, Marked(OpeningOf(second), "zqx-cat-b"), leaving: Token);
 
-        Assert.Equal((HttpStatusCode.SeeOther, HttpStatusCode.Conflict, HttpStatusCode.SeeOther), (first.Status, second.Status, again.Status));
-        Assert.Contains(MarkingForm.AnotherRecorded, second.Page, StringComparison.Ordinal);
-        Assert.Contains($"id=\"{KeptMarking.Id}\"", second.Page, StringComparison.Ordinal);
-        Assert.NotEqual(opening, OpeningOf(second));
-        Assert.Equal(["item|zqx-cat-a|-"], before);
-        Assert.Equal(["item|zqx-cat-a|-", "item|zqx-cat-b|-"], await world.ReadAsync(Rows));
+        Assert.Equal((HttpStatusCode.SeeOther, WorkListScreen.AddressAfter(WorkListScreen.Outcome.Now)), (first.Status, first.Location));
+        Assert.Equal((HttpStatusCode.SeeOther, WorkListScreen.AddressAfter(WorkListScreen.Outcome.Before)), (second.Status, second.Location));
+        Assert.Equal(["item|zqx-cat-a|-"], await world.ReadAsync(Rows));
     }
 
     [DatabaseFact]

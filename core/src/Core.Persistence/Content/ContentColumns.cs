@@ -513,6 +513,7 @@ public static class ContentColumns
         new(AnnotationDraft, "saved_at", ClearKind.Moment),
         new(AnnotationDraft, "whole", ClearKind.Flag),
         new(AnnotationDraft, "support", ClearKind.Motive),
+        new(AnnotationDraft, "begun_at", ClearKind.Moment),
         new(Criterion, IdColumn, ClearKind.Identifier),
         new(Criterion, DomainColumn, ClearKind.Domain),
         new(Criterion, EpochColumn, ClearKind.Epoch),

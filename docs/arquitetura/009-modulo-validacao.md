@@ -87,9 +87,14 @@ Recalcular dá o número de hoje; guardar dá a série, e é a série que diz se
 depois de uma mudança na taxonomia ou no treinamento de quem anota.
 
 Quem mede é a Avaliação, uma campanha por vez: pedir duas juntas é recusado. Entram as anotações
-originais e independentes. A correção e a segunda passagem da mesma pessoa ficam fora e são
-contadas; as de trecho também, porque a fronteira só foi provada com dado sintético. A da conversa
-inteira é contada à parte, por não ser de um item.
+originais e independentes. A correção e a segunda passagem da mesma pessoa ficam fora da medida
+entre pessoas e são contadas; as de trecho também, porque a fronteira só foi provada com dado
+sintético. A da conversa inteira é contada à parte, por não ser de um item.
+
+A consistência de cada pessoa consigo sai à parte, pelo código dela: a concordância observada entre
+a primeira e a segunda leitura dos itens que voltaram, com e sem sugestão aceita, e quantos dos
+sorteados ainda não voltaram ou não foram lidos de novo. Medida depois do encerramento, essa
+contagem é o que não voltou. Quem não tem item sorteado não aparece.
 
 A medição guarda os números, o resumo criptográfico das leituras e as convenções que mudam o
 resultado: a função de crédito, a distância, se o item replicado conta uma vez ou todas e as casas
@@ -115,8 +120,10 @@ o que o limite do recorte pequeno esconde. Sobre as mesmas leituras, só se guar
 os replicados do outro modo.
 
 As partes pesadas são, em cada modo de contar o replicado, os itens medidos, os medidos sem as
-sugestões aceitas e a diferença entre os dois. As demais contagens da medição ficam guardadas sem
-peso na regra, e a tela que as mostrar esconde a contagem pequena ou pouco mudada.
+sugestões aceitas e a diferença entre os dois, e também os itens que cada pessoa leu duas vezes e os
+que não voltaram a ela. Por isso, com itens a reapresentar, uma medição nova espera mais: a segunda
+leitura de poucos itens de uma só pessoa já a recusa. As demais contagens da medição ficam guardadas
+sem peso na regra, e a tela que as mostrar esconde a contagem pequena ou pouco mudada.
 
 Guardar não basta. Toda métrica que acompanha um dataset precisa ser refazível por quem o recebe, a
 partir do que está no artefato ([requisito 016](../requisitos/016-metricas-recalculaveis.md)).

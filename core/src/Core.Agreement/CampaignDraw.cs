@@ -6,12 +6,13 @@ namespace Core.Agreement;
 
 /// <summary>
 /// Who annotates what in a campaign. Each order is the one of the SHA-256 of the seed, the purpose and the number of the item, joined by a slash, so that any language redoes the draw from the
-/// seed; the purposes are <c>pair</c> and <c>order/</c> followed by the code of the person.
+/// seed; the purposes are <c>pair</c>, and <c>order/</c> and <c>return/</c> followed by the code of the person.
 /// </summary>
 public static class CampaignDraw
 {
     private const string PairPurpose = "pair";
     private const string OrderPurpose = "order/";
+    private const string ReturnPurpose = "return/";
 
     /// <summary>The items of each person, in the order they work in.</summary>
     /// <param name="seed">The seed of the campaign, in lowercase hexadecimal.</param>
@@ -24,7 +25,7 @@ public static class CampaignDraw
         ArgumentNullException.ThrowIfNull(people);
         ArgumentNullException.ThrowIfNull(readers);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(pairPercent, LargestShare(Pairable(people.Count, readers), readers.Count));
-        var pairs = (int)((((long)pairPercent * readers.Count) + 99) / 100);
+        var pairs = RoundedUp(pairPercent, readers.Count);
         var ordered = Ordered(seed, PairPurpose, readers.Keys);
         var paired = ordered.Where(item => IsPairable(people.Count, readers[item])).Take(pairs).ToHashSet();
         var shares = new DrawShares(people);
@@ -42,6 +43,21 @@ public static class CampaignDraw
         return people.ToDictionary(person => person.Key, IReadOnlyList<long> (person) => Ordered(seed, OrderPurpose + person.Value, shares.Of(person.Key)));
     }
 
+    /// <summary>
+    /// The items that come back to the person, in the order they do. The share is of everything drawn for them; it is taken only from what they had never read and no other item repeats, and with
+    /// too few of those, fewer come back.
+    /// </summary>
+    /// <param name="seed">The seed of the campaign, in lowercase hexadecimal.</param>
+    /// <param name="person">The code of the person in the campaign.</param>
+    /// <param name="drawn">The items drawn for the person.</param>
+    /// <param name="percent">The percentage of their items that comes back.</param>
+    public static IReadOnlyList<long> Returning(string seed, string person, IReadOnlyCollection<DrawnItem> drawn, int percent)
+    {
+        ArgumentNullException.ThrowIfNull(drawn);
+        var eligible = drawn.Where(item => item is { ReadBefore: false, Replicated: false }).Select(item => item.Item);
+        return [.. Ordered(seed, ReturnPurpose + person, eligible).Take(RoundedUp(percent, drawn.Count))];
+    }
+
     /// <summary>How many items at least two people of the campaign have not read, the only ones a pair comes from.</summary>
     /// <param name="people">How many people the campaign has.</param>
     /// <param name="readers">For each item, the people of the campaign who have already read it.</param>
@@ -55,6 +71,8 @@ public static class CampaignDraw
     /// <param name="pairable">How many items a pair can come from.</param>
     /// <param name="items">How many items the campaign has.</param>
     public static int LargestShare(int pairable, int items) => items == 0 ? 0 : (int)(100L * pairable / items);
+
+    private static int RoundedUp(int percent, int items) => (int)((((long)percent * items) + 99) / 100);
 
     private static bool IsPairable(int people, IReadOnlySet<long> read) => people - read.Count >= 2;
 

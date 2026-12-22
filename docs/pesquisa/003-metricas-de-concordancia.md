@@ -55,6 +55,7 @@ tolerância de fronteira que a campanha declarou e publicada junto dela. Respond
 marcam o mesmo pedaço. Não responde se o pedaço é o certo.
 
 **Concordância de uma pessoa consigo mesma** — sobre os itens reapresentados depois de um
-intervalo. Responde se o limite é a taxonomia ou a consistência de quem anota.
+intervalo. Responde se o limite é a taxonomia ou a consistência de quem anota. Quem tem boa memória
+reconhece o item, e o intervalo é a única defesa: valor alto pode ser lembrança.
 
 As obras sobre o kappa e o alfa estão na [bibliografia](011-bibliografia.md).

@@ -21,7 +21,7 @@ public sealed class ContentArgumentGuardTests
         using var dataSource = Unreachable();
 
         Assert.Equal(
-            ["dataSource", "time", "comparison", "dataSource", "dataSource", "time", "drawing", "dataSource", "time", "drawing", "dataSource", "time", "dataSource", "time", "measuring", "telling", "dataSource", "dataSource"],
+            ["dataSource", "time", "comparison", "dataSource", "dataSource", "time", "drawing", "dataSource", "time", "drawing", "dataSource", "time", "dataSource", "time", "measuring", "dataSource", "dataSource"],
             [
                 Assert.Throws<ArgumentNullException>(() => new Annotations(null!, TimeProvider.System, SeededAnnotations.Alike)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Annotations(dataSource, null!, SeededAnnotations.Alike)).ParamName,
@@ -35,10 +35,9 @@ public sealed class ContentArgumentGuardTests
                 Assert.Throws<ArgumentNullException>(() => new CampaignAssignments(dataSource, TimeProvider.System, null!)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Divergences(null!, TimeProvider.System)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Divergences(dataSource, null!)).ParamName,
-                Assert.Throws<ArgumentNullException>(() => new Measurements(null!, TimeProvider.System, Nothing, NothingTold)).ParamName,
-                Assert.Throws<ArgumentNullException>(() => new Measurements(dataSource, null!, Nothing, NothingTold)).ParamName,
-                Assert.Throws<ArgumentNullException>(() => new Measurements(dataSource, TimeProvider.System, null!, NothingTold)).ParamName,
-                Assert.Throws<ArgumentNullException>(() => new Measurements(dataSource, TimeProvider.System, Nothing, null!)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new Measurements(null!, TimeProvider.System, Nothing)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new Measurements(dataSource, null!, Nothing)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new Measurements(dataSource, TimeProvider.System, null!)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new WorkList(null!, TimeSpan.FromDays(1))).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new AnnotationDrafts(null!, TimeSpan.FromDays(1))).ParamName,
             ]);
@@ -122,7 +121,7 @@ public sealed class ContentArgumentGuardTests
     public async Task CampaignIsMeasuredOnlyWithEverythingItNeeds()
     {
         using var dataSource = Unreachable();
-        var measurements = new Measurements(dataSource, TimeProvider.System, Nothing, NothingTold);
+        var measurements = new Measurements(dataSource, TimeProvider.System, Nothing);
         var kept = new MeasurementBase
         {
             DomainId = 1,
@@ -141,11 +140,10 @@ public sealed class ContentArgumentGuardTests
             [
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => measurements.MeasureAsync(null!, new MeasurementRequest([1], EveryReplicated: false, 1), Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => measurements.MeasureAsync(new CampaignAct(1, 1), null!, Token))).ParamName,
-                (await Assert.ThrowsAsync<ArgumentNullException>(() => measurements.OfCampaignAsync(null!, 1, 1, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => measurements.OfCampaignAsync(null!, 1, Token))).ParamName,
                 Assert.Throws<ArgumentNullException>(() => MeasurementComparison.PreventedBy(null!, kept)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => MeasurementComparison.PreventedBy(kept, null!)).ParamName,
             ]);
-        Assert.Equal("limit", (await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => measurements.OfCampaignAsync(new CampaignAct(1, 1), 1, 0, Token))).ParamName);
         Assert.Equal(
             "request.Limit",
             (await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => measurements.MeasureAsync(new CampaignAct(1, 1), new MeasurementRequest([1], EveryReplicated: false, 0), Token))).ParamName);
@@ -178,7 +176,6 @@ public sealed class ContentArgumentGuardTests
 
     private static NpgsqlDataSource Unreachable() => NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
 
-    private static long? NothingTold(long twice, long items, IReadOnlyList<long> measured, int limit) => throw new NotSupportedException("Nothing is told here.");
 
     private static MeasuredCampaign Nothing(CampaignReadings campaign) => throw new NotSupportedException("Nothing is measured here.");
 }

@@ -10,11 +10,11 @@ namespace Core.Persistence.Tests.ServerGuarantees;
 public sealed class RestoredMeasurementTests
 {
     [DatabaseTheory]
-    [InlineData(33)]
-    [InlineData(null)]
-    public async Task CopyAndRestoreCarryTheMeasurement(int? told)
+    [InlineData(true, 0, 11)]
+    [InlineData(false, null, 6)]
+    public async Task CopyAndRestoreCarryTheMeasurement(bool opened, int? told, int beside)
     {
-        await using var copied = await CopiedWorld.CreateAsync(seed: world => MeasuredAsync(world, told));
+        await using var copied = await CopiedWorld.CreateAsync(seed: world => MeasuredAsync(world, opened));
 
         await using var restored = await RestoredCopy.LoadAsync(copied);
 
@@ -23,9 +23,10 @@ public sealed class RestoredMeasurementTests
         _ = Assert.Single(await File.ReadAllLinesAsync(Path.Combine(copied.Folder, "content.measurement.jsonl"), TestContext.Current.CancellationToken));
         Assert.Equal(source, (string?)await FidelityWorld.InSystemScopeAsync(restored.App, 1, Rows));
         Assert.Equal(told, (int?)await FidelityWorld.InSystemScopeAsync(restored.App, 1, "SELECT read_twice FROM content.measurement"));
+        Assert.Equal(beside, (int?)await FidelityWorld.InSystemScopeAsync(restored.App, 1, "SELECT cardinality(beside) FROM content.measurement"));
     }
 
-    private static async Task MeasuredAsync(FidelityWorld world, int? told)
+    private static async Task MeasuredAsync(FidelityWorld world, bool opened)
     {
         var token = TestContext.Current.CancellationToken;
         await world.RunAsOwnerAsync(["INSERT INTO public.person (name, function_name) VALUES ('zqx-avaliadora', 'Avaliação')", .. SeededGrants.FollowingTheRegistry]);
@@ -34,9 +35,12 @@ public sealed class RestoredMeasurementTests
         var evaluator = long.Parse(Assert.Single(await world.OwnerColumnAsync("SELECT id::text FROM public.person WHERE name = 'zqx-avaliadora'")), System.Globalization.CultureInfo.InvariantCulture);
         var campaign = Assert.IsType<long>(await FidelityWorld.InSystemScopeAsync(world.DataSource, 1, "SELECT id FROM content.campaign"));
 
-        // What the progress tells is asked only once it published the counts of the campaign.
-        Assert.Equal(ProgressOutcome.Read, (await new ProgressCounts(world.DataSource).ReadAsync(evaluator, 1, null, 1, token)).Outcome);
-        var measurements = new Measurements(world.DataSource, TimeProvider.System, _ => new MeasuredCampaign("""{"all":[]}""", 6, new string('a', 64), [0]), (_, _, _, _) => told);
+        if (opened)
+        {
+            Assert.Equal(ProgressOutcome.Read, (await new ProgressCounts(world.DataSource).ReadAsync(evaluator, 1, null, 1, token)).Outcome);
+        }
+
+        var measurements = new Measurements(world.DataSource, TimeProvider.System, _ => new MeasuredCampaign("""{"all":[]}""", 6, new string('a', 64), [0]));
 
         Assert.Equal(MeasurementOutcome.Kept, (await measurements.MeasureAsync(new CampaignAct(1, evaluator), new MeasurementRequest([campaign], EveryReplicated: false, 1), token)).Outcome);
     }

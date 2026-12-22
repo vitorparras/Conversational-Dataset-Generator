@@ -44,7 +44,7 @@ else if (Batch is null)
 }
 <details class="more">
     <summary>Por que um número pode faltar</summary>
-    <p>Contagens abaixo do limite deste domínio não aparecem, para que ninguém reconheça um item pelo número. Quando uma parte não aparece, o total também não, e uma condição pequena em algum lote some também do domínio, para não deixar descobrir a parte pela conta. Como o total é conhecido, quando um número some, some outro com ele, e o aviso é o mesmo nos dois, para não dizer qual é o pequeno. O número de itens com mais de uma leitura some também quando fica perto do de itens medidos na concordância. Cada consulta fica registrada.</p>
+    <p>Contagens abaixo do limite deste domínio não aparecem, para que ninguém reconheça um item pelo número. Quando uma parte não aparece, o total também não, e uma condição pequena em algum lote some também do domínio, para não deixar descobrir a parte pela conta. Como o total é conhecido, quando um número some, some outro com ele, e o aviso é o mesmo nos dois, para não dizer qual é o pequeno. Um número da campanha some também quando, somado ou subtraído com os da consulta anterior ou com os da concordância, daria a conta de poucos itens. Cada consulta fica registrada.</p>
 </details>
 <details class="more">
     <summary>Por que a data não é a de hoje</summary>
@@ -92,9 +92,13 @@ else if (Batch is null)
     [Parameter]
     public SlicedCounts? Batches { get; set; }
 
-    /// <summary>When the latest of the counts was published; none when nothing was counted.</summary>
+    /// <summary>When the latest of the counts by condition was published; none when nothing was counted.</summary>
     [Parameter]
     public DateTimeOffset? PublishedAt { get; set; }
+
+    /// <summary>When the oldest of them was, since each batch publishes its own.</summary>
+    [Parameter]
+    public DateTimeOffset? PublishedSince { get; set; }
 
     /// <summary>The campaign open in the domain or, with none open, the last one closed, cut; none with no campaign, or for one batch.</summary>
     [Parameter]
@@ -110,19 +114,28 @@ else if (Batch is null)
     {
         get
         {
+            var ofItems = PublishedAt is { } at ? DaysOf(PublishedSince ?? at, at) : null;
+            var ofCampaign = Campaign?.PublishedAt is { } day ? ReversalMark.DayOf(day) : null;
+            var apart = ofItems is not null && ofCampaign is not null && ofItems != ofCampaign;
             List<string> said = [];
-            if (PublishedAt is { } at)
+            if ((ofItems ?? ofCampaign) is { } days)
             {
-                said.Add($"Números de {ReversalMark.DayOf(at)}");
+                said.Add(apart ? $"Itens por condição: números de {days}" : $"Números de {days}");
             }
 
             if (Campaign is { } campaign)
             {
-                said.Add($"campanha {campaign.Number} {(campaign.Open ? "aberta" : "encerrada")}");
+                said.Add($"campanha {campaign.Number} {(campaign.Open ? "aberta" : "encerrada")}{(apart ? $": números de {ofCampaign}" : "")}");
             }
 
             return said.Count > 0 ? string.Join(" · ", said) : null;
         }
+    }
+
+    private static string DaysOf(DateTimeOffset since, DateTimeOffset at)
+    {
+        var (first, last) = (ReversalMark.DayOf(since), ReversalMark.DayOf(at));
+        return first == last ? last : $"{first} a {last}";
     }
 
     // The share goes with the total it is of and with the share declared; a share hidden keeps both, and no percent.
@@ -147,5 +160,9 @@ else if (Batch is null)
     /// <param name="Advance">The items everyone decided, the ones waiting for another reading and the rest, cut with the total known.</param>
     /// <param name="Twice">The items more than one person read and the rest, cut with the total known.</param>
     /// <param name="Items">How many items the campaign has; none when below the limit.</param>
-    public sealed record CampaignView(int Number, bool Open, int PairPercent, SlicedCounts Advance, SlicedCounts Twice, long? Items);
+    public sealed record CampaignView(int Number, bool Open, int PairPercent, SlicedCounts Advance, SlicedCounts Twice, long? Items)
+    {
+        /// <summary>When its counts were published; none when they were not read.</summary>
+        public DateTimeOffset? PublishedAt { get; init; }
+    }
 }

@@ -1,5 +1,6 @@
 using Core.Host.Campaigning;
 using Core.Host.Screens;
+using Core.Ingestion.Contracts.Measuring;
 using Core.Ingestion.Measuring;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
@@ -20,7 +21,7 @@ internal sealed class ProgressDesk
     /// <summary>The desk over the data source and the limit of each domain, by its name.</summary>
     internal ProgressDesk(NpgsqlDataSource source, IReadOnlyDictionary<string, int> limits)
     {
-        counts = new ProgressCounts(source);
+        counts = new ProgressCounts(source, ToldMeasurement.Telling);
         domains = new DomainListing(source);
         this.limits = limits;
     }
@@ -53,23 +54,35 @@ internal sealed class ProgressDesk
         // A count of batches points at no item, so it is not cut.
         long[] states = [.. ProgressScreen.States.Select(state => read.Batches.GetValueOrDefault(state))];
         var batches = batchId is null ? new SlicedCounts([.. states.Select(count => (long?)count)], states.Sum()) : null;
-        return new ProgressView(ProgressOutcome.Read, items, batches) { PublishedAt = read.PublishedAt, Campaign = read.Campaign is { } campaign ? CampaignOf(campaign, limit) : null };
+        return new ProgressView(ProgressOutcome.Read, items, batches) 
+        {
+            PublishedAt = read.PublishedAt,
+            PublishedSince = read.PublishedSince,
+            Campaign = read.Campaign is { } campaign ? CampaignOf(campaign) : null,
+        };
     }
 
-    // The campaign says how many items it has, so each count is cut with what that total leaves of it; a total below the limit hides too (0080).
-    internal static ProgressScreen.CampaignView CampaignOf(ProgressCampaign campaign, int limit)
+    // What is told was chosen when the counts were published; each table goes with what the total leaves of it.
+    internal static ProgressScreen.CampaignView CampaignOf(ProgressCampaign campaign)
     {
-        return new(campaign.Number, campaign.Open, campaign.PairPercent,
-            SmallSliceRule.WithTotalKnown([campaign.Decided, campaign.Waiting, campaign.Items - campaign.Decided - campaign.Waiting], limit),
-            ReadTwiceCut.Of(campaign.Twice, campaign.Items, campaign.Measured ?? [], limit),
-            campaign.Items is > 0 and var items && items < limit ? null : campaign.Items);
+        var counts = campaign.Counts;
+        var items = counts.Shown(CampaignNumbers.Items, counts.Items);
+        long?[] advance = [counts.Shown(CampaignNumbers.Decided, counts.Decided), counts.Shown(CampaignNumbers.Waiting, counts.Waiting), counts.Shown(CampaignNumbers.Rest, counts.Rest)];
+        long?[] twice = [counts.Shown(CampaignNumbers.Twice, counts.Twice), items is null ? null : counts.Shown(CampaignNumbers.Twice, counts.Items - counts.Twice)];
+        return new(campaign.Number, campaign.Open, campaign.PairPercent, new SlicedCounts(advance, advance.Contains(null) ? null : items), new SlicedCounts(twice, twice.Contains(null) ? null : items), items)
+        {
+            PublishedAt = campaign.PublishedAt,
+        };
     }
 
     /// <summary>The counts as the screen shows them: of the items by condition and, of the domain whole, of the batches by state and of the campaign, with when they were published.</summary>
     internal sealed record ProgressView(ProgressOutcome Outcome, SlicedCounts? Items, SlicedCounts? Batches)
     {
-        /// <summary>When the latest of the counts was published; none when nothing was counted.</summary>
+        /// <summary>When the latest of the counts by condition was published; none when nothing was counted.</summary>
         public DateTimeOffset? PublishedAt { get; init; }
+
+        /// <summary>When the oldest of them was.</summary>
+        public DateTimeOffset? PublishedSince { get; init; }
 
         /// <summary>The campaign, cut; none with no campaign, or for one batch.</summary>
         public ProgressScreen.CampaignView? Campaign { get; init; }

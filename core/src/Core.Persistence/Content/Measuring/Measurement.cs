@@ -26,6 +26,12 @@ public sealed record Measurement(long Id, MeasurementBase Base)
     /// <summary>How many items read more than once the progress was telling when it was kept; none when it told no such count.</summary>
     public int? ReadTwice { get; init; }
 
+    /// <summary>Whether every item of the campaign is of two people.</summary>
+    public bool EveryoneTwice { get; init; }
+
+    /// <summary>What it sits beside; none of one kept before this was.</summary>
+    public MeasurementSurroundings? Beside { get; init; }
+
     /// <summary>When it was kept.</summary>
     public required DateTimeOffset MeasuredAt { get; init; }
 }

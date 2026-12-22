@@ -23,25 +23,6 @@ public static class SmallSliceRule
         return new SlicedCounts(shown, shown.Contains(null) ? null : parts.Sum());
     }
 
-    /// <summary>
-    /// Whether a count may show beside one another screen shows of nearly the same items, as the items read twice beside the items measured (0088): only when the two are the same or apart by
-    /// the limit, so that subtracting one screen from the other never gives back a count too small. A count the other screen hides, or none there, leaves nothing to subtract from.
-    /// </summary>
-    /// <param name="count">The count of this screen.</param>
-    /// <param name="elsewhere">The count of the other screen, or none when it has none.</param>
-    /// <param name="limit">The limit of the small slice of the domain, one at least.</param>
-    public static bool ShowsBeside(long count, long? elsewhere, int limit)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
-        if (elsewhere is not { } other || (other > 0 && other < limit))
-        {
-            return true;
-        }
-
-        var apart = Math.Abs(count - other);
-        return apart == 0 || apart >= limit;
-    }
-
     /// <summary>The parts and the total that may be shown when the total is known elsewhere, as a campaign tells how many items it has: what hides takes the smallest parts shown along until it reaches the limit.</summary>
     /// <param name="parts">The counts of the table, none of them negative.</param>
     /// <param name="limit">The limit of the small slice of the domain, one at least.</param>
@@ -68,17 +49,23 @@ public static class SmallSliceRule
         return Along(sums, shown, limit);
     }
 
-    // The total less the parts shown gives back the sum of what hides, so the smallest part shown above zero hides too until that sum reaches the limit or nothing is left to take.
+    // The total less the parts shown gives back the sum of what hides, so the smallest part shown above zero hides too, with every part equal to it, since which of the equal hides would be a clue,
+    // until that sum tells no part or nothing is left to take. A zero hides only when no other part is left and the sum tells every part.
     private static SlicedCounts Along(IReadOnlyList<long> parts, IReadOnlyList<long?> cut, int limit)
     {
         var shown = cut.ToArray();
-        while (shown.Contains(null) && parts.Where((_, part) => shown[part] is null).Sum() < limit && shown.Any(count => count > 0))
+        while (Tells([.. parts.Where((_, part) => shown[part] is null)], limit) && Smallest(shown, parts.Sum(), limit) is { } smallest)
         {
-            shown[Array.IndexOf(shown, shown.Where(count => count > 0).Min())] = null;
+            shown = [.. shown.Select(count => count == smallest ? null : count)];
         }
 
         return new SlicedCounts(shown, shown.Contains(null) ? null : parts.Sum());
     }
+
+    // Below the limit the sum is too small itself; and parts all below the limit add up to the most they can only when each is the most it can be.
+    private static bool Tells(IReadOnlyList<long> hidden, int limit) => hidden.Count > 0 && (hidden.Sum() < limit || (hidden.All(count => count < limit) && hidden.Sum() == hidden.Count * (limit - 1L)));
+
+    private static long? Smallest(IReadOnlyList<long?> shown, long total, int limit) => shown.Where(count => count > 0).Min() ?? (total >= limit ? shown.Min() : null);
 
     private static bool IsSmall(long count, int limit) => count > 0 && count < limit;
 }

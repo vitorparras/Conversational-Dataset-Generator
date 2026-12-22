@@ -23,7 +23,7 @@ internal sealed class MeasurementCase : IAsyncDisposable
     private MeasurementCase(CampaignCase opened, long evaluator, IReadOnlyList<long> items)
     {
         (this.opened, Evaluator, Items) = (opened, evaluator, items);
-        Measurements = new Measurements(World.Content.DataSource, TimeProvider.System, CampaignReadingsMeasure.Measure, ReadTwiceCut.Told);
+        Measurements = new Measurements(World.Content.DataSource, TimeProvider.System, CampaignReadingsMeasure.Measure);
     }
 
     internal Measurements Measurements { get; }
@@ -88,7 +88,7 @@ internal sealed class MeasurementCase : IAsyncDisposable
         return series.Measurements;
     }
 
-    internal Task<MeasurementSeries> SeriesAsync(long campaign, long person) => Measurements.OfCampaignAsync(new CampaignAct(1, person), campaign, Limit, Token);
+    internal Task<MeasurementSeries> SeriesAsync(long campaign, long person) => Measurements.OfCampaignAsync(new CampaignAct(1, person), campaign, Token);
 
     /// <summary>The number of the grant of the person in the domain of the case.</summary>
     internal async Task<long> GrantAsync(long person) => long.Parse(

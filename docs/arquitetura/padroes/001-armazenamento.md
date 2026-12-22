@@ -16,7 +16,8 @@ Peça que lê e grava uma tabela. Vive em `core/src/Core.Persistence`, uma class
   mesma transação da linha: ou entra nas duas, ou em nenhuma (linhas 122 a 133).
 - A escrita que encontra outro escritor na cadeia é feita de novo por `ConflictRetry`
   (`core/src/Core.Persistence/Custody/ConflictRetry.cs`), com as tentativas e a espera num
-  `RetryPlan` (linhas 17 e 125 a 132).
+  `RetryPlan` (linhas 17 e 125 a 132). Quem grava na cadeia usa o plano comum,
+  `RetryPlan.OfTheChain`.
 - O resultado é tipo de resultado (`CustodyResult`), nunca exceção nem `null` para falha esperada.
 - Leitura só lê: `SeriesAsync` não acrescenta evento e devolve lista só de leitura.
 

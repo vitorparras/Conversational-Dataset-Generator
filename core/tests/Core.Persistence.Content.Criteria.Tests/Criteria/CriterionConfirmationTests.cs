@@ -66,7 +66,7 @@ public sealed class CriterionConfirmationTests
         var refused = await Assert.ThrowsAsync<CustodyChainBrokenException>(() => RecordAsync(world, confirmed: true));
 
         Assert.Equal("A confirmação do texto não entrou na cadeia de custódia; nada foi gravado.", refused.Message);
-        Assert.Equal((0L, 3L), (await world.InDomainAsync(1, Count), await world.ScalarAsync(ReversalReveals.AttemptsInTheChain)));
+        Assert.Equal((0L, 10L), (await world.InDomainAsync(1, Count), await world.ScalarAsync(ReversalReveals.AttemptsInTheChain)));
     }
 
     private static Task<CriterionOutcome> RecordAsync(ContentWorld world, bool confirmed) =>

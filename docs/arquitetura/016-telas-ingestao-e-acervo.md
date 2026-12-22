@@ -69,8 +69,8 @@ na versão que a função alcança ([006](../privacidade/006-acesso.md)).
   domínio maior, a gravação passa desse tempo até a busca ir para uma fila, na #1499. A medida é de
   quando cada leitura entrava sozinha na cadeia; hoje entram juntas, até 500 itens por vez.
 - Quem abre bloco, anota ou envia lote durante a busca espera o registro em curso terminar, e o
-  sistema faz até três tentativas. Se ainda assim colidir, a tela pede para repetir, e nada se
-  perde.
+  sistema faz até dez tentativas, com uma espera curta e sorteada entre elas. Se ainda assim
+  colidir, a tela pede para repetir, e nada se perde.
 - A K1 filtra pelo que o acervo já guarda. A origem filtra pelo que o envio do lote disse, origem
   declarada ou desconhecida, e por quem enviou; o texto da origem é selado e o filtro não o abre.
 - A coluna e o filtro de anotação da K1 (#1319) dizem até onde o item chegou: sem anotação, aguarda

@@ -30,19 +30,19 @@ public sealed class CustodyVerifierConflictTests
     }
 
     [DatabaseFact]
-    public async Task VerdictThatLosesFourTimesIsRecordedOnTheFifthTry()
+    public async Task VerdictThatLosesNineTimesIsRecordedOnTheTenthTry()
     {
         await using var database = new CustodyDatabase();
-        await ConflictOnVerdictAsync(database, conflicts: 4);
+        await ConflictOnVerdictAsync(database, conflicts: 9);
 
         var verification = await (await VerifierAsync(database)).VerifyAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(CustodyOutcome.Appended, verification.Recorded.Outcome);
-        Assert.Equal((1L, 5L), (await database.CountAsOwnerAsync(Verdicts), await database.CountAsOwnerAsync(TriesSoFar)));
+        Assert.Equal((1L, 10L), (await database.CountAsOwnerAsync(Verdicts), await database.CountAsOwnerAsync(TriesSoFar)));
     }
 
     [DatabaseFact]
-    public async Task VerdictThatAlwaysMeetsAnotherWriterIsTriedFiveTimesAndTheAnswerSaysConflictWithNothingWritten()
+    public async Task VerdictThatAlwaysMeetsAnotherWriterIsTriedTenTimesAndTheAnswerSaysConflictWithNothingWritten()
     {
         await using var database = new CustodyDatabase();
         await ConflictOnVerdictAsync(database, conflicts: int.MaxValue);
@@ -50,7 +50,7 @@ public sealed class CustodyVerifierConflictTests
         var verification = await (await VerifierAsync(database)).VerifyAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(CustodyOutcome.Conflict, verification.Recorded.Outcome);
-        Assert.Equal((0L, 5L), (await database.CountAsOwnerAsync(Verdicts), await database.CountAsOwnerAsync(TriesSoFar)));
+        Assert.Equal((0L, 10L), (await database.CountAsOwnerAsync(Verdicts), await database.CountAsOwnerAsync(TriesSoFar)));
     }
 
     /// <summary>The first inserts of the verdict into the chain are refused with a serialization failure, as a writer that meets another would be, and the tries are counted.</summary>

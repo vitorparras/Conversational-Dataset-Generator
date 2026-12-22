@@ -16,7 +16,7 @@ public sealed class PasswordResetLinks
     private const int SecretBytes = 32;
     private const int CodeLength = 43;
     private const int StoppedSaltBytes = 16;
-    private static readonly RetryPlan Retries = RetryPlan.Fixed(3, TimeSpan.FromMilliseconds(100));
+    private static readonly RetryPlan Retries = RetryPlan.OfTheChain();
 
     private readonly NpgsqlDataSource dataSource;
     private readonly PasswordDerivation derivation;

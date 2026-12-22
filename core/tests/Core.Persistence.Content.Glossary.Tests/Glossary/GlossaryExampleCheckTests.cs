@@ -124,7 +124,7 @@ public sealed class GlossaryExampleCheckTests
         var refused = await Assert.ThrowsAsync<CustodyChainBrokenException>(() => RecordAsync(world, "outro texto"));
 
         Assert.Equal("A recusa do exemplo não entrou na cadeia de custódia; nada foi gravado.", refused.Message);
-        Assert.Equal((0L, 3L), (await world.InDomainAsync(1, Count), await world.ScalarAsync(ReversalReveals.AttemptsInTheChain)));
+        Assert.Equal((0L, 10L), (await world.InDomainAsync(1, Count), await world.ScalarAsync(ReversalReveals.AttemptsInTheChain)));
     }
 
     [DatabaseFact]
@@ -291,7 +291,7 @@ public sealed class GlossaryExampleCheckTests
     }
 
     [DatabaseFact]
-    public async Task ConflictThatDoesNotPassCountsTheItemAfterThreeAttempts()
+    public async Task ConflictThatDoesNotPassCountsTheItemAfterTenAttempts()
     {
         await using var world = await ContentWorld.CreateAsync();
         _ = await ItemAsync(world, 1);
@@ -299,7 +299,7 @@ public sealed class GlossaryExampleCheckTests
 
         var refused = await RecordAsync(world, "ausente zqx");
 
-        Assert.Equal((new GlossaryRecording(GlossaryOutcome.MaterialNotOpened, 1), 3L), (refused, await world.ScalarAsync(ReversalReveals.AttemptsInTheChain)));
+        Assert.Equal((new GlossaryRecording(GlossaryOutcome.MaterialNotOpened, 1), 10L), (refused, await world.ScalarAsync(ReversalReveals.AttemptsInTheChain)));
     }
 
     [DatabaseFact]
@@ -313,7 +313,7 @@ public sealed class GlossaryExampleCheckTests
         var refused = await RecordAsync(world, "outro texto");
 
         Assert.Equal(new GlossaryRecording(GlossaryOutcome.MaterialNotOpened, 2), refused);
-        Assert.Equal((3L, 0L), (await world.ScalarAsync(ReversalReveals.AttemptsInTheChain), await world.ScalarAsync(Writings)));
+        Assert.Equal((10L, 0L), (await world.ScalarAsync(ReversalReveals.AttemptsInTheChain), await world.ScalarAsync(Writings)));
     }
 
     /// <summary>Whoever else writes to the chain meets the check once, and not at every text of the domain: the events of the items read together come from one transaction.</summary>

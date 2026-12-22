@@ -12,7 +12,7 @@ namespace Core.Persistence.ServerGuarantees;
 /// </summary>
 public sealed class GuaranteeVerifier
 {
-    private static readonly RetryPlan Retries = RetryPlan.Fixed(5, TimeSpan.FromMilliseconds(200));
+    private static readonly RetryPlan Retries = RetryPlan.OfTheChain();
 
     private readonly NpgsqlDataSource dataSource;
     private readonly EncryptedSample? sample;

@@ -19,7 +19,7 @@ public sealed partial class ContentWriter
     /// How many times a map is written when the database serializes it behind an emptying that committed first, the next attempt finding the item emptied and refused; and how many
     /// times an item is written when the event of its clearance meets another writing at the same link of the chain.
     /// </summary>
-    private static readonly RetryPlan MapAttempts = BatchPace.Over(3);
+    private static readonly RetryPlan MapAttempts = RetryPlan.OfTheChain();
 
     private const NpgsqlDbType IntegerArray = (NpgsqlDbType)((int)NpgsqlDbType.Array + (int)NpgsqlDbType.Integer);
 

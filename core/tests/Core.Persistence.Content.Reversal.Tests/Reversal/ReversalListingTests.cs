@@ -9,7 +9,7 @@ namespace Core.Persistence.Tests.Reversal;
 
 /// <summary>
 /// The lists of requests (issues 103 and 104): the person's own, newest first, with how many there are; the others' that wait for a decision, pending or expired; narrowed by
-/// item and by state, a page below the first is the first. And an act stopped behind another is tried again, up to three times in all.
+/// item and by state, a page below the first is the first. And an act stopped behind another is tried again, up to ten times in all.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class ReversalListingTests
@@ -115,9 +115,9 @@ public sealed class ReversalListingTests
 
     [DatabaseTheory]
     [InlineData(0, 1, true)]
-    [InlineData(2, 3, true)]
-    [InlineData(3, 3, false)]
-    public async Task AnActStoppedBehindAnotherIsTriedAgainUpToThreeTimes(int refusedFirst, long attempts, bool written)
+    [InlineData(9, 10, true)]
+    [InlineData(10, 10, false)]
+    public async Task AnActStoppedBehindAnotherIsTriedAgainUpToTenTimes(int refusedFirst, long attempts, bool written)
     {
         await using var world = await ContentWorld.CreateAsync();
         var second = await SecondCuratorAsync(world);

@@ -35,7 +35,7 @@ public sealed class ReversalRevelationRetryTests
 
     [DatabaseTheory]
     [InlineData(1)]
-    [InlineData(2)]
+    [InlineData(9)]
     public async Task ConflictOnRecordingTheReadingOfTheMapIsTriedAgainAndRevealsTheIdentity(int conflicts)
     {
         await using var world = await ContentWorld.CreateAsync();
@@ -50,7 +50,7 @@ public sealed class ReversalRevelationRetryTests
     }
 
     [DatabaseTheory]
-    [InlineData("40001", 3, CustodyOutcome.Conflict, 3L)]
+    [InlineData("40001", 10, CustodyOutcome.Conflict, 10L)]
     [InlineData("CE002", 1, CustodyOutcome.ChainBroken, 1L)]
     public async Task ReadingOfTheMapRefusedPastItsAttemptsRevealsNothing(string sqlState, int refusals, CustodyOutcome refusal, long attempts)
     {
@@ -129,7 +129,8 @@ public sealed class ReversalRevelationRetryTests
         clock.Advance(TimeSpan.FromSeconds(1));
         var revealed = await revealing.WaitAsync(TimeSpan.FromMinutes(1), Token);
 
-        Assert.Equal((TimeSpan.FromMilliseconds(200), 1L), (clock.Due, attemptsBeforeThePauseEnds));
+        Assert.InRange(clock.Due, TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(250));
+        Assert.Equal(1L, attemptsBeforeThePauseEnds);
         Assert.Equal((ReversalOutcome.Recorded, 2L), (revealed.Outcome, (long)(await world.ScalarAsync(AttemptsInTheChain))!));
     }
 

@@ -326,17 +326,20 @@ public sealed partial class MarkingFormRouteTests
         Assert.Empty(await world.ReadAsync(Rows));
     }
 
-    [DatabaseFact]
-    public async Task ChainThatRefusesGivesTheFormBackToSendAgain()
+    /// <summary>A broken chain and one where others took the link at every attempt end the same: nothing is recorded, and what was marked comes back with the warning to record it again.</summary>
+    [DatabaseTheory]
+    [InlineData("CE002")]
+    [InlineData("40001")]
+    public async Task ChainThatRefusesGivesTheFormBackToSendAgain(string sqlState)
     {
         await using var world = await MarkingWorld.CreateAsync();
         var opening = OpeningOf(await world.ScreenAsync(world.Item));
-        await world.RefuseInTheChainAsync();
+        await world.RefuseInTheChainAsync(sqlState: sqlState);
 
         var refused = await world.ScreenAsync(world.Item, Marked(opening, ["zqx-cat-b"], "zqx-cat-b"));
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, refused.Status);
-        Assert.Contains("A anotação não foi gravada.", refused.Page, StringComparison.Ordinal);
+        Assert.Contains("A anotação não foi gravada. O que você marcou continua aqui; grave de novo em instantes.", refused.Page, StringComparison.Ordinal);
         Assert.Equal(opening, OpeningOf(refused));
         Assert.Equal(["zqx-cat-b", "zqx-cat-b", "alto"], CheckedIn(refused.Page));
         Assert.Empty(await world.ReadAsync(Rows));

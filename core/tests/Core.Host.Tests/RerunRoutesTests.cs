@@ -250,8 +250,8 @@ public sealed class RerunRoutesTests
             "CREATE SEQUENCE public.zqx_tries; "
             + "CREATE FUNCTION public.zqx_last_try_waits() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
             + "DECLARE n bigint := nextval('public.zqx_tries'); BEGIN "
-            + "IF n = 3 THEN PERFORM pg_advisory_xact_lock(" + Gate + "); END IF; "
-            + "IF n <= 3 THEN RAISE EXCEPTION 'conflict' USING ERRCODE = '40001'; END IF; RETURN NEW; END $f$; "
+            + "IF n = 10 THEN PERFORM pg_advisory_xact_lock(" + Gate + "); END IF; "
+            + "IF n <= 10 THEN RAISE EXCEPTION 'conflict' USING ERRCODE = '40001'; END IF; RETURN NEW; END $f$; "
             + "CREATE TRIGGER zqx_last_try_waits BEFORE INSERT ON content.sanitization_rerun_item FOR EACH ROW EXECUTE FUNCTION public.zqx_last_try_waits()");
         await using var holder = new NpgsqlConnection(database.SuperuserConnectionString);
         await holder.OpenAsync(TestContext.Current.CancellationToken);

@@ -14,7 +14,7 @@ public sealed class ChainSealer
     private const string ReadDigestAt = "SELECT digest FROM public.custody_event WHERE sequence = @sequence";
     private const string ReadRecordOf = "SELECT min(sequence) FROM public.custody_event WHERE step = 'seal_recorded' AND item_id = @sequence";
 
-    private static readonly RetryPlan Retries = RetryPlan.Fixed(3, TimeSpan.FromMilliseconds(200));
+    private static readonly RetryPlan Retries = RetryPlan.OfTheChain();
     private readonly NpgsqlDataSource dataSource;
     private readonly TimeProvider time;
 

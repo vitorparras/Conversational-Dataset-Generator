@@ -1,0 +1,138 @@
+using Core.Ingestion.Contracts.Measuring;
+
+namespace Core.Ingestion.Tests.Measuring;
+
+/// <summary>What the progress and the agreement tell beside one another, in campaigns small enough to count by hand, with the limit of five.</summary>
+public sealed class SmallGroupsTests
+{
+    private const CampaignNumbers Everything = CampaignNumbers.Decided | CampaignNumbers.Waiting | CampaignNumbers.Twice | CampaignNumbers.Items | CampaignNumbers.Rest;
+
+    // Every item is of two people, who read it; ten of the readings diverged, and the measured that are not decided are divergences still open.
+    [Theory]
+    [InlineData(20, true)]
+    [InlineData(21, false)]
+    [InlineData(24, false)]
+    [InlineData(25, true)]
+    public void DecidedShowsBesideTheMeasuredByTheDivergencesTheyLeave(int measured, bool shows)
+    {
+        var now = new ToldCampaign(20, 0, measured, measured);
+
+        var told = ProgressCut.Of(now, null, [Agreement(now, measured)], new SmallGroups(everyoneTwice: true, 5));
+
+        Assert.Equal(shows, told.HasFlag(CampaignNumbers.Decided));
+    }
+
+    // The same campaigns, the progress read first: the agreement publishes last, and hides that nobody was undecided and nothing repeated, without which the difference counts no group.
+    [Theory]
+    [InlineData(20, 0)]
+    [InlineData(21, null)]
+    [InlineData(24, null)]
+    [InlineData(25, 0)]
+    public void MeasuredShowsBesideTheDecidedWithoutTheOnesLeftOutWhenTheyLeaveFewDivergences(int measured, int? leftOut)
+    {
+        var now = new ToldCampaign(20, 0, measured, measured, CampaignNumbers.Decided);
+
+        var told = MeasurementCut.Of(Agreement(now, measured), [new CampaignScreen(now)], new SmallGroups(everyoneTwice: true, 5));
+
+        Assert.Equal(new MeasuredCounts(measured, 10, 0, leftOut, leftOut, EveryReplicated: false), told);
+    }
+
+    // The items read twice and not measured are the ones somebody did not decide, too few for the agreement to tell them.
+    [Theory]
+    [InlineData(60, true)]
+    [InlineData(61, false)]
+    [InlineData(64, false)]
+    [InlineData(65, true)]
+    public void ReadTwiceShowsBesideTheMeasuredByTheUndecidedTheyLeave(int twice, bool shows)
+    {
+        var now = new ToldCampaign(100, 0, twice, 200);
+        var agreement = new CampaignScreen(now, new MeasuredCounts(60, 20, null, null, null, EveryReplicated: false));
+
+        var told = ProgressCut.Of(now, null, [agreement], new SmallGroups(everyoneTwice: false, 5));
+
+        Assert.Equal(shows, told.HasFlag(CampaignNumbers.Twice));
+    }
+
+    // 62 read twice and 40 of one reading, less 60 decided and 38 waiting, are the 4 divergences still open.
+    [Fact]
+    public void ReadTwiceAndSingleReadingLessDecidedAndWaitingAreTheOpenDivergences()
+    {
+        var now = new ToldCampaign(60, 38, 62, 202, Everything);
+
+        Assert.True(new SmallGroups(everyoneTwice: false, 5).GivenBackBy([new CampaignScreen(now), OfOneReading(now)]));
+    }
+
+    [Fact]
+    public void ProgressReadLastHidesOneOfTheFourNumbers()
+    {
+        var now = new ToldCampaign(60, 38, 62, 202);
+
+        var told = ProgressCut.Of(now, null, [OfOneReading(now)], new SmallGroups(everyoneTwice: false, 5));
+
+        Assert.Equal(CampaignNumbers.Decided | CampaignNumbers.Twice | CampaignNumbers.Items, told);
+    }
+
+    [Fact]
+    public void MeasurementMadeLastHidesTheSingleReadingAndKeepsTheMeasured()
+    {
+        var now = new ToldCampaign(60, 38, 62, 202, Everything);
+
+        var told = MeasurementCut.Of(OfOneReading(now), [new CampaignScreen(now)], new SmallGroups(everyoneTwice: false, 5));
+
+        Assert.Equal(new MeasuredCounts(62, 10, null, 0, 0, EveryReplicated: false), told);
+    }
+
+    // The decided include the items of one person, so 60 of them and 62 measured are 2 apart and count no item at all.
+    [Fact]
+    public void DifferenceThatCountsNoItemHidesNothing()
+    {
+        var now = new ToldCampaign(60, 0, 62, 202, CampaignNumbers.Decided);
+        var agreement = new CampaignScreen(now, new MeasuredCounts(62, 30, null, 0, 0, EveryReplicated: false));
+
+        Assert.Equal(agreement.Measured, MeasurementCut.Of(agreement, [new CampaignScreen(now)], new SmallGroups(everyoneTwice: false, 5)));
+    }
+
+    // 161 decided, less 129 of one reading, less the 20 read twice and the 9 waiting of the reading before: 3 items nobody had read then, which two people read since.
+    [Fact]
+    public void TwoReadingsAndAMeasurementTogetherGiveBackWhatNoTwoOfThemDo()
+    {
+        var before = new CampaignScreen(new ToldCampaign(110, 9, 20, 161, CampaignNumbers.Twice | CampaignNumbers.Waiting));
+        var now = new CampaignScreen(new ToldCampaign(161, 0, 32, 161, CampaignNumbers.Decided));
+        var agreement = new CampaignScreen(now.At, new MeasuredCounts(32, 8, 129, 0, 0, EveryReplicated: false));
+        var groups = new SmallGroups(everyoneTwice: false, 5);
+
+        Assert.True(groups.GivenBackBy([before, now, agreement]));
+        Assert.False(groups.GivenBackBy([before, now]));
+        Assert.False(groups.GivenBackBy([before, agreement]));
+        Assert.False(groups.GivenBackBy([now, agreement]));
+    }
+
+    // Of 68, 47 of one reading and 8 measured; 11 were undecided the time before, and how many are now is hidden, for it moved too little. The 21 read twice, less the 8 and the 11, are the 2 it moved by.
+    // The agreement alone gives 2 as well, but of the items undecided, repeated or not read yet.
+    [Fact]
+    public void ReadTwiceOfTheSameCountsAsTheMeasurementGivesBackWhatItHidOfTheUndecided()
+    {
+        var before = new CampaignScreen(new ToldCampaign(30, 20, 16, 68), new MeasuredCounts(5, 5, 38, 11, 0, EveryReplicated: false));
+        var last = new CampaignScreen(new ToldCampaign(45, 10, 21, 68), new MeasuredCounts(8, 8, 47, null, null, EveryReplicated: false));
+        var groups = new SmallGroups(everyoneTwice: false, 3);
+
+        Assert.False(groups.GivenBackBy([before, last]));
+        Assert.True(groups.GivenBackBy([before, last, new CampaignScreen(last.At with { Told = CampaignNumbers.Twice | CampaignNumbers.Items })]));
+    }
+
+    [Fact]
+    public void CampaignOfFewItemsTellsItsZerosAlone()
+    {
+        var few = new ToldCampaign(0, 0, 0, 3);
+
+        Assert.Equal(CampaignNumbers.Decided | CampaignNumbers.Waiting | CampaignNumbers.Twice, ProgressCut.Of(few, null, [], new SmallGroups(everyoneTwice: true, 5)));
+    }
+
+    [Fact]
+    public void LimitBelowOneIsRefused() => Assert.Throws<ArgumentOutOfRangeException>(() => new SmallGroups(everyoneTwice: true, 0));
+
+    private static CampaignScreen Agreement(ToldCampaign now, int measured) =>
+        new(now, new MeasuredCounts(measured, 10, 0, 0, 0, EveryReplicated: false));
+
+    private static CampaignScreen OfOneReading(ToldCampaign now) => new(now, new MeasuredCounts(62, 10, 40, 0, 0, EveryReplicated: false));
+}

@@ -1,0 +1,150 @@
+namespace Core.Ingestion.Contracts.Measuring;
+
+/// <summary>
+/// Whether the counts several screens told of one campaign, added to and subtracted from one another, give back how many items a small group has: one or more, and fewer than the limit. A group is a set of
+/// the ways an item may go over the moments of the screens, so a difference that is small by coincidence, and counts no item, is none.
+/// </summary>
+/// <param name="everyoneTwice">Whether every item of the campaign is of two people.</param>
+/// <param name="limit">The limit of the small slice of the domain, one at least.</param>
+public sealed class SmallGroups(bool everyoneTwice, int limit)
+{
+    // The counts are whole and the elimination divides by small whole numbers.
+    private const double Close = 1e-6;
+
+    /// <summary>The limit of the small slice of the domain.</summary>
+    public int Limit { get; } = limit > 0 ? limit : throw new ArgumentOutOfRangeException(nameof(limit), limit, "The limit is one at least.");
+
+    /// <summary>Whether the screens, put together, give back the count of a small group. What the agreement and the total of the campaign give back by themselves is weighed elsewhere, and is none of it.</summary>
+    /// <param name="screens">What each screen told, the last published last.</param>
+    public bool GivenBackBy(IReadOnlyCollection<CampaignScreen> screens)
+    {
+        ArgumentNullException.ThrowIfNull(screens);
+
+        // Within a campaign no item comes, and the items decided and the ones read twice only grow: that puts the screens in order.
+        CampaignScreen[] ordered = [.. screens.OrderByDescending(screen => screen.At.Items).ThenBy(screen => screen.At.Decided + screen.At.Twice).ThenBy(screen => screen.At.Waiting)];
+        int[] apart = [.. Enumerable.Range(0, ordered.Length)];
+
+        // Two screens of the same counts may be of one moment, or of two with some items gone each way: whoever reads them may take them as either.
+        int[] together = [.. apart.Select(at => Array.FindIndex(ordered, screen => MomentOf(screen) == MomentOf(ordered[at])))];
+        return GivenBackBy(ordered, together) || (!together.SequenceEqual(apart) && GivenBackBy(ordered, apart));
+    }
+
+    private bool GivenBackBy(CampaignScreen[] screens, int[] moments)
+    {
+        var numbers = screens.SelectMany((screen, at) => screen.Numbers().Select(number => (Moment: moments[at], number.Counts, number.Told, number.Weighed))).ToArray();
+        var ways = ItemStanding.Paths(screens.Length, everyoneTwice).Select(path => numbers.Select(number => number.Counts(path[number.Moment]) ? 1d : 0d).ToArray()).DistinctBy(string.Concat).ToArray();
+
+        // One row for each count told: one or zero for each way an item may go, by whether it is counted, and at the end the count. Ways no count tells apart are one.
+        double[][] rows = [.. numbers.Select((number, row) => (double[])[.. ways.Select(way => way[row]), number.Told])];
+        var all = Weigh(rows);
+        if (all.LeavesSmall)
+        {
+            return true;
+        }
+
+        // The same group only: one of the agreement that takes in ways the other screens leave open is another, even of the same count.
+        var known = Weigh([.. rows.Where((_, row) => numbers[row].Weighed)]).Groups.Select(group => string.Join(',', group.Intersect(all.Open))).ToHashSet();
+        return all.Groups.Exists(group => !known.Contains(string.Join(',', group)));
+    }
+
+    /// <summary>The small groups some counts give back, each by its ways, the ways left open and whether a count is left that no group explains. No item went the ways of a group of none.</summary>
+    private Weighing Weigh(double[][] rows)
+    {
+        var open = rows is [] ? [] : Enumerable.Range(0, rows[0].Length - 1).ToArray();
+        while (open.Length > 0)
+        {
+            var (basis, left) = Reduced([.. rows.Select(row => (double[])[.. open.Select(way => row[way]), row[^1]])]);
+            var groups = Groups(basis);
+            var empty = groups.FindAll(group => IsZero(group[^1]));
+            if (empty.Count == 0 || left.Any(IsSmall))
+            {
+                return new Weighing(groups.ConvertAll(group => open.Where((_, column) => !IsZero(group[column])).ToArray()), open, left.Any(IsSmall));
+            }
+
+            open = [.. open.Where((_, column) => empty.TrueForAll(group => IsZero(group[column])))];
+        }
+
+        return new Weighing([], open, LeavesSmall: false);
+    }
+
+    private static bool IsZero(double value) => Math.Abs(value) < Close;
+
+    private bool IsSmall(double value) => !IsZero(value) && Math.Abs(value) < Limit - Close;
+
+    private static ToldCampaign MomentOf(CampaignScreen screen) => screen.At with { Told = CampaignNumbers.None };
+
+    /// <summary>The rows reduced to one leading column each, and the counts left by the ones the others already gave.</summary>
+    private static (double[][] Basis, double[] Left) Reduced(double[][] rows)
+    {
+        double[][] reduced = [.. rows.Select(row => row.ToArray())];
+        var done = 0;
+        for (var column = 0; reduced.Length > done && column < reduced[0].Length - 1; column++)
+        {
+            var pivot = Enumerable.Range(done, reduced.Length - done).MaxBy(row => Math.Abs(reduced[row][column]));
+            if (IsZero(reduced[pivot][column]))
+            {
+                continue;
+            }
+
+            (reduced[done], reduced[pivot]) = (reduced[pivot], reduced[done]);
+            var lead = reduced[done][column];
+            reduced[done] = [.. reduced[done].Select(value => value / lead)];
+            foreach (var row in Enumerable.Range(0, reduced.Length).Where(row => row != done && !IsZero(reduced[row][column])))
+            {
+                Subtract(reduced[row], reduced[done], reduced[row][column]);
+            }
+
+            done++;
+        }
+
+        return (reduced[..done], [.. reduced[done..].Select(row => row[^1])]);
+    }
+
+    private static void Subtract(double[] row, double[] other, double times)
+    {
+        for (var column = 0; column < row.Length; column++)
+        {
+            row[column] -= times * other[column];
+        }
+    }
+
+    /// <summary>
+    /// Every sum of the rows, each taken once or not at all, that counts each way once or not at all and comes to less than the limit: since each row leads a column of its own, no other sum does.
+    /// </summary>
+    private List<double[]> Groups(double[][] basis)
+    {
+        if (basis is [])
+        {
+            return [];
+        }
+
+        // The columns no row after the one given changes any more.
+        var settled = Enumerable.Range(0, basis.Length).Select(row => Enumerable.Range(0, basis[0].Length - 1)
+            .Where(column => !IsZero(basis[row][column]) && basis[(row + 1)..].All(later => IsZero(later[column]))).ToArray()).ToArray();
+        List<double[]> groups = [];
+        Take(0, new double[basis[0].Length]);
+        return groups;
+
+        void Take(int row, double[] sum)
+        {
+            if (row == basis.Length)
+            {
+                if (sum[^1] > -Close && sum[^1] < Limit - Close && sum[..^1].Any(value => !IsZero(value)))
+                {
+                    groups.Add(sum);
+                }
+
+                return;
+            }
+
+            double[] taken = [.. sum];
+            Subtract(taken, basis[row], -1);
+            foreach (var next in new[] { sum, taken }.Where(next => settled[row].All(column => IsZero(next[column]) || IsZero(next[column] - 1))))
+            {
+                Take(row + 1, next);
+            }
+        }
+    }
+
+    private sealed record Weighing(List<int[]> Groups, int[] Open, bool LeavesSmall);
+}

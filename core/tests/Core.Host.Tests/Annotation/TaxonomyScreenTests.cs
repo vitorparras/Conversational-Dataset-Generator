@@ -58,7 +58,9 @@ public sealed class TaxonomyScreenTests
 
         var page = await RenderAsync("zqx-dominio-a", shown, since: null, recordsEntries: recordsEntries, withheld: ["zqx-cat-a"]);
 
-        Assert.Equal(recordsEntries ? 1 : 0, page.Split("Exemplo retirado: aparece no material.").Length - 1);
+        const string told = "Exemplo retirado: aparece no material.";
+        var second = page.IndexOf("<dt>Categoria ZQX B</dt>", StringComparison.Ordinal);
+        Assert.Equal((recordsEntries, false), (page[..second].Contains(told, StringComparison.Ordinal), page[second..].Contains(told, StringComparison.Ordinal)));
         Assert.Equal(1, page.Split("<dt>Inclui</dt>").Length - 1);
         Assert.Contains("exemplo zqx tres", page, StringComparison.Ordinal);
     }

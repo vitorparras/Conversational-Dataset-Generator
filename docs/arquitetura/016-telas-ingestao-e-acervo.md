@@ -55,8 +55,14 @@ na versão que a função alcança ([006](../privacidade/006-acesso.md)).
   alterado ou cortado não é encontrado.
 - O material que entra depois é comparado com os exemplos já escritos, do glossário e da taxonomia
   em vigor. O que aparece nele some da K3 e da N2, e só a Curadoria lê, no lugar, "Exemplo retirado:
-  aparece no material." O material entra do mesmo jeito. O exemplo não volta, nem se o lote for
-  rejeitado: a Curadoria grava o verbete de novo com outro, ou sobe versão nova da taxonomia.
+  aparece no material." O material entra do mesmo jeito, salvo se um exemplo do glossário não
+  abrir para a comparação: aí ele é recusado inteiro. O exemplo não volta, nem se o lote for
+  rejeitado: a Curadoria grava o verbete de novo com outro, ou sobe versão nova da taxonomia. Se o
+  sistema cair depois de gravar os itens e antes da comparação, o lote fica aberto e o exemplo
+  continua à mostra.
+- A versão da taxonomia que volta a valer depois de outra é conferida na partida, contra o material
+  que entrou enquanto ela estava fora, como diz a [064](../operacao/064-arquivo-da-taxonomia.md).
+  Essa partida leva cerca de 15 ms por item do domínio, e as seguintes não repetem a conferência.
 - O tempo aceitável para gravar um verbete é de 10 segundos. Com essa busca, a gravação leva
   cerca de 15 ms por item, medidos com 100 itens (1,5 s) e com 1.002 (14,8 s) na #1411. Por essa
   proporção, os 10 segundos cobrem cerca de 670 itens, número estimado e não medido diretamente. No

@@ -125,6 +125,18 @@ conferi-las:
 - **Duas partidas ao mesmo tempo com arquivos diferentes.** A versão que a outra grava durante a
   espera é comparada, mas ainda pode receber a primeira anotação antes de esta terminar.
 
+## Voltar a uma versão já gravada
+
+O material que entra é comparado só com os exemplos da versão em uso. Por isso, a versão que volta
+a valer depois de outra, seja uma antiga ou a última gravada, é conferida na partida se entrou
+material desde a última conferência dela. A categoria que já teve o exemplo retirado não entra na
+conferência, porque não aparece em tela nenhuma.
+
+A partida registra na cadeia, como do sistema, a versão que voltou e o último item do domínio
+naquele momento. A conferência leva cerca de 15 ms por item do domínio, pela medida da #1411.
+Partir de novo com a versão em uso não confere nada, e o domínio que nunca trocou de versão não
+paga esse tempo. O material que outro processo do núcleo grava durante a partida não é visto.
+
 ## O que a partida recusa
 
 A partida para, e a recusa nomeia o domínio, o arquivo e o defeito, quando:
@@ -142,10 +154,11 @@ A partida para, e a recusa nomeia o domínio, o arquivo e o defeito, quando:
   categorias: a recusa diz a versão gravada. Suba uma vez com o arquivo dela, e depois com o novo;
 - o domínio tem campanha aberta em outra versão: a recusa diz qual. Volte o arquivo anterior e só
   suba o novo depois de encerrar a campanha;
-- um exemplo de versão nova aparece no material: a recusa diz a categoria, e nunca o exemplo nem o
-  item. Escreva outro no arquivo;
-- a versão é nova e a chave mestra não pôde ser lida, ou algum item não abriu: sem ler o material,
-  os exemplos não são conferidos. A recusa diz quantos itens foram.
+- um exemplo de versão nova, ou de versão que volta a valer, aparece no material: a recusa diz a
+  categoria, e nunca o exemplo nem o item. Escreva outro no arquivo, com versão nova;
+- os exemplos precisam ser conferidos e a chave mestra não pôde ser lida, ou algum item não abriu. A
+  recusa diz quantos itens foram;
+- a versão volta a valer e a cadeia de custódia não aceita o registro da volta.
 
 Com um domínio recusado, nenhum sobe. A partida que carrega diz, por domínio, a versão, o arquivo e
 o resumo, e a rota `GET /taxonomy` ([060](060-configuracao-do-nucleo.md)) devolve o que carregou,

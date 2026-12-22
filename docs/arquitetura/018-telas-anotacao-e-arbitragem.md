@@ -111,6 +111,8 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   diz isso e abre um formulário novo. Reenviar a mesma página não grava a segunda anotação.
 - Gravada a anotação, a pessoa vai para a lista, que diz "Anotação gravada". O reenvio da mesma
   página leva à lista com o aviso de que ela já estava gravada. Nenhum dos dois diz qual item foi.
+  O endereço leva o número da abertura, e o aviso só sai se dela a pessoa gravou mesmo: endereço
+  digitado, vencido ou de outra pessoa não diz nada.
 - Com a mesma página em duas abas e marcas diferentes, grava a que chega primeiro. Gravada a
   mensagem ou a seção, a outra aba só fica sabendo que já estava gravada. Gravado o material
   inteiro, ela recebe um aviso, a lista do que foi gravado e as próprias marcas, e só grava se a

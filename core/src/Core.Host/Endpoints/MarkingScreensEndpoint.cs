@@ -60,7 +60,7 @@ internal static class MarkingScreensEndpoint
         var form = await RequestReader.FormAsync(context);
         if (form is not null && form[MaterialText.ActKey] == MarkingForm.RecordAct && sources.Opened?.Of(form[MarkingForm.OpeningField], target) is { } opened && await opened.HasRecordedAsync())
         {
-            return RecordedAs(context, WorkListScreen.Outcome.Before);
+            return RecordedAs(context, form, WorkListScreen.Outcome.Before);
         }
 
         if (await GivenBackAsync(context, sources, target, form) is { } given)
@@ -169,7 +169,7 @@ internal static class MarkingScreensEndpoint
         var (target, shown) = await ClosedAsync(reached, form, context.RequestAborted);
         if (form is not null && string.Equals(form[MaterialText.ActKey], MarkingForm.RecordAct, StringComparison.Ordinal))
         {
-            return Answer(context, shown, await PostedAsync(context, sources, target, form));
+            return Answer(context, shown, form, await PostedAsync(context, sources, target, form));
         }
 
         // A piece of the support removed from its list shows the page again, as a load of it: what was marked is kept first, under the same opening, and no text is opened.
@@ -250,7 +250,7 @@ internal static class MarkingScreensEndpoint
     }
 
     // The annotation recorded leads to the list, which a reload never posts again; one refused gives the form back beside the outline, and opens no text.
-    private static IResult Answer(HttpContext context, Page shown, MarkingFormPost.Posted? posted)
+    private static IResult Answer(HttpContext context, Page shown, IFormCollection form, MarkingFormPost.Posted? posted)
     {
         if (posted is null)
         {
@@ -259,7 +259,7 @@ internal static class MarkingScreensEndpoint
 
         if (posted.Recorded is { } recorded)
         {
-            return RecordedAs(context, recorded);
+            return RecordedAs(context, form, recorded);
         }
 
         if (posted.Refused is not { } refused)
@@ -332,7 +332,8 @@ internal static class MarkingScreensEndpoint
         };
     }
 
-    private static IResult RecordedAs(HttpContext context, WorkListScreen.Outcome outcome) => PageRedirect.Of(context, WorkListScreen.AddressAfter(outcome));
+    private static IResult RecordedAs(HttpContext context, IFormCollection form, WorkListScreen.Outcome outcome) =>
+        PageRedirect.Of(context, WorkListScreen.AddressAfter(outcome, form[MarkingForm.OpeningField].ToString()));
 
     private static RazorComponentResult<ScreenFrame> Shown(HttpContext context, Page page)
     {

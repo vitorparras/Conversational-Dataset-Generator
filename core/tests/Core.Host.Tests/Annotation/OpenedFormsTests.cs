@@ -293,6 +293,29 @@ public sealed class OpenedFormsTests
     }
 
     [Fact]
+    public async Task OnlyTheOpeningThatRecordedSaysSoAndOnlyToItsPerson()
+    {
+        var forms = new OpenedForms(clock);
+        var (sent, unsent) = (forms.Open(Target, "zqx-ficha"), forms.Open(Target, "zqx-outra"));
+        _ = await Assert.IsType<OpenedForm>(forms.Of(sent, Target)).RecordOnceAsync("zqx-um", () => Task.FromResult(Recorded));
+
+        Assert.True(forms.HasRecorded(sent, Target.Reader));
+        Assert.False(forms.HasRecorded(sent, reader: 9));
+        Assert.All(new[] { unsent, "zqx-forjada", "", null }, opening => Assert.False(forms.HasRecorded(opening, Target.Reader)));
+    }
+
+    [Fact]
+    public async Task OpeningThatRecordedSaysSoUntilItExpires()
+    {
+        var forms = new OpenedForms(clock);
+        var sent = forms.Open(Target, "zqx-ficha");
+        _ = await Assert.IsType<OpenedForm>(forms.Of(sent, Target)).RecordOnceAsync("zqx-um", () => Task.FromResult(Recorded));
+        clock.Advance(TimeSpan.FromHours(8));
+
+        Assert.False(forms.HasRecorded(sent, Target.Reader));
+    }
+
+    [Fact]
     public async Task ReadingWaitsForTheOneOfThePersonOnTheMaterialAndForNoOther()
     {
         var forms = new OpenedForms(clock);

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Core.Host.Marking;
 using Core.Host.Screens;
 using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Campaigning;
@@ -19,7 +20,8 @@ internal static class WorkListScreensEndpoint
     internal static void Map(IEndpointRouteBuilder endpoints) =>
         _ = endpoints.MapGet(ScreenPaths.WorkList, ShowAsync).WithMetadata(ScreenAccess.OfFunction(WorkListScreen.Title, Place, PersonFunctions.Annotation));
 
-    private static async Task<IResult> ShowAsync(HttpContext context, [FromServices] WorkList? work, [FromServices] Campaigns? campaigns, [FromServices] DomainListing? listing)
+    private static async Task<IResult> ShowAsync(
+        HttpContext context, [FromServices] WorkList? work, [FromServices] Campaigns? campaigns, [FromServices] DomainListing? listing, [FromServices] OpenedForms? opened)
     {
         if (work is null || campaigns is null || listing is null)
         {
@@ -38,14 +40,15 @@ internal static class WorkListScreensEndpoint
             [nameof(WorkListScreen.WithoutCampaign)] =
                 domain is not null && await campaigns.CurrentAsync(new CampaignAct(domain.Id, RequestReader.ReaderOf(context)), context.RequestAborted) is null,
             [nameof(WorkListScreen.Situation)] = situation,
-            [nameof(WorkListScreen.Recorded)] = RecordedOf(query),
+            [nameof(WorkListScreen.Recorded)] = RecordedOf(query, opened, RequestReader.ReaderOf(context)),
         };
         return ScreenResult.Of(context, typeof(WorkListScreen), WorkListScreen.Title, screen);
     }
 
-    private static WorkListScreen.Outcome? RecordedOf(IQueryCollection address)
+    // The address alone proves nothing: only the opening of the person that recorded an annotation gives the notice.
+    private static WorkListScreen.Outcome? RecordedOf(IQueryCollection address, OpenedForms? opened, long reader)
     {
-        if (!address.ContainsKey(WorkListScreen.RecordedKey))
+        if (opened?.HasRecorded(address[WorkListScreen.RecordedKey], reader) != true)
         {
             return null;
         }

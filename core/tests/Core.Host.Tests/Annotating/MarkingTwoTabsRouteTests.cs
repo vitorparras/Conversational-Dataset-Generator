@@ -35,8 +35,8 @@ public sealed partial class MarkingTwoTabsRouteTests
 
         var second = await world.ScreenAsync(world.Item, Marked(opening, "zqx-cat-b"), leaving: Token);
 
-        Assert.Equal((HttpStatusCode.SeeOther, WorkListScreen.AddressAfter(WorkListScreen.Outcome.Now)), (first.Status, first.Location));
-        Assert.Equal((HttpStatusCode.SeeOther, WorkListScreen.AddressAfter(WorkListScreen.Outcome.Before)), (second.Status, second.Location));
+        Assert.Equal((HttpStatusCode.SeeOther, WorkListScreen.AddressAfter(WorkListScreen.Outcome.Now, opening)), (first.Status, first.Location));
+        Assert.Equal((HttpStatusCode.SeeOther, WorkListScreen.AddressAfter(WorkListScreen.Outcome.Before, opening)), (second.Status, second.Location));
         Assert.Equal(["item|zqx-cat-a|-"], await world.ReadAsync(Rows));
     }
 

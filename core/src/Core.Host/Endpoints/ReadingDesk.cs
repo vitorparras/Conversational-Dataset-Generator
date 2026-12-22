@@ -75,6 +75,13 @@ internal sealed class ReadingDesk
             return new BlockRead { Outcome = ContentReadOutcome.NotFound };
         }
 
+        return await BlockAsync((startup, source), reader, domainId, items, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The texts of the items given, once the desk that asks knows the person reaches them; none when the key cannot be read, and then nothing was read.</summary>
+    internal static async Task<BlockRead?> BlockAsync((IServiceProvider Startup, NpgsqlDataSource Source) from, long reader, int domainId, IReadOnlyList<long> items, CancellationToken cancellationToken)
+    {
+        var (startup, source) = from;
         if (startup.GetService<IMasterKeySource>() is not { } keys)
         {
             return null;

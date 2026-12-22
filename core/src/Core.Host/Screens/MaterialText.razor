@@ -64,29 +64,14 @@
                 @foreach (var part in Block)
                 {
                     <li>
-                        <p class="status">
-                            @Heading(part)
-                            @if (part.Structure?.SaidAt is { } said)
-                            {
-                                <Moment At="said" />
-                            }
-                            <span>Item @part.ItemId.ToString(CultureInfo.InvariantCulture)</span>
-                            @if (part.ItemId == Shown.Target)
-                            {
-                                <StateMark Kind="StateMark.Tone.Good"><span class="mark__shape" aria-hidden="true">◆</span>Alvo</StateMark>
-                            }
-                            else if (Shown.ReadOnly.Contains(part.ItemId))
-                            {
-                                <StateMark>@OnlyRead</StateMark>
-                            }
-                        </p>
+                        <PartHead Part="part" Total="Shown.Total" Target="Shown.Target" ReadOnly="@Shown.ReadOnly.Contains(part.ItemId)" />
                         @if (Texts?.GetValueOrDefault(part.ItemId) is { Outcome: ContentReadOutcome.Read, Text: { } text })
                         {
                             <SupportedText Item="part.ItemId" Text="@text" Search="@Shown.Search" Form="Form" />
                         }
                         else if (Texts is not null)
                         {
-                            <p>@Unread(part)</p>
+                            <p>@PartHead.Unread(part, Texts.GetValueOrDefault(part.ItemId)?.Outcome)</p>
                         }
                     </li>
                 }
@@ -216,25 +201,4 @@
     private IReadOnlyList<Field.Option> AuthorOptions() => [new("", "Todas"), .. Shown.Authors.Select(marker => new Field.Option(marker, marker))];
 
     private string Action => ScreenPaths.MarkingItemOf(Shown.Target);
-
-    // The head of each item by its form: the message by its author's marker and what it answers, the comment by its author's marker, or as not declared when it was written without one, the section and the passage by their place.
-    private string Heading(MaterialPart part) => (part.Form, part.Structure) switch
-    {
-        (_, null) => "Item sem estrutura",
-        ("conversation", { AuthorMarker: { } author, RepliesTo: { } replied }) => $"{author}, em resposta à mensagem {replied + 1}",
-        ("conversation", { AuthorMarker: { } author }) => author,
-        ("conversation", { Position: var at }) => $"Mensagem {at + 1} de {Shown.Total}, autoria não declarada",
-        ("comment", { AuthorMarker: { } author }) => $"Comentário de {author}",
-        ("comment", _) => "Comentário, autoria não declarada",
-        ("document", { Position: var at }) => $"Seção {at + 1} de {Shown.Total}",
-        ("labeled_sequence", { Position: var at }) => $"Trecho {at + 1} de {Shown.Total}",
-        (_, { Position: var at }) => $"Parte {at + 1} de {Shown.Total}",
-    };
-
-    private string Unread(MaterialPart part) => Texts?.GetValueOrDefault(part.ItemId)?.Outcome switch
-    {
-        ContentReadOutcome.Withheld => ItemScreen.WithheldNote,
-        _ when part.Emptied => ItemScreen.NoText,
-        _ => "Sem versão pseudonimizada para ler.",
-    };
 }

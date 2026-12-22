@@ -121,6 +121,7 @@ internal sealed class MarkingWorld : IAsyncDisposable
                 .AddSingleton(new Campaigns(source, TimeProvider.System, CampaignDraws.Drawing))
                 .AddSingleton(new PersonalDataReports(source, TimeProvider.System)).AddSingleton(new ItemReports(source, TimeProvider.System))
                 .AddSingleton(new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(world.Key).BuildServiceProvider()).AddSingleton(TimeProvider.System).AddSingleton(CompositionRoot.ReadingDeskOf)
+                .AddSingleton(world.kept).AddSingleton(DivergenceDesk.Of)
                 .AddTransient(_ => new MarkingDesk(world.kept, world.Mechanism, world.Forms)).AddTransient(_ => world.Opened)
                 .AddSingleton<RecordedLog>().AddSingleton<ILoggerProvider>(provider => provider.GetRequiredService<RecordedLog>()),
             routes =>
@@ -131,6 +132,7 @@ internal sealed class MarkingWorld : IAsyncDisposable
                 MarkingScreensEndpoint.Map(routes);
                 MarkingDraftEndpoint.Map(routes);
                 WorkListScreensEndpoint.Map(routes);
+                DivergenceScreensEndpoint.Map(routes);
             },
             Token);
         world.session = world.host.Sessions.Open(SubmissionWorld.Person);
@@ -248,7 +250,9 @@ internal sealed class MarkingWorld : IAsyncDisposable
     /// <summary>The screen of the item given, loaded again by a browser that holds the cookie given, as the person of the session unless another is given.</summary>
     internal Task<Reply> ReloadAsync(long item, string cookie, long? person = null) => AnsweredAsync(ScreenPaths.MarkingItemOf(item), fields: null, person, Token, cookie);
 
-    private async Task<Reply> AnsweredAsync(string address, IEnumerable<KeyValuePair<string, string>>? fields, long? person, CancellationToken leaving, string? cookie = null)
+    /// <summary>What the address given answers the browser, as the person of the session unless another is given; with fields, the form posted.</summary>
+    internal async Task<Reply> AnsweredAsync(
+        string address, IEnumerable<KeyValuePair<string, string>>? fields = null, long? person = null, CancellationToken leaving = default, string? cookie = null)
     {
         using var request = new HttpRequestMessage(fields is null ? HttpMethod.Get : HttpMethod.Post, new Uri(address, UriKind.Relative));
         request.Headers.Accept.ParseAdd(SampleReviewWorld.Browser);

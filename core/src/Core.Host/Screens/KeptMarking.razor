@@ -36,7 +36,8 @@
 
     private string? NamedBy(string? id) => InForce.Categories.FirstOrDefault(one => one.Id == id)?.Label ?? id;
 
-    private static string CaptionOf(IReadOnlyList<TaxonomyOption> options, string chosen) => options.FirstOrDefault(option => option.Id == chosen)?.Label ?? chosen;
+    /// <summary>The label of the option chosen, or its code when the list no longer has it.</summary>
+    internal static string CaptionOf(IReadOnlyList<TaxonomyOption> options, string chosen) => options.FirstOrDefault(option => option.Id == chosen)?.Label ?? chosen;
 
     private static string SupportOf(int spans) => spans switch
     {

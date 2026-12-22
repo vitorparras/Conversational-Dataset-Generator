@@ -1,4 +1,5 @@
 using System.Diagnostics.CodeAnalysis;
+using System.Globalization;
 using Core.Agreement;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Arbitrating;
@@ -64,13 +65,28 @@ internal sealed class DivergenceCase : IAsyncDisposable
         return (first, second, Assert.IsType<long>((await StandingOfAsync(Item)).DivergenceId));
     }
 
-    internal Task<IReadOnlyList<CampaignItemStanding>> StandingsAsync() => Divergences.StandingsAsync(1, Campaign.Id, Token);
+    internal Task<IReadOnlyList<CampaignItemStanding>> StandingsAsync() => Divergences.StandingsAsync(1, Campaign.Id, World.Arbiter, Token);
 
     internal async Task<CampaignItemStanding> StandingOfAsync(long item) => Assert.Single(await StandingsAsync(), standing => standing.ItemId == item);
 
-    /// <summary>Resolves the divergence by the person who arbitrates in the world, or by the one given.</summary>
-    internal async Task<ResolutionOutcome> ResolveAsync(long divergence, ResolutionMotive motive, long? chosen = null, string? reason = null, long? person = null) =>
-        (await Divergences.ResolveAsync(new DivergenceResolution(1, person ?? World.Arbiter, divergence, motive) { ChosenAnnotationId = chosen, UndecidedReason = reason }, Token)).Outcome;
+    /// <summary>Resolves the divergence by the person who arbitrates in the world, or by the one given, with the reading chosen by the number of its annotation.</summary>
+    internal async Task<ResolutionOutcome> ResolveAsync(long divergence, ResolutionMotive motive, long? chosen = null, string? reason = null, long? person = null)
+    {
+        var place = chosen is { } annotation ? await PlaceOfAsync(divergence, annotation) : (int?)null;
+        return await DecideAsync(divergence, motive, place, reason, person);
+    }
+
+    /// <summary>As <see cref="ResolveAsync"/>, with the reading chosen by the place it is shown in, as the screen asks for it.</summary>
+    internal async Task<ResolutionOutcome> DecideAsync(long divergence, ResolutionMotive motive, int? place = null, string? reason = null, long? person = null) =>
+        (await Divergences.ResolveAsync(new DivergenceResolution(1, person ?? World.Arbiter, divergence, motive) { ChosenReading = place, UndecidedReason = reason }, Token)).Outcome;
+
+    /// <summary>The place the annotation is shown in; three, which no reading has, for an annotation the divergence is not between.</summary>
+    private async Task<int> PlaceOfAsync(long divergence, long annotation) => (int)(await World.AsAsync(
+        Assigning,
+        string.Create(
+            CultureInfo.InvariantCulture,
+            $"SELECT coalesce((SELECT CASE WHEN (d.first_annotation_id = {annotation}) = public.divergence_lower_first(d.id) THEN 1 ELSE 2 END FROM content.divergence d "
+            + $"WHERE d.id = {divergence} AND {annotation} IN (d.first_annotation_id, d.second_annotation_id)), 3)")))!;
 
     /// <summary>The campaign, as its screen reads it.</summary>
     internal Task<Campaign> LatestAsync() => opened.LatestAsync();

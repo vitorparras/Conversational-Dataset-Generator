@@ -7,7 +7,7 @@ using Npgsql;
 namespace Core.Persistence.Tests.Content;
 
 /// <summary>
-/// The support of an annotation (requirement 024) is of that annotation, never of the item: each person marks their own, nobody reaches the one of another before the item is closed, and
+/// The support of an annotation (requirement 024) is of that annotation, never of the item: each person marks their own, nobody reaches the one of another, and
 /// who marked none says so. It is written with its annotation, all or none, and nothing of it is changed after.
 /// </summary>
 [Trait("Category", "Database")]
@@ -18,10 +18,6 @@ public sealed class AnnotationSupportTests
 
     private const string Spans =
         "SELECT coalesce(string_agg(concat_ws(':', s.annotation_id, s.item_id, s.span_start, s.span_end, s.span_unit), ',' ORDER BY s.id), '') FROM content.annotation_support s";
-
-    private const string Labelled =
-        "SELECT string_agg(concat_ws(':', a.id, a.principal, s.span_start, s.span_end), ',' ORDER BY s.id) "
-        + "FROM content.annotation_support s JOIN content.annotation a ON a.id = s.annotation_id";
 
     private const string Wholes = "SELECT coalesce(string_agg(a.support_whole::text, ',' ORDER BY a.id), '') FROM content.annotation a";
 
@@ -57,18 +53,17 @@ public sealed class AnnotationSupportTests
     }
 
     [DatabaseFact]
-    public async Task ArbitrationSeesTheSupportAfterClosing()
+    public async Task SupportOfAnotherStaysInvisibleAfterTwoPeopleAnnotated()
     {
         await using var world = await AssignmentWorld.CreateAsync();
         var item = await AssignedAsync(world);
-        var first = await RecordedAsync(world, world.First, item, (0, 6));
+        _ = await RecordedAsync(world, world.First, item, (0, 6));
         var second = await RecordedAsync(world, world.Second, item, (7, 10));
 
         var byArbiter = await world.AsAsync(ContentActor.Person(world.Arbiter), Spans);
         var bySecond = await world.AsAsync(ContentActor.Person(world.Second), Spans);
 
-        Assert.Equal(($"{first}:{item}:0:6:code-point,{second}:{item}:7:10:code-point", $"{second}:{item}:7:10:code-point"), ((string?)byArbiter, (string?)bySecond));
-        Assert.Equal($"{first}:zqx-cat-a:0:6,{second}:zqx-cat-a:7:10", await world.AsAsync(ContentActor.Person(world.Arbiter), Labelled));
+        Assert.Equal((string.Empty, $"{second}:{item}:7:10:code-point"), ((string?)byArbiter, (string?)bySecond));
     }
 
     [DatabaseFact]

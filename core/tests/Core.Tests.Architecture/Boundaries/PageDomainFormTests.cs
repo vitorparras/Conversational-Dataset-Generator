@@ -20,7 +20,7 @@ public sealed class PageDomainFormTests
         var carrying = PageDomainFormRules.Carrying(NoDomainRuleInHostRules.HostAndComponentFiles());
 
         Assert.Equal(
-            ["BlockFields.razor", "CampaignCloseScreen.razor", "CampaignFormScreen.razor", "CampaignReviewScreen.razor", "CodeScreen.razor", "CriterionScreen.razor", "EmptyingConfirmScreen.razor", "GlossaryEntryScreen.razor", "GlossaryList.razor", "ItemScreen.razor", "MarkingForm.razor", "MaterialText.razor", "RedistributionScreen.razor", "ReportConfirmationScreen.razor", "ReportRejectionScreen.razor", "ReportScreen.razor", "RerunConfirmScreen.razor", "ReversalDecisionScreen.razor", "ReversalRequestScreen.razor", "ReversalRevealScreen.razor"],
+            ["BlockFields.razor", "CampaignCloseScreen.razor", "CampaignFormScreen.razor", "CampaignReviewScreen.razor", "CodeScreen.razor", "CriterionScreen.razor", "DivergenceScreen.razor", "EmptyingConfirmScreen.razor", "GlossaryEntryScreen.razor", "GlossaryList.razor", "ItemScreen.razor", "MarkingForm.razor", "MaterialText.razor", "RedistributionScreen.razor", "ReportConfirmationScreen.razor", "ReportRejectionScreen.razor", "ReportScreen.razor", "RerunConfirmScreen.razor", "ReversalDecisionScreen.razor", "ReversalRequestScreen.razor", "ReversalRevealScreen.razor"],
             carrying);
     }
 

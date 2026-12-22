@@ -1,0 +1,252 @@
+@using System.Globalization
+@using Core.Annotation
+@using Core.Host.Endpoints
+@using Core.Host.Marking
+@using Core.Persistence.Content
+@using Core.Persistence.Content.Arbitrating
+@using Core.Persistence.Content.Reading
+
+<h1>@DivergenceTexts.ItemOf(Read.Open.ItemId)</h1>
+@if (Read.Resolved)
+{
+    <Notice Kind="Notice.Tone.Info">@(Concurrent ? DecidedByAnother : AlreadyDecided)</Notice>
+    <div class="actions"><Button Href="@ScreenPaths.Divergences" Kind="Button.Look.Secondary">Voltar à fila</Button></div>
+}
+else
+{
+    <p class="status">@DivergenceTexts.Situation(Read.Open.Differs, InForce)</p>
+    @if (Sent.Unrecorded)
+    {
+        <Notice Kind="Notice.Tone.Error">@UnrecordedNote</Notice>
+    }
+    <Region Id="@RegionId" Focus="@($"#{HeadingId}")">
+        <section aria-labelledby="@HeadingId">
+            <h2 id="@HeadingId" tabindex="-1">Bloco @Block de @Count</h2>
+            @if (Texts is null)
+            {
+                @if (Repeated)
+                {
+                    <Notice Kind="Notice.Tone.Info">@MaterialText.RepeatedNote</Notice>
+                }
+                <form class="form" method="post" action="@Action" data-swap="@RegionId">
+                    @FieldsOf(Block)
+                    <p id="texto-nota" class="field__hint">@MaterialText.OpenNote</p>
+                    <div class="actions"><Button Id="abrir-bloco" Kind="Button.Look.Secondary" DescribedBy="texto-nota">Abrir o bloco</Button></div>
+                </form>
+            }
+            else
+            {
+                <Notice Kind="Notice.Tone.Info">@(Term is null ? $"{ReadDone}." : $"{ReadDone}, {Term}.")</Notice>
+            }
+            @if (Shown.Any(part => part.Structure is null))
+            {
+                <p class="status">@MaterialText.Undeclared</p>
+            }
+            <ol class="paged-list">
+                @foreach (var part in Shown)
+                {
+                    <li>
+                        <PartHead Part="part" Total="Parts.Count" Target="Read.Open.ItemId" TargetWords="Item em decisão" />
+                        @if (TextOf(part.ItemId) is { } text)
+                        {
+                            <blockquote class="sample__text">@Marked(text, part.ItemId)</blockquote>
+                        }
+                        else if (Texts is not null)
+                        {
+                            <p>@PartHead.Unread(part, Texts.GetValueOrDefault(part.ItemId)?.Outcome)</p>
+                        }
+                    </li>
+                }
+            </ol>
+            @if (Count > 1)
+            {
+                <nav class="pager" aria-label="Blocos do material">
+                    @if (Block > 1)
+                    {
+                        <form method="post" action="@Action" data-swap="@RegionId">@FieldsOf(Block - 1)<Button Id="bloco-anterior" Kind="Button.Look.Secondary">Bloco anterior</Button></form>
+                    }
+                    <span aria-current="page">Bloco @Block de @Count, @MaterialBlocks.Size por bloco</span>
+                    @if (Block < Count)
+                    {
+                        <form method="post" action="@Action" data-swap="@RegionId">@FieldsOf(Block + 1)<Button Id="bloco-proximo" Kind="Button.Look.Secondary">Próximo bloco</Button></form>
+                    }
+                </nav>
+            }
+        </section>
+        <div class="leituras">
+            @foreach (var (reading, place) in Read.Readings.Select((reading, at) => (reading, at + 1)))
+            {
+                <section class="leitura" aria-labelledby="@($"leitura-{place}")">
+                    <h2 id="@($"leitura-{place}")">@($"Leitura {place}")</h2>
+                    <FactList>
+                        @if (reading.UndecidedReason is { } reason)
+                        {
+                            <Fact Term="Categorias">Não foi possível decidir: @DivergenceTexts.ReasonOf(reason, InForce)</Fact>
+                            <Fact Term="Principal">@Nothing</Fact>
+                        }
+                        else
+                        {
+                            <Fact Term="Categorias">@string.Join("; ", reading.Categories.Select(NamedBy))</Fact>
+                            <Fact Term="Principal">@(reading.PrincipalDerived ? $"Empate entre as marcadas, com {NamedBy(reading.Principal)} como principal" : NamedBy(reading.Principal))</Fact>
+                        }
+                        @foreach (var axis in AxesOfBoth())
+                        {
+                            <Fact Term="@DivergenceTexts.AxisOf(axis, InForce)">@(reading.Axes.TryGetValue(axis, out var value) ? DivergenceTexts.ValueOf(axis, value, InForce) : Nothing)</Fact>
+                        }
+                        <Fact Term="Apoio">
+                            @if (reading.UndecidedReason is not null)
+                            {
+                                @Nothing
+                            }
+                            else if (reading.Support.Count == 0)
+                            {
+                                @WholeItem
+                            }
+                            else
+                            {
+                                @foreach (var span in reading.Support)
+                                {
+                                    <p>@WordsOf(span)</p>
+                                }
+                            }
+                        </Fact>
+                    </FactList>
+                </section>
+            }
+        </div>
+    </Region>
+    <form class="form" method="post" action="@Action" data-wait="decisao-espera" novalidate>
+        <PageDomain />
+        <input type="hidden" name="@MaterialText.BlockKey" value="@Block.ToString(CultureInfo.InvariantCulture)" />
+        <ChoiceGroup Name="@DecisionField" Legend="Decisão" Options="Decisions" Value="@Sent.Decision" Required="true" Inline="true" Error="@Sent.DecisionError"
+                     Autofocus="@(Sent.DecisionError is not null)" />
+        <Field Id="@MotiveField" Caption="Motivo" Options="DivergenceTexts.Motives(Read.UndecidedReasons, InForce)" Value="@Sent.Motive" Required="true" Error="@Sent.MotiveError"
+               Autofocus="@(Sent.DecisionError is null && Sent.MotiveError is not null)" />
+        <WaitNotice Id="decisao-espera" Text="Gravando a decisão; a resposta pode levar alguns segundos." />
+        <div class="actions actions--foot">
+            <Button Id="gravar-decisao" Kind="Button.Look.Primary" Name="@MaterialText.ActKey" Value="@RecordAct">Gravar decisão</Button>
+            <Button Href="@ScreenPaths.Divergences" Kind="Button.Look.Quiet">Voltar à fila</Button>
+        </div>
+    </form>
+}
+
+@code {
+    /// <summary>The region the swap replaces: the text and the readings, never the form of the decision under them.</summary>
+    internal const string RegionId = "comparacao";
+
+    internal const string DecisionField = "decisao";
+
+    internal const string MotiveField = "motivo";
+
+    /// <summary>What the button that records the decision posts as the act.</summary>
+    internal const string RecordAct = "gravar";
+
+    internal const string DecidedByAnother = "Outra pessoa já decidiu este item; nada mudou.";
+
+    internal const string AlreadyDecided = "Este item já foi decidido.";
+
+    internal const string UnrecordedNote = "A decisão não foi gravada: o sistema não conseguiu registrá-la. Tente de novo.";
+
+    internal const string DecisionMissing = "Escolha uma das leituras ou marque que não é decidível.";
+
+    internal const string MotiveMissing = "Escolha o motivo.";
+
+    internal const string MotiveOfTheOther = "Este motivo não é da decisão marcada. Escolha um do grupo dela.";
+
+    /// <summary>What the support says when a span no longer points to what was marked.</summary>
+    internal const string Stale = "Trecho marcado que não aponta mais para o texto: o item mudou depois da marcação.";
+
+    internal const string WholeItem = "o item inteiro";
+
+    /// <summary>What the support says while the text of the item is not opened.</summary>
+    internal const string Closed = "Trecho marcado no item em decisão; abra o bloco dele para ler as palavras.";
+
+    /// <summary>What the person reads over the texts, before the reference of the term of the grant.</summary>
+    internal const string ReadDone = "Cada texto aberto foi uma leitura registrada com a finalidade da sua concessão";
+
+    private const string HeadingId = "texto-bloco";
+
+    private const string Nothing = "—";
+
+    private static readonly IReadOnlyList<ChoiceGroup.Option> Decisions =
+        [new(DivergenceTexts.First, "Leitura 1"), new(DivergenceTexts.Second, "Leitura 2"), new(DivergenceTexts.Neither, "Não decidível")];
+
+    /// <summary>The form as it was sent, with what it lacks said at each field.</summary>
+    public sealed record Given(string? Decision, string? Motive)
+    {
+        public string? DecisionError { get; init; }
+
+        public string? MotiveError { get; init; }
+
+        /// <summary>Whether the decision was whole and the database did not take it.</summary>
+        public bool Unrecorded { get; init; }
+
+        internal bool Refused => DecisionError is not null || MotiveError is not null;
+    }
+
+    /// <summary>The divergence and its two readings, which carry nothing of who made them nor of when.</summary>
+    [Parameter, EditorRequired]
+    public BlindDivergence Read { get; set; } = null!;
+
+    /// <summary>The items of the material, in its order.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<MaterialPart> Parts { get; set; } = [];
+
+    [Parameter]
+    public Taxonomy? InForce { get; set; }
+
+    [Parameter, EditorRequired]
+    public int Block { get; set; }
+
+    /// <summary>How many times the person opened the texts of the material, which every form of the text posts back.</summary>
+    [Parameter]
+    public long Readings { get; set; }
+
+    /// <summary>What the reading answered of each item opened; none when the page opened no text.</summary>
+    [Parameter]
+    public IReadOnlyDictionary<long, ContentReadResult>? Texts { get; set; }
+
+    [Parameter]
+    public string? Term { get; set; }
+
+    /// <summary>Whether the post was sent again, and so read nothing.</summary>
+    [Parameter]
+    public bool Repeated { get; set; }
+
+    [Parameter]
+    public Given Sent { get; set; } = new(null, null);
+
+    /// <summary>Whether somebody else decided it while this page was open.</summary>
+    [Parameter]
+    public bool Concurrent { get; set; }
+
+    private string Action => ScreenPaths.DivergenceOf(Read.Open.Id);
+
+    private int Count => MaterialBlocks.CountOf(Parts.Count);
+
+    private IReadOnlyList<MaterialPart> Shown => MaterialBlocks.In(Parts, Block);
+
+    // The axes of either reading, so that the one that decided and the one that did not keep the same lines.
+    private IReadOnlyList<string> AxesOfBoth() => [.. Read.Readings.SelectMany(one => one.Axes.Keys).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)];
+
+    private string NamedBy(string? id) => id is null ? Nothing : DivergenceTexts.NameOf(id, InForce);
+
+    private string? TextOf(long item) => Texts?.GetValueOrDefault(item) is { Outcome: ContentReadOutcome.Read, Text: { } text } ? text : null;
+
+    private string WordsOf(BlindSupport span)
+    {
+        if (span.Stale)
+        {
+            return Stale;
+        }
+
+        return TextOf(Read.Open.ItemId) is { } text ? SupportWords.Of(text, span) ?? Stale : Closed;
+    }
+
+    // The support is always of the item in decision; what the two readings marked is joined here, and the words of each stand beside its labels.
+    private RenderFragment Marked(string text, long item) =>
+        @<text>@foreach (var (words, marked) in SupportWords.Pieces(text, item == Read.Open.ItemId ? Read.Readings.SelectMany(one => one.Support) : [])){@if (marked){<mark>@words</mark>}else{@words}}</text>;
+
+    private RenderFragment FieldsOf(int block) =>
+        @<text><PageDomain /><input type="hidden" name="@MaterialText.SeenKey" value="@Readings.ToString(CultureInfo.InvariantCulture)" /><input type="hidden" name="@MaterialText.BlockKey" value="@block.ToString(CultureInfo.InvariantCulture)" /></text>;
+}

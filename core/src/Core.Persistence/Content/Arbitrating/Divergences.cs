@@ -1,3 +1,4 @@
+using System.Data;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
@@ -10,7 +11,7 @@ using static Core.Persistence.Content.Rerun.RerunRows;
 namespace Core.Persistence.Content.Arbitrating;
 
 /// <summary>
-/// The divergences of a campaign: says where each item stands, and writes the resolution of who arbitrates, once and with its event. The two readings are never touched, and the database refuses
+/// The divergences of a domain: tells who arbitrates what waits, gives the two readings without whose they are, and writes the resolution, once and with its event. The two readings are never touched, and the database refuses
 /// the resolution of who wrote one of them.
 /// </summary>
 public sealed class Divergences
@@ -31,18 +32,57 @@ public sealed class Divergences
         plan = new RetryPlan(Attempts, cancellationToken => Task.Delay(Pause, time, cancellationToken));
     }
 
-    /// <summary>Where each item of the campaign that still has its text stands; the ones in divergence are the queue of who arbitrates.</summary>
+    /// <summary>Where each item of the campaign that still has its text stands; none to who does not arbitrate in the domain.</summary>
     /// <param name="domainId">The domain of the campaign.</param>
     /// <param name="campaign">The campaign, open or closed.</param>
+    /// <param name="personId">Who asks.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public async Task<IReadOnlyList<CampaignItemStanding>> StandingsAsync(int domainId, long campaign, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<CampaignItemStanding>> StandingsAsync(int domainId, long campaign, long personId, CancellationToken cancellationToken)
     {
-        var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Of(SystemWork.Assignment), domainId, cancellationToken).ConfigureAwait(false);
-        await using (transaction.ConfigureAwait(false))
-        {
-            Bound[] values = [new("campaign", NpgsqlDbType.Bigint, campaign), new("annotation", NpgsqlDbType.Text, PersonFunctions.Annotation)];
-            return await RowsAsync(transaction.AsCustodyScope(), ContentQueries.ReadCampaignStandings, values, StandingOf, cancellationToken).ConfigureAwait(false);
-        }
+        Bound[] values = [new("campaign", NpgsqlDbType.Bigint, campaign), new("annotation", NpgsqlDbType.Text, PersonFunctions.Annotation)];
+        return await AsTheSystemAsync(
+            (domainId, personId), async scope => await RowsAsync(scope, ContentQueries.ReadCampaignStandings, values, StandingOf, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false) ?? [];
+    }
+
+    /// <summary>What waits for the person in the domain, over every campaign, and what was found undecidable there; empty to who does not arbitrate in it.</summary>
+    /// <param name="domainId">The domain.</param>
+    /// <param name="personId">Who asks; the divergence of an item they annotated is left out.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public async Task<WaitingDivergences> QueueAsync(int domainId, long personId, CancellationToken cancellationToken) =>
+        await AsTheSystemAsync(
+            (domainId, personId),
+            async scope => new WaitingDivergences(
+                await RowsAsync(scope, ContentQueries.ReadOpenDivergences, [new("person", NpgsqlDbType.Bigint, personId)], OpenOf, cancellationToken).ConfigureAwait(false),
+                await RowsAsync(scope, ContentQueries.ReadUndecidableCounts, [], UndecidableOf, cancellationToken).ConfigureAwait(false)),
+            cancellationToken).ConfigureAwait(false) ?? new WaitingDivergences([], []);
+
+    /// <summary>
+    /// The divergence with its two readings, from the function of the database that says nothing of whose they are; null when the domain holds no such divergence of an item that still has its text, or the person
+    /// does not arbitrate in it or annotated the item.
+    /// </summary>
+    /// <param name="domainId">The domain.</param>
+    /// <param name="divergence">The divergence.</param>
+    /// <param name="personId">Who asks.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public Task<BlindDivergence?> ReadAsync(int domainId, long divergence, long personId, CancellationToken cancellationToken)
+    {
+        Bound of = new("divergence", NpgsqlDbType.Bigint, divergence);
+        return AsTheSystemAsync(
+            (domainId, personId),
+            async scope =>
+            {
+                var told = await RowsAsync(
+                    scope, ContentQueries.ReadOneDivergence, [of, new("person", NpgsqlDbType.Bigint, personId)], row => (Open: OpenOf(row), Reasons: LinesOf(row, 5)), cancellationToken).ConfigureAwait(false);
+                if (told is not [var one])
+                {
+                    return null;
+                }
+
+                await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(personId), domainId, cancellationToken).ConfigureAwait(false);
+                var readings = await RowsAsync(scope, ContentQueries.ReadBlindReadings, [of], BlindOf, cancellationToken).ConfigureAwait(false);
+                return new BlindDivergence(one.Open, readings, one.Reasons);
+            },
+            cancellationToken);
     }
 
     /// <summary>Writes what the person decided of the divergence, or says why it wrote nothing; the campaign may be closed.</summary>
@@ -52,6 +92,25 @@ public sealed class Divergences
     {
         ArgumentNullException.ThrowIfNull(resolution);
         return ConflictRetry.RunAsync(() => OnceAsync(resolution, cancellationToken), result => result.Refusal?.Outcome == CustodyOutcome.Conflict, plan, cancellationToken);
+    }
+
+    /// <summary>What the reading answers in the name of the system, which reaches past the policies, once the person is known to arbitrate in the domain; null when they do not.</summary>
+    private async Task<T?> AsTheSystemAsync<T>((int Domain, long Person) asking, Func<CustodyScope, Task<T?>> read, CancellationToken cancellationToken)
+        where T : class
+    {
+        // One snapshot for all the statements, so that a resolution written in between is not told as something else.
+        var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Person(asking.Person), asking.Domain, IsolationLevel.RepeatableRead, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            var scope = transaction.AsCustodyScope();
+            if (!await DomainFunction.IsArbitrationAsync(scope, asking.Person, asking.Domain, cancellationToken).ConfigureAwait(false))
+            {
+                return null;
+            }
+
+            await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Of(SystemWork.Assignment), asking.Domain, cancellationToken).ConfigureAwait(false);
+            return await read(scope).ConfigureAwait(false);
+        }
     }
 
     private async Task<ResolutionResult> OnceAsync(DivergenceResolution resolution, CancellationToken cancellationToken)
@@ -87,23 +146,23 @@ public sealed class Divergences
         }
     }
 
-    /// <summary>Writes the resolution; false when the divergence is not there, is not of the reading chosen, or its item was emptied.</summary>
+    /// <summary>Writes the resolution; false when the divergence is not there, shows no reading in the place chosen, or its item was emptied.</summary>
     private static async Task<bool> WrittenAsync(CustodyScope scope, DivergenceResolution resolution, CancellationToken cancellationToken)
     {
         Bound[] divergence = [new("divergence", NpgsqlDbType.Bigint, resolution.DivergenceId)];
         var pairs = await RowsAsync(scope, ContentQueries.ReadDivergencePair, divergence, row => (First: row.GetInt64(0), Second: row.GetInt64(1)), cancellationToken).ConfigureAwait(false);
-        if (pairs is not [var pair] || (resolution.ChosenAnnotationId is { } chosen && chosen != pair.First && chosen != pair.Second))
+        if (pairs is not [var pair] || resolution.ChosenReading is not (null or 1 or 2))
         {
             return false;
         }
 
-        long? refused = resolution.ChosenAnnotationId switch
+        (long? Chosen, long? Refused) decided = resolution.ChosenReading switch
         {
-            null => null,
-            var kept when kept == pair.First => pair.Second,
-            _ => pair.First,
+            null => (null, null),
+            1 => (pair.First, pair.Second),
+            _ => (pair.Second, pair.First),
         };
-        _ = await ScalarAsync(scope, (ContentQueries.InsertResolution, Values(resolution, refused)), cancellationToken).ConfigureAwait(false);
+        _ = await ScalarAsync(scope, (ContentQueries.InsertResolution, Values(resolution, decided)), cancellationToken).ConfigureAwait(false);
         return true;
     }
 
@@ -111,15 +170,16 @@ public sealed class Divergences
     private static ResolutionOutcome? RefusalOf(PostgresException failed) => failed.ConstraintName switch
     {
         "resolution_once" => ResolutionOutcome.AlreadyResolved,
+        "resolution_of_item_with_text" => ResolutionOutcome.NotFound,
         "resolution_not_by_an_author" => ResolutionOutcome.AuthorOfAReading,
         "resolution_motive_listed" or "resolution_reason_of_the_taxonomy" or "resolution_reason_of_the_version" => ResolutionOutcome.MotiveNotListed,
         _ => null,
     };
 
-    private static Bound[] Values(DivergenceResolution resolution, long? refused) =>
+    private static Bound[] Values(DivergenceResolution resolution, (long? Chosen, long? Refused) decided) =>
     [
         new("domain", NpgsqlDbType.Integer, resolution.DomainId), new("divergence", NpgsqlDbType.Bigint, resolution.DivergenceId), new("person", NpgsqlDbType.Bigint, resolution.PersonId),
-        new("chosen", NpgsqlDbType.Bigint, resolution.ChosenAnnotationId), new("refused", NpgsqlDbType.Bigint, refused),
+        new("chosen", NpgsqlDbType.Bigint, decided.Chosen), new("refused", NpgsqlDbType.Bigint, decided.Refused),
         new("motive", NpgsqlDbType.Text, CodeOf(resolution.Motive)),
         new("reason", NpgsqlDbType.Text, resolution.UndecidedReason),
     ];
@@ -134,6 +194,26 @@ public sealed class Divergences
         ResolutionMotive.TaxonomyReason => "taxonomy_reason",
         _ => throw new ArgumentOutOfRangeException(nameof(motive), motive, "The motive is not one of the list."),
     };
+
+    private static OpenDivergence OpenOf(NpgsqlDataReader row) => new(row.GetInt64(0), row.GetInt64(1), row.GetInt32(2), LinesOf(row, 3), row.GetFieldValue<DateTimeOffset>(4));
+
+    private static UndecidableCount UndecidableOf(NpgsqlDataReader row) => new(row.GetInt32(0), row.IsDBNull(1) ? null : row.GetString(1), row.GetInt32(2));
+
+    private static BlindReading BlindOf(NpgsqlDataReader row)
+    {
+        var (starts, ends, stale) = (row.GetFieldValue<int[]>(5), row.GetFieldValue<int[]>(6), row.GetFieldValue<bool[]>(7));
+        return new BlindReading(
+            LinesOf(row, 0),
+            row.IsDBNull(1) ? null : row.GetString(1),
+            !row.IsDBNull(2) && row.GetBoolean(2),
+            LinesOf(row, 3).Select(line => line.Split('/')).ToDictionary(pair => pair[0], pair => pair[1], StringComparer.Ordinal),
+            [.. starts.Select((start, place) => new BlindSupport(start, ends[place], stale[place]))])
+        {
+            UndecidedReason = row.IsDBNull(4) ? null : row.GetString(4),
+        };
+    }
+
+    private static string[] LinesOf(NpgsqlDataReader row, int column) => row.IsDBNull(column) ? [] : row.GetString(column).Split('\n');
 
     private static CampaignItemStanding StandingOf(NpgsqlDataReader row)
     {

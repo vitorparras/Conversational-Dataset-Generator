@@ -45,10 +45,10 @@ internal sealed class ReversalCase : IAsyncDisposable
 
     private readonly PostGate gate;
 
-    internal ReversalCase(ScreenHost host, (string Second, string Annotator) people, long secondId, PostGate gate)
+    internal ReversalCase(ScreenHost host, (string Second, string Annotator, string Arbiter) people, long secondId, PostGate gate)
     {
         Host = host;
-        (Second, Annotator) = people;
+        (Second, Annotator, Arbiter) = people;
         SecondId = secondId;
         this.gate = gate;
     }
@@ -63,6 +63,9 @@ internal sealed class ReversalCase : IAsyncDisposable
     /// <summary>The person of the annotation of the domain, with the password of the run, who reads the items to annotate (issue 126).</summary>
     public string Annotator { get; }
 
+    /// <summary>The person who arbitrates in the domain, with the password of the run.</summary>
+    public string Arbiter { get; }
+
     /// <summary>How many posts of a revelation reached the server.</summary>
     public int Reveals => gate.Posts;
 
@@ -72,6 +75,7 @@ internal sealed class ReversalCase : IAsyncDisposable
     {
         var second = $"zqx-curadoria-2-{Guid.NewGuid():N}";
         var annotator = $"zqx-anotacao-{Guid.NewGuid():N}";
+        var arbiter = $"zqx-arbitragem-{Guid.NewGuid():N}";
         long secondId = 0;
         var kept = new TaxonomiesInForce();
         var gate = new PostGate(request => request.Path.StartsWithSegments(ScreenPaths.ReversalMine) && request.Path.Value?.EndsWith("/revelar", StringComparison.Ordinal) == true);
@@ -79,7 +83,7 @@ internal sealed class ReversalCase : IAsyncDisposable
             new ScreenParts
             {
                 Services = (services, setup) =>
-                    _ = services.AddSingleton<DomainGrants>(provider => new GrantedToTheCuration(provider.GetRequiredService<NpgsqlDataSource>(), [setup.People.Curator, second, annotator]))
+                    _ = services.AddSingleton<DomainGrants>(provider => new GrantedToTheCuration(provider.GetRequiredService<NpgsqlDataSource>(), [setup.People.Curator, second, annotator, arbiter]))
                         .AddSingleton(provider => new ServiceCollection().AddSingleton(provider.GetRequiredService<NpgsqlDataSource>())
                             .AddSingleton<IMasterKeySource>(new SyntheticKey()).BuildServiceProvider())
                         .AddSingleton(provider => new DomainListing(provider.GetRequiredService<NpgsqlDataSource>()))
@@ -88,6 +92,8 @@ internal sealed class ReversalCase : IAsyncDisposable
                         .AddSingleton(kept)
                         .AddSingleton(new MarkingDesk(kept, SuggestionMechanism.Exercise, new MarkingForms(TimeProvider.System)))
                         .AddSingleton(new OpenedForms(TimeProvider.System))
+                        .AddSingleton(TimeProvider.System)
+                        .AddSingleton(DivergenceDesk.Of)
                         .AddSingleton(provider => new Annotations(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System, SeededAnnotations.Alike))
                         .AddSingleton(provider => new WorkList(provider.GetRequiredService<NpgsqlDataSource>(), TimeSpan.FromDays(7)))
                         .AddSingleton(provider => new Campaigns(
@@ -103,6 +109,7 @@ internal sealed class ReversalCase : IAsyncDisposable
                     MarkingScreensEndpoint.Map(routes);
                     MarkingDraftEndpoint.Map(routes);
                     WorkListScreensEndpoint.Map(routes);
+                    DivergenceScreensEndpoint.Map(routes);
                     CodebookScreensEndpoint.Map(routes);
                     CampaignScreensEndpoint.Map(routes);
                     AssignmentScreensEndpoint.Map(routes);
@@ -125,11 +132,13 @@ internal sealed class ReversalCase : IAsyncDisposable
                     await SeededGrants.GrantAsync(started.Database, secondId, Domain, PersonFunctions.Curation);
                     var annotatorId = await started.AddPersonAsync(annotator, PersonFunctions.Annotation, cancellationToken);
                     await SeededGrants.GrantAsync(started.Database, annotatorId, Domain, PersonFunctions.Annotation);
+                    var arbiterId = await started.AddPersonAsync(arbiter, PersonFunctions.Arbitration, cancellationToken);
+                    await SeededGrants.GrantAsync(started.Database, arbiterId, Domain, PersonFunctions.Arbitration);
                     await LoadTaxonomyAsync(started, kept, cancellationToken);
                 },
             },
             cancellationToken);
-        return new ReversalCase(host, (second, annotator), secondId, gate);
+        return new ReversalCase(host, (second, annotator, arbiter), secondId, gate);
     }
 
     /// <summary>A pseudonymized item of the domain with one marker of its own: its identifier and the marker.</summary>
@@ -180,6 +189,37 @@ internal sealed class ReversalCase : IAsyncDisposable
 
         await SeededAssignments.EveryoneAsync(Host.Database, 1);
         return written;
+    }
+
+    /// <summary>
+    /// An item two new people of the annotation read into different categories, each with a word of its own as the support, and the divergence their readings opened, by the rule the
+    /// application composes.
+    /// </summary>
+    public async Task<(long Item, long Divergence)> DivergedAsync()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var readers = new List<long>();
+        for (var reader = 0; reader < 2; reader++)
+        {
+            readers.Add(await Host.AddPersonAsync($"zqx-leitura-{Guid.NewGuid():N}", PersonFunctions.Annotation, token));
+            await SeededGrants.GrantAsync(Host.Database, readers[reader], Domain, PersonFunctions.Annotation);
+        }
+
+        var item = (await ConversationAsync("zqx-um zqx-dois"))[0];
+        await using var source = NpgsqlDataSource.Create(Host.Database.AppConnectionString);
+        var annotations = new Annotations(source, TimeProvider.System, DivergenceReading.Compare);
+        foreach (var (person, category, start, end) in new[] { (readers[0], "zqx-cat-a", 0, 6), (readers[1], "zqx-cat-b", 7, 15) })
+        {
+            var clearance = Assert.NotNull(await annotations.ClearanceOfAsync(person, 1, item, token));
+            var row = SeededAnnotations.Row(1, person, item, category) with { Support = AnnotationSupport.LinesOf([new AnnotationSupport(item, 1, start, end, clearance)]) };
+            var recorded = await annotations.RecordAsync(await SeededAnnotations.InOpenCampaignAsync(source, row), token);
+            Assert.Equal(AnnotationOutcome.Recorded, recorded.Outcome);
+        }
+
+        await using var superuser = NpgsqlDataSource.Create(Host.Database.SuperuserConnectionString);
+        await using var opened = superuser.CreateCommand("SELECT id FROM content.divergence WHERE item_id = @item");
+        _ = opened.Parameters.AddWithValue("item", item);
+        return (item, (long)(await opened.ExecuteScalarAsync(token))!);
     }
 
     /// <summary>A request of the person of the curation of the host over a new item, asked as the screen asks it, for the second person to decide.</summary>

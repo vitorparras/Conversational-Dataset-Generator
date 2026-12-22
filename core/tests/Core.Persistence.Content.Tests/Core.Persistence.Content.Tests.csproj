@@ -6,6 +6,7 @@
   <ItemGroup>
     <ProjectReference Include="..\..\src\Core.Agreement\Core.Agreement.csproj" />
     <ProjectReference Include="..\..\src\Core.Annotation\Core.Annotation.csproj" />
+    <ProjectReference Include="..\..\src\Core.Ingestion\Core.Ingestion.csproj" />
     <ProjectReference Include="..\..\src\Core.Persistence\Core.Persistence.csproj" />
     <ProjectReference Include="..\Core.Tests.Support\Core.Tests.Support.csproj" />
     <ProjectReference Include="..\Core.Tests.Database\Core.Tests.Database.csproj" />
@@ -22,5 +23,7 @@
     <Compile Include="..\Core.Persistence.Tests\Fixtures\DatabaseWarmup.cs" Link="Fixtures\DatabaseWarmup.cs" />
     <Compile Include="..\..\src\Core.Host\Campaigning\CampaignDraws.cs" Link="Campaigning\CampaignDraws.cs" />
     <Compile Include="..\..\src\Core.Host\Campaigning\CampaignReadingsMeasure.cs" Link="Campaigning\CampaignReadingsMeasure.cs" />
+    <Compile Include="..\..\src\Core.Host\Campaigning\ReadTwiceCut.cs" Link="Campaigning\ReadTwiceCut.cs" />
+    <Compile Include="..\..\src\Core.Host\Campaigning\ToldMeasurement.cs" Link="Campaigning\ToldMeasurement.cs" />
   </ItemGroup>
 </Project>

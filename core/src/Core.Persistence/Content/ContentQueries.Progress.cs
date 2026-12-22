@@ -25,6 +25,9 @@ public static partial class ContentQueries
     internal const string ReadMeasuredItems =
         "SELECT DISTINCT measured FROM content.measurement m, unnest(ARRAY[m.parts[1], m.parts[4]]) measured WHERE m.campaign_id = @campaign ORDER BY measured";
 
+    /// <summary>The items read more than once and the items of the campaign, as last published; no row before the first.</summary>
+    internal const string ReadPublishedReadTwice = "SELECT p.parts[4], p.parts[6] FROM content.published_count p WHERE p.campaign_id = @campaign";
+
     /// <summary>The counts published, for the copy of the data.</summary>
     internal const string ReadCopyPublishedCount = "SELECT pg_catalog.to_jsonb(t)::text FROM content.published_count t ORDER BY id";
 }

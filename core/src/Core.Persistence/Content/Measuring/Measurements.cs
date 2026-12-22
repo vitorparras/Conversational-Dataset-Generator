@@ -3,6 +3,7 @@ using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Domains;
+using Core.Persistence.Ingestion;
 using Npgsql;
 using NpgsqlTypes;
 using static Core.Persistence.Content.Rerun.RerunRows;
@@ -23,18 +24,22 @@ public sealed class Measurements
     private readonly NpgsqlDataSource dataSource;
     private readonly RetryPlan plan;
     private readonly CampaignMeasuring measuring;
+    private readonly ReadTwiceTelling telling;
 
     /// <summary>The measurements over the source with the credential of the application.</summary>
     /// <param name="dataSource">The source of the connections.</param>
     /// <param name="time">The clock the pause before another attempt is measured by.</param>
     /// <param name="measuring">The arithmetic of the agreement.</param>
-    public Measurements(NpgsqlDataSource dataSource, TimeProvider time, CampaignMeasuring measuring)
+    /// <param name="telling">What the progress tells of the items read more than once.</param>
+    public Measurements(NpgsqlDataSource dataSource, TimeProvider time, CampaignMeasuring measuring, ReadTwiceTelling telling)
     {
         ArgumentNullException.ThrowIfNull(dataSource);
         ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(measuring);
+        ArgumentNullException.ThrowIfNull(telling);
         this.dataSource = dataSource;
         this.measuring = measuring;
+        this.telling = telling;
         plan = new RetryPlan(Attempts, cancellationToken => Task.Delay(Pause, time, cancellationToken));
     }
 
@@ -81,7 +86,7 @@ public sealed class Measurements
         return await DomainFunction.IsEvaluationAsync(scope, act.PersonId, act.DomainId, cancellationToken).ConfigureAwait(false) ? grant : null;
     }
 
-    private static async Task<long> KeepAsync(CustodyScope scope, CampaignAct act, Material material, MeasuredCampaign measured, CancellationToken cancellationToken)
+    private static async Task<long> KeepAsync(CustodyScope scope, CampaignAct act, Material material, MeasuredCampaign measured, long? readTwice, CancellationToken cancellationToken)
     {
         Bound[] values =
         [
@@ -95,6 +100,7 @@ public sealed class Measurements
             new("digest", NpgsqlDbType.Text, measured.BaseDigest),
             new("parts", IntegerArray, measured.Parts.ToArray()),
             new("person", NpgsqlDbType.Bigint, act.PersonId),
+            new("twice", NpgsqlDbType.Integer, (int?)readTwice),
         ];
         return (long)(await ScalarAsync(scope, (ContentQueries.InsertMeasurement, values), cancellationToken).ConfigureAwait(false))!;
     }
@@ -205,8 +211,9 @@ public sealed class Measurements
                     return null;
                 }
 
+                var readTwice = await ToldAsync(scope, act.DomainId, campaign, request.Limit, cancellationToken).ConfigureAwait(false);
                 await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
-                return CustodyEvent.MeasurementRecorded(act.PersonId, await KeepAsync(scope, act, material, measured, cancellationToken).ConfigureAwait(false), grant);
+                return CustodyEvent.MeasurementRecorded(act.PersonId, await KeepAsync(scope, act, material, measured, readTwice, cancellationToken).ConfigureAwait(false), grant);
             },
             cancellationToken).ConfigureAwait(false);
         return recorded switch
@@ -215,6 +222,23 @@ public sealed class Measurements
             { Outcome: CustodyOutcome.Appended } => new MeasurementResult(MeasurementOutcome.Kept),
             _ => new MeasurementResult(MeasurementOutcome.NotRecorded) { Refusal = recorded },
         };
+    }
+
+    /// <summary>
+    /// The items read more than once the progress is telling; none when it never opened or hides them. A progress being read is waited for: its event, in the chain meanwhile, refuses this act, which
+    /// starts over and sees what was told.
+    /// </summary>
+    private async Task<long?> ToldAsync(CustodyScope scope, int domainId, long campaign, int limit, CancellationToken cancellationToken)
+    {
+        _ = await ScalarAsync(scope, (ProgressCounts.Turn, [new("domain", NpgsqlDbType.Integer, domainId)]), cancellationToken).ConfigureAwait(false);
+        var published = await RowsAsync(scope, ContentQueries.ReadPublishedReadTwice, [Of(campaign)], row => (Twice: row.GetInt32(0), Items: row.GetInt32(1)), cancellationToken).ConfigureAwait(false);
+        if (published is not [var last])
+        {
+            return null;
+        }
+
+        var measured = await RowsAsync(scope, ContentQueries.ReadMeasuredItems, [Of(campaign)], row => (long)row.GetInt32(0), cancellationToken).ConfigureAwait(false);
+        return telling(last.Twice, last.Items, measured, limit);
     }
 
     private async Task<MeasurementSeries> SeriesAsync(CampaignAct act, long campaign, CancellationToken cancellationToken)

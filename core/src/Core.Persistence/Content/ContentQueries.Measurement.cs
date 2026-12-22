@@ -47,8 +47,8 @@ public static partial class ContentQueries
 
     /// <summary>Keeps a measurement, by who evaluates the domain; its event goes in the same transaction.</summary>
     internal const string InsertMeasurement =
-        "INSERT INTO content.measurement (domain_id, campaign_id, replicated, decimal_places, later_readings, span_readings, results, base_digest, parts, measured_by) "
-        + "VALUES (@domain, @campaign, @replicated, @places, @later, @spans, @results, @digest, @parts, @person) RETURNING id";
+        "INSERT INTO content.measurement (domain_id, campaign_id, replicated, decimal_places, later_readings, span_readings, results, base_digest, parts, measured_by, read_twice) "
+        + "VALUES (@domain, @campaign, @replicated, @places, @later, @spans, @results, @digest, @parts, @person, @twice) RETURNING id";
 
     /// <summary>The measurements, for the copy of the data.</summary>
     internal const string ReadCopyMeasurement = "SELECT pg_catalog.to_jsonb(t)::text FROM content.measurement t ORDER BY id";

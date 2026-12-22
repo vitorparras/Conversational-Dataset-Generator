@@ -216,6 +216,21 @@ public sealed partial class MarkingDraftRouteTests
         Assert.Equal("f|zqx-cat-a\nzqx-cat-b|zqx-cat-b|f|zqx-eixo/alto", await world.ReadDraftsAsync(Kept));
     }
 
+    // The server forgets the sendings with the restart, and the one the cookie names would never arrive.
+    [DatabaseFact]
+    public async Task PageAfterARestartDoesNotWaitForAnOldSend()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var left = CookieOf(await world.ScreenAsync(world.Item), "zqx-pagina:1");
+        var before = (await world.ReloadAsync(world.Item, left)).Page;
+
+        world.Restart();
+        var after = (await world.ReloadAsync(world.Item, left)).Page;
+
+        Assert.Contains(NotArrived, before, StringComparison.Ordinal);
+        Assert.DoesNotContain(NotArrived, after, StringComparison.Ordinal);
+    }
+
     // The cookie one person left in the browser names a sending the page of the next who enters in it does not wait for.
     [DatabaseFact]
     public async Task PageOfAnotherPersonInTheSameBrowserSaysNothingOfTheMarksOfTheOneBefore()

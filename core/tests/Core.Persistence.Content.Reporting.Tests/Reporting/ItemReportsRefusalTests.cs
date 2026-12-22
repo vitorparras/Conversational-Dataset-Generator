@@ -197,17 +197,21 @@ public sealed class ItemReportsRefusalTests
     }
 
     // The report is closed in the transaction by the time the chain refuses the event that closes it.
-    [DatabaseTheory]
-    [InlineData("report_confirmed")]
-    [InlineData("report_rejected")]
-    public async Task ClosingOfTheReportThatTheChainRefusesIsNotRecorded(string step)
+    [DatabaseFact]
+    public Task ConfirmationThatTheChainRefusesIsNotRecorded() => ClosingRefusedAsync("report_confirmed", Confirmed(Marker, 1));
+
+    // Only the rejection proves that the closing refused stops the decision: after a confirmation the replacement of the text fails too, and gives the same answer.
+    [DatabaseFact]
+    public Task RejectionThatTheChainRefusesIsNotRecorded() => ClosingRefusedAsync("report_rejected", Rejected(1));
+
+    private static async Task ClosingRefusedAsync(string step, SpanDecision decision)
     {
         await using var world = await ReportedWorld.CreateAsync();
         _ = await world.ReportAsync(Two);
         await ReversalReveals.RefuseInTheChainAsync(world.People.Content, step);
         var before = await world.EverythingAsync();
 
-        var outcome = await world.DecideAsync(step == "report_confirmed" ? Confirmed(Marker, 1) : Rejected(1));
+        var outcome = await world.DecideAsync(decision);
 
         Assert.Equal((ItemDecisionOutcome.NotRecorded, before), (outcome, await world.EverythingAsync()));
     }

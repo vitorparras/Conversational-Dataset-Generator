@@ -59,6 +59,9 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
 - Os itens medidos são a base de todo valor, e várias taxas juntas os devolvem: escondidos eles,
   nenhum número da medição aparece, só o aviso que diz por quê. O custo é perder a medição inteira
   na tela quando poucos itens ficaram fora da conta e o andamento já tinha sido aberto.
+- Campanha nunca medida mostra na concordância a contagem "Com mais de uma leitura" que o andamento
+  mostra, com o mesmo corte. A contagem do momento não aparece: a diferença entre as duas
+  devolveria os poucos itens lidos depois. Se o andamento a esconde ou não foi aberto, nada se diz.
 - A campanha são quatro telas: a situação (`/campanha`), a declaração (`/campanha/nova`), a
   conferência do que congela (`/campanha/conferir`) e o encerramento (`/campanha/encerrar`), que diz
   quantos itens faltam e quantas divergências estão abertas, que ainda se arbitram depois dele.

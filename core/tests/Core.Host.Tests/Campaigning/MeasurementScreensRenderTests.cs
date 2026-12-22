@@ -110,6 +110,26 @@ public sealed partial class MeasurementScreensRenderTests
     }
 
     [Fact]
+    public async Task MeasurementWithNoPairSaysWhy()
+    {
+        var page = await PageAsync(typeof(MeasurementReadersScreen), View(Enumerable.Range(1, 40).Select(item => Read(item, One, A))));
+
+        Assert.Empty(RowsOf(page, "pares"));
+        Assert.Contains("Nenhum item medido tem a leitura de duas pessoas.", page.Body!.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("Nenhum item medido", (await PageAsync(typeof(MeasurementReadersScreen), Whole)).Body!.TextContent, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(199, 200, "0,99")]
+    [InlineData(9999, 10000, "0,99")]
+    [InlineData(99, 100, "0,99")]
+    [InlineData(985, 1000, "0,99")]
+    [InlineData(4, 5, "0,80")]
+    [InlineData(1, 1, "1,00")]
+    [InlineData(-1, 2, "-0,50")]
+    public void OnlyTheWholeIsShownAsOne(int numerator, int denominator, string shown) => Assert.Equal(shown, MeasurementTexts.ValueOf(Fraction.Of(numerator, denominator)));
+
+    [Fact]
     public async Task NothingIsCalledApprovedOrFailed()
     {
         foreach (var screen in OfAResult)
@@ -251,6 +271,19 @@ public sealed partial class MeasurementScreensRenderTests
         Assert.Equal("12", page.QuerySelector($"input[name={MeasurementScreen.CampaignField}]")!.GetAttribute("value"));
         Assert.NotNull(page.QuerySelector("button#medir"));
         Assert.Equal([ScreenPaths.MeasurementOf(11)], page.QuerySelectorAll(".actions a").Select(link => link.GetAttribute("href")));
+    }
+
+    [Theory]
+    [InlineData(214, true)]
+    [InlineData(null, false)]
+    public async Task CampaignNeverMeasuredTellsTheCountTheProgressTells(int? told, bool said)
+    {
+        var page = await PageAsync(typeof(MeasurementScreen), new MeasurementView(Campaign, [], Reliable) { ReadTwice = told });
+
+        var text = page.Body!.TextContent;
+        Assert.Contains("Nenhuma medição ainda.", text, StringComparison.Ordinal);
+        Assert.Equal(said, text.Contains("Pelo andamento, a campanha 2 tem 214 itens com mais de uma leitura.", StringComparison.Ordinal));
+        Assert.Equal(said, text.Contains("Pelo andamento", StringComparison.Ordinal));
     }
 
     [Fact]

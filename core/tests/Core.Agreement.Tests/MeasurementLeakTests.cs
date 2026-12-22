@@ -30,12 +30,15 @@ public sealed class MeasurementLeakTests
             plain = [.. Enumerable.Range(0, kinds.Count)];
         }
 
+        // What a person of these worlds used comes back seldom: it takes more of them to see it.
+        var worlds = oneCategoryEach ? 1500 : 300;
+
         // The digests of a counter, so that the worlds are always the same.
         var drawn = 0;
         int Next(int from, int to) => from + (int)(BinaryPrimitives.ReadUInt32LittleEndian(SHA256.HashData(BitConverter.GetBytes(drawn++))) % (uint)(to - from));
         List<string> leaks = [];
         var weighed = 0;
-        for (var world = 0; world < 300; world++)
+        for (var world = 0; world < worlds; world++)
         {
             var counts = new int[kinds.Count];
             foreach (var _ in Enumerable.Range(0, Next(2, 8)))

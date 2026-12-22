@@ -172,12 +172,9 @@ número certo quando toda leitura com duas categorias foi empate. Quinto, o que 
 taxas dos pares às vezes o devolvem. Com três pessoas em 40 itens, se P2 e P3 sempre coincidem em
 `a` e P1 coincide com P2 em 3, P1 usou `a` em 3.
 
-**Em aberto: a contagem escondida que volta pela medição seguinte.** Com limite 5, a primeira
-medição mostra 42 itens, `a` em 22 e `b` em 40, e esconde que P2 usou `a` em 2. A segunda mostra
-62, 42 e 40, e P2 com `a` em 22. Se a campanha só acrescentou itens, os 20 novos são todos de `a`
-com `a`, e 22 menos 20 devolve o 2. A tela ainda não impede isso, e a
-[decisão 0088](../decisoes/0088-contagem-escondida-entre-leituras.md) pede que a contagem escondida
-siga escondida. Falta decidir como fechar.
+**Entre medições seguidas**, em poucos casos, uma contagem que cresceu além do limite devolve a que
+a medição anterior escondeu. É um limite aceito, com o exemplo e a medida na
+[decisão 0093](../decisoes/0093-medicoes-seguidas-podem-devolver-contagem.md).
 
 Guardar não basta. Toda métrica que acompanha um dataset precisa ser refazível por quem o recebe, a
 partir do que está no artefato ([requisito 016](../requisitos/016-metricas-recalculaveis.md)).

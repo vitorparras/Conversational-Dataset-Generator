@@ -14,7 +14,17 @@ internal static class MeasurementTexts
 
     private static readonly NumberFormatInfo Format = new() { NumberDecimalSeparator = "," };
 
-    internal static string ValueOf(Fraction? value) => value is null ? NoValue : ((decimal)value.Numerator / (decimal)value.Denominator).ToString("0.00", Format);
+    internal static string ValueOf(Fraction? value)
+    {
+        if (value is null)
+        {
+            return NoValue;
+        }
+
+        // Only what is whole is shown as one: what rounding would take there stays below.
+        var exact = (decimal)value.Numerator / (decimal)value.Denominator;
+        return (exact < 1 ? Math.Min(exact, 0.99m) : exact).ToString("0.00", Format);
+    }
 
     /// <summary>Why no number of a measurement is shown, in a sentence.</summary>
     internal static string WithheldOf(Concealment why) => why is Concealment.Small

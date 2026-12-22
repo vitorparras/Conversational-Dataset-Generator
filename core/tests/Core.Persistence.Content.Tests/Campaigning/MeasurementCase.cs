@@ -92,7 +92,7 @@ internal sealed class MeasurementCase : IAsyncDisposable
         return series.Measurements;
     }
 
-    internal Task<MeasurementSeries> SeriesAsync(long campaign, long person) => Measurements.OfCampaignAsync(new CampaignAct(1, person), campaign, Token);
+    internal Task<MeasurementSeries> SeriesAsync(long campaign, long person) => Measurements.OfCampaignAsync(new CampaignAct(1, person), campaign, Limit, Token);
 
     internal async Task CloseAsync(long campaign) => Assert.Equal(CampaignOutcome.Done, await opened.CloseAsync(campaign));
 

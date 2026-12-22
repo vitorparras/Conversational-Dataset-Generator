@@ -31,12 +31,12 @@ internal static class MeasurementScreensEndpoint
     {
         // With no campaign the reading is asked for all the same, since it is what says whether the person evaluates the domain.
         var campaign = id ?? (await acting.Campaigns.LatestAsync(acting.Act.DomainId, context.RequestAborted))?.Id ?? 0;
-        var series = await acting.Measurements.OfCampaignAsync(acting.Act, campaign, context.RequestAborted);
+        var series = await acting.Measurements.OfCampaignAsync(acting.Act, campaign, acting.Limit, context.RequestAborted);
         return series switch
         {
             { Outcome: SeriesOutcome.Read, Campaign: { } measured } => Drawn(
                 context,
-                new MeasurementView(measured, ToldMeasurement.Of(series.Measurements, acting.Limit), acting.Reliable) { Before = series.Before, InForce = sources.Marking?.InForce.Of(acting.Act.DomainId)?.Taxonomy }),
+                new MeasurementView(measured, ToldMeasurement.Of(series.Measurements, acting.Limit), acting.Reliable) { Before = series.Before, ReadTwice = series.ReadTwice, InForce = sources.Marking?.InForce.Of(acting.Act.DomainId)?.Taxonomy }),
             { Outcome: SeriesOutcome.NotFound } when campaign == 0 && id is null => ScreenResult.Of(context, typeof(MeasurementScreen), MeasurementScreen.Title),
             { Outcome: SeriesOutcome.NotRecorded } => ScreenResult.Unavailable(context),
             _ => ScreenResult.NotFound(context),

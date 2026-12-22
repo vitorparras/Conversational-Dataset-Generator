@@ -19,6 +19,7 @@ public sealed class SmallSliceRuleTests
     [InlineData(15, 20, true)]
     [InlineData(6, 5, false)]
     [InlineData(10, 5, true)]
+    [InlineData(3, 0, false)]
     public void CountBesideOneShownElsewhereShowsByTheLimitOfTheDifference(long count, long elsewhere, bool shows) => Assert.Equal(shows, SmallSliceRule.ShowsBeside(count, elsewhere, 5));
 
     // The other screen hides its count below the limit, or has none: there is nothing to subtract from.

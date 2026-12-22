@@ -141,6 +141,7 @@ public sealed class ProgressScreenTests
         // The total of the campaign shows, so the two decided hidden take the thirty waiting along, and the three read twice take the rest.
         Assert.Equal<long?>([null, null, 68L], campaign.Advance.Parts);
         Assert.Equal<long?>([null, null], campaign.Twice.Parts);
+        Assert.Matches($"""Decididos por todos</th>\s*<td data-header="Itens" role="cell"><span class="mark mark--hidden"><span class="mark__shape" aria-hidden="true">•••</span>{ProgressScreen.Hidden}</span></td>""", page);
         Assert.Matches($"""Esperando outra leitura</th>\s*<td data-header="Itens" role="cell"><span class="mark mark--hidden"><span class="mark__shape" aria-hidden="true">•••</span>{ProgressScreen.Hidden}</span></td>""", page);
     }
 

@@ -1,7 +1,10 @@
+using System.Buffers.Binary;
+using System.Security.Cryptography;
+
 namespace Core.Agreement.Tests;
 
 /// <summary>
-/// No small count hidden of a measurement comes back from the numbers told, by any sum or subtraction of them, across all the tables (docs/requisitos/016-metricas-recalculaveis.md). Each kind of item is one
+/// No small count hidden of a measurement comes back from the numbers told of that one, by any sum or subtraction of them, across all the tables (docs/requisitos/016-metricas-recalculaveis.md). Each kind of item is one
 /// unknown and each number told one equation over them; what the equations settle is what leaks. The swaps are left out: the rates and the categories give them back, a limit
 /// docs/arquitetura/009-modulo-validacao.md declares, and so are the coefficients beyond chance, which are no sum.
 /// </summary>
@@ -12,23 +15,32 @@ public sealed class MeasurementLeakTests
     private static readonly CampaignConventions Conventions = new(ReplicatedCounting.Once, [], SuggestionOffered: false) { Categories = ["a", "b", "c"] };
 
     [Theory]
-    [InlineData(2, true)]
-    [InlineData(3, true)]
-    [InlineData(3, false)]
-    [InlineData(4, false)]
-    public void NoSmallCountHiddenComesBackFromTheNumbersTold(int people, bool everyoneReadsAll)
+    [InlineData(2, true, false)]
+    [InlineData(2, true, true)]
+    [InlineData(3, true, false)]
+    [InlineData(3, false, false)]
+    [InlineData(4, false, false)]
+    public void NoSmallCountHiddenComesBackFromTheNumbersTold(int people, bool everyoneReadsAll, bool oneCategoryEach)
     {
         var kinds = Kinds(people, everyoneReadsAll);
         List<int> plain = [.. Enumerable.Range(0, kinds.Count).Where(kind => Array.TrueForAll(kinds[kind].Readings, reading => reading.Categories.Count == 1))];
-        var random = new Random(624_145);
+        if (oneCategoryEach)
+        {
+            kinds = plain.ConvertAll(kind => kinds[kind]);
+            plain = [.. Enumerable.Range(0, kinds.Count)];
+        }
+
+        // The digests of a counter, so that the worlds are always the same.
+        var drawn = 0;
+        int Next(int from, int to) => from + (int)(BinaryPrimitives.ReadUInt32LittleEndian(SHA256.HashData(BitConverter.GetBytes(drawn++))) % (uint)(to - from));
         List<string> leaks = [];
         var weighed = 0;
         for (var world = 0; world < 300; world++)
         {
             var counts = new int[kinds.Count];
-            foreach (var _ in Enumerable.Range(0, random.Next(2, 8)))
+            foreach (var _ in Enumerable.Range(0, Next(2, 8)))
             {
-                counts[random.Next(4) == 0 ? random.Next(kinds.Count) : plain[random.Next(plain.Count)]] = random.Next(2) == 0 ? random.Next(1, Limit) : random.Next(Limit, 40);
+                counts[Next(0, 4) == 0 ? Next(0, kinds.Count) : plain[Next(0, plain.Count)]] = Next(0, 2) == 0 ? Next(1, Limit) : Next(Limit, 40);
             }
 
             var measured = CampaignMeasure.Of([.. counts.SelectMany((count, kind) => Enumerable.Repeat(kinds[kind].Readings, count)).SelectMany((item, number) => item.Select(reading => reading with { Item = number }))], Conventions);

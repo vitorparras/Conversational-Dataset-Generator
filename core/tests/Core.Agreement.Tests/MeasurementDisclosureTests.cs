@@ -82,13 +82,15 @@ public sealed class MeasurementDisclosureTests
     [Fact]
     public void FewLeftOutOfThePrincipalHideWhatEverybodyUsed()
     {
-        // The first two read thirty-one and their pair tells twenty-nine: the two left out would be the difference.
+        // The first two read thirty-seven and their pair tells thirty-five: the two left out would be the difference.
         var shown = Shown(
         [
             .. Items(1, 29, "a", "a"), .. Items(30, 2, "a", "a").Select(reading => reading with { PrincipalDerived = reading.Person == "P1" }), .. Between(32, 10, "P3", "P4"),
+            .. Items(42, 6, "b", "b"),
         ]);
 
-        Assert.Equal([29, null], shown.Pairs.Select(row => row.Result.Items));
+        Assert.Equal([41, null], shown.Categories.Select(row => row.Result.Items));
+        Assert.Equal([35, null], shown.Pairs.Select(row => row.Result.Items));
         Assert.All(shown.Uses, row => Assert.Equal(Together, row.Result));
     }
 
@@ -143,6 +145,34 @@ public sealed class MeasurementDisclosureTests
         var shown = Shown([.. Items(1, 15, "a", "a"), .. Items(16, 4, "b", "b"), .. Items(20, 36, "c", "c"), .. Items(56, 9, "b", "c")]);
 
         Assert.Equal([15, 13, 45], shown.Categories.Select(row => row.Result.Items));
+        Assert.All(shown.Uses, row => Assert.Equal(Together, row.Result));
+    }
+
+    [Fact]
+    public void SmallUseOfWhoLeftAFewUnreadHidesEveryUse()
+    {
+        // Each of the first two read seventy of the seventy-three: less the fifteen of "a" and the fifty-one of "c", the second would have used "b" in four.
+        var shown = Shown(
+        [
+            .. Items(1, 15, "a", "a"), .. Items(16, 4, "b", "b"), .. Items(20, 39, "c", "c"), .. Items(59, 9, "b", "c"),
+            .. Items(68, 6, "c", "c").Where(reading => reading.Person == (reading.Item < 71 ? "P1" : "P2")), .. Enumerable.Range(20, 20).Concat(Enumerable.Range(68, 6)).Select(item => Readings.Of(item, "P3", "c")),
+        ]);
+
+        Assert.Equal([15, 13, 54], shown.Categories.Select(row => row.Result.Items));
+        Assert.Equal([67, 23, 23], shown.Pairs.Select(row => row.Result.Items));
+        Assert.All(shown.Uses, row => Assert.Equal(Together, row.Result));
+    }
+
+    [Fact]
+    public void SmallUseOfWhoHadReadEverythingBeforeHidesEveryUse()
+    {
+        // The first two read all sixty-four of the measurement before, and what they used is still the same after two others read twenty more.
+        ItemReading[] first = [.. Items(1, 15, "a", "a"), .. Items(16, 4, "b", "b"), .. Items(20, 36, "c", "c"), .. Items(56, 9, "b", "c")];
+        ItemReading[] more = [.. Items(65, 20, "c", "c").Select(reading => reading with { Person = reading.Person == "P1" ? "P3" : "P4" })];
+
+        var shown = MeasurementDisclosure.Of([Measured(first), Measured([.. first, .. more])], Limit)!;
+
+        Assert.Equal([15, 13, 65], shown.Categories.Select(row => row.Result.Items));
         Assert.All(shown.Uses, row => Assert.Equal(Together, row.Result));
     }
 

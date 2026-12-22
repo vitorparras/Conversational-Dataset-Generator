@@ -28,7 +28,7 @@ public sealed class ProgressCountsTests
 
     private const string WaitingToRecord =
         "SELECT pid FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND query LIKE '%INSERT INTO public.custody_event%'";
-    private const string HeldByTheRecording = "SELECT count(*) FROM pg_locks WHERE pid = @pid AND granted AND relation = 'content.ingestion_batch'::regclass";
+    private const string HeldByTheRecording = "SELECT count(*) FROM pg_locks WHERE pid = @pid AND granted AND mode = 'AccessShareLock' AND relation = 'content.ingestion_batch'::regclass";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 

@@ -2,6 +2,7 @@ using Core.Persistence.Content;
 using Core.Persistence.Content.Emptying;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
+using Npgsql;
 
 namespace Core.Persistence.Tests.Campaigning;
 
@@ -33,7 +34,7 @@ public sealed class CampaignProgressTests
         Assert.Equal(new ProgressCampaign(opened.Number, true, 100, 0, 0, 0, 2), first.Campaign);
         Assert.Equal(first.Campaign, second.Campaign);
         Assert.Equal(first.PublishedAt, second.PublishedAt);
-        Assert.Equal(["{0,0,2,0,2,2}"], await ready.World.Content.Database.FirstColumnAsOwnerAsync(PublishedParts));
+        Assert.Equal(["{0,0,2,0,2,2}"], await PublishedAsync(ready.World.Content.Database));
     }
 
     [DatabaseFact]
@@ -53,6 +54,21 @@ public sealed class CampaignProgressTests
         // The item emptied leaves the campaign, one less than the limit: the total of before stays, with its date, so that it never tells the one emptied.
         Assert.Equal(2, second.Campaign!.Items);
         Assert.Equal(first.PublishedAt, second.PublishedAt);
-        Assert.Equal(["{0,0,2,0,2,2}"], await ready.World.Content.Database.FirstColumnAsOwnerAsync(PublishedParts));
+        Assert.Equal(["{0,0,2,0,2,2}"], await PublishedAsync(ready.World.Content.Database));
+    }
+
+    /// <summary>The campaign counts published, read by the superuser, whom the row policy does not hold to a domain declared.</summary>
+    private static async Task<IReadOnlyList<string>> PublishedAsync(ScratchDatabase database)
+    {
+        await using var connection = await Sql.OpenAsync(database.SuperuserConnectionString);
+        await using var command = new NpgsqlCommand(PublishedParts, connection);
+        await using var reader = await command.ExecuteReaderAsync(Token);
+        List<string> parts = [];
+        while (await reader.ReadAsync(Token))
+        {
+            parts.Add(reader.GetString(0));
+        }
+
+        return parts;
     }
 }

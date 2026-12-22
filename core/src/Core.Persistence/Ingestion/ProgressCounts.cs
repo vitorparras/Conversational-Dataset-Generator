@@ -51,7 +51,20 @@ public sealed class ProgressCounts
             throw new ArgumentOutOfRangeException(nameof(batchId), batchId, "A batch is named by a positive identifier.");
         }
 
-        return ReadingAsync(personId, domainId, batchId, limit, cancellationToken);
+        return RecordedAsync(personId, domainId, batchId, limit, cancellationToken);
+    }
+
+    /// <summary>The reading, or none when the chain is already broken: publishing writes to the content, which the broken chain refuses before the record is even tried.</summary>
+    private async Task<ProgressRead> RecordedAsync(long personId, int domainId, long? batchId, int limit, CancellationToken cancellationToken)
+    {
+        try
+        {
+            return await ReadingAsync(personId, domainId, batchId, limit, cancellationToken).ConfigureAwait(false);
+        }
+        catch (PostgresException failed) when (failed.SqlState == CustodyStatements.ChainBrokenSqlState)
+        {
+            return new ProgressRead { Outcome = ProgressOutcome.NotRecorded };
+        }
     }
 
     /// <summary>The counts last published of the batch or of the campaign, replaced by the ones of the reading when these may replace them.</summary>
@@ -83,7 +96,7 @@ public sealed class ProgressCounts
         {
             Bound[] asked = [new("campaign", NpgsqlDbType.Bigint, campaign.Id), new("annotation", NpgsqlDbType.Text, PersonFunctions.Annotation)];
             current = (await RowsAsync(scope, ContentQueries.ReadCampaignAdvance, asked, row => CampaignParts.Of(row.GetInt32(0), row.GetInt32(1), row.GetInt32(2), row.GetInt32(3)), cancellationToken)
-                .ConfigureAwait(false)).Single();
+                .ConfigureAwait(false)).SingleOrDefault(CampaignParts.Of(0, 0, 0, 0));
         }
 
         await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(personId), domainId, cancellationToken).ConfigureAwait(false);

@@ -43,7 +43,7 @@ public sealed class ReversalDeadlockTests
         var answer = await decided.WaitAsync(TimeSpan.FromMinutes(1), Token);
 
         Assert.Equal((ReversalOutcome.Closed, null, 1L), (answer.Outcome, answer.Refusal?.Outcome, await CountAsync(world, CountAuthorizations)));
-        Assert.Equal(TimeSpan.FromMilliseconds(200), clock.Due);
+        Assert.InRange(clock.Due, TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(250));
     }
 
     /// <summary>

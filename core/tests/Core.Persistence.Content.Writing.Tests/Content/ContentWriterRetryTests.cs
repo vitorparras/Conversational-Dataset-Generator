@@ -5,7 +5,7 @@ using Npgsql;
 namespace Core.Persistence.Tests.Content;
 
 /// <summary>
-/// The writing that the database stopped behind another (issue 74): it is tried again, up to three times in all, and the last attempt tells the failure as it came.
+/// The writing that the database stopped behind another (issue 74): it is tried again, up to ten times in all, and the last attempt tells the failure as it came.
 /// A trigger of the test refuses the first attempts with a serialization failure and counts them in a sequence, which a rollback does not undo.
 /// </summary>
 [Trait("Category", "Database")]
@@ -16,14 +16,14 @@ public sealed class ContentWriterRetryTests
     [DatabaseTheory]
     [InlineData("reversal_map", 0, 1, true)]
     [InlineData("reversal_map", 1, 2, true)]
-    [InlineData("reversal_map", 2, 3, true)]
-    [InlineData("reversal_map", 3, 3, false)]
-    [InlineData("reversal_map", 100, 3, false)]
+    [InlineData("reversal_map", 9, 10, true)]
+    [InlineData("reversal_map", 10, 10, false)]
+    [InlineData("reversal_map", 100, 10, false)]
     [InlineData("item_text", 0, 1, true)]
     [InlineData("item_text", 1, 2, true)]
-    [InlineData("item_text", 2, 3, true)]
-    [InlineData("item_text", 3, 3, false)]
-    public async Task AWriteStoppedBehindAnotherIsTriedAgainUpToThreeTimesAndTheLastFailureIsTold(string table, int refusedFirst, long attempts, bool written)
+    [InlineData("item_text", 9, 10, true)]
+    [InlineData("item_text", 10, 10, false)]
+    public async Task AWriteStoppedBehindAnotherIsTriedAgainUpToTenTimesAndTheLastFailureIsTold(string table, int refusedFirst, long attempts, bool written)
     {
         await using var world = await ContentWorld.CreateAsync();
         var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("texto bruto zqx"), TestContext.Current.CancellationToken);

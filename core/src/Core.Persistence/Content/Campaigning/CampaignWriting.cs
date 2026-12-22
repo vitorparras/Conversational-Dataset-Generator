@@ -8,8 +8,6 @@ namespace Core.Persistence.Content.Campaigning;
 /// <summary>An act of the curation on a campaign, written with its event in one transaction and tried again when it met another writing.</summary>
 internal sealed class CampaignWriting
 {
-    private const int Attempts = 3;
-    private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(200);
     private readonly NpgsqlDataSource dataSource;
     private readonly RetryPlan plan;
 
@@ -19,7 +17,7 @@ internal sealed class CampaignWriting
     internal CampaignWriting(NpgsqlDataSource dataSource, TimeProvider time)
     {
         this.dataSource = dataSource;
-        plan = new RetryPlan(Attempts, cancellationToken => Task.Delay(Pause, time, cancellationToken));
+        plan = RetryPlan.OfTheChain(time);
     }
 
     /// <summary>Runs the act in the name of the person, who must curate the domain; the write answers the event of the act or, having nothing to record, null, and then what the caller says of it.</summary>

@@ -13,7 +13,7 @@ namespace Core.Persistence.Ingestion;
 /// and closes once, accepted or rejected. The opening and the closing are each written with the event of the chain in one serializable transaction, and the database
 /// refuses either without its event; a rejection removes the content of the batch in that same transaction, so that no partial material stays reachable.
 /// What the batch holds is not readable as stock until it is accepted: the database sees to that, not this class.
-/// A write that the chain refuses for a collision with another writer is made again, up to three attempts in all (see <see cref="BatchPace" />); the result of the last one is the answer.
+/// A write that the chain refuses for a collision with another writer is made again (see <see cref="RetryPlan.OfTheChain" />); the result of the last one is the answer.
 /// </summary>
 public sealed partial class IngestionBatches
 {
@@ -29,7 +29,7 @@ public sealed partial class IngestionBatches
     /// <param name="dataSource">The application's data source.</param>
     /// <param name="conditions">The conditions the installation knows, the most restrictive first.</param>
     public IngestionBatches(NpgsqlDataSource dataSource, OriginConditions conditions)
-        : this(dataSource, conditions, BatchPace.Attempts)
+        : this(dataSource, conditions, RetryPlan.ChainAttempts)
     {
     }
 
@@ -44,7 +44,7 @@ public sealed partial class IngestionBatches
         ArgumentOutOfRangeException.ThrowIfLessThan(attempts, 1);
         this.dataSource = dataSource;
         this.conditions = conditions;
-        plan = BatchPace.Over(attempts);
+        plan = RetryPlan.OfTheChain(attempts: attempts);
     }
 
     /// <summary>

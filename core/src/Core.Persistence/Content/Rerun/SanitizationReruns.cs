@@ -14,7 +14,7 @@ namespace Core.Persistence.Content.Rerun;
 /// </summary>
 public sealed class SanitizationReruns
 {
-    private static readonly RetryPlan Attempts = new(3, _ => Task.CompletedTask);
+    private static readonly RetryPlan Attempts = RetryPlan.OfTheChain();
 
     private readonly NpgsqlDataSource dataSource;
     private readonly TimeProvider time;
@@ -34,7 +34,7 @@ public sealed class SanitizationReruns
     /// <summary>How many tries an item has; the last one that fails, or whose hold expires, refuses it.</summary>
     public static int Tries { get; } = 3;
 
-    /// <summary>Queues the items the request reruns, or answers the open request when none is left to queue; a conflict is tried again, up to three times.</summary>
+    /// <summary>Queues the items the request reruns, or answers the open request when none is left to queue; a conflict is tried again (see <see cref="RetryPlan.OfTheChain" />).</summary>
     public async Task<RerunResult> RequestAsync(RerunRequest request, CancellationToken cancellationToken)
     {
         var (result, recorded) = await ConflictRetry.RunAsync(

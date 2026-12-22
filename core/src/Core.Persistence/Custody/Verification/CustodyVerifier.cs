@@ -14,7 +14,7 @@ namespace Core.Persistence.Custody.Verification;
 /// </summary>
 public sealed class CustodyVerifier
 {
-    private static readonly RetryPlan Retries = RetryPlan.Fixed(5, TimeSpan.FromMilliseconds(200));
+    private static readonly RetryPlan Retries = RetryPlan.OfTheChain();
 
     private readonly NpgsqlDataSource dataSource;
     private readonly TimeProvider time;

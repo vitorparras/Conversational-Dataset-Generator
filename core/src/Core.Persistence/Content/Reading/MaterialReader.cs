@@ -63,7 +63,7 @@ public sealed class MaterialReader
     // Another writer of the chain is a passing conflict, which recorded nothing, and not a refusal of the block.
     private Task<BlockRead> RetriedAsync(ContentActor actor, int domainId, IReadOnlyList<long> items, long? seen, CancellationToken cancellationToken) =>
         ConflictRetry.RunAsync(
-            () => OpeningAsync(actor, domainId, items, seen, cancellationToken), read => read.Refusal?.Outcome == CustodyOutcome.Conflict, BatchPace.Plan, cancellationToken);
+            () => OpeningAsync(actor, domainId, items, seen, cancellationToken), read => read.Refusal?.Outcome == CustodyOutcome.Conflict, RetryPlan.OfTheChain(), cancellationToken);
 
     private async Task<BlockRead> OpeningAsync(ContentActor actor, int domainId, IReadOnlyList<long> items, long? seen, CancellationToken cancellationToken)
     {

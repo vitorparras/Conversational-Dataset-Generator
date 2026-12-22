@@ -18,7 +18,7 @@ namespace Core.Persistence.Content.Glossary;
 public sealed class ExampleCheck
 {
     // Another writer of the chain is a passing conflict, and not an item that does not open.
-    private static readonly RetryPlan Conflicts = RetryPlan.Fixed(3, TimeSpan.FromMilliseconds(200));
+    private static readonly RetryPlan Conflicts = RetryPlan.OfTheChain();
 
     /// <summary>How many items have their readings recorded in one transaction: whoever else writes to the chain waits for its commit and tries again while the next ones are read, which must last longer than the wait between their attempts.</summary>
     internal int ItemsTogether { get; init; } = 500;

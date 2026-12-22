@@ -6,7 +6,10 @@ public static partial class ContentQueries
     /// <summary>The independent readings of the item in the campaign, as they were first written. Read by the system, since an annotation of another is hidden from a person.</summary>
     internal const string ReadIndependentReadings =
         "SELECT n.id, n.author_id, n.categories, n.principal, n.principal_derived, n.axis_values FROM content.annotation n "
-        + "WHERE n.campaign_id = @campaign AND n.item_id = @item AND n.target_kind = 'item' AND n.corrects IS NULL AND NOT n.not_independent ORDER BY n.id";
+        + "WHERE n.campaign_id = @campaign AND n.item_id = @item AND " + Independent + "ORDER BY n.id";
+
+    /// <summary>That the annotation <c>n</c> is an independent reading of an item: neither a correction nor made again by who already read it.</summary>
+    private const string Independent = "n.target_kind = 'item' AND n.corrects IS NULL AND NOT n.not_independent ";
 
     /// <summary>What the campaign declared that counts as a divergence: the set of categories, the principal and each dimension.</summary>
     internal const string ReadCountedInDivergence = "SELECT c.counts_categories, c.counts_principal, c.counts_axes FROM content.campaign c WHERE c.id = @campaign";
@@ -59,7 +62,7 @@ public static partial class ContentQueries
         + "(i.item_id IN (SELECT g.item_id FROM reading g) AND i.item_id NOT IN ("
         + "SELECT a.item_id FROM content.assignment a WHERE a.campaign_id = @campaign AND " + InForce + "AND a.person_id IN (SELECT p.person_id FROM reader p) "
         + "AND (a.item_id, a.person_id) NOT IN (SELECT g.item_id, g.author_id FROM reading g))) AS read, "
-        + "i.item_id IN (SELECT n.item_id FROM content.annotation n WHERE n.campaign_id = @campaign AND n.target_kind = 'item' AND n.corrects IS NULL AND NOT n.not_independent "
+        + "i.item_id IN (SELECT n.item_id FROM content.annotation n WHERE n.campaign_id = @campaign AND " + Independent
         + "AND n.outcome = 'decided') AS decided "
         + "FROM content.campaign_item i LEFT JOIN content.divergence d ON d.campaign_id = i.campaign_id AND d.item_id = i.item_id LEFT JOIN content.resolution r ON r.divergence_id = d.id "
         + "WHERE i.campaign_id = @campaign AND NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = i.item_id) ORDER BY i.item_id";

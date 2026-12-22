@@ -97,8 +97,19 @@ public static partial class ContentQueries
         + "FROM content.ingestion_batch b LEFT JOIN (" + ReadItemsProgress + ") i ON i.batch_id = b.id "
         + "AND NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = i.item_id) WHERE b.id = @id AND b.state = 'accepted' GROUP BY b.id";
 
-    /// <summary>How far the progress <c>p</c> is: none decided, closed when nobody is lacking, or waiting for another.</summary>
-    private const string Standing = "CASE WHEN p.decided = 0 THEN 'none' WHEN p.lacking = 0 THEN 'closed' ELSE 'waiting' END";
+    /// <summary>
+    /// How far the progress <c>p</c> is: none decided; what became of its divergence, when there is one; waiting for another; undecidable when none of its independent readings decided; or closed.
+    /// The divergence and the readings are of the last campaign of the item, and are never told of an item that lost its text.
+    /// </summary>
+    private const string Standing =
+        "CASE WHEN p.decided = 0 THEN 'none' ELSE coalesce((SELECT CASE WHEN r.id IS NULL THEN 'divergence' WHEN r.chosen_annotation_id IS NULL THEN 'undecidable' ELSE 'resolved' END "
+        + "FROM content.divergence d LEFT JOIN content.resolution r ON r.divergence_id = d.id WHERE d.item_id = p.item_id AND d.campaign_id = " + LastCampaignOfItem + " AND " + DivergenceKeepsItsText + "), "
+        + "CASE WHEN p.lacking > 0 THEN 'waiting' WHEN (SELECT pg_catalog.bool_or(n.outcome = 'decided') FROM content.annotation n WHERE n.item_id = p.item_id AND n.campaign_id = " + LastCampaignOfItem
+        + " AND " + Independent + "AND n.item_id NOT IN (" + ReadEmptiedItems + ")) IS FALSE THEN 'undecidable' ELSE 'closed' END) END";
+
+    // The campaigns of a domain are few, and each is asked for the item by its index.
+    private const string LastCampaignOfItem =
+        "(SELECT o.id FROM content.campaign o WHERE EXISTS (SELECT 1 FROM content.campaign_item i WHERE i.campaign_id = o.id AND i.item_id = p.item_id) ORDER BY o.id DESC LIMIT 1)";
 
     /// <summary>Every row of the assignments of the domain declared, for the copy of the data.</summary>
     internal const string ReadCopyAssignment = "SELECT pg_catalog.to_jsonb(t)::text FROM content.assignment t ORDER BY id";

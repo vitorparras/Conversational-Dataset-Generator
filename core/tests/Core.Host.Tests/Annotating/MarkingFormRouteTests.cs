@@ -276,13 +276,16 @@ public sealed partial class MarkingFormRouteTests
     }
 
     // The form has no field for the provenance: the one sent goes by the name of the JSON and by the one a field of the form would have.
-    [DatabaseTheory]
-    [InlineData(false, "accepted", "created")]
-    [InlineData(true, "created", "accepted")]
-    public async Task ProvenanceSentByTheFormIsIgnored(bool suggested, string forged, string derived)
+    [DatabaseFact]
+    public Task AcceptanceSentByTheFormWithNothingSuggestedIsIgnored() => ProvenanceIsIgnoredAsync(SuggestionMechanism.None, "accepted", "created");
+
+    [DatabaseFact]
+    public Task CreationSentByTheFormOfWhatWasSuggestedIsIgnored() => ProvenanceIsIgnoredAsync(SuggestionMechanism.Exercise, "created", "accepted");
+
+    private static async Task ProvenanceIsIgnoredAsync(SuggestionMechanism mechanism, string forged, string derived)
     {
         await using var world = await MarkingWorld.CreateAsync();
-        world.Mechanism = suggested ? SuggestionMechanism.Exercise : world.Mechanism;
+        world.Mechanism = mechanism;
         List<KeyValuePair<string, string>> fields =
             [.. Marked(OpeningOf(await world.ScreenAsync(world.Item)), ["zqx-cat-a"], "zqx-cat-a"), new("provenance", forged), new("procedencia", forged)];
 

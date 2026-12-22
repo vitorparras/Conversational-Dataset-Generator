@@ -50,7 +50,7 @@ internal static class MarkingScreensEndpoint
 
         var (outline, reach) = await desk.ReachedAsync(reader, domain, id, context.RequestAborted);
         var open = sources.Campaigns is { } campaigns ? await campaigns.CurrentAsync(new CampaignAct(domain, reader), context.RequestAborted) : null;
-        var target = new ServedForm(reader, domain, id) { DraftCookie = DraftCookie.NameOf(reader, id), Campaign = open?.Id, Suggests = open is { Suggests: true } };
+        var target = new ServedForm(reader, domain, id) { DraftCookie = sources.Opened is { } forms ? DraftCookie.NameOf(forms.Secret, reader, id) : null, Campaign = open?.Id, Suggests = open is { Suggests: true } };
         if (outline is not null)
         {
             return await step(new Reached(desk, target, outline) { WholeAlone = reach == ItemReach.ForTheWhole });

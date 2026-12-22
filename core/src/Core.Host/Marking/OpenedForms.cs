@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Security.Cryptography;
 
 namespace Core.Host.Marking;
 
@@ -13,6 +14,10 @@ internal sealed class OpenedForms
     private readonly ConcurrentDictionary<(long Reader, long? Item, long? Batch), Task> turns = new();
 
     internal OpenedForms(TimeProvider time) => openings = new FormTokens<OpenedForm>(time);
+
+    /// <summary>What names the cookies of the drafts, drawn when the server starts: the sendings awaited live only until it stops, so a page loaded after a restart waits for none from before.
+    /// Reading the key of the installation for it would cost each page one reading.</summary>
+    internal byte[] Secret { get; } = RandomNumberGenerator.GetBytes(32);
 
     /// <summary>Keeps the load the form was served with and gives the opening that names it.</summary>
     internal string Open(ServedForm target, string load) => openings.Keep(target, new OpenedForm(load));

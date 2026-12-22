@@ -32,11 +32,13 @@ filtro como cada pessoa e falha se uma alcançar a anotação de outra antes de 
 item, se quem arbitra não alcançar as duas depois, ou se a segunda passagem da mesma pessoa não for
 gravada como não independente pelo banco. `SecondPassTests`, na mesma pasta, falha se a segunda
 passagem no mesmo trecho não for marcada, se outro trecho for, ou se duas passagens simultâneas da
-mesma pessoa ficarem as duas como independentes. `PendingAnnotationTests`, em
-`core/tests/Core.Host.Tests/Privacy/PendingAnnotationTests.cs`, falha se o item servido a quem anota
-mudar um byte por ter anotação pendente de outra pessoa, e `ReadSweepFindsNoAnnotationOfAnother`, em
-`core/tests/Core.Host.Tests/Privacy/ReadSweepTests.cs`, se alguma leitura do servidor trouxer o
-rótulo dela.
+mesma pessoa ficarem as duas como independentes. `CampaignReturnTests`, em
+`core/tests/Core.Persistence.Content.Tests/Campaigning/CampaignReturnTests.cs`, falha se a segunda
+leitura de um item que voltou entrar na medida entre pessoas ou abrir divergência.
+`PendingAnnotationTests`, em `core/tests/Core.Host.Tests/Privacy/PendingAnnotationTests.cs`, falha
+se o item servido a quem anota mudar um byte por ter anotação pendente de outra pessoa, e
+`ReadSweepFindsNoAnnotationOfAnother`, em `core/tests/Core.Host.Tests/Privacy/ReadSweepTests.cs`, se
+alguma leitura do servidor trouxer o rótulo dela.
 
 ## O que não exige
 

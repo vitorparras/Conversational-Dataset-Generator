@@ -20,4 +20,7 @@ public sealed record CampaignReading(long? ItemId, string Person, string Provena
 
     /// <summary>The item where the same message first appears, or null when it is not replicated.</summary>
     public long? FirstOccurrence { get; init; }
+
+    /// <summary>Whether the item had come back to the person, who had read it before in the campaign.</summary>
+    public bool SecondPass { get; init; }
 }

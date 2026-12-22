@@ -3,6 +3,10 @@
 @using Core.Persistence.Content.Assigning
 
 <h1>@Title</h1>
+@if (Recorded is not null)
+{
+    <Notice Kind="@(Recorded == Outcome.Now ? Notice.Tone.Success : Notice.Tone.Info)">@(Recorded == Outcome.Now ? RecordedNow : RecordedBefore)</Notice>
+}
 @if (Work is null)
 {
     <Panel Id="itens" Title="Itens a fazer" Boxed="false">
@@ -69,8 +73,27 @@ else
 </details>
 
 @code {
+    /// <summary>What became of the annotation the person has just sent.</summary>
+    public enum Outcome
+    {
+        /// <summary>Recorded by the sending that came here.</summary>
+        Now,
+
+        /// <summary>Recorded by an earlier sending of the same page; this one wrote nothing.</summary>
+        Before,
+    }
+
     /// <summary>The title of the page and of its entry in the menu.</summary>
     internal const string Title = "Lista de trabalho";
+
+    internal const string RecordedNow = "Anotação gravada.";
+
+    internal const string RecordedBefore = "Esta anotação já estava gravada; o novo envio não gravou outra.";
+
+    /// <summary>What says in the address that the person comes of recording an annotation, and that an earlier sending had recorded it; neither says which.</summary>
+    internal const string RecordedKey = "gravada";
+
+    internal const string BeforeKey = "antes";
 
     /// <summary>The keys of the filter and of the page in the address, which keeps both so that going back works.</summary>
     internal const string SituationKey = "situacao";
@@ -121,6 +144,13 @@ else
     /// <summary>The filter as it is in the address, given back to its field.</summary>
     [Parameter]
     public string? Situation { get; set; }
+
+    /// <summary>What became of the annotation the person comes from recording; none when they come from anywhere else.</summary>
+    [Parameter]
+    public Outcome? Recorded { get; set; }
+
+    /// <summary>The address of the list after an annotation was recorded.</summary>
+    internal static string AddressAfter(Outcome outcome) => $"{ScreenPaths.WorkList}?{RecordedKey}{(outcome == Outcome.Before ? $"&{BeforeKey}" : null)}";
 
     private bool Filtered => DraftedOf(Situation) is not null;
 

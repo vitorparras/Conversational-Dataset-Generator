@@ -36,7 +36,7 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   [0017](../decisoes/0017-dupla-anotacao-e-arbitragem.md)).
 - Recorte pequeno não vira número: a tela diz que é pequeno demais, no limite da
   [0037](../decisoes/0037-limite-do-recorte-pequeno.md), e nenhum coeficiente o substitui.
-- A reapresentação sorteada é igual a um item novo para quem anota; a marca nunca chega à página.
+- O item que volta a quem anota é igual a um item novo; a marca nunca chega à página.
 - O parecer é a condição de entrada da exportação: a X1, em
   [020](020-telas-exportacao-e-comparacao.md), mostra o parecer vigente.
 - O sorteio guarda a semente para que a atribuição seja recalculável (requisito 016).

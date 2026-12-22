@@ -46,9 +46,9 @@ internal sealed class MeasurementCase : IAsyncDisposable
     }
 
     /// <summary>Opens a campaign over the four comments, after closing the one that is open; the first gives every item to the pair, a later one half, since a pair only comes from what neither read.</summary>
-    internal async Task<Campaign> OpenAsync(bool suggestion = false)
+    internal async Task<Campaign> OpenAsync(bool suggestion = false, int repeatPercent = 0)
     {
-        var declared = opened.Declared with { Suggestion = suggestion };
+        var declared = opened.Declared with { Suggestion = suggestion, RepeatPercent = repeatPercent };
         if (await opened.Campaigns.LatestAsync(1, Token) is { } last)
         {
             Assert.Equal(CampaignOutcome.Done, await opened.CloseAsync(last.Id));

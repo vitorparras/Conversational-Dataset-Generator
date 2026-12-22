@@ -1,10 +1,13 @@
 namespace Core.Agreement;
 
-/// <summary>Measures a campaign whole: every measure over every reading, and again without the labels that only accepted a suggestion.</summary>
+/// <summary>Measures a campaign whole: every measure over every first reading, again without the labels that only accepted a suggestion, and each person against themselves.</summary>
 public static class CampaignMeasure
 {
     /// <exception cref="ArgumentException">The readings are refused by one of the measures.</exception>
-    public static CampaignMeasurement Of(IReadOnlyCollection<ItemReading> readings, CampaignConventions conventions)
+    public static CampaignMeasurement Of(IReadOnlyCollection<ItemReading> readings, CampaignConventions conventions) =>
+        Between([.. readings.Where(reading => !reading.SecondPass)], conventions) with { Consistency = ConsistencyMeasure.Of(readings, conventions) };
+
+    private static CampaignMeasurement Between(List<ItemReading> readings, CampaignConventions conventions)
     {
         var items = readings.Where(reading => reading.Item is not null).GroupBy(reading => reading.Item).Select(item => item.ToList()).ToList();
         return new CampaignMeasurement(

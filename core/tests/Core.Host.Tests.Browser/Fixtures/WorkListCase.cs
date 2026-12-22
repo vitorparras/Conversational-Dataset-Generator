@@ -1,6 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
-using Core.Agreement;
+using Core.Host.Campaigning;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
 using Core.Persistence.Content.Assigning;
@@ -38,7 +38,7 @@ internal static class WorkListCase
             .AddSingleton(provider => new DomainListing(provider.GetRequiredService<NpgsqlDataSource>()))
             .AddSingleton(provider => new WorkList(provider.GetRequiredService<NpgsqlDataSource>(), DraftLifetime))
             .AddSingleton(provider => new Campaigns(
-                provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System, new CampaignDrawing(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare))),
+                provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System, CampaignDraws.Drawing)),
         Screens = WorkListScreensEndpoint.Map,
         Prepare = async database =>
         {

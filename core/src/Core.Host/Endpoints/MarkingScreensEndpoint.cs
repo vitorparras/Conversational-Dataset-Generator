@@ -2,6 +2,7 @@ using System.Globalization;
 using Core.Annotation;
 using Core.Host.Marking;
 using Core.Host.Screens;
+using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Drafting;
 using Core.Persistence.Content.Reading;
@@ -14,17 +15,11 @@ namespace Core.Host.Endpoints;
 /// The screen that reads an item to annotate (issue 126), for the annotation of the domain of work: the material of the item in its shape, by blocks of a fixed size (P22), the block,
 /// the search, the order and the author posted by the forms the region swaps (P23, decision 0051), as the stock reads its item. The address shows the outline and opens no text, so
 /// that a page opened again, from the history or a reload, records no reading nobody asked for. Every item whose text a post shows, or searches, is a reading the chain records before
-/// the text is opened. Only an item assigned to the person is reached, already annotated by them or not; the rest of its material comes along as context. The form beside the text
+/// the text is opened. Only an item in the queue of the person is reached, and one they recorded leaves it; the rest of its material comes along as context. The form beside the text
 /// posts here too, and records through the same way as the route of annotation.
 /// </summary>
 internal static class MarkingScreensEndpoint
 {
-    /// <summary>What names, in the address, the opening whose annotation was recorded: the screen says it only of one the server knows as recorded.</summary>
-    internal const string RecordedMark = "gravada";
-
-    // Beside the opening, in the address: an earlier sending of the same page had recorded it.
-    private const string RecordedBefore = "antes";
-
     internal static void Map(IEndpointRouteBuilder endpoints)
     {
         _ = endpoints.MapGet(ScreenPaths.MarkingItem, PageAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Annotation));
@@ -39,7 +34,7 @@ internal static class MarkingScreensEndpoint
     private static async Task<IResult> ReadAsync(long id, HttpContext context, [AsParameters] MarkingSources sources) =>
         await RequestReader.FormAsync(context) is { } form ? await ShowAsync(id, context, sources, form) : ScreenResult.NotFound(context);
 
-    // An item not assigned to the person, of another domain or of a batch not accepted answers as an address that does not exist, and reads nothing; telling one from none would tell of what is not theirs.
+    // An item not in the queue of the person, of another domain or of a batch not accepted answers as an address that does not exist, and reads nothing; telling one from none would tell of what is not theirs.
     private static async Task<IResult> ReachingAsync(long id, HttpContext context, MarkingSources sources, Func<Reached, Task<IResult>> step)
     {
         if (sources.Desk is not { } desk)
@@ -53,15 +48,22 @@ internal static class MarkingScreensEndpoint
             return ScreenResult.NotFound(context);
         }
 
-        var outline = await desk.OutlineAsync(reader, domain, id, context.RequestAborted);
+        var (outline, reach) = await desk.ReachedAsync(reader, domain, id, context.RequestAborted);
         var open = sources.Campaigns is { } campaigns ? await campaigns.CurrentAsync(new CampaignAct(domain, reader), context.RequestAborted) : null;
         var target = new ServedForm(reader, domain, id) { DraftCookie = DraftCookie.NameOf(reader, id), Campaign = open?.Id, Suggests = open is { Suggests: true } };
         if (outline is not null)
         {
-            return await step(new Reached(desk, target, outline));
+            return await step(new Reached(desk, target, outline) { WholeAlone = reach == ItemReach.ForTheWhole });
         }
 
-        if (await GivenBackAsync(context, sources, target) is { } given)
+        // The page that recorded the item, sent again, is answered as it was, though the item has left the queue.
+        var form = await RequestReader.FormAsync(context);
+        if (form is not null && form[MaterialText.ActKey] == MarkingForm.RecordAct && sources.Opened?.Of(form[MarkingForm.OpeningField], target) is { } opened && await opened.HasRecordedAsync())
+        {
+            return RecordedAs(context, WorkListScreen.Outcome.Before);
+        }
+
+        if (await GivenBackAsync(context, sources, target, form) is { } given)
         {
             return given;
         }
@@ -71,9 +73,9 @@ internal static class MarkingScreensEndpoint
     }
 
     // A form the person opened in an earlier campaign, whose item the open one did not give them: what they marked comes back, with nothing read, and nothing said of whose the item is.
-    private static async Task<IResult?> GivenBackAsync(HttpContext context, MarkingSources sources, ServedForm target)
+    private static async Task<IResult?> GivenBackAsync(HttpContext context, MarkingSources sources, ServedForm target, IFormCollection? form)
     {
-        if (await RequestReader.FormAsync(context) is not { } form || form[MaterialText.ActKey] != MarkingForm.RecordAct
+        if (form is null || form[MaterialText.ActKey] != MarkingForm.RecordAct
             || await MarkingFormPost.OfAnotherCampaignAsync(sources, target, form) is not { } marked)
         {
             return null;
@@ -124,8 +126,8 @@ internal static class MarkingScreensEndpoint
         var view = MarkingAsked.ViewOf(asked.Item ?? 0, outline, form);
         var shown = MarkingSupport.ShownIn(view).ToList();
         var mine = await desk.MineAmongAsync(asked.Reader, asked.Domain, shown, cancellationToken);
-        view = view with { Readings = await desk.ReadingsAsync(asked.Reader, asked.Domain, all, cancellationToken), ReadOnly = [.. shown.Except(mine)] };
-        return (asked with { Material = WholeMaterialRule.Admits(view.Form, view.Total) ? view.BatchId : null }, new Page(view, null, all));
+        view = view with { Readings = await desk.ReadingsAsync(asked.Reader, asked.Domain, (all, view.Target), cancellationToken), ReadOnly = [.. shown.Except(mine)] };
+        return (asked with { Material = WholeMaterialRule.Admits(view.Form, view.Total) ? view.BatchId : null }, new Page(view, null, all) { WholeAlone = reached.WholeAlone });
     }
 
     // The form the page already has, named by what either of its forms posts or by the address a region is swapped by, with the draft kept of it; a page loaded by its address waits for the
@@ -155,7 +157,7 @@ internal static class MarkingScreensEndpoint
         var (target, shown) = await ClosedAsync(reached, form, context.RequestAborted);
         if (form is not null && string.Equals(form[MaterialText.ActKey], MarkingForm.RecordAct, StringComparison.Ordinal))
         {
-            return Answer(context, shown, form, await PostedAsync(context, sources, target, form));
+            return Answer(context, shown, await PostedAsync(context, sources, target, form));
         }
 
         // A piece of the support removed from its list shows the page again, as a load of it: what was marked is kept first, under the same opening, and no text is opened.
@@ -168,8 +170,7 @@ internal static class MarkingScreensEndpoint
         shown = shown with { Form = await FormOfAsync(context, sources, target, form) };
         if (form is null || removed)
         {
-            var address = context.Request.Query;
-            return Shown(context, shown with { Recorded = RecordedOf(sources, target, address), Reported = address.ContainsKey(MarkingReport.SentMark) });
+            return Shown(context, shown with { Reported = context.Request.Query.ContainsKey(MarkingReport.SentMark) });
         }
 
         if (shown.Form is { } opened && MarkingReport.IsAsked(form))
@@ -197,7 +198,7 @@ internal static class MarkingScreensEndpoint
         return sources.Opened is { } opened ? opened.ReadingAsync(target.Reader, shown.View.BatchId, StepAsync) : StepAsync();
         async Task<IResult> StepAsync()
         {
-            var readings = await sources.Desk!.ReadingsAsync(target.Reader, target.Domain, shown.Items, context.RequestAborted);
+            var readings = await sources.Desk!.ReadingsAsync(target.Reader, target.Domain, (shown.Items, shown.View.Target), context.RequestAborted);
             var current = shown with { View = shown.View with { Readings = readings } };
             return IsOfThisPage(form, current) ? await read(current) : Repeated(context, current);
         }
@@ -234,8 +235,8 @@ internal static class MarkingScreensEndpoint
         return page;
     }
 
-    // The annotation recorded leads to the same item by its address, which a reload never posts again; one refused gives the form back beside the outline, and opens no text.
-    private static IResult Answer(HttpContext context, Page shown, IFormCollection form, MarkingFormPost.Posted? posted)
+    // The annotation recorded leads to the list, which a reload never posts again; one refused gives the form back beside the outline, and opens no text.
+    private static IResult Answer(HttpContext context, Page shown, MarkingFormPost.Posted? posted)
     {
         if (posted is null)
         {
@@ -244,8 +245,7 @@ internal static class MarkingScreensEndpoint
 
         if (posted.Recorded is { } recorded)
         {
-            var before = recorded == MarkingScreen.Outcome.Before ? $"&{RecordedBefore}" : string.Empty;
-            return PageRedirect.Of(context, $"{ScreenPaths.MarkingItemOf(shown.View.Target)}?{RecordedMark}={form[MarkingForm.OpeningField]}{before}");
+            return RecordedAs(context, recorded);
         }
 
         if (posted.Refused is not { } refused)
@@ -310,7 +310,7 @@ internal static class MarkingScreensEndpoint
             ContentReadOutcome.NotFound => ScreenResult.NotFound(context),
             ContentReadOutcome.Read => Shown(context, shown with
             {
-                View = view with { Readings = await desk.ReadingsAsync(reader, domain, shown.Items, context.RequestAborted) },
+                View = view with { Readings = await desk.ReadingsAsync(reader, domain, (shown.Items, view.Target), context.RequestAborted) },
                 Texts = texts,
                 Term = read.Term
             }),
@@ -318,15 +318,7 @@ internal static class MarkingScreensEndpoint
         };
     }
 
-    private static MarkingScreen.Outcome? RecordedOf(MarkingSources sources, ServedForm target, IQueryCollection address)
-    {
-        if (sources.Opened?.Of(address[RecordedMark], target) is not { Recorded: true })
-        {
-            return null;
-        }
-
-        return address.ContainsKey(RecordedBefore) ? MarkingScreen.Outcome.Before : MarkingScreen.Outcome.Now;
-    }
+    private static IResult RecordedAs(HttpContext context, WorkListScreen.Outcome outcome) => PageRedirect.Of(context, WorkListScreen.AddressAfter(outcome));
 
     private static RazorComponentResult<ScreenFrame> Shown(HttpContext context, Page page)
     {
@@ -336,7 +328,7 @@ internal static class MarkingScreensEndpoint
             [nameof(MarkingScreen.Texts)] = page.Texts,
             [nameof(MarkingScreen.Term)] = page.Term,
             [nameof(MarkingScreen.Form)] = page.Form,
-            [nameof(MarkingScreen.Recorded)] = page.Recorded,
+            [nameof(MarkingScreen.WholeAlone)] = page.WholeAlone,
             [nameof(MarkingScreen.Criteria)] = page.Criteria,
             [nameof(MarkingScreen.Glossary)] = page.Glossary,
             [nameof(MarkingScreen.Doubt)] = page.Doubt,
@@ -361,8 +353,11 @@ internal static class MarkingScreensEndpoint
         Whole = WholeMaterialRule.Admits(page.View.Form, page.View.Total),
     };
 
-    // The item the person reached, assigned to them, and the outline of its material.
-    private sealed record Reached(ReadingDesk Desk, ServedForm Asked, MaterialOutline Outline);
+    // The item the person reached, in their queue, and the outline of its material; of one they recorded, only the material as a whole is open to them.
+    private sealed record Reached(ReadingDesk Desk, ServedForm Asked, MaterialOutline Outline)
+    {
+        public bool WholeAlone { get; init; }
+    }
 
     // What one answer shows: the material, the form beside it and every item of the material, and, when a post opened them, the texts and the term they were read under.
     private sealed record Page(MaterialText.View View, MarkingForm.View? Form, IReadOnlyList<long> Items)
@@ -371,7 +366,7 @@ internal static class MarkingScreensEndpoint
 
         public string? Term { get; init; }
 
-        public MarkingScreen.Outcome? Recorded { get; init; }
+        public bool WholeAlone { get; init; }
 
         public CriteriaList.View? Criteria { get; init; }
 

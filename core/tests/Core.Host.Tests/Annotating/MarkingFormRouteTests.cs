@@ -37,7 +37,7 @@ public sealed partial class MarkingFormRouteTests
 
         var sent = await world.ScreenAsync(world.Item, Marked(opening, Three, "zqx-cat-a1"));
 
-        Assert.Equal((HttpStatusCode.SeeOther, RecordedAddress(world, opening)), (sent.Status, sent.Location));
+        Assert.Equal((HttpStatusCode.SeeOther, WorkListScreen.AddressAfter(WorkListScreen.Outcome.Now)), (sent.Status, sent.Location));
         Assert.Equal(["zqx-cat-a,zqx-cat-a1,zqx-cat-b|zqx-cat-a1|zqx-eixo/alto|created"], await world.ReadAsync(Rows));
     }
 
@@ -94,7 +94,7 @@ public sealed partial class MarkingFormRouteTests
 
         var sent = await world.ScreenAsync(world.Item, NotDecided(Marked(opening, [], principal: null, axis: null), "fora-da-taxonomia"));
 
-        Assert.Equal((HttpStatusCode.SeeOther, RecordedAddress(world, opening)), (sent.Status, sent.Location));
+        Assert.Equal((HttpStatusCode.SeeOther, WorkListScreen.AddressAfter(WorkListScreen.Outcome.Now)), (sent.Status, sent.Location));
         Assert.Equal(["fora-da-taxonomia|-|-|-|created"], await world.ReadAsync(Undecided));
     }
 
@@ -150,7 +150,7 @@ public sealed partial class MarkingFormRouteTests
         var after = await world.ScreenAsync(world.Item, sent);
 
         Assert.All(together, reply => Assert.Equal(HttpStatusCode.SeeOther, reply.Status));
-        Assert.Equal((HttpStatusCode.SeeOther, RecordedAddress(world, opening) + "&antes"), (after.Status, after.Location));
+        Assert.Equal((HttpStatusCode.SeeOther, WorkListScreen.AddressAfter(WorkListScreen.Outcome.Before)), (after.Status, after.Location));
         Assert.Single(await world.ReadAsync(Rows));
     }
 
@@ -322,22 +322,23 @@ public sealed partial class MarkingFormRouteTests
     }
 
     [DatabaseFact]
-    public async Task AddressSaysWhatBecameOfTheAnnotation()
+    public async Task ListSaysWhatBecameOfTheAnnotationAndTheItemIsNoLongerReached()
     {
         await using var world = await MarkingWorld.CreateAsync();
         var opening = OpeningOf(await world.ScreenAsync(world.Item));
-        var mark = $"{MarkingScreensEndpoint.RecordedMark}={opening}";
+        var sent = Marked(opening, Three, "zqx-cat-a");
 
-        var before = await world.ScreenAsync(world.Item, mark: mark);
-        _ = await world.ScreenAsync(world.Item, Marked(opening, Three, "zqx-cat-a"));
-        var now = await world.ScreenAsync(world.Item, mark: mark);
-        var again = await world.ScreenAsync(world.Item, mark: mark + "&antes");
-        Reply[] unknown = [before, await world.ScreenAsync(world.Item, mark: "gravada"), await world.ScreenAsync(world.Item, mark: $"gravada={new string('0', 64)}")];
+        var plain = await world.ListAsync();
+        var now = await world.ListAsync(Assert.IsType<string>((await world.ScreenAsync(world.Item, sent)).Location));
+        var again = await world.ListAsync(Assert.IsType<string>((await world.ScreenAsync(world.Item, sent)).Location));
+        Reply[] item = [await world.ScreenAsync(world.Item), await world.ScreenAsync(world.Item, mark: $"gravada={opening}"), await world.ScreenAsync(world.Item, mark: "gravada&antes")];
 
-        // An address the person wrote, or one from before the sending, says nothing was recorded by saying nothing.
-        Assert.All(unknown, reply => Assert.DoesNotContain(MarkingScreen.RecordedNow, reply.Page, StringComparison.Ordinal));
-        Assert.Contains(MarkingScreen.RecordedNow, now.Page, StringComparison.Ordinal);
-        Assert.Contains(MarkingScreen.RecordedBefore, again.Page, StringComparison.Ordinal);
+        Assert.Contains(ScreenPaths.MarkingItemOf(world.Item), plain.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain(WorkListScreen.RecordedNow, plain.Page, StringComparison.Ordinal);
+        Assert.Contains(WorkListScreen.RecordedNow, now.Page, StringComparison.Ordinal);
+        Assert.Contains(WorkListScreen.RecordedBefore, again.Page, StringComparison.Ordinal);
+        Assert.All(new[] { now, again }, list => Assert.DoesNotContain(ScreenPaths.MarkingItemOf(world.Item), list.Page, StringComparison.Ordinal));
+        Assert.All(item, reply => Assert.Equal(HttpStatusCode.NotFound, reply.Status));
     }
 
     [DatabaseFact]
@@ -377,8 +378,6 @@ public sealed partial class MarkingFormRouteTests
         });
         Assert.Contains("Nenhum verbete com “zqx-buscado”.", shown[1], StringComparison.Ordinal);
     }
-
-    private static string RecordedAddress(MarkingWorld world, string opening) => $"{ScreenPaths.MarkingItemOf(world.Item)}?{MarkingScreensEndpoint.RecordedMark}={opening}";
 
     private static List<KeyValuePair<string, string>> Marked(string opening, IEnumerable<string> categories, string? principal, string? axis = "alto")
     {

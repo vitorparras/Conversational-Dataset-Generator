@@ -129,12 +129,18 @@ public sealed class Annotations
         }
     }
 
-    /// <summary>Whether the target is assigned to the author, read in the transaction that writes: a removal committed meanwhile is seen, or makes the writing run again.</summary>
+    /// <summary>
+    /// Whether the target is assigned to the author, and the item, unless a decision on it is corrected, in their queue; read in the transaction that writes, so that a removal or another recording
+    /// committed meanwhile is seen, or makes the writing run again.
+    /// </summary>
     private static async Task<bool> IsAssignedAsync(CustodyScope scope, AnnotationRow row, CancellationToken cancellationToken)
     {
+        var ofTheItem = row.Corrects is null ? ContentQueries.ReadItemReach : ContentQueries.ReadAssignmentsInForce;
         (string Statement, Bound[] Values) asked = row.BatchId is { } batch
             ? (ContentQueries.ReadConversationReached, [new("id", NpgsqlDbType.Bigint, batch)])
-            : (ContentQueries.ReadAssignmentsInForce, [new("person", NpgsqlDbType.Bigint, row.AuthorId), new("item", NpgsqlDbType.Bigint, row.ItemId)]);
+            : (ofTheItem,
+                // With no term no draft of the whole stands, and it opens the item to nothing here.
+                [new("person", NpgsqlDbType.Bigint, row.AuthorId), new("item", NpgsqlDbType.Bigint, row.ItemId), new("lifetime", NpgsqlDbType.Interval, TimeSpan.Zero)]);
         return await ScalarAsync(scope, asked, cancellationToken).ConfigureAwait(false) is not null;
     }
 

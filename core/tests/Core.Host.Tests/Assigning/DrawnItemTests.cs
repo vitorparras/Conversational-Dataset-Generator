@@ -10,7 +10,7 @@ namespace Core.Host.Tests.Assigning;
 
 /// <summary>
 /// What the draw lets a person see and mark: an item two people have answers byte for byte as one only the person has, a conversation opens to who has one item of it, and the other items
-/// of the conversation are read there and never marked.
+/// of the conversation are read there and never marked. An item that came back answers byte for byte as one never seen.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed partial class DrawnItemTests
@@ -32,6 +32,25 @@ public sealed partial class DrawnItemTests
 
         Assert.Equal(ofTheUndrawn, ofTheDrawn);
         Assert.Equal(("2", "1"), (Assert.Single(await drawn.ReadAsync(Annotations)), Assert.Single(await undrawn.ReadAsync(Annotations))));
+    }
+
+    [DatabaseFact]
+    public async Task ItemThatCameBackLooksLikeANewOne()
+    {
+        await using var returned = await MarkingWorld.CreateAsync();
+        await using var unseen = await MarkingWorld.CreateAsync();
+        var first = Marked(await returned.ScreenAsync(returned.Item, [new(MaterialText.SeenKey, "0")], leaving: Token), "zqx-cat-b");
+        _ = await returned.KeepDraftAsync(returned.Item, first);
+        _ = await returned.ScreenAsync(returned.Item, first, leaving: Token);
+        await returned.ReturnAsync(returned.Item);
+        var previous = Assert.Single(await returned.ReadAsync("SELECT id::text FROM content.annotation"));
+
+        var (ofTheReturned, ofTheUnseen) = (await CorrectingAsync(returned, previous), await CorrectingAsync(unseen, previous));
+        var (seenAgain, seenFirst) = (await AnswersAsync(returned), await AnswersAsync(unseen));
+
+        Assert.Equal((HttpStatusCode.NotFound, ofTheUnseen), (ofTheReturned.Status, ofTheReturned));
+        Assert.Equal(seenFirst, seenAgain);
+        Assert.Equal(["zqx-cat-b", "zqx-cat-a"], await returned.ReadAsync("SELECT categories FROM content.annotation ORDER BY id"));
     }
 
     [DatabaseFact]
@@ -69,9 +88,19 @@ public sealed partial class DrawnItemTests
         Assert.Equal("0", Assert.Single(await world.ReadAsync(Annotations)));
     }
 
-    // Every answer the person gets about the item, from its page to the annotation recorded, with the tokens drawn for each opening and the moment the criteria were asked taken out.
+    // What the route of the program answers to who says the annotation given is corrected.
+    private static async Task<(HttpStatusCode Status, string? Detail)> CorrectingAsync(MarkingWorld world, string annotation)
+    {
+        var (_, form) = await world.OpenAsync(world.Item);
+        var label = world.Taxonomy.Label(world.Taxonomy.First);
+        var (status, said) = await world.PostWithAsync(world.Item, $"{label[..^1]},\"corrects\":{annotation}}}", form.GetProperty("load").GetString());
+        return (status, said.GetProperty("detail").GetString());
+    }
+
+    // Every answer the person gets about the item, from the list to the annotation recorded, with the tokens drawn for each opening and the moment the criteria were asked taken out.
     private static async Task<string[]> AnswersAsync(MarkingWorld world)
     {
+        var list = await world.ListAsync();
         var page = await world.ScreenAsync(world.Item, leaving: Token);
         var block = await world.ScreenAsync(world.Item, [new(MaterialText.SeenKey, "0")], leaving: Token);
         var (status, form) = await world.OpenAsync(world.Item);
@@ -82,18 +111,18 @@ public sealed partial class DrawnItemTests
         [
             .. new[]
             {
-                $"{page.Status} {page.Page}", $"{block.Status} {block.Page}", $"{status} {form.GetRawText()}", criteria, glossary, $"{recorded.Status} {recorded.Location} {recorded.Page}",
+                $"{list.Status} {list.Page}", $"{page.Status} {page.Page}", $"{block.Status} {block.Page}", $"{status} {form.GetRawText()}", criteria, glossary, $"{recorded.Status} {recorded.Location} {recorded.Page}",
                 $"{after.Status} {after.Page}",
             }.Select(answer => Drawn().Replace(answer, "zqx")),
         ];
     }
 
-    private static List<KeyValuePair<string, string>> Marked(Reply page) =>
+    private static List<KeyValuePair<string, string>> Marked(Reply page, string category = "zqx-cat-a") =>
     [
         new(MarkingForm.OpeningField, Assert.Single(Opening().Matches(page.Page)).Groups[1].Value),
         new(MaterialText.ActKey, MarkingForm.RecordAct),
-        new(MarkingForm.ChoiceField, "zqx-cat-a"),
-        new(MarkingForm.PrincipalField, "zqx-cat-a"),
+        new(MarkingForm.ChoiceField, category),
+        new(MarkingForm.PrincipalField, category),
         new(MarkingForm.AxisFieldOf("zqx-eixo"), "alto"),
     ];
 

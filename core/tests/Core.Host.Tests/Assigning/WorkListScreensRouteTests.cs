@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
-using Core.Agreement;
+using Core.Host.Campaigning;
 using Core.Host.Endpoints;
 using Core.Host.Operators;
 using Core.Host.Screens;
@@ -249,7 +249,7 @@ public sealed partial class WorkListScreensRouteTests
                 .AddSingleton(grants ?? new RegisteredDomainGrants(world.Source))
                 .AddSingleton(new ItemListing(world.Source))
                 .AddSingleton(new PersonRegistry(world.Source))
-                .AddSingleton(new Campaigns(world.Source, TimeProvider.System, new CampaignDrawing(CampaignDraw.Of, CampaignDraw.Pairable, CampaignDraw.LargestShare)))
+                .AddSingleton(new Campaigns(world.Source, TimeProvider.System, CampaignDraws.Drawing))
                 .AddSingleton(new WorkList(world.Source, DraftLifetime))
                 .AddSingleton(new DomainListing(world.Source)),
             routes =>

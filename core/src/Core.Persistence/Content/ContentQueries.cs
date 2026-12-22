@@ -165,9 +165,14 @@ public static partial class ContentQueries
     /// <summary>The row of an item of the domain that was emptied, none when it was not; asked of the table of the items emptied, so that the audit sees no read of a text.</summary>
     internal const string ReadItemEmptied = "SELECT true FROM content.item_emptied WHERE item_id = @id";
 
-    /// <summary>How many times the person opened the pseudonymized texts of the items given, as the chain recorded it; no row when none, as every reading query.</summary>
+    /// <summary>
+    /// How many times the person opened the pseudonymized texts of the items given since they last recorded the target, as the chain recorded it, so that an item that comes back counts as one never
+    /// read; no row when none, as every reading query.
+    /// </summary>
     internal const string ReadMaterialReadings =
-        "SELECT count(*) FROM public.custody_event WHERE item_kind = 'item_text' AND item_id = ANY(@ids) AND step = 'pseudonymized_text_read' AND actor_person_id = @person HAVING count(*) > 0";
+        "SELECT count(*) FROM public.custody_event WHERE item_kind = 'item_text' AND item_id = ANY(@ids) AND step = 'pseudonymized_text_read' AND actor_person_id = @person "
+        + "AND occurred_at > COALESCE((SELECT pg_catalog.max(n.recorded_at) FROM content.annotation n WHERE n.author_id = @person AND n.item_id = @target AND n.target_kind = 'item'), '-infinity') "
+        + "HAVING count(*) > 0";
 
     /// <summary>How many readings of the pseudonymized text of the item the person made, counted in the chain by the index of the item and the step; no row when none, as every reading query.</summary>
     internal const string ReadItemReadings =

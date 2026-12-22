@@ -186,7 +186,7 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
         await Expect(tab.Page.Locator("#gravar")).ToBeFocusedAsync();
         await tab.Page.Keyboard.PressAsync("Enter");
 
-        await Expect(tab.Page.GetByText(MarkingScreen.RecordedNow)).ToBeVisibleAsync();
+        await Expect(tab.Page.GetByText(WorkListScreen.RecordedNow)).ToBeVisibleAsync();
     }
 
     [Fact]
@@ -441,7 +441,7 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
 
         held.SetResult();
 
-        await Expect(tab.Page.GetByText(MarkingScreen.RecordedNow)).ToBeVisibleAsync();
+        await Expect(tab.Page.GetByText(WorkListScreen.RecordedNow)).ToBeVisibleAsync();
     }
 
     [Fact]
@@ -463,7 +463,7 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
         await Expect(tab.Page.GetByText(MarkingForm.Draft)).ToBeVisibleAsync();
         await Expect(reason).ToBeCheckedAsync();
         await tab.Page.Locator("#gravar").ClickAsync();
-        await Expect(tab.Page.GetByText(MarkingScreen.RecordedNow)).ToBeVisibleAsync();
+        await Expect(tab.Page.GetByText(WorkListScreen.RecordedNow)).ToBeVisibleAsync();
     }
 
     [Fact]
@@ -490,7 +490,7 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
 
         held.SetResult();
 
-        await Expect(tab.Page.GetByText(MarkingScreen.RecordedNow)).ToBeVisibleAsync();
+        await Expect(tab.Page.GetByText(WorkListScreen.RecordedNow)).ToBeVisibleAsync();
         Assert.Equal(["PUT", "PUT", "POST"], sent);
     }
 
@@ -506,13 +506,13 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
 
         await Expect(tab.Page.GetByText(MarkingForm.Draft)).ToBeVisibleAsync();
         await Expect(tab.Page.GetByText("ainda não foi gravado")).ToBeVisibleAsync();
-        await Expect(tab.Page.GetByText(MarkingScreen.RecordedNow)).ToHaveCountAsync(0);
+        await Expect(tab.Page.GetByText(WorkListScreen.RecordedNow)).ToHaveCountAsync(0);
         await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Light, "anotacao-rascunho");
         await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Dark, "anotacao-rascunho");
 
         await tab.Page.Locator("#gravar").ClickAsync();
 
-        await Expect(tab.Page.GetByText(MarkingScreen.RecordedNow)).ToBeVisibleAsync();
+        await Expect(tab.Page.GetByText(WorkListScreen.RecordedNow)).ToBeVisibleAsync();
         await Expect(tab.Page.GetByText(MarkingForm.Draft)).ToHaveCountAsync(0);
     }
 

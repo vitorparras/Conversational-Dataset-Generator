@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Text.RegularExpressions;
 using Core.Host.Marking;
@@ -298,21 +299,40 @@ public sealed partial class ReportRouteTests
     /// <summary>Sends while the drafts are held, which the screen reads after the gate and before the report, and lets it go on after the act given.</summary>
     private static async Task<Reply> WhileDraftsAreHeldAsync(MarkingWorld world, Func<Task<Reply>> send, Func<Task> act)
     {
-        await using var holder = await Sql.OpenAsync(world.Submissions.Database.SuperuserConnectionString);
-        await using var held = await holder.BeginTransactionAsync(Token);
-        await using var locking = new NpgsqlCommand("LOCK TABLE content.annotation_draft IN ACCESS EXCLUSIVE MODE", holder, held);
-        _ = await locking.ExecuteNonQueryAsync(Token);
+        // The queue reads the drafts too: they are held only once the sending is past it, at the count of its readings.
+        await using var counting = await Sql.OpenAsync(world.Submissions.Database.SuperuserConnectionString);
+        await using var counted = await HoldAsync(counting, "LOCK TABLE public.custody_event IN ACCESS EXCLUSIVE MODE");
         var sending = send();
-        var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
-        while (await world.ReadDraftsAsync("SELECT count(*)::text FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'") == "0")
-        {
-            Assert.True(DateTimeOffset.UtcNow < deadline, "The sending did not wait for the drafts.");
-            await Task.Delay(50, Token);
-        }
+        await UntilItWaitsAsync(world, "public.custody_event");
+        await using var holder = await Sql.OpenAsync(world.Submissions.Database.SuperuserConnectionString);
+        await using var held = await HoldAsync(holder, "LOCK TABLE content.annotation_draft IN ACCESS EXCLUSIVE MODE");
+        await counted.CommitAsync(Token);
+        await UntilItWaitsAsync(world, "content.annotation_draft");
 
         await act();
         await held.CommitAsync(Token);
         return await sending;
+    }
+
+    [SuppressMessage("Security", "CA2100", Justification = "The statement is a literal of this file, never input.")]
+    private static async Task<NpgsqlTransaction> HoldAsync(NpgsqlConnection holder, string statement)
+    {
+        var held = await holder.BeginTransactionAsync(Token);
+        await using var locking = new NpgsqlCommand(statement, holder, held);
+        _ = await locking.ExecuteNonQueryAsync(Token);
+        return held;
+    }
+
+    private static async Task UntilItWaitsAsync(MarkingWorld world, string table)
+    {
+        var waiting = "SELECT count(*)::text FROM pg_locks l JOIN pg_database d ON d.oid = l.database AND d.datname = current_database() "
+            + $"WHERE NOT l.granted AND l.relation = '{table}'::regclass";
+        var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
+        while (await world.ReadDraftsAsync(waiting) == "0")
+        {
+            Assert.True(DateTimeOffset.UtcNow < deadline, $"The sending did not wait for {table}.");
+            await Task.Delay(50, Token);
+        }
     }
 
     private static async Task<Reply> AskedAsync(MarkingWorld world, long item)

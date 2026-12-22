@@ -41,19 +41,19 @@ internal static class MarkingFormEndpoint
             .Gated();
 
     private static Task<IResult> OfItemAsync(
-        long item, HttpContext context, [FromServices] DomainListing? listing, [FromServices] Annotations? store, [FromServices] Assignments? assignments,
+        long item, HttpContext context, [FromServices] DomainListing? listing, [FromServices] Annotations? store, [FromServices] WorkList? queue,
         [FromServices] Campaigns? campaigns, [FromServices] MarkingDesk desk) =>
-        OpenAsync((item, null), context, listing, (store, assignments, campaigns), desk);
+        OpenAsync((item, null), context, listing, (store, queue, campaigns), desk);
 
     private static Task<IResult> OfBatchAsync(
         [FromRoute(Name = "conversation")] long batch, HttpContext context, [FromServices] DomainListing? listing, [FromServices] Annotations? store,
-        [FromServices] Assignments? assignments, [FromServices] Campaigns? campaigns, [FromServices] MarkingDesk desk) =>
-        OpenAsync((null, batch), context, listing, (store, assignments, campaigns), desk);
+        [FromServices] WorkList? queue, [FromServices] Campaigns? campaigns, [FromServices] MarkingDesk desk) =>
+        OpenAsync((null, batch), context, listing, (store, queue, campaigns), desk);
 
     private static async Task<IResult> OpenAsync(
-        (long? Item, long? Batch) asked, HttpContext context, DomainListing? listing, (Annotations? Store, Assignments? Assignments, Campaigns? Campaigns) kept, MarkingDesk desk)
+        (long? Item, long? Batch) asked, HttpContext context, DomainListing? listing, (Annotations? Store, WorkList? Queue, Campaigns? Campaigns) kept, MarkingDesk desk)
     {
-        if (listing is null || kept is not ({ } store, { } assignments, { } campaigns))
+        if (listing is null || kept is not ({ } store, { } queue, { } campaigns))
         {
             return Results.Problem("o host serve sem banco declarado e não abre o formulário de anotação", statusCode: StatusCodes.Status503ServiceUnavailable);
         }
@@ -65,7 +65,7 @@ internal static class MarkingFormEndpoint
         }
 
         var target = new ServedForm(RequestReader.ReaderOf(context), domain.Id, asked.Item, asked.Batch);
-        if (!await MarkingTarget.IsMineAsync(store, assignments, target, context.RequestAborted))
+        if (!await MarkingTarget.IsMineAsync(store, queue, target, context.RequestAborted))
         {
             return NotFound();
         }

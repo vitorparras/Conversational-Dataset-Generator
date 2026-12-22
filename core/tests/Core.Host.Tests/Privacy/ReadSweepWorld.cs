@@ -12,6 +12,7 @@ using Core.Host.Submissions;
 using Core.Host.Tests.Submissions;
 using Core.Ingestion.Sanitizing;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Reporting;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
@@ -224,7 +225,7 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
                 .AddSingleton(provider => new OperatorAdministration(
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
                 .AddSingleton(new BatchRegister(held)).AddSingleton(new BatchCounts(held)).AddSingleton(new DomainListing(held)).AddSingleton(new ItemListing(held)).AddSingleton(new PersonRegistry(held))
-                .AddSingleton(new PersonalDataReports(held, TimeProvider.System)).AddSingleton(new ItemReports(held, TimeProvider.System))
+                .AddSingleton(new PersonalDataReports(held, TimeProvider.System)).AddSingleton(new ItemReports(held, TimeProvider.System)).AddSingleton(new WorkList(source, TimeSpan.FromDays(7)))
                 .AddSingleton(provider => SampleReviewParts.DeskOf(provider, new Dictionary<string, string>
                 {
                     ["Ingestion:Conditions"] = string.Join(',', SubmissionWorld.Strictest, "zqx_media", SubmissionWorld.Loosest),

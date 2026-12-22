@@ -28,7 +28,7 @@ public sealed class AnnotationVocabularyTests
         var statuses = new List<HttpStatusCode>();
         foreach (var (axes, _) in values)
         {
-            var (status, _) = await world.PostAsync(world.Item, LabelOf(first, axes));
+            var (status, _) = await world.PostAsync(await world.AnotherItemAsync(), LabelOf(first, axes));
             statuses.Add(status);
         }
 
@@ -46,7 +46,7 @@ public sealed class AnnotationVocabularyTests
 
         foreach (var (axes, _) in values)
         {
-            var (recorded, _) = await first.PostAsync(first.Item, LabelOf(first.Taxonomy.First, axes));
+            var (recorded, _) = await first.PostAsync(await first.AnotherItemAsync(), LabelOf(first.Taxonomy.First, axes));
             var (refused, body) = await second.PostAsync(second.Item, LabelOf(second.Taxonomy.First, axes));
 
             Assert.Equal(HttpStatusCode.Created, recorded);
@@ -66,7 +66,7 @@ public sealed class AnnotationVocabularyTests
 
         foreach (var label in first.Taxonomy.Reasons.Select(reason => $$"""{"undecided":"{{reason}}"}"""))
         {
-            var (recorded, _) = await first.PostAsync(first.Item, label);
+            var (recorded, _) = await first.PostAsync(await first.AnotherItemAsync(), label);
             var (refused, body) = await second.PostAsync(second.Item, label);
 
             Assert.Equal(HttpStatusCode.Created, recorded);

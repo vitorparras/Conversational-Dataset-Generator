@@ -53,12 +53,14 @@ seguidas da concordância, e não vale para o parecer.
 parecer não acrescenta nada com isso: a concordância já mostra essa proporção, que não se esconde.
 
 **Limite conhecido, que a #1512 fecha.** O andamento entrega o que o parecer esconde, e é nele que
-isso se corrige. O "sim" do parecer fica à vista, porque zero pode aparecer:
+isso se corrige:
 
-- os itens com texto menos os "Decididos por todos" são os pendentes. Se não falta leitura, são as
-  divergências abertas; se nenhuma está aberta, são os itens a que falta leitura;
-- com os pendentes assim e a proporção de acertos da concordância, voltam também as resolvidas, um
-  motivo ou o total de itens, quando não há outra contagem para esconder com eles.
+- os itens com texto menos os "Decididos por todos" são os pendentes. O "sim" do parecer fica à
+  vista, porque zero pode aparecer: se não falta leitura, os pendentes são as divergências abertas;
+  se nenhuma está aberta, são os itens a que falta leitura;
+- quando faltam as duas coisas, "De uma leitura só", na concordância, separa os pendentes;
+- com as divergências abertas e a proporção de acertos da concordância, podem voltar também as
+  resolvidas, um motivo ou o total de itens.
 
 O parecer só se compara com o andamento do momento em que foi emitido. Um andamento mais antigo, que
 alguém anotou, ainda permite a conta com ele.

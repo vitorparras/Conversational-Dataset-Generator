@@ -62,6 +62,10 @@ A **medição** é de uma campanha: os números da concordância, as convençõe
 quantas anotações ficaram fora, o resumo criptográfico das leituras, quem mediu e quando. Não muda
 nem se apaga; medir de novo grava outra — ver [validação](009-modulo-validacao.md).
 
+O **parecer** é de uma campanha: a resposta de cada conferência, as contagens, o resumo
+criptográfico do conjunto sobre o qual foi dado, quem pediu e quando. Não muda nem se apaga; se o
+conjunto muda, ele fica desatualizado, e emitir de novo grava outro.
+
 A **atribuição** liga uma pessoa a um item que ela anota numa campanha: se é a primeira leitura ou a
 segunda, de quando o item volta a ela, a posição na ordem dela, a semente do sorteio, o da abertura
 ou o que repartiu o que alguém deixou, quem atribuiu, quando, e quando foi removida. O estado do

@@ -183,6 +183,10 @@ public sealed class ReadinessDisclosureTests
     }
 
     [Fact]
+    public void HiddenPendingTakeNoReasonThatGivesNothingBack() =>
+        Assert.Equal([("neither", 6)], Rows(Shown(Of(300) with { Unread = 3, Open = 6, Excluded = Out(("neither", 6)) })));
+
+    [Fact]
     public void HiddenPendingTakeTheResolvedWhenNothingElseIsThere()
     {
         // The progress tells 6 items: with the 5 resolved told, the one half read would come back.

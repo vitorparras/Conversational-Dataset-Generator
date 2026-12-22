@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Net;
+using System.Security.Cryptography;
 using System.Text.Json;
 using Core.Annotation;
 using Core.Annotation.Suggesting;
@@ -40,6 +41,9 @@ internal sealed class MarkingWorld : IAsyncDisposable
 {
     private static readonly TimeSpan DraftLifetime = TimeSpan.FromDays(7);
 
+    /// <summary>The same in every world until a restart, so that the pages of two of them compare byte by byte, the name of the cookie included.</summary>
+    private static readonly byte[] CookieSecret = RandomNumberGenerator.GetBytes(32);
+
     private readonly SubmissionWorld submissions;
 
     private SessionedHost? host;
@@ -53,7 +57,7 @@ internal sealed class MarkingWorld : IAsyncDisposable
         this.submissions = submissions;
         (Item, OtherItem) = items;
         Forms = new MarkingForms(Clock);
-        Opened = new OpenedForms(Clock);
+        Opened = new OpenedForms(Clock) { Secret = CookieSecret };
     }
 
     /// <summary>The rehearsal taxonomy the last start loaded.</summary>

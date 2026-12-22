@@ -15,7 +15,7 @@ internal static class EventsOfTheirOwn
         + "SignInRefused, KeyLossDeclared, RecoveryRehearsed, GuaranteesVerified, OwnerWindowOpened, OwnerWindowClosed, Restored, RestoreRehearsed, BatchOpened, BatchAccepted, "
         + "BatchRejected, BatchSampled, BatchReviewed, BatchSanitized, BatchPseudonymized, SanitizationRerun, ItemResanitized, ItemCleared, "
         + "ReversalRequested, ReversalRequestRefused, ReversalRequestRefusedByScope, ReversalAuthorized, ReversalAuthorizationRefused, ReversalDeclined, ReversalRevealed, ReversalDenied, "
-        + "ConfigurationSubmitted, ConfigurationDecided, ConfigurationInForce, ConfigurationNotApplied, DomainGranted, DomainGrantRevoked, PasswordResetIssued, AccessRefused, CustodianDeclared, MetricsRead, AnnotationRecorded, AssignmentMade, AssignmentRemoved, ReportRecorded, ReportRejected, TaxonomyChangeDeclared, CampaignOpened, CampaignClosed, CampaignRedistributed, CampaignLabelRead, DivergenceOpened, DivergenceResolved, MeasurementRecorded or ExampleWithheld.";
+        + "ConfigurationSubmitted, ConfigurationDecided, ConfigurationInForce, ConfigurationNotApplied, DomainGranted, DomainGrantRevoked, PasswordResetIssued, AccessRefused, CustodianDeclared, MetricsRead, AnnotationRecorded, AssignmentMade, AssignmentRemoved, ReportRecorded, ReportRejected, TaxonomyChangeDeclared, CampaignOpened, CampaignClosed, CampaignRedistributed, CampaignLabelRead, DivergenceOpened, DivergenceResolved, MeasurementRecorded, ExampleWithheld or TaxonomyExamplesChecked.";
 
     // A property over one-byte constants: the span points at the assembly data, so nothing allocates, and no static initializer outlives a mutant.
     private static ReadOnlySpan<byte> Steps =>
@@ -38,7 +38,7 @@ internal static class EventsOfTheirOwn
         (byte)CustodyStep.CampaignOpened, (byte)CustodyStep.CampaignClosed, (byte)CustodyStep.CampaignRedistributed, (byte)CustodyStep.CampaignLabelRead,
         (byte)CustodyStep.DivergenceOpened, (byte)CustodyStep.DivergenceResolved,
         (byte)CustodyStep.MeasurementRecorded,
-        (byte)CustodyStep.ExampleWithheld,
+        (byte)CustodyStep.ExampleWithheld, (byte)CustodyStep.TaxonomyExamplesChecked,
     ];
 
     /// <summary>Whether the step has a factory of its own.</summary>

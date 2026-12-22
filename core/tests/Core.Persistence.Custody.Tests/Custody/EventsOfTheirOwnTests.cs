@@ -22,7 +22,7 @@ public sealed class EventsOfTheirOwnTests
         CustodyStep.TaxonomyChangeDeclared,
         CustodyStep.CampaignOpened, CustodyStep.CampaignClosed, CustodyStep.CampaignRedistributed, CustodyStep.CampaignLabelRead,
         CustodyStep.DivergenceOpened, CustodyStep.DivergenceResolved,
-        CustodyStep.MeasurementRecorded, CustodyStep.ExampleWithheld
+        CustodyStep.MeasurementRecorded, CustodyStep.ExampleWithheld, CustodyStep.TaxonomyExamplesChecked
     ];
 
     public static TheoryData<CustodyStep> EveryStep => [.. Enum.GetValues<CustodyStep>()];

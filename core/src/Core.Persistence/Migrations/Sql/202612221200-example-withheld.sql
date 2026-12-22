@@ -71,7 +71,7 @@ ALTER TABLE public.custody_event
          'assignment_made', 'assignment_removed', 'assignment_refused', 'glossary_example_refused',
          'report_recorded', 'report_confirmed', 'report_rejected', 'taxonomy_change_declared',
          'campaign_opened', 'campaign_closed', 'free_text_confirmed', 'divergence_opened', 'divergence_resolved',
-         'campaign_redistributed', 'campaign_label_read', 'measurement_recorded', 'example_withheld')),
+         'campaign_redistributed', 'campaign_label_read', 'measurement_recorded', 'example_withheld', 'taxonomy_examples_checked')),
     ADD CONSTRAINT custody_event_emptying_shape CHECK (
         (step IN ('recovery_tested', 'verify_chain')
             OR step IN ('raw_text_read', 'sanitized_text_read', 'pseudonymized_text_read', 'occurrences_read', 'origin_read')
@@ -81,7 +81,8 @@ ALTER TABLE public.custody_event
                             'configuration_not_applied', 'batch_sanitized', 'sanitization_rerun', 'item_resanitized',
                             'reversal_requested', 'reversal_request_refused', 'reversal_authorized', 'reversal_revealed', 'domain_granted', 'password_reset_issued',
                             'access_refused', 'custodian_declared', 'metrics_read', 'assignment_made', 'assignment_removed', 'assignment_refused',
-                            'report_recorded', 'report_confirmed', 'report_rejected', 'taxonomy_change_declared', 'campaign_label_read', 'measurement_recorded', 'example_withheld')
+                            'report_recorded', 'report_confirmed', 'report_rejected', 'taxonomy_change_declared', 'campaign_label_read', 'measurement_recorded', 'example_withheld',
+                            'taxonomy_examples_checked')
                     OR reason = 'batch_rejected'))
         AND (step NOT IN ('raw_text_read', 'sanitized_text_read', 'pseudonymized_text_read', 'occurrences_read', 'origin_read')
             OR reference IS NULL OR (actor_person_id IS NOT NULL AND reference ~ '^concessao/[1-9][0-9]{0,17}$'))
@@ -95,16 +96,17 @@ ALTER TABLE public.custody_event
         AND (step = 'item_emptying_refused') = (reason IN ('author_without_function', 'item_already_emptied'))
         AND (step <> 'item_emptied' OR actor_person_id IS NOT NULL)),
     ADD CONSTRAINT custody_event_domain_shape CHECK (
-        (step IN ('domain_created', 'domain_label_rotated', 'domain_label_revoked', 'domain_rewrapped', 'taxonomy_change_declared', 'example_withheld'))
+        (step IN ('domain_created', 'domain_label_rotated', 'domain_label_revoked', 'domain_rewrapped', 'taxonomy_change_declared', 'example_withheld', 'taxonomy_examples_checked'))
             = (item_kind = 'domain' AND step NOT IN ('reversal_request_refused', 'metrics_read', 'glossary_example_refused', 'free_text_confirmed'))
-        AND (step NOT IN ('domain_created', 'domain_label_rotated', 'domain_label_revoked', 'domain_rewrapped', 'taxonomy_change_declared', 'example_withheld')
+        AND (step NOT IN ('domain_created', 'domain_label_rotated', 'domain_label_revoked', 'domain_rewrapped', 'taxonomy_change_declared', 'example_withheld', 'taxonomy_examples_checked')
             OR (actor_system AND reason = 'administrative_act' AND corrects IS NULL))
         AND (step NOT IN ('domain_created', 'domain_rewrapped') OR reference IS NULL)
         AND (step <> 'domain_label_rotated' OR coalesce(reference ~ '^v[1-9][0-9]*$', false))
         AND (step <> 'domain_label_revoked' OR coalesce(reference ~ '^(texto-bruto|mapa-reversao|deslocamento-datas)/[1-9][0-9]*/v[1-9][0-9]*$', false))
         AND (step <> 'domain_label_revoked' OR split_part(reference, '/', 2) = item_id::text)
         AND (step <> 'taxonomy_change_declared' OR coalesce(reference ~ '^(clarified|redefined|removed|split)/[a-z0-9][a-z0-9._-]{0,63}$', false))
-        AND (step <> 'example_withheld' OR coalesce(reference ~ '^exemplo/[1-9][0-9]{0,17}$', false)));
+        AND (step <> 'example_withheld' OR coalesce(reference ~ '^exemplo/[1-9][0-9]{0,17}$', false))
+        AND (step <> 'taxonomy_examples_checked' OR coalesce(reference ~ '^versao/[1-9][0-9]{0,17}/item/(0|[1-9][0-9]{0,17})$', false)));
 
 -- The load of a restore, as the 202612212000 had it, with the examples withheld among the tables it puts back.
 CREATE OR REPLACE FUNCTION public.restore_load(table_name text, rows jsonb) RETURNS bigint LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $load$

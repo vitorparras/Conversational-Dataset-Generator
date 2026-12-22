@@ -211,6 +211,28 @@ public sealed class GlossaryRouteTests
         Assert.Equal("0", await world.ScalarAsync(Count));
     }
 
+    /// <summary>The phone of the material is masked on the way in, so the example is in the text as it is kept, and not in the original.</summary>
+    [DatabaseFact]
+    public async Task ExampleOnlyInThePseudonymizedTextIsWithheldWhenTheMaterialArrives()
+    {
+        const string example = "[contato] zqx depois";
+        await using var world = await ReversalScreensWorld.StartAsync();
+        await world.LoadTaxonomyAsync();
+        var typed = Typed(1);
+        typed[GlossaryEntryScreen.ExampleField] = example;
+        await RecordAsync(world, typed);
+        var before = await world.GetAsync(ScreenPaths.Codebook);
+
+        var (submitted, _) = await world.Submissions.SubmitUntilKeptAsync(SubmissionWorld.Messages(("ZQXUM", "antes (00) 90000-0000 zqx depois")));
+        var after = await world.GetAsync(ScreenPaths.Codebook);
+
+        Assert.Equal(SubmissionState.Accepted, submitted.State);
+        Assert.Contains(example, before.Page, StringComparison.Ordinal);
+        Assert.Contains("zqx-sentido-1", after.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain(example, after.Page, StringComparison.Ordinal);
+        Assert.Contains("Exemplo retirado: aparece no material.", after.Page, StringComparison.Ordinal);
+    }
+
     // There is no material to look in, so what meets the broken chain is the recording itself.
     [DatabaseFact]
     public async Task WithTheChainBrokenNothingIsRecordedAndTheTypedComesBack()

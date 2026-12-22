@@ -5,6 +5,7 @@ using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Platform.Keys;
 using Npgsql;
+using NpgsqlTypes;
 using static Core.Persistence.Content.Rerun.RerunRows;
 
 namespace Core.Persistence.Content.Glossary;
@@ -85,6 +86,38 @@ public sealed class ExampleCheck
         return new CategoriesFound([.. examples.Select(example => example.Category).Distinct(StringComparer.Ordinal).Where(found.Contains)], unopened);
     }
 
+    /// <summary>The version recorded before that comes back into use, or null when it was never recorded or is the one in use. The material that came in under another version was looked in only for the
+    /// examples of that one, so the ones of the version that comes back are looked for when there is any since the last time.</summary>
+    /// <param name="dataSource">The source of the connections, with the application's credential.</param>
+    /// <param name="domainId">The domain of the version.</param>
+    /// <param name="version">The version the file declares.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public static async Task<VersionBackInUse?> BackInUseAsync(NpgsqlDataSource dataSource, int domainId, string version, CancellationToken cancellationToken)
+    {
+        var transaction = await OpeningAsync(dataSource, domainId, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            var rows = await RowsAsync(
+                transaction.AsCustodyScope(),
+                ContentQueries.ReadVersionBackInUse,
+                [new("domain", NpgsqlDbType.Integer, domainId), new("version", NpgsqlDbType.Text, version)],
+                row => new VersionBackInUse(row.GetInt64(0), row.GetInt64(1), row.GetBoolean(2)),
+                cancellationToken).ConfigureAwait(false);
+            return rows.SingleOrDefault();
+        }
+    }
+
+    /// <summary>Records in the chain, as the system's, that the version is in use again and up to which item its examples were looked for; false when the chain did not take it.</summary>
+    /// <param name="dataSource">The source of the connections, with the application's credential.</param>
+    /// <param name="domainId">The domain of the version.</param>
+    /// <param name="back">The version, as it was read before the examples were looked for.</param>
+    /// <param name="cancellationToken">Cancels the writing.</param>
+    public static Task<bool> RecordBackInUseAsync(NpgsqlDataSource dataSource, int domainId, VersionBackInUse back, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(back);
+        return AppendedAsync(dataSource, CustodyEvent.TaxonomyExamplesChecked(domainId, back.VersionId, back.LastItem), cancellationToken);
+    }
+
     /// <summary>Whether the example, whole, is in one of the texts, which are evened already; a blank example is in none.</summary>
     internal static bool OccursIn(IEnumerable<string> evened, string example) =>
         Evened(example) is { Length: > 0 } wanted && evened.Any(text => text.Contains(wanted, StringComparison.OrdinalIgnoreCase));
@@ -120,12 +153,17 @@ public sealed class ExampleCheck
     {
         var refused = CustodyEvent.Of(
             CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Domain, domainId), CustodyStep.GlossaryExampleRefused, CustodyReason.AdministrativeAct);
-        var recorded = await ConflictRetry.RunAsync(
-            () => new CustodyChain(dataSource).AppendAsync(refused, cancellationToken), result => result.Outcome == CustodyOutcome.Conflict, Conflicts, cancellationToken).ConfigureAwait(false);
-        if (recorded.Outcome != CustodyOutcome.Appended)
+        if (!await AppendedAsync(dataSource, refused, cancellationToken).ConfigureAwait(false))
         {
             throw new CustodyChainBrokenException("A recusa do exemplo não entrou na cadeia de custódia; nada foi gravado.");
         }
+    }
+
+    private static async Task<bool> AppendedAsync(NpgsqlDataSource dataSource, CustodyEvent recorded, CancellationToken cancellationToken)
+    {
+        var appended = await ConflictRetry.RunAsync(
+            () => new CustodyChain(dataSource).AppendAsync(recorded, cancellationToken), result => result.Outcome == CustodyOutcome.Conflict, Conflicts, cancellationToken).ConfigureAwait(false);
+        return appended.Outcome == CustodyOutcome.Appended;
     }
 
     private async Task<(ContentReadOutcome? Outcome, string? Text)> TextAsync(int domainId, long item, ProtectedColumn column, CancellationToken cancellationToken)
@@ -133,7 +171,7 @@ public sealed class ExampleCheck
         try
         {
             var read = await ConflictRetry.RunAsync(
-                () => reader.ReadInAsync(OpeningAsync, column, domainId, item, cancellationToken), result => result.Refusal?.Outcome == CustodyOutcome.Conflict, Conflicts, cancellationToken).ConfigureAwait(false);
+                () => reader.ReadInAsync((domain, token) => OpeningAsync(dataSource, domain, token), column, domainId, item, cancellationToken), result => result.Refusal?.Outcome == CustodyOutcome.Conflict, Conflicts, cancellationToken).ConfigureAwait(false);
             return (read.Outcome, read.Text);
         }
         catch (Exception refused) when (refused is EnvelopeRefusedException or CryptographicException)
@@ -144,7 +182,7 @@ public sealed class ExampleCheck
 
     private async Task<List<long>> ItemsAsync(int domainId, CancellationToken cancellationToken)
     {
-        var transaction = await OpeningAsync(domainId, cancellationToken).ConfigureAwait(false);
+        var transaction = await OpeningAsync(dataSource, domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             return await RowsAsync(transaction.AsCustodyScope(), ContentQueries.ReadItemsNotEmptied, [], row => row.GetInt64(0), cancellationToken).ConfigureAwait(false);
@@ -152,7 +190,7 @@ public sealed class ExampleCheck
     }
 
     // The scope that sees the items of a batch under review as well: each text is compared in memory and given to no one.
-    private Task<ContentTransaction> OpeningAsync(int domainId, CancellationToken cancellationToken) =>
+    private static Task<ContentTransaction> OpeningAsync(NpgsqlDataSource dataSource, int domainId, CancellationToken cancellationToken) =>
         ContentTransaction.BeginSystemAsync(dataSource, SystemWork.GlossaryCheck, domainId, cancellationToken);
 
     /// <summary>The text as it is compared: each run of spaces and line breaks as one space, and each accented letter as one character.</summary>

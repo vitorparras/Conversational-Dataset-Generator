@@ -98,6 +98,7 @@ public static class AuditMap
         [CustodyStep.CampaignLabelRead] = "a consulta de um código é um SELECT do nome da pessoa, sem tabela de conteúdo de texto: a cadeia guarda o evento da consulta",
         [CustodyStep.MeasurementRecorded] = "a medição grava uma linha em tabela que o mapa não compara: a cadeia guarda o evento da medição",
         [CustodyStep.ExampleWithheld] = "a retirada do exemplo grava uma linha em tabela que o mapa não compara: a cadeia guarda o evento da retirada",
+        [CustodyStep.TaxonomyExamplesChecked] = "a conferência da versão que volta a valer não cria linha nenhuma: grava só o evento na cadeia",
         [CustodyStep.FreeTextConfirmed] = "a confirmação do texto acompanha a linha do verbete ou do critério, em tabela que o mapa não compara: a cadeia guarda o evento",
         [CustodyStep.MetricsRead] = "a leitura das contagens e das medições é um SELECT em tabelas de conteúdo, sem nenhum texto do acervo: a cadeia guarda o evento da leitura",
     };

@@ -196,6 +196,10 @@ internal sealed class MarkingWorld : IAsyncDisposable
         return (batch, items);
     }
 
+    /// <summary>Looks for the examples of the taxonomy in force in a text that came in, and withholds the ones found, as the submission does.</summary>
+    internal Task WithholdAsync(string text) =>
+        CodebookParts.WithholdingOf(submissions.DataSource, submissions.Content, kept)(SubmissionWorld.Domain, [text], Token);
+
     /// <summary>Another item of the person, on its own, for an annotation that is not of <see cref="Item"/>.</summary>
     internal async Task<long> AnotherItemAsync() => (await MaterialAsync("comment", "zqx-texto")).Item;
 

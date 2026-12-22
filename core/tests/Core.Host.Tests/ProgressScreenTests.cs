@@ -84,6 +84,37 @@ public sealed class ProgressScreenTests
         Assert.Contains("<summary>Por que a data não é a de hoje</summary>", page, StringComparison.Ordinal);
     }
 
+    // Twenty read twice beside the items measured, with the limit of five: the same, or apart by the limit, on both sides; or the measured hidden on the agreement screen; or every count
+    // measured, of every measurement and way of counting, so; or none measured.
+    [Theory]
+    [InlineData(20L)]
+    [InlineData(25L)]
+    [InlineData(15L)]
+    [InlineData(4L)]
+    [InlineData(20L, 25L)]
+    [InlineData]
+    public async Task ReadTwiceShowsBesideTheMeasuredApartByTheLimit(params long[] measured)
+    {
+        var page = await RenderAsync(new SlicedCounts([100, 0, 0], 100), null, batch: null, campaign: TwentyReadTwiceBeside(measured));
+
+        Assert.Contains("<td data-header=\"Itens\" role=\"cell\">20 de 100 (20%); declarado: 20%</td>", page, StringComparison.Ordinal);
+    }
+
+    // Apart by one, or by the limit less one, on both sides, from any count measured: subtracting the agreement screen from this one would give back the few between, so the count hides
+    // along, with its percent, and the total and the share declared stay.
+    [Theory]
+    [InlineData(21L)]
+    [InlineData(19L)]
+    [InlineData(24L)]
+    [InlineData(16L)]
+    [InlineData(25L, 21L)]
+    public async Task ReadTwiceCloserThanTheLimitToTheMeasuredHidesAlong(params long[] measured)
+    {
+        var page = await RenderAsync(new SlicedCounts([100, 0, 0], 100), null, batch: null, campaign: TwentyReadTwiceBeside(measured));
+
+        Assert.Matches($"""Com mais de uma leitura</th>\s*<td data-header="Itens" role="cell"><span class="mark mark--hidden"><span class="mark__shape" aria-hidden="true">•••</span>{ProgressScreen.HiddenAlong}</span> de 100; declarado: 20%</td>""", page);
+    }
+
     [Fact]
     public async Task CampaignTotalBelowTheLimitHides()
     {
@@ -110,6 +141,9 @@ public sealed class ProgressScreenTests
         Assert.Equal<long?>([null, null], campaign.Twice.Parts);
         Assert.Matches($"""Esperando outra leitura</th>\s*<td data-header="Itens" role="cell"><span class="mark mark--hidden"><span class="mark__shape" aria-hidden="true">•••</span>{ProgressScreen.HiddenAlong}</span></td>""", page);
     }
+
+    private static ProgressScreen.CampaignView TwentyReadTwiceBeside(params long[] measured) =>
+        ProgressDesk.CampaignOf(new ProgressCampaign(1, true, 20, Decided: 50, Waiting: 0, Twice: 20, Items: 100, Measured: measured is [] ? null : measured), 5);
 
     private static async Task<string> RenderAsync(SlicedCounts items, SlicedCounts? batches, long? batch, ProgressScreen.CampaignView? campaign = null, DateTimeOffset? publishedAt = null)
     {

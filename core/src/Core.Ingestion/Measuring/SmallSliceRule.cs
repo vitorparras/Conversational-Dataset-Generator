@@ -23,6 +23,25 @@ public static class SmallSliceRule
         return new SlicedCounts(shown, shown.Contains(null) ? null : parts.Sum());
     }
 
+    /// <summary>
+    /// Whether a count may show beside one another screen shows of nearly the same items, as the items read twice beside the items measured (0088): only when the two are the same or apart by
+    /// the limit, so that subtracting one screen from the other never gives back a count too small. A count the other screen hides, or none there, leaves nothing to subtract from.
+    /// </summary>
+    /// <param name="count">The count of this screen.</param>
+    /// <param name="elsewhere">The count of the other screen, or none when it has none.</param>
+    /// <param name="limit">The limit of the small slice of the domain, one at least.</param>
+    public static bool ShowsBeside(long count, long? elsewhere, int limit)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
+        if (elsewhere is not { } other || (other > 0 && other < limit))
+        {
+            return true;
+        }
+
+        var apart = Math.Abs(count - other);
+        return apart == 0 || apart >= limit;
+    }
+
     /// <summary>The parts and the total that may be shown when the total is known elsewhere, as a campaign tells how many items it has: what hides takes the smallest parts shown along until it reaches the limit.</summary>
     /// <param name="parts">The counts of the table, none of them negative.</param>
     /// <param name="limit">The limit of the small slice of the domain, one at least.</param>

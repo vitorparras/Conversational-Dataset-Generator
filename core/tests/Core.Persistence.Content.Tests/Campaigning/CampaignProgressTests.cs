@@ -1,5 +1,6 @@
 using Core.Persistence.Content;
 using Core.Persistence.Content.Emptying;
+using Core.Persistence.Content.Measuring;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
@@ -35,6 +36,25 @@ public sealed class CampaignProgressTests
         Assert.Equal(first.Campaign, second.Campaign);
         Assert.Equal(first.PublishedAt, second.PublishedAt);
         Assert.Equal(["{0,0,2,0,2,2}"], await PublishedAsync(ready.World.Content.Database));
+    }
+
+    [DatabaseFact]
+    public async Task EveryMeasurementKeptReachesTheCampaignAsItsItemsMeasured()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = await ready.OpenAsync();
+        var counts = new ProgressCounts(ready.World.Content.DataSource);
+        var before = await counts.ReadAsync(ready.Evaluator, 1, null, Limit, Token);
+        await ready.AgreeAsync(0, 1);
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id));
+        await ready.AgreeAsync(2, 3);
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id, everyReplicated: true));
+
+        var after = await counts.ReadAsync(ready.Evaluator, 1, null, Limit, Token);
+
+        // None measured before the first; then two items read by both, and four, each the same counted once or every time, whichever way the measurement counted.
+        Assert.Null(Assert.IsType<ProgressCampaign>(before.Campaign).Measured);
+        Assert.Equal([2L, 4L], Assert.IsType<ProgressCampaign>(after.Campaign).Measured);
     }
 
     [DatabaseFact]

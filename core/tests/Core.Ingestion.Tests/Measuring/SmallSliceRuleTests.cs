@@ -8,6 +8,26 @@ namespace Core.Ingestion.Tests.Measuring;
 /// </summary>
 public sealed class SmallSliceRuleTests
 {
+    // A count beside one another screen shows, with the limit of five: the difference of 0 and of the limit shows, of 1 and of the limit less one does not, on both sides.
+    [Theory]
+    [InlineData(20, 20, true)]
+    [InlineData(21, 20, false)]
+    [InlineData(19, 20, false)]
+    [InlineData(24, 20, false)]
+    [InlineData(16, 20, false)]
+    [InlineData(25, 20, true)]
+    [InlineData(15, 20, true)]
+    [InlineData(6, 5, false)]
+    [InlineData(10, 5, true)]
+    public void CountBesideOneShownElsewhereShowsByTheLimitOfTheDifference(long count, long elsewhere, bool shows) => Assert.Equal(shows, SmallSliceRule.ShowsBeside(count, elsewhere, 5));
+
+    // The other screen hides its count below the limit, or has none: there is nothing to subtract from.
+    [Theory]
+    [InlineData(5L, 4L)]
+    [InlineData(5L, 1L)]
+    [InlineData(6L, null)]
+    public void CountBesideOneHiddenOrMissingElsewhereShows(long count, long? elsewhere) => Assert.True(SmallSliceRule.ShowsBeside(count, elsewhere, 5));
+
     [Fact]
     public void CountBelowTheLimitIsSaidTooSmall()
     {

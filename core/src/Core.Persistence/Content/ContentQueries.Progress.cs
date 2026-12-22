@@ -21,6 +21,10 @@ public static partial class ContentQueries
         + "(pg_catalog.count(*) FILTER (WHERE t.item_id IN (SELECT n.item_id FROM content.annotation n WHERE n.campaign_id = @campaign AND n.target_kind = 'item' "
         + "GROUP BY n.item_id HAVING pg_catalog.count(DISTINCT n.author_id) > 1)))::integer, pg_catalog.count(*)::integer FROM (" + ReadCampaignStandings + ") t HAVING pg_catalog.count(*) > 0";
 
+    /// <summary>How many items each measurement kept of the campaign measured, counting the replicated messages once and every time, each count once; no row before the first.</summary>
+    internal const string ReadMeasuredItems =
+        "SELECT DISTINCT measured FROM content.measurement m, unnest(ARRAY[m.parts[1], m.parts[4]]) measured WHERE m.campaign_id = @campaign ORDER BY measured";
+
     /// <summary>The counts published, for the copy of the data.</summary>
     internal const string ReadCopyPublishedCount = "SELECT pg_catalog.to_jsonb(t)::text FROM content.published_count t ORDER BY id";
 }

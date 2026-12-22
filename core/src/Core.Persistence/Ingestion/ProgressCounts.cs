@@ -84,7 +84,10 @@ public sealed class ProgressCounts
         return new Published(subject.Batch, subject.Campaign, current, at.Single());
     }
 
-    /// <summary>The campaign open in the domain or, with none open, the last one closed, with the counts it last published; read by the system, since an annotation of another is hidden from a person.</summary>
+    /// <summary>
+    /// The campaign open in the domain or, with none open, the last one closed, with the counts it last published and the items its measurements measured; read by the system, since an
+    /// annotation of another, and a measurement, are hidden from a person.
+    /// </summary>
     private static async Task<(ProgressCampaign Campaign, DateTimeOffset At)?> CampaignAsync(
         CustodyScope scope, long personId, int domainId, IReadOnlyList<Published> published, int limit, CancellationToken cancellationToken)
     {
@@ -92,11 +95,14 @@ public sealed class ProgressCounts
         var latest = (await RowsAsync(scope, ContentQueries.ReadLatestCampaign, [], row => (Id: row.GetInt64(0), Number: row.GetInt32(1), Pair: row.GetInt32(4), Open: row.IsDBNull(14)), cancellationToken)
             .ConfigureAwait(false)).ToArray();
         long[] current = [];
+        List<long> measured = [];
         if (latest is [var campaign])
         {
             Bound[] asked = [new("campaign", NpgsqlDbType.Bigint, campaign.Id), new("annotation", NpgsqlDbType.Text, PersonFunctions.Annotation)];
             current = (await RowsAsync(scope, ContentQueries.ReadCampaignAdvance, asked, row => CampaignParts.Of(row.GetInt32(0), row.GetInt32(1), row.GetInt32(2), row.GetInt32(3)), cancellationToken)
                 .ConfigureAwait(false)).SingleOrDefault(CampaignParts.Of(0, 0, 0, 0));
+            Bound[] ofTheCampaign = [new("campaign", NpgsqlDbType.Bigint, campaign.Id)];
+            measured = [.. await RowsAsync(scope, ContentQueries.ReadMeasuredItems, ofTheCampaign, row => (long)row.GetInt32(0), cancellationToken).ConfigureAwait(false)];
         }
 
         await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(personId), domainId, cancellationToken).ConfigureAwait(false);
@@ -108,7 +114,7 @@ public sealed class ProgressCounts
         var kept = await PublishAsync(scope, new Subject(domainId, null, opened.Id), published.FirstOrDefault(row => row.Campaign == opened.Id), current, limit, cancellationToken)
             .ConfigureAwait(false);
         var parts = kept.Parts;
-        return (new ProgressCampaign(opened.Number, opened.Open, opened.Pair, parts[0], parts[1], parts[3], parts[5]), kept.At);
+        return (new ProgressCampaign(opened.Number, opened.Open, opened.Pair, parts[0], parts[1], parts[3], parts[5], measured is [] ? null : measured), kept.At);
     }
 
     private static async Task<Dictionary<string, long>> CountsAsync(ContentTransaction transaction, string statement, long? batchId, CancellationToken cancellationToken)

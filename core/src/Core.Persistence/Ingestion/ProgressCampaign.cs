@@ -8,4 +8,5 @@ namespace Core.Persistence.Ingestion;
 /// <param name="Waiting">How many items someone read and someone did not yet.</param>
 /// <param name="Twice">How many items more than one person read.</param>
 /// <param name="Items">How many items the campaign has.</param>
-public sealed record ProgressCampaign(int Number, bool Open, int PairPercent, long Decided, long Waiting, long Twice, long Items);
+/// <param name="Measured">How many items each measurement kept of the campaign measured, in each way of counting the replicated messages, as the agreement screen may show them; none before the first.</param>
+public sealed record ProgressCampaign(int Number, bool Open, int PairPercent, long Decided, long Waiting, long Twice, long Items, IReadOnlyList<long>? Measured = null);

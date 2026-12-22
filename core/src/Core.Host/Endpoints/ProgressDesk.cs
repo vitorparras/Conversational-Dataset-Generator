@@ -54,7 +54,7 @@ internal sealed class ProgressDesk
         // A count of batches points at no item, so it is not cut.
         long[] states = [.. ProgressScreen.States.Select(state => read.Batches.GetValueOrDefault(state))];
         var batches = batchId is null ? new SlicedCounts([.. states.Select(count => (long?)count)], states.Sum()) : null;
-        return new ProgressView(ProgressOutcome.Read, items, batches) 
+        return new ProgressView(ProgressOutcome.Read, items, batches)
         {
             PublishedAt = read.PublishedAt,
             PublishedSince = read.PublishedSince,

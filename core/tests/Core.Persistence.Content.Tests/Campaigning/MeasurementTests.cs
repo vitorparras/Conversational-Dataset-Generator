@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.Json;
+using Core.Host.Campaigning;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Measuring;
@@ -86,16 +87,33 @@ public sealed class MeasurementTests
         Assert.Equal((2, 1), (ItemsOf(results, "all"), ItemsOf(results, "without_accepted")));
     }
 
+    // Each measurement counts in its transaction, after its reading and before it looks at the last one kept: the first two counts wait there for each other, so that neither sees the other
+    // kept. The third count is of the one that lost, made again.
     [DatabaseFact]
     public async Task TwoMeasurementsAtOnceKeepOne()
     {
         await using var ready = await MeasurementCase.CreateAsync();
         var campaign = await ready.OpenAsync();
         await ready.AgreeAsync(0);
+        using var both = new Barrier(2);
+        var counted = 0;
+        var meeting = new Measurements(ready.World.Content.DataSource, TimeProvider.System, readings =>
+        {
+            if (Interlocked.Increment(ref counted) <= 2)
+            {
+                Assert.True(both.SignalAndWait(TimeSpan.FromSeconds(30), TestContext.Current.CancellationToken), "The two measurements never met.");
+            }
 
-        var outcomes = await Task.WhenAll(ready.MeasureAsync(campaign.Id), ready.MeasureAsync(campaign.Id));
+            return CampaignReadingsMeasure.Measure(readings);
+        });
+        Task<MeasurementResult> MeasuringAsync() => Task.Run(
+            () => meeting.MeasureAsync(new CampaignAct(1, ready.Evaluator), new MeasurementRequest([campaign.Id], false, MeasurementCase.Limit), TestContext.Current.CancellationToken),
+            TestContext.Current.CancellationToken);
 
-        Assert.Equivalent(new[] { MeasurementOutcome.Kept, MeasurementOutcome.TooCloseToTheLast }, outcomes, strict: true);
+        var results = await Task.WhenAll(MeasuringAsync(), MeasuringAsync());
+
+        Assert.Equivalent(new[] { MeasurementOutcome.Kept, MeasurementOutcome.TooCloseToTheLast }, results.Select(result => result.Outcome), strict: true);
+        Assert.Equal(3, counted);
         _ = Assert.Single(await ready.KeptAsync(campaign.Id));
     }
 

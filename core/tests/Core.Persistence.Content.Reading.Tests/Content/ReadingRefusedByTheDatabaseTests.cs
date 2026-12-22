@@ -2,6 +2,7 @@ using Core.Persistence.Content;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Custody;
 using Core.Persistence.Tests.Fixtures;
+using Core.Persistence.Tests.Reversal;
 
 namespace Core.Persistence.Tests.Content;
 
@@ -57,6 +58,21 @@ public sealed class ReadingRefusedByTheDatabaseTests
         Assert.Equal(
             (ContentReadOutcome.NotRecorded, CustodyOutcome.Conflict, 0, 0L),
             (block.Outcome, block.Refusal?.Outcome, block.Items.Count, await world.ScalarAsync(Readings)));
+    }
+
+    /// <summary>A block or an item meets another writer of the chain, such as the check of the examples, and is opened once that one is done.</summary>
+    [DatabaseTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ConflictThatPassesIsTriedAgainAndRecordedOnce(bool once)
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var item = await world.AssignedItemAsync();
+        await ReversalReveals.RefuseTheFirstInTheChainAsync(world, "pseudonymized_text_read", 2, "40001");
+
+        var block = once ? await Reader(world).OpenOnceAsync(world.Actor, 1, item, 0, Token) : await Reader(world).OpenAsync(world.Actor, 1, [item], Token);
+
+        Assert.Equal((ContentReadOutcome.Read, 1L, 3L), (block.Outcome, await world.ScalarAsync(Readings), await world.ScalarAsync(ReversalReveals.AttemptsInTheChain)));
     }
 
     private static MaterialReader Reader(ContentWorld world) => new(world.DataSource, world.Content);

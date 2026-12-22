@@ -21,7 +21,7 @@ public sealed partial class DoubtRouteTests
 {
     private const string Raised = "SELECT coalesce(string_agg(concat_ws('|', item_id, raised_by), ',' ORDER BY id), '') FROM content.glossary_doubt";
 
-    private const string Readings = "SELECT coalesce(string_agg(item_id::text, ',' ORDER BY sequence), '') FROM public.custody_event WHERE step = 'pseudonymized_text_read'";
+    private const string Readings = "SELECT coalesce(string_agg(item_id::text, ',' ORDER BY sequence), '') FROM public.custody_event WHERE step = 'pseudonymized_text_read' AND actor_person_id IS NOT NULL";
 
     // A text written again is cleared again, under another number; the words stay here, so that only the number tells the two texts apart.
     private const string ChangeTheText = "UPDATE content.item_cleared SET id = DEFAULT RETURNING 'changed'";

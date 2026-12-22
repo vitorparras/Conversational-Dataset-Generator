@@ -172,7 +172,7 @@ public sealed partial class AnnotationScopeRouteTests
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.SeeOther), (searched.Status, sent.Status));
         Assert.Contains("nos blocos 2 a 51 de 51", searched.Page, StringComparison.Ordinal);
         Assert.Equal([$"item|{items[0]}|{items[0]}|{items[3]}|true|197"], await world.ReadAsync(Scopes));
-        Assert.Equal(["197"], await world.ReadAsync("SELECT count(*)::text FROM public.custody_event WHERE step = 'pseudonymized_text_read'"));
+        Assert.Equal(["197"], await world.ReadAsync("SELECT count(*)::text FROM public.custody_event WHERE step = 'pseudonymized_text_read' AND actor_person_id IS NOT NULL"));
     }
 
     [DatabaseFact]

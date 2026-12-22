@@ -6,6 +6,7 @@ using Core.Persistence.Content.Emptying;
 using Core.Persistence.Content.Rerun;
 using Core.Persistence.Custody;
 using Core.Persistence.Tests.Fixtures;
+using Core.Tests.Support.Custody;
 
 namespace Core.Host.Tests;
 
@@ -25,7 +26,20 @@ public sealed class RerunRestartTests
         await using var world = await RerunWorld.CreateAsync();
         var (rerun, concluded, left) = await StoppedHalfwayAsync(world, cancellationToken);
         var address = HostProcess.FreeAddress();
-        var installation = HostInstallation.Built(address) with { Environment = MigratedDatabase.VariablesOf(world.Submissions.Database) };
+        using var custody = new CustodyFiles();
+        var built = HostInstallation.Built(address);
+        var installation = built with
+        {
+            Environment = MigratedDatabase.VariablesOf(world.Submissions.Database),
+            ProvidesMasterKey = false,
+            Arguments =
+            [
+                .. built.Arguments,
+                $"--MasterKey:File={custody.WriteText("key", Convert.ToBase64String(SubmissionWorld.KeyBytes()) + "\n")}",
+                $"--MasterKey:LabelsFile={custody.WriteText("labels", string.Concat(ReversalScreensWorld.Labels.Select(label => label + "\n")))}",
+                $"--MasterKey:EpochsFile={CustodyFiles.Shared.EpochsPath}",
+            ],
+        };
 
         using (await HostProcess.StartAsync(installation, address, HostProcess.StartupTimeout, cancellationToken))
         {
@@ -40,8 +54,8 @@ public sealed class RerunRestartTests
     }
 
     /// <summary>
-    /// What a process that stopped ten minutes ago left: the request, one item it concluded and one it held, whose hold expired since. The held one is emptied, so that the host refuses it without
-    /// opening its text, which the key of the installation does not open.
+    /// What a process that stopped ten minutes ago left: the request, one item it concluded and one it held, whose hold expired since. The held one is emptied, so that the host refuses it
+    /// without opening its text.
     /// </summary>
     private static async Task<(long Rerun, long Concluded, long Left)> StoppedHalfwayAsync(RerunWorld world, CancellationToken cancellationToken)
     {

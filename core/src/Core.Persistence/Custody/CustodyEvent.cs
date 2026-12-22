@@ -663,6 +663,32 @@ public sealed record CustodyEvent
         return new CustodyEvent(CustodyAuthor.System, new CustodyItem(CustodyItemKind.Domain, domainId), CustodyStep.TaxonomyChangeDeclared, CustodyReason.AdministrativeAct) { Reference = change };
     }
 
+    /// <summary>The event of an example found in material that came in, by the system: the item is the domain, and the reference the row that withholds it, never the example nor the item.</summary>
+    internal static CustodyEvent ExampleWithheld(int domainId, long withheldId)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(domainId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(withheldId);
+        return new CustodyEvent(CustodyAuthor.System, new CustodyItem(CustodyItemKind.Domain, domainId), CustodyStep.ExampleWithheld, CustodyReason.AdministrativeAct)
+        {
+            Reference = string.Create(CultureInfo.InvariantCulture, $"exemplo/{withheldId}"),
+        };
+    }
+
+    /// <summary>The event of a version that came back into use with its examples looked for in the material, by the system: the item is the domain, and the reference the version and the last item seen.</summary>
+    /// <param name="domainId">The identifier of the domain.</param>
+    /// <param name="versionId">The row of the version, and never its name.</param>
+    /// <param name="lastItem">The last item the domain had when the examples were looked for; zero when it had none.</param>
+    internal static CustodyEvent TaxonomyExamplesChecked(int domainId, long versionId, long lastItem)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(domainId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(versionId);
+        ArgumentOutOfRangeException.ThrowIfNegative(lastItem);
+        return new CustodyEvent(CustodyAuthor.System, new CustodyItem(CustodyItemKind.Domain, domainId), CustodyStep.TaxonomyExamplesChecked, CustodyReason.AdministrativeAct)
+        {
+            Reference = string.Create(CultureInfo.InvariantCulture, $"versao/{versionId}/item/{lastItem}"),
+        };
+    }
+
     /// <summary>The event of a campaign opened by the person; the item is the campaign, and the event says nothing of who is in it.</summary>
     internal static CustodyEvent CampaignOpened(long personId, long campaignId) => AboutCampaign(personId, campaignId, CustodyStep.CampaignOpened);
 

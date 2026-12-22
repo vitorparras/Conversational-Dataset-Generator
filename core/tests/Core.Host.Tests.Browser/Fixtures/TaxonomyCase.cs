@@ -34,7 +34,7 @@ internal static class TaxonomyCase
         {
             var source = host.Services.GetRequiredService<NpgsqlDataSource>();
             var check = new TaxonomyCheck(
-                CodebookParts.DomainsOf(source), TaxonomyFiles.Folder, CodebookParts.RecorderOf(source), host.Services.GetRequiredService<TaxonomiesInForce>());
+                CodebookParts.DomainsOf(source), TaxonomyFiles.Folder, CodebookParts.RecorderOf(source, new ReversalCase.SyntheticKey()), host.Services.GetRequiredService<TaxonomiesInForce>());
             _ = await check.RunAsync(CancellationToken.None);
             var annotator = await host.AddPersonAsync(Annotator, "Anotação", CancellationToken.None);
             await SeededGrants.GrantAsync(host.Database, annotator, Granted, "Anotação");

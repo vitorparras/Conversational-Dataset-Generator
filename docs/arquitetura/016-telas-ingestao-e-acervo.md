@@ -48,16 +48,29 @@ na versão que a função alcança ([006](../privacidade/006-acesso.md)).
   linha só enquanto ela está em vigor, mesmo em envios simultâneos; a tela responde como gravado. No
   verbete que responde a uma dúvida, o segundo envio é recusado, porque o primeiro já a encerrou.
 - Antes de gravar o verbete, o sistema procura o exemplo inteiro no texto original e no
-  pseudonimizado dos itens aceitos do domínio no momento da gravação, sem diferenciar maiúsculas,
-  espaços nem o acento escrito à parte da letra, e registra cada leitura como sua. O item de lote em
-  revisão não é lido, e o verbete não é conferido de novo quando o lote é aceito. O que encontra
+  pseudonimizado dos itens do domínio, inclusive os de lote em revisão, sem diferenciar maiúsculas,
+  espaços nem o acento escrito à parte da letra, e registra cada leitura como sua. O que encontra
   recusa o verbete sem dizer em que item, e a cadeia guarda quem pediu, em que domínio e quando, sem
   o exemplo nem o item. Item que não abre também recusa, e a tela diz só quantos foram. Trecho
   alterado ou cortado não é encontrado.
+- O material que entra depois é comparado com os exemplos já escritos, do glossário e da taxonomia
+  em vigor. O que aparece nele some da K3 e da N2, e só a Curadoria lê, no lugar, "Exemplo retirado:
+  aparece no material." O material entra do mesmo jeito, salvo se um exemplo do glossário não
+  abrir para a comparação: aí ele é recusado inteiro. O exemplo não volta, nem se o lote for
+  rejeitado: a Curadoria grava o verbete de novo com outro, ou sobe versão nova da taxonomia. Se o
+  sistema cair depois de gravar os itens e antes da comparação, o lote fica aberto e o exemplo
+  continua à mostra.
+- A versão da taxonomia que volta a valer depois de outra é conferida na partida, contra o material
+  que entrou enquanto ela estava fora, como diz a [064](../operacao/064-arquivo-da-taxonomia.md).
+  Essa partida leva cerca de 15 ms por item do domínio, e as seguintes não repetem a conferência.
 - O tempo aceitável para gravar um verbete é de 10 segundos. Com essa busca, a gravação leva
   cerca de 15 ms por item, medidos com 100 itens (1,5 s) e com 1.002 (14,8 s) na #1411. Por essa
   proporção, os 10 segundos cobrem cerca de 670 itens, número estimado e não medido diretamente. No
-  domínio maior, a gravação passa desse tempo até a busca ir para uma fila, na #1499.
+  domínio maior, a gravação passa desse tempo até a busca ir para uma fila, na #1499. A medida é de
+  quando cada leitura entrava sozinha na cadeia; hoje entram juntas, até 500 itens por vez.
+- Quem abre bloco, anota ou envia lote durante a busca espera o registro em curso terminar, e o
+  sistema faz até três tentativas. Se ainda assim colidir, a tela pede para repetir, e nada se
+  perde.
 - A K1 filtra pelo que o acervo já guarda. A origem filtra pelo que o envio do lote disse, origem
   declarada ou desconhecida, e por quem enviou; o texto da origem é selado e o filtro não o abre.
 - A coluna e o filtro de anotação da K1 (#1319) dizem até onde o item chegou: sem anotação, aguarda

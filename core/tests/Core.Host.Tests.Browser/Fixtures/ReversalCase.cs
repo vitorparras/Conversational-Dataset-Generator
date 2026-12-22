@@ -256,7 +256,7 @@ internal sealed class ReversalCase : IAsyncDisposable
     {
         var check = await new TaxonomyCheck(
                 _ => Task.FromResult<IReadOnlyList<TaxonomyDomain>>([new(1, TaxonomyCase.Granted)]), TaxonomyFiles.Folder,
-                CodebookParts.RecorderOf(host.Services.GetRequiredService<NpgsqlDataSource>()), kept)
+                CodebookParts.RecorderOf(host.Services.GetRequiredService<NpgsqlDataSource>(), new SyntheticKey()), kept)
             .RunAsync(cancellationToken);
         if (check.Status != CheckStatus.Passed)
         {
@@ -284,7 +284,7 @@ internal sealed class ReversalCase : IAsyncDisposable
     }
 
     /// <summary>The key of the tests, read anew each time, as the root reads the master key for each act of the reversal.</summary>
-    private sealed class SyntheticKey : IMasterKeySource
+    internal sealed class SyntheticKey : IMasterKeySource
     {
         public string Origin => "synthetic";
 

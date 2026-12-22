@@ -39,10 +39,14 @@ internal static class CodebookScreensEndpoint
             ? await versions.LoadedAtAsync(ContentActor.Person(RequestReader.ReaderOf(context)), domain.Id, loaded.Taxonomy.Version, context.RequestAborted)
             : null;
         var decisions = domain is not null && desk is not null ? await desk.ReadCriteriaAsync(RequestReader.ReaderOf(context), domain.Id, context.RequestAborted) : null;
+        var (shown, withheld) = domain is not null && loaded is not null && desk is not null
+            ? await desk.ShownAsync(domain.Id, loaded.Taxonomy, context.RequestAborted)
+            : (loaded?.Taxonomy, []);
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(CodebookScreen.Domain)] = domain?.Name,
-            [nameof(CodebookScreen.Codebook)] = loaded?.Taxonomy,
+            [nameof(CodebookScreen.Codebook)] = shown,
+            [nameof(CodebookScreen.Withheld)] = withheld,
             [nameof(CodebookScreen.Since)] = since,
             [nameof(CodebookScreen.Criteria)] = new CriteriaList.View(decisions, context.Request.Query.ContainsKey(CriteriaList.ReplacedKey)),
             [nameof(CodebookScreen.Glossary)] = domain is null ? null : await GlossaryScreensEndpoint.ConsultedAsync(context, desk, domain.Id),

@@ -50,11 +50,12 @@ internal sealed class MarkingWorld : IAsyncDisposable
 
     private string session = string.Empty;
 
-    private readonly TaxonomiesInForce kept = new();
+    private readonly TaxonomiesInForce kept;
 
     private MarkingWorld(SubmissionWorld submissions, (long Own, long Other) items)
     {
         this.submissions = submissions;
+        kept = submissions.Taxonomies;
         (Item, OtherItem) = items;
         Forms = new MarkingForms(Clock);
         Opened = new OpenedForms(Clock) { Secret = CookieSecret };
@@ -104,9 +105,10 @@ internal sealed class MarkingWorld : IAsyncDisposable
             ]);
         var writer = new ContentWriter(source, submissions.Content).As(ContentActor.Person(SubmissionWorld.Person));
         var items = new List<long>();
-        foreach (var domain in new[] { SubmissionWorld.Domain, SubmissionWorld.OtherDomain })
+        foreach (var (domain, sanitized) in new[] { (SubmissionWorld.Domain, "zqx-limpo"), (SubmissionWorld.OtherDomain, null) })
         {
-            var written = await writer.AddPseudonymizedItemAsync(domain, domain, ItemTexts.PseudonymizedItem("zqx-bruto", null, "zqx-pseudonimizado"), Token);
+            // Without a sanitized text the item is withheld, and the start refuses the taxonomy of a domain whose material it cannot look in.
+            var written = await writer.AddPseudonymizedItemAsync(domain, domain, ItemTexts.PseudonymizedItem("zqx-bruto", sanitized, "zqx-pseudonimizado"), Token);
             items.Add(Assert.NotNull(written.ItemId));
         }
 
@@ -147,7 +149,8 @@ internal sealed class MarkingWorld : IAsyncDisposable
     internal async Task BringIntoForceAsync(string rehearsal)
     {
         Taxonomy = new RehearsalTaxonomy(rehearsal);
-        Assert.Equal(CheckStatus.Passed, (await StartAsync(Taxonomy.Folder)).Status);
+        var started = await StartAsync(Taxonomy.Folder);
+        Assert.True(started.Status == CheckStatus.Passed, started.Message);
         await SeededCampaigns.CoverAsync(submissions.Database.AppConnectionString, SubmissionWorld.Domain);
     }
 
@@ -157,7 +160,7 @@ internal sealed class MarkingWorld : IAsyncDisposable
         await SeededCampaigns.CloseAsync(submissions.Database.AppConnectionString, SubmissionWorld.Domain);
         return await new TaxonomyCheck(
                 _ => Task.FromResult<IReadOnlyList<TaxonomyDomain>>([new(SubmissionWorld.Domain, SubmissionWorld.NameOf(SubmissionWorld.Domain))]), folder,
-                CodebookParts.RecorderOf(submissions.DataSource), kept)
+                CodebookParts.RecorderOf(submissions.DataSource, Key), kept)
             .RunAsync(Token);
     }
 
@@ -198,6 +201,10 @@ internal sealed class MarkingWorld : IAsyncDisposable
         await SeededAssignments.EveryoneAsync(submissions.Database, SubmissionWorld.Domain);
         return (batch, items);
     }
+
+    /// <summary>Looks for the examples of the taxonomy in force in a text that came in, and withholds the ones found, as the submission does.</summary>
+    internal Task WithholdAsync(string text) =>
+        CodebookParts.WithholdingOf(submissions.DataSource, submissions.Content, kept)(SubmissionWorld.Domain, [text], Token);
 
     /// <summary>Another item of the person, on its own, for an annotation that is not of <see cref="Item"/>.</summary>
     internal async Task<long> AnotherItemAsync() => (await MaterialAsync("comment", "zqx-texto")).Item;
@@ -328,7 +335,7 @@ internal sealed class MarkingWorld : IAsyncDisposable
     internal async Task<long> ItemNotAssignedAsync()
     {
         var writer = new ContentWriter(submissions.DataSource, submissions.Content).As(ContentActor.Person(SubmissionWorld.Person));
-        var item = ItemTexts.PseudonymizedItem("zqx-bruto-b", null, "zqx-pseudonimizado-b");
+        var item = ItemTexts.PseudonymizedItem("zqx-bruto-b", "zqx-limpo-b", "zqx-pseudonimizado-b");
         return Assert.NotNull((await writer.AddPseudonymizedItemAsync(SubmissionWorld.Domain, SubmissionWorld.Domain, item, Token)).ItemId);
     }
 

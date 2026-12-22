@@ -169,7 +169,7 @@ internal static class CompositionRoot
         {
             _ = services.AddSingleton<IStartupCheck>(p =>
                 new TaxonomyCheck(
-                    CodebookParts.DomainsOf(p.GetRequiredService<NpgsqlDataSource>()), folder, CodebookParts.RecorderOf(p.GetRequiredService<NpgsqlDataSource>()), p.GetRequiredService<TaxonomiesInForce>()));
+                    CodebookParts.DomainsOf(p.GetRequiredService<NpgsqlDataSource>()), folder, CodebookParts.RecorderOf(p.GetRequiredService<NpgsqlDataSource>(), p.GetRequiredService<IMasterKeySource>()), p.GetRequiredService<TaxonomiesInForce>()));
         }
 
         _ = (fileLog is null ? services : services.AddSingleton(fileLog))
@@ -192,7 +192,9 @@ internal static class CompositionRoot
     internal static EpochRotation RotationOf(NpgsqlDataSource dataSource, ItemKeys keys) => new(dataSource, keys);
     internal static ProtectedContent ContentOf(MasterKeyReading reading, IReadOnlySet<string> known) => new(reading.Labels, KeysOf(reading), known);
     internal static Persistence.Content.Criteria.CriterionDecisions CriteriaOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content);
-    internal static Persistence.Content.Glossary.GlossaryEntries GlossaryOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content, new(source, ReadingOf(source, content)));
+    internal static Persistence.Content.Glossary.GlossaryEntries GlossaryOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content, ExampleCheckOf(source, content));
+    internal static Persistence.Content.Glossary.ExampleCheck ExampleCheckOf(NpgsqlDataSource source, ProtectedContent content) => new(source, ReadingOf(source, content));
+    internal static Persistence.Content.Glossary.ExampleWithholding ExampleWithholdingOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content);
     internal static Persistence.Content.Glossary.GlossaryDoubts DoubtsOf(NpgsqlDataSource source, ProtectedContent content, TimeProvider time) => new(source, content, time);
     internal static MaterialReader MaterialReaderOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content);
     internal static Persistence.Content.Writing.PseudonymizedReplacement ReplacementOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content, new TextBoundaries().CodePoints);
@@ -218,7 +220,8 @@ internal static class CompositionRoot
             new SubmissionGate(SourceReaders.Default(), settings.MaxBytes), new FormConference(new TextBoundaries()), settings.Conditions, sealing,
             sealing is null ? null : new ContentWriter(source, sealing),
             sealing is null ? null : new ReplicationMarking(new ReplicationStore(source), DerivationOf(reading), settings.Replication, new TextBoundaries()),
-            settings.Recognizer, new Sanitizer(StepsOf(), new TextBoundaries()), SwapOf());
+            settings.Recognizer, new Sanitizer(StepsOf(), new TextBoundaries()), SwapOf(),
+            sealing is null ? null : CodebookParts.WithholdingOf(source, sealing, settings.Codebooks));
     }
 
     /// <summary>The links of reset over the database, which last the lifetime the installation declares.</summary>

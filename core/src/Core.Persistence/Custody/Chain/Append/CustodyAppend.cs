@@ -34,6 +34,22 @@ internal static class CustodyAppend
             : null;
     }
 
+    /// <summary>Adds the events in their order and commits only when every one was added; the first refusal is the answer, and null when there was none to add.</summary>
+    internal static async Task<CustodyResult?> AllAsync(CustodyScope scope, IReadOnlyList<CustodyEvent> pending, CancellationToken cancellationToken)
+    {
+        CustodyResult? last = null;
+        foreach (var one in pending)
+        {
+            last = await AppendAsync(scope, one, cancellationToken).ConfigureAwait(false);
+            if (last.Outcome != CustodyOutcome.Appended)
+            {
+                return last;
+            }
+        }
+
+        return last is null ? null : await CommitIfAppendedAsync(scope, last, cancellationToken).ConfigureAwait(false);
+    }
+
     internal static async Task<CustodyResult> CommitIfAppendedAsync(CustodyScope scope, CustodyResult result, CancellationToken cancellationToken)
     {
         if (result.Outcome == CustodyOutcome.Appended)

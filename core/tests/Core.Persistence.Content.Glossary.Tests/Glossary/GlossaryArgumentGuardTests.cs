@@ -37,10 +37,12 @@ public sealed class GlossaryArgumentGuardTests
         var reader = new ProtectedContentReader(dataSource, custody.Content, new CustodyChain(dataSource));
 
         Assert.Equal(
-            ["dataSource", "reader"],
+            ["dataSource", "reader", "dataSource", "protectedContent"],
             [
                 Assert.Throws<ArgumentNullException>(() => new ExampleCheck(null!, reader)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new ExampleCheck(dataSource, null!)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new ExampleWithholding(null!, custody.Content)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new ExampleWithholding(dataSource, null!)).ParamName,
             ]);
     }
 

@@ -324,11 +324,11 @@ internal sealed class MarkingWorld : IAsyncDisposable
         return person;
     }
 
-    /// <summary>Makes the chain refuse every event of the step given, the one of an annotation unless another is, from now on.</summary>
-    internal Task RefuseInTheChainAsync(string step = "annotation_recorded") =>
+    /// <summary>Makes the chain refuse every event of the step given, the one of an annotation unless another is, from now on: as a broken chain, or with the code given.</summary>
+    internal Task RefuseInTheChainAsync(string step = "annotation_recorded", string sqlState = "CE002") =>
         submissions.Database.ExecuteAsSuperuserAsync(
             "CREATE FUNCTION public.zqx_chain_refuses() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
-            + "BEGIN RAISE EXCEPTION 'broken' USING ERRCODE = 'CE002'; END $f$; "
+            + $"BEGIN RAISE EXCEPTION 'refused' USING ERRCODE = '{sqlState}'; END $f$; "
             + $"CREATE TRIGGER zqx_chain_refuses BEFORE INSERT ON public.custody_event FOR EACH ROW WHEN (NEW.step = '{step}') EXECUTE FUNCTION public.zqx_chain_refuses()");
 
     /// <summary>Another accepted item of the domain of the session, written after the assignments, so nobody has it.</summary>

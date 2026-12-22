@@ -16,6 +16,23 @@ public sealed class SubmissionCollisionTests
     private const int Simultaneous = 8;
     private const string ChainInOrder = "SELECT (count(*) = max(sequence) AND min(sequence) = 1)::text FROM public.custody_event";
 
+    /// <summary>How many times the submission behind meets the one ahead, which has as many items.</summary>
+    private const int Meetings = 3;
+
+    /// <summary>The first domain is ahead. The sequences count, whatever is rolled back, the tips the one behind read and the links the one ahead took; the triggers run after the one that reads the tip.</summary>
+    private static readonly string MeetingOfTheTwoDomains =
+        "CREATE SEQUENCE public.zqx_read MINVALUE 0; CREATE SEQUENCE public.zqx_taken MINVALUE 0; GRANT SELECT ON SEQUENCE public.zqx_read TO PUBLIC; "
+        + "SELECT pg_catalog.setval('public.zqx_read', 0), pg_catalog.setval('public.zqx_taken', 0); "
+        + "CREATE FUNCTION public.zqx_meet() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+        + "DECLARE deadline timestamptz := clock_timestamp() + interval '20 seconds'; ahead boolean := current_setting('app.domain') = '1'; meeting bigint; "
+        + "BEGIN IF TG_WHEN = 'AFTER' THEN PERFORM nextval('public.zqx_taken'); RETURN NULL; END IF; "
+        + "IF ahead THEN SELECT last_value + 1 INTO meeting FROM public.zqx_taken; ELSE meeting := nextval('public.zqx_read'); END IF; "
+        + $"WHILE meeting <= {Meetings} AND meeting > (SELECT CASE WHEN ahead THEN r.last_value ELSE t.last_value END FROM public.zqx_read r, public.zqx_taken t) LOOP "
+        + "IF clock_timestamp() > deadline THEN RAISE EXCEPTION 'the two submissions never met'; END IF; PERFORM pg_sleep(0.005); END LOOP; RETURN NEW; END $f$; "
+        + "CREATE TRIGGER zqx_meet BEFORE INSERT ON public.custody_event FOR EACH ROW WHEN (NEW.step = 'item_cleared') EXECUTE FUNCTION public.zqx_meet(); "
+        + "CREATE TRIGGER zqx_taken AFTER INSERT ON public.custody_event FOR EACH ROW "
+        + "WHEN (NEW.step = 'item_cleared' AND pg_catalog.current_setting('app.domain') = '1') EXECUTE FUNCTION public.zqx_meet()";
+
     /// <summary>A file of its own for each submission, so that none of them is a repeat of another.</summary>
     private static SubmissionRequest Distinct(int at) => SubmissionWorld.Request(SubmissionWorld.Messages(("ZQXUM", $"ZQXum {at}"), ("ZQXDOIS", $"ZQXdois {at}")));
 
@@ -78,5 +95,21 @@ public sealed class SubmissionCollisionTests
         var outcome = await SubmissionContention.WhilePendingAsync(world, () => world.SubmitAsync(SubmissionWorld.Request()));
 
         Assert.Equal((SubmissionKind.Collided, null, 0L, 0L), (outcome.Kind, outcome.Batch, await world.BatchCountAsync(), await world.ItemRowsAsync()));
+    }
+
+    // The two submissions are made to meet: every clearance of the one ahead waits for the other to read the same tip of the chain, and the other goes on only once the one ahead took the
+    // link. The one behind loses the link at every item of the one ahead, and is kept once that one has no more items to write.
+    [DatabaseFact]
+    public async Task SubmissionThatMeetsEveryItemOfAnotherIsKeptWithIt()
+    {
+        await using var world = await SubmissionWorld.CreateAsync(recognizer: new FakeRecognizer());
+        await world.Database.ExecuteAsSuperuserAsync(MeetingOfTheTwoDomains);
+        var ahead = SubmissionWorld.Request(SubmissionWorld.Messages([.. Enumerable.Range(0, Meetings).Select(at => ("ZQXANA", $"ZQX-FAKE-PERSON-1 viu {at}"))]));
+        var behind = SubmissionWorld.Request(SubmissionWorld.Messages(("ZQXBETO", "ZQX-FAKE-PERSON-1 saiu"))) with { DomainId = SubmissionWorld.OtherDomain };
+
+        var outcomes = await Task.WhenAll(world.SubmitAsync(ahead), world.SubmitAsync(behind));
+
+        var met = Assert.Single(await world.Database.FirstColumnAsOwnerAsync($"SELECT (last_value >= {Meetings})::text FROM public.zqx_read"));
+        Assert.Equal(("true", SubmissionKind.Done, SubmissionKind.Done, Meetings + 1L), (met, outcomes[0].Kind, outcomes[1].Kind, await world.ItemRowsAsync()));
     }
 }

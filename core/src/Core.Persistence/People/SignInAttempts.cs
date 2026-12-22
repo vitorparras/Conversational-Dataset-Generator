@@ -14,7 +14,7 @@ namespace Core.Persistence.People;
 /// </summary>
 public sealed class SignInAttempts
 {
-    private static readonly RetryPlan Retries = new(3, _ => Task.CompletedTask);
+    private static readonly RetryPlan Retries = RetryPlan.OfTheChain();
     private const int NetworkColumn = 0;
     private const int CountColumn = 1;
     private const int FirstColumn = 2;

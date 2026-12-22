@@ -11,6 +11,9 @@ namespace Core.Persistence.Tests.Content;
 public sealed class ReadingRefusedByTheDatabaseTests
 {
     private const string Readings = "SELECT count(*) FROM public.custody_event WHERE step = 'pseudonymized_text_read'";
+    private const string ReadBy = "SELECT concat_ws('|', actor_person_id, item_id) FROM public.custody_event WHERE step = 'pseudonymized_text_read' ORDER BY actor_person_id";
+    private const string AnotherEvent =
+        "INSERT INTO public.custody_event (actor_system, item_kind, item_id, step, reason) VALUES (true, 'person', 1, 'person_created', 'administrative_act')";
     private const string BeforeTheEvent = "CREATE TRIGGER zqx_refuses BEFORE INSERT ON public.custody_event";
     private const string AtTheCommit = "CREATE CONSTRAINT TRIGGER zqx_refuses AFTER INSERT ON public.custody_event DEFERRABLE INITIALLY DEFERRED";
 
@@ -68,11 +71,34 @@ public sealed class ReadingRefusedByTheDatabaseTests
     {
         await using var world = await ContentWorld.CreateAsync();
         var item = await world.AssignedItemAsync();
-        await ReversalReveals.RefuseTheFirstInTheChainAsync(world, "pseudonymized_text_read", 2, "40001");
+        await ReversalReveals.RefuseTheFirstInTheChainAsync(world, "pseudonymized_text_read", 9, "40001");
 
         var block = once ? await Reader(world).OpenOnceAsync(world.Actor, 1, item, 0, Token) : await Reader(world).OpenAsync(world.Actor, 1, [item], Token);
 
-        Assert.Equal((ContentReadOutcome.Read, 1L, 3L), (block.Outcome, await world.ScalarAsync(Readings), await world.ScalarAsync(ReversalReveals.AttemptsInTheChain)));
+        Assert.Equal((ContentReadOutcome.Read, 1L, 10L), (block.Outcome, await world.ScalarAsync(Readings), await world.ScalarAsync(ReversalReveals.AttemptsInTheChain)));
+    }
+
+    /// <summary>Two people whose openings wait for the same link of the chain, which another event then takes, open their blocks all the same, with a reading recorded for each.</summary>
+    [DatabaseFact]
+    public async Task BlocksOfTwoPeopleOpenedAtOnceAreBothReadAndRecorded()
+    {
+        await using var world = await AssignmentWorld.CreateAsync();
+        long[] people = [world.First, world.Second];
+        var item = await world.ItemAsync();
+        foreach (var person in people)
+        {
+            _ = await world.AssignAsync(item, person);
+        }
+
+        var blocks = await Contention.WhileHeldAsync(
+            world.Content,
+            () => Task.WhenAll(people.Select(person => Reader(world.Content).OpenAsync(ContentActor.Person(person), 1, [item], Token))),
+            AnotherEvent,
+            "SELECT 1",
+            sessions: 2);
+
+        Assert.Equal([ContentReadOutcome.Read, ContentReadOutcome.Read], blocks.Select(block => block.Outcome));
+        Assert.Equal(people.Order().Select(person => $"{person}|{item}"), await world.Content.Database.FirstColumnAsOwnerAsync(ReadBy));
     }
 
     private static MaterialReader Reader(ContentWorld world) => new(world.DataSource, world.Content);

@@ -28,7 +28,7 @@ public sealed class GlossaryDoubts
         ArgumentNullException.ThrowIfNull(protectedContent);
         ArgumentNullException.ThrowIfNull(time);
         (this.dataSource, this.protectedContent) = (dataSource, protectedContent);
-        plan = ReversalAttempts.Plan(time);
+        plan = RetryPlan.OfTheChain(time);
     }
 
     /// <summary>Whether the person annotates in the domain now, which is who raises a doubt there.</summary>

@@ -146,7 +146,7 @@ public sealed class ExampleWithholdingTests
 
         _ = await Assert.ThrowsAsync<InvalidOperationException>(() => WithholdAsync(world, taxonomy: null, "exemplo zqx um"));
 
-        Assert.Equal(((object)DBNull.Value, 3L), (await world.InDomainAsync(1, Rows) ?? DBNull.Value, await world.ScalarAsync(ReversalReveals.AttemptsInTheChain)));
+        Assert.Equal(((object)DBNull.Value, 10L), (await world.InDomainAsync(1, Rows) ?? DBNull.Value, await world.ScalarAsync(ReversalReveals.AttemptsInTheChain)));
     }
 
     [DatabaseTheory]

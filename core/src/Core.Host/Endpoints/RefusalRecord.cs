@@ -12,7 +12,7 @@ internal sealed class RefusalRecord
     /// <summary>How long a refusal waits on the writing of another of the same person, route and reason before it gives up and goes only to the log.</summary>
     internal static readonly TimeSpan WaitLimit = TimeSpan.FromSeconds(10);
 
-    private static readonly RetryPlan Retries = new(3, _ => Task.CompletedTask);
+    private static readonly RetryPlan Retries = RetryPlan.OfTheChain();
 
     private readonly CustodyChain chain;
     private readonly RefusalMinute minute;

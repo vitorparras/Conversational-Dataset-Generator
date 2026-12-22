@@ -16,8 +16,6 @@ namespace Core.Persistence.Content.Arbitrating;
 /// </summary>
 public sealed class Divergences
 {
-    private const int Attempts = 3;
-    private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(200);
     private readonly NpgsqlDataSource dataSource;
     private readonly RetryPlan plan;
 
@@ -29,7 +27,7 @@ public sealed class Divergences
         ArgumentNullException.ThrowIfNull(dataSource);
         ArgumentNullException.ThrowIfNull(time);
         this.dataSource = dataSource;
-        plan = new RetryPlan(Attempts, cancellationToken => Task.Delay(Pause, time, cancellationToken));
+        plan = RetryPlan.OfTheChain(time);
     }
 
     /// <summary>Where each item of the campaign that still has its text stands; none to who does not arbitrate in the domain.</summary>

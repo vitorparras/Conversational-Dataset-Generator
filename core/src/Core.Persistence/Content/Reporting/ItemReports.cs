@@ -12,7 +12,7 @@ namespace Core.Persistence.Content.Reporting;
 
 /// <summary>
 /// The open reports of one item, decided together by who curates the domain: the spans confirmed give their place to a marker in the pseudonymized text, and every report is closed with
-/// its event, all in one transaction, again after a pause while it conflicts with another, up to three times.
+/// its event, all in one transaction, again after a pause while it conflicts with another (see <see cref="RetryPlan.OfTheChain" />).
 /// </summary>
 public sealed class ItemReports
 {
@@ -27,7 +27,7 @@ public sealed class ItemReports
         ArgumentNullException.ThrowIfNull(dataSource);
         ArgumentNullException.ThrowIfNull(time);
         this.dataSource = dataSource;
-        plan = ReversalAttempts.Plan(time);
+        plan = RetryPlan.OfTheChain(time);
     }
 
     /// <summary>The open reports made on the text the item holds now, in the order of their spans, and how many annotations a change of it leaves stale.</summary>

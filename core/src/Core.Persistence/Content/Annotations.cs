@@ -10,15 +10,13 @@ using static Core.Persistence.Content.Rerun.RerunRows;
 namespace Core.Persistence.Content;
 
 /// <summary>
-/// Writes the annotations (issue 122): each a row of its own, written once with its event in one serializable transaction, again after a pause while it conflicts with another,
-/// up to three times. The database holds the label to the version it names; a target not assigned to the author at the moment of the writing, or an annotation to correct that the domain
+/// Writes the annotations (issue 122): each a row of its own, written once with its event in one serializable transaction, again after a pause while it conflicts with another
+/// (see <see cref="RetryPlan.OfTheChain" />). The database holds the label to the version it names; a target not assigned to the author at the moment of the writing, or an annotation to correct that the domain
 /// does not hold, is refused, and nothing is written. The spans of the support go with the annotation, in the same transaction, all or none, and so does the divergence the second reading of an item opens.
 /// </summary>
 public sealed class Annotations
 {
-    private const int Attempts = 3;
     private const NpgsqlDbType IntegerArray = (NpgsqlDbType)((int)NpgsqlDbType.Array + (int)NpgsqlDbType.Integer);
-    private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(200);
     private readonly NpgsqlDataSource dataSource;
     private readonly DivergenceComparison comparison;
     private readonly RetryPlan plan;
@@ -34,7 +32,7 @@ public sealed class Annotations
         ArgumentNullException.ThrowIfNull(comparison);
         this.dataSource = dataSource;
         this.comparison = comparison;
-        plan = new RetryPlan(Attempts, cancellationToken => Task.Delay(Pause, time, cancellationToken));
+        plan = RetryPlan.OfTheChain(time);
     }
 
     /// <summary>Whether the batch is an accepted material of the domain, annotated as a whole, with at least one item assigned to the person, who annotates it as a whole.</summary>

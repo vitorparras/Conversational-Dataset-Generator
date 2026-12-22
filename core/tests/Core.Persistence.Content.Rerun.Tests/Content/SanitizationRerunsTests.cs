@@ -374,9 +374,9 @@ public sealed class SanitizationRerunsTests : IClassFixture<RerunDatabase>
         Assert.Equal(RequestEvent, await rerun.RequestEventsOfAsync(requested.RerunId!.Value));
     }
 
-    // The chain answers every try of the request with a conflict: the request gives up after its three tries and records nothing.
+    // The chain answers every try of the request with a conflict: the request gives up after its ten tries and records nothing.
     [DatabaseFact]
-    public async Task RequestThatMeetsAConflictAtEveryTryGivesUpAfterThreeAndRecordsNothing()
+    public async Task RequestThatMeetsAConflictAtEveryTryGivesUpAfterTenAndRecordsNothing()
     {
         await using var own = new RerunDatabase();
         var rerun = await own.CaseAsync();
@@ -385,7 +385,7 @@ public sealed class SanitizationRerunsTests : IClassFixture<RerunDatabase>
 
         var result = await rerun.RequestAsync();
 
-        Assert.Equal((RerunOutcome.NotRecorded, 3L), (result.Outcome, await rerun.ConflictedRequestsAsync()));
+        Assert.Equal((RerunOutcome.NotRecorded, 10L), (result.Outcome, await rerun.ConflictedRequestsAsync()));
     }
 
     [DatabaseFact]

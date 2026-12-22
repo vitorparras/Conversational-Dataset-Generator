@@ -19,7 +19,7 @@ namespace Core.Persistence.Content.Glossary;
 public sealed class ExampleWithholding
 {
     // Another writer of the chain is a passing conflict, and the whole writing is tried again after it.
-    private static readonly RetryPlan Conflicts = RetryPlan.Fixed(3, TimeSpan.FromMilliseconds(200));
+    private static readonly RetryPlan Conflicts = RetryPlan.OfTheChain();
 
     private readonly NpgsqlDataSource dataSource;
     private readonly ProtectedContent protectedContent;

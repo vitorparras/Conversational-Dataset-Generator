@@ -13,7 +13,7 @@ namespace Core.Persistence.Domains;
 /// </summary>
 public sealed class DomainLabelRotation
 {
-    private static readonly RetryPlan Retries = RetryPlan.Fixed(3, TimeSpan.FromMilliseconds(200));
+    private static readonly RetryPlan Retries = RetryPlan.OfTheChain();
 
     private readonly NpgsqlDataSource dataSource;
     private readonly Func<CustodyScope, CustodyEvent, CancellationToken, Task<CustodyResult>> append;

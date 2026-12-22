@@ -1,0 +1,52 @@
+@using Core.Agreement
+
+<tr role="row">
+    <th data-header="@Columns[0]" scope="row" role="rowheader" class="data-table__plain">@Names[0]</th>
+    @for (var index = 1; index < Names.Count; index++)
+    {
+        <td data-header="@Columns[index]" role="cell">@Names[index]</td>
+    }
+    @for (var index = 0; index < Values.Count; index++)
+    {
+        <td data-header="@Columns[Names.Count + index]" role="cell">@(Result.Items is null ? Hidden : @<text>@MeasurementTexts.ValueOf(Values[index])</text>)</td>
+    }
+    <td data-header="@Columns[^1]" role="cell">
+        @if (Result.Items is { } items)
+        {
+            @* The space at the end keeps the mark a word apart for a reader of screens. *@
+            @($"{CampaignFacts.ItemsOf(items)} ")
+            @if (items < Reliable)
+            {
+                <span class="data-table__mark"><StateMark Kind="StateMark.Tone.Waiting">@MeasurementTexts.SmallBase</StateMark></span>
+            }
+        }
+        else
+        {
+            @Hidden
+        }
+    </td>
+</tr>
+
+@code {
+    /// <summary>The headers of the table: one for each name, one for each value, and the one of the base.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<string> Columns { get; set; } = [];
+
+    /// <summary>What the result is of, the first being the header of the row.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<string> Names { get; set; } = [];
+
+    /// <summary>The values over the base; empty for a count alone.</summary>
+    [Parameter]
+    public IReadOnlyList<Fraction?> Values { get; set; } = [];
+
+    /// <summary>The base, and whether it and its values are hidden.</summary>
+    [Parameter, EditorRequired]
+    public ShownResult Result { get; set; } = null!;
+
+    /// <summary>The items from which the values are reliable; none for a count alone.</summary>
+    [Parameter]
+    public int Reliable { get; set; }
+
+    private RenderFragment Hidden => @<StateMark Kind="StateMark.Tone.Hidden">@MeasurementTexts.HiddenOf(Result.Concealment)</StateMark>;
+}

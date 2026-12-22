@@ -1,0 +1,220 @@
+using System.Text.RegularExpressions;
+using AngleSharp.Dom;
+using AngleSharp.Html.Dom;
+using Core.Host.Campaigning;
+using Core.Host.Endpoints;
+using Core.Host.Screens;
+using Core.Persistence.Content.Measuring;
+using static Core.Host.Tests.Campaigning.MeasurementCase;
+
+namespace Core.Host.Tests.Campaigning;
+
+/// <summary>What the screens of the agreement say of what they are given: every result with its base, the people by code alone, no verdict, and nothing of a count the domain hides.</summary>
+public sealed partial class MeasurementScreensRenderTests
+{
+    private static readonly Type[] OfAResult = [typeof(MeasurementScreen), typeof(MeasurementWhereScreen), typeof(MeasurementReadersScreen), typeof(MeasurementSeriesScreen)];
+
+    /// <summary>Forty items the two read alike and ten they do not, with nothing on the third category.</summary>
+    private static MeasurementView Whole => View([.. Items(1, 40, A, A), .. Items(41, 10, A, B)]);
+
+    [Fact]
+    public async Task EveryResultShowsItsBase()
+    {
+        foreach (var screen in OfAResult)
+        {
+            var rows = (await PageAsync(screen, Whole)).QuerySelectorAll("tbody tr");
+
+            Assert.NotEmpty(rows);
+            Assert.All(rows, row => Assert.Matches(Counted(), Cells(row)[^1]));
+        }
+
+        var summary = await PageAsync(typeof(MeasurementScreen), Whole);
+        Assert.Equal(["Conjunto, coincidência total", "0,80", "50 itens"], Cells(Assert.Single(summary.QuerySelectorAll("tbody tr"), row => row.TextContent.Contains("total", StringComparison.Ordinal))));
+    }
+
+    [Theory]
+    [InlineData(Reliable - 1, true)]
+    [InlineData(Reliable, false)]
+    public async Task ResultOverFewItemsIsMarkedAsOfASmallBase(int items, bool marked)
+    {
+        var page = await PageAsync(typeof(MeasurementWhereScreen), View(Items(1, items, A, A)));
+
+        var row = Assert.Single(RowsOf(page, "companhia"));
+        Assert.StartsWith(CampaignFacts.ItemsOf(items), Cells(row)[^1], StringComparison.Ordinal);
+        Assert.Equal(marked, row.TextContent.Contains(MeasurementTexts.SmallBase, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void ReliableBaseIsThirtyUnlessTheDomainDeclaresAnother()
+    {
+        var limits = MeasurementLimits.Of(new Dictionary<string, string> { [MetricsConfiguration.SmallSliceLimitsPath] = "zqx-a=5,zqx-b=5", [MetricsConfiguration.ReliableBasesPath] = "zqx-b=50" });
+
+        Assert.Equal((30, 50, 5), (limits.ReliableOf("zqx-a"), limits.ReliableOf("zqx-b"), limits.SmallSlice["zqx-b"]));
+    }
+
+    [Fact]
+    public async Task DistributionShowsLabelsAndNoName()
+    {
+        var page = await PageAsync(typeof(MeasurementReadersScreen), Whole);
+
+        Assert.Equal([$"{One} e {Other}"], RowsOf(page, "pares").Select(row => Cells(row)[0]));
+        Assert.Equal(
+            [[One, "Zqx rótulo a", "0,80", "50 itens"], [Other, "Zqx rótulo a", "1,00", "40 itens"], [Other, "Zqx rótulo b", "0,00", $"10 itens {MeasurementTexts.SmallBase}"]],
+            RowsOf(page, "usos").Select(Cells));
+        Assert.Contains("Nenhum item voltou à mesma pessoa.", page.Body!.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task PersonWithThemselvesIsShownByCode()
+    {
+        var again = Enumerable.Range(1, 10).Select(item => Read(item, One, item > 8 ? B : A) with { SecondPass = true });
+
+        var page = await PageAsync(typeof(MeasurementReadersScreen), View([.. Items(1, 40, A, A), .. again]));
+
+        Assert.Equal([One, "0,80", $"10 itens {MeasurementTexts.SmallBase}"], Cells(Assert.Single(RowsOf(page, "consistencia"))));
+    }
+
+    [Fact]
+    public async Task NothingIsCalledApprovedOrFailed()
+    {
+        foreach (var screen in OfAResult)
+        {
+            Assert.DoesNotMatch(Verdict(), (await PageAsync(screen, Whole)).Body!.TextContent);
+        }
+    }
+
+    [Fact]
+    public async Task CategoriesLeftOutOfTheDoubleAreTold()
+    {
+        var page = await PageAsync(typeof(MeasurementWhereScreen), Whole);
+
+        Assert.Equal(["Zqx rótulo a", "Zqx rótulo b"], RowsOf(page, "companhia").Select(row => Cells(row)[0]));
+        Assert.Equal(["Zqx rótulo a e Zqx rótulo b", "10 itens"], Cells(Assert.Single(RowsOf(page, "trocas"))));
+        Assert.Contains($"Nenhum item da dupla recebeu {C}.", page.Body!.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task HiddenCategoryIsSaidHiddenAndNotUnused()
+    {
+        var page = await PageAsync(typeof(MeasurementWhereScreen), View([.. Items(1, 40, A, A), .. Items(41, 8, B, B), .. Items(49, 2, C, C)]));
+
+        Assert.Equal(["40 itens", MeasurementTexts.HiddenAlong, ProgressScreen.TooSmall], RowsOf(page, "companhia").Select(row => Cells(row)[^1]));
+        Assert.DoesNotContain("Nenhum item da dupla recebeu", page.Body!.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task MeasurementOfFewItemsShowsNoNumberAndNoOtherView()
+    {
+        var view = View(Items(1, 50, A, A), Items(1, Limit - 1, A, A));
+
+        var summary = await PageAsync(typeof(MeasurementScreen), view);
+        var series = await PageAsync(typeof(MeasurementSeriesScreen), view);
+
+        Assert.Contains(ProgressScreen.TooSmall, summary.Body!.TextContent, StringComparison.Ordinal);
+        Assert.Empty(RowsOf(summary, "resultado-da-medicao"));
+        Assert.Equal([$"{ScreenPaths.MeasurementOf(Campaign.Id)}?ver=anteriores"], summary.QuerySelectorAll(".actions a").Select(link => link.GetAttribute("href")));
+        Assert.Equal([ProgressScreen.TooSmall, "50 itens"], series.QuerySelectorAll("tbody tr").Select(row => Cells(row)[^1]));
+    }
+
+    [Fact]
+    public async Task MeasurementWithoutTheDiagnosisAsksForAnother()
+    {
+        var view = Whole with { Told = [Whole.Told[0] with { Diagnosed = false }] };
+
+        foreach (var screen in new[] { typeof(MeasurementWhereScreen), typeof(MeasurementReadersScreen) })
+        {
+            var page = await PageAsync(screen, view);
+            Assert.Contains(MeasurementWhereScreen.Undiagnosed, page.Body!.TextContent, StringComparison.Ordinal);
+            Assert.All(["usos", "companhia", "trocas"], (string table) => Assert.Empty(RowsOf(page, table)));
+        }
+    }
+
+    [Theory]
+    [InlineData(MeasurementScreen.Measured, "a medição foi guardada.")]
+    [InlineData(MeasurementScreen.TooSoon, "poucos itens novos desde 10/12/2026; a medição anterior continua valendo.")]
+    [InlineData("zqx", null)]
+    public async Task WhatBecameOfTheRequestIsSaid(string result, string? said)
+    {
+        var page = await ScreenPattern.DocumentAsync(typeof(MeasurementScreen), new Dictionary<string, object?> { [nameof(MeasurementScreen.View)] = Whole, [nameof(MeasurementScreen.Result)] = result });
+
+        var notices = page.QuerySelectorAll(".notice");
+        Assert.Equal(said is null ? 0 : 1, notices.Length);
+        Assert.All(notices, notice => Assert.Contains(said!, notice.TextContent, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task CampaignNeverMeasuredOffersToMeasureAndTheOneBefore()
+    {
+        var page = await PageAsync(typeof(MeasurementScreen), new MeasurementView(Campaign, [], Reliable) { Before = Campaign with { Id = 11, Number = 1 } });
+
+        Assert.Contains("Nenhuma medição ainda.", page.Body!.TextContent, StringComparison.Ordinal);
+        Assert.Equal("12", page.QuerySelector($"input[name={MeasurementScreen.CampaignField}]")!.GetAttribute("value"));
+        Assert.NotNull(page.QuerySelector("button#medir"));
+        Assert.Equal([ScreenPaths.MeasurementOf(11)], page.QuerySelectorAll(".actions a").Select(link => link.GetAttribute("href")));
+    }
+
+    [Fact]
+    public async Task DomainWithNoCampaignHasNothingToMeasure()
+    {
+        var page = await ScreenPattern.DocumentAsync(typeof(MeasurementScreen), new Dictionary<string, object?>());
+
+        Assert.Contains("Nenhuma campanha neste domínio.", page.Body!.TextContent, StringComparison.Ordinal);
+        Assert.Null(page.QuerySelector("form"));
+    }
+
+    [Theory]
+    [InlineData(true, "Os valores são os mesmos", false)]
+    [InlineData(false, "Os valores são os mesmos", true)]
+    public async Task AcceptedSuggestionsAreTakenApartOnlyWhereTheyWereOffered(bool offered, string same, bool said)
+    {
+        var page = await PageAsync(typeof(MeasurementScreen), Of(Campaign with { Suggestion = offered }, Items(1, 40, A, A)));
+
+        Assert.Equal(said, page.Body!.TextContent.Contains(same, StringComparison.Ordinal));
+        Assert.Equal(offered ? 3 : 0, RowsOf(page, "sem-as-aceitas").Count);
+    }
+
+    [Fact]
+    public async Task CampaignsOfAnotherTaxonomyAreSaidNotToCompare()
+    {
+        var (same, other) = (Campaign with { Id = 11, Number = 1 }, Campaign with { Id = 11, Number = 1, TaxonomyVersion = "zqx-1", Suggestion = true });
+
+        var compared = await PageAsync(typeof(MeasurementSeriesScreen), Whole with { Before = same });
+        var apart = await PageAsync(typeof(MeasurementSeriesScreen), Whole with { Before = other });
+
+        Assert.Null(compared.QuerySelector(".notice"));
+        Assert.Contains(
+            "as campanhas 1 e 2 não se comparam: a taxonomia era a versão zqx-1 e passou à zqx-2; a sugestão na tela mudou.",
+            Assert.Single(apart.QuerySelectorAll(".notice")).TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ScreensFollowThePattern()
+    {
+        MeasurementView[] views = [Whole, Whole with { Before = Campaign with { Id = 11, Number = 1, TaxonomyVersion = "zqx-1" }, Told = [Whole.Told[0] with { Diagnosed = false }] }];
+        foreach (var (screen, view) in OfAResult.SelectMany(screen => views.Select(view => (screen, view))))
+        {
+            var page = await ScreenPattern.RenderAsync(screen, new Dictionary<string, object?> { ["View"] = view });
+
+            ScreenPattern.HasNoLead(page);
+            ScreenPattern.TitleHasAtMostFiveWords(page);
+            ScreenPattern.NoticesSayOneSentence(page);
+        }
+    }
+
+    private static Task<IHtmlDocument> PageAsync(Type screen, MeasurementView view) => ScreenPattern.DocumentAsync(screen, new Dictionary<string, object?> { ["View"] = view });
+
+    private static List<IElement> RowsOf(IHtmlDocument page, string table) => [.. page.QuerySelectorAll($"[aria-labelledby='{table}-legenda'] tbody tr")];
+
+    /// <summary>What each cell of the row says, without the signs that only repeat it.</summary>
+    private static string[] Cells(IElement row) => [.. row.Children.Select(cell => Spaces().Replace(
+        string.Concat(cell.GetDescendants().OfType<IText>().Where(text => text.ParentElement?.GetAttribute("aria-hidden") != "true").Select(text => text.Data)), " ").Trim())];
+
+    [GeneratedRegex(@"^\d+ (item|itens)\b")]
+    private static partial Regex Counted();
+
+    [GeneratedRegex(@"\b(re|a)prov(ad|ou)|\bpiso\b", RegexOptions.IgnoreCase)]
+    private static partial Regex Verdict();
+
+    [GeneratedRegex(@"\s+")]
+    private static partial Regex Spaces();
+}

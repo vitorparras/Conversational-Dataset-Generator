@@ -274,6 +274,7 @@ internal static class CompositionRoot
             .AddSingleton(provider => SubmissionParts.ServicesOf(provider, loaded.Values))
             .AddSingleton(provider => SampleReviewParts.DeskOf(provider, loaded.Values))
             .AddSingleton(provider => ProgressDesk.Of(provider, loaded.Values))
+            .AddSingleton(_ => MeasurementLimits.Of(loaded.Values))
             .AddSingleton(_ => new ServerAuditLog(AuditConfiguration.ServerLogDirectory(loaded.Values)))
             .AddSingleton(provider => new ChainAlerts(
                 MailConfiguration.Declaration(loaded.Values),

@@ -53,6 +53,11 @@ internal static class ScreenPaths
     internal const string EmptyingConfirm = "/esvaziamento/confirmar";
     internal const string Collection = "/acervo";
     internal const string Progress = "/andamento";
+
+    /// <summary>The agreement of the last campaign, the one of the campaign given, and the request that measures it.</summary>
+    internal const string Measurement = "/concordancia";
+    internal const string MeasurementCampaign = "/concordancia/{id:long}";
+    internal const string MeasurementNew = "/concordancia/medir";
     internal const string Codebook = "/taxonomia";
     internal const string CollectionItem = "/acervo/itens/{id:long}";
     internal const string Reports = "/relatos";
@@ -88,6 +93,9 @@ internal static class ScreenPaths
 
     /// <summary>The address of an item of the stock.</summary>
     internal static string CollectionItemOf(long id) => string.Create(CultureInfo.InvariantCulture, $"/acervo/itens/{id}");
+
+    /// <summary>The address of the agreement of a campaign.</summary>
+    internal static string MeasurementOf(long id) => string.Create(CultureInfo.InvariantCulture, $"/concordancia/{id}");
 
     /// <summary>The address of a report of personal data.</summary>
     internal static string ReportOf(long id) => string.Create(CultureInfo.InvariantCulture, $"/relatos/{id}");

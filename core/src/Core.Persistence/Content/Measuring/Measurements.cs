@@ -175,6 +175,7 @@ public sealed class Measurements
             Results = row.GetString(14),
             BaseDigest = row.GetString(15),
             MeasuredAt = row.GetFieldValue<DateTimeOffset>(16),
+            ReadTwice = row.IsDBNull(17) ? null : row.GetInt32(17),
         };
     }
 

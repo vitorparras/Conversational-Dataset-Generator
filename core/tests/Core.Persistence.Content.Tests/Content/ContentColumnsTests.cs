@@ -334,6 +334,7 @@ public sealed class ContentColumnsTests
                 new ClearColumn("measurement", "parts", ClearKind.Counts),
                 new ClearColumn("measurement", "measured_by", ClearKind.Identifier),
                 new ClearColumn("measurement", "measured_at", ClearKind.Moment),
+                new ClearColumn("measurement", "read_twice", ClearKind.Epoch),
                 new ClearColumn("annotation_stale", "id", ClearKind.Identifier),
                 new ClearColumn("annotation_stale", "domain_id", ClearKind.Domain),
                 new ClearColumn("annotation_stale", "annotation_id", ClearKind.Identifier),

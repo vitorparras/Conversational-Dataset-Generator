@@ -42,7 +42,7 @@ public static partial class ContentQueries
     /// <summary>The measurements of the campaign, the last first, each with what the campaign declared.</summary>
     internal const string ReadMeasurements =
         "SELECT m.id, m.domain_id, m.campaign_id, c.taxonomy_version, c.form, m.replicated = 'every', c.credit, c.distance, c.suggestion, m.decimal_places, "
-        + "(SELECT pg_catalog.count(*) FROM content.campaign_item i WHERE i.campaign_id = c.id)::integer, c.pairable, m.later_readings, m.span_readings, m.results, m.base_digest, m.measured_at "
+        + "(SELECT pg_catalog.count(*) FROM content.campaign_item i WHERE i.campaign_id = c.id)::integer, c.pairable, m.later_readings, m.span_readings, m.results, m.base_digest, m.measured_at, m.read_twice "
         + "FROM content.measurement m JOIN content.campaign c ON c.id = m.campaign_id WHERE m.campaign_id = @campaign ORDER BY m.id DESC";
 
     /// <summary>Keeps a measurement, by who evaluates the domain; its event goes in the same transaction.</summary>

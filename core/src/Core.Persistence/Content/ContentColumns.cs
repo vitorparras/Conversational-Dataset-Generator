@@ -454,6 +454,7 @@ public static class ContentColumns
         new(Measurement, "parts", ClearKind.Counts),
         new(Measurement, "measured_by", ClearKind.Identifier),
         new(Measurement, "measured_at", ClearKind.Moment),
+        new(Measurement, "read_twice", ClearKind.Epoch),
         new(AnnotationStale, "id", ClearKind.Identifier),
         new(AnnotationStale, "domain_id", ClearKind.Domain),
         new(AnnotationStale, "annotation_id", ClearKind.Identifier),

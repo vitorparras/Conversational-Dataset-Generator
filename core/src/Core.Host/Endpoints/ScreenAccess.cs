@@ -36,6 +36,9 @@ internal sealed class ScreenAccess
     /// <summary>Whether the route answers its functions with no domain granted, as a list that is then empty and says why; the menu still lists it only with a domain granted.</summary>
     internal bool WithoutGrant { get; }
 
+    /// <summary>The functions that reach the screen and find no entry of it in the menu, since another screen leads them to it.</summary>
+    internal IEnumerable<string> UnlistedTo { get; private init; } = [];
+
     /// <summary>Whether the route answers a person whose password another person set, before they change it (<see cref="BeforeChange"/>).</summary>
     internal bool AnswersBeforeChange { get; private init; }
 
@@ -47,6 +50,9 @@ internal sealed class ScreenAccess
 
     /// <summary>The screen of the functions given that answers them with no domain granted, with its entry in the menu at the place given for whoever has a domain granted.</summary>
     internal static ScreenAccess OfFunction(string caption, int place, params string[] functions) => new(functions, caption, place, withoutGrant: true);
+
+    /// <summary>The same screen, reached too by the functions given, whose menu does not list it.</summary>
+    internal ScreenAccess AndUnlisted(params string[] functions) => new([.. Functions ?? [], .. functions], Caption, Place, WithoutGrant) { UnlistedTo = functions };
 
     /// <summary>A page of the functions given with no entry in the menu, such as the confirmation of an action that a screen of the menu leads to.</summary>
     internal static ScreenAccess Unlisted(params string[] functions) => new(functions, caption: null, place: 0);

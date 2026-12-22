@@ -2,7 +2,8 @@ namespace Core.Agreement;
 
 /// <summary>
 /// What may be told of a measurement kept, given the ones before it. A count below the limit of the small slice, or that changed by less than it since any of them, is hidden with its rate, and so
-/// is what would give it back. The items measured are told from the limit up, whatever they changed: what is kept is already weighed by them.
+/// is what would give it back. The items measured are told from the limit up, whatever they changed: what is kept is already weighed by them. They are hidden, and the whole measurement with them, when
+/// the progress had already told a count of the items read more than once that is a few items away from them: the screen that publishes last hides its number.
 /// </summary>
 public sealed class MeasurementDisclosure
 {
@@ -14,17 +15,34 @@ public sealed class MeasurementDisclosure
 
     private MeasurementDisclosure(IReadOnlyList<CampaignMeasurement> measurements, int limit) => (this.measurements, last, this.limit) = (measurements, measurements[^1], limit);
 
-    /// <summary>The last of the measurements as it may be told; none when it covers few items, since every result has its base.</summary>
+    /// <summary>The last of the measurements as it may be told; none when its base is hidden, since every result has it.</summary>
     /// <param name="measurements">The measurements of one campaign, from the first to the one told.</param>
     /// <param name="limit">The limit of the small slice of the domain, one at least.</param>
-    public static ShownMeasurement? Of(IReadOnlyList<CampaignMeasurement> measurements, int limit)
+    /// <param name="readTwice">The counts of items read more than once that the progress had told when each of them was made.</param>
+    public static ShownMeasurement? Of(IReadOnlyList<CampaignMeasurement> measurements, int limit, params IReadOnlyCollection<int> readTwice)
     {
         ArgumentNullException.ThrowIfNull(measurements);
         ArgumentOutOfRangeException.ThrowIfZero(measurements.Count);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
         var disclosure = new MeasurementDisclosure(measurements, limit);
-        var whole = disclosure.Count(one => one.All.Observed.Base.Items);
-        return whole.IsSmall ? null : disclosure.Shown(whole);
+        return OfTheBase(measurements[^1], limit, readTwice) is Concealment.None ? disclosure.Shown(disclosure.Count(one => one.All.Observed.Base.Items)) : null;
+    }
+
+    /// <summary>Why the items measured, and every number over them, are hidden, if they are.</summary>
+    /// <param name="measurement">The measurement told.</param>
+    /// <param name="limit">The limit of the small slice of the domain, one at least.</param>
+    /// <param name="readTwice">The counts of items read more than once that the progress had told by then.</param>
+    public static Concealment OfTheBase(CampaignMeasurement measurement, int limit, params IReadOnlyCollection<int> readTwice)
+    {
+        ArgumentNullException.ThrowIfNull(measurement);
+        ArgumentNullException.ThrowIfNull(readTwice);
+        var whole = new TrackedCount([.. readTwice, measurement.All.Observed.Base.Items], limit);
+        return whole switch
+        {
+            { IsSmall: true } => Concealment.Small,
+            { GivesAway: true } => Concealment.Together,
+            _ => Concealment.None,
+        };
     }
 
     private ShownMeasurement Shown(TrackedCount whole)

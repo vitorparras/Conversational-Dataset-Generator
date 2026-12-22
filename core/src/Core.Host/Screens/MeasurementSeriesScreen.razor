@@ -11,7 +11,7 @@
     <tbody role="rowgroup">
         @foreach (var told in View.Told)
         {
-            <ResultRow Columns="Columns" Names="[ReversalMark.DayOf(told.Kept.MeasuredAt)]" Values="[told.Shown?.Partial.Value, told.Shown?.Alpha.Value]" Result="told.Shown?.Partial ?? Withheld" Reliable="View.Reliable" />
+            <ResultRow Columns="Columns" Names="[ReversalMark.DayOf(told.Kept.MeasuredAt)]" Values="[told.Shown?.Partial.Value, told.Shown?.Alpha.Value]" Result="told.Shown?.Partial ?? new ShownResult(null, null, told.Withheld)" Reliable="View.Reliable" />
         }
     </tbody>
 </DataTable>
@@ -27,7 +27,6 @@
     internal const string Title = "Medições anteriores";
 
     private static readonly string[] Columns = ["Quando", "Parcial", "Alfa", "Base"];
-    private static readonly ShownResult Withheld = new(null, null, Concealment.Small);
 
     /// <summary>The campaign and its measurements, one at least.</summary>
     [Parameter, EditorRequired]

@@ -134,9 +134,11 @@ A tela esconde a contagem abaixo do limite do recorte pequeno e a que mudou, por
 desde qualquer medição anterior da mesma campanha; zero e igual aparecem. Com a contagem some o
 valor calculado sobre ela. Onde a soma é conhecida, somem também as menores seguintes, até que nem a
 soma das escondidas nem a mudança dela entregue poucos itens
-([0080](../decisoes/0080-supressao-complementar-do-recorte-pequeno.md)). Os itens medidos aparecem
-sempre que chegam ao limite, porque a medição guardada já é pesada por eles; abaixo dele, nenhum
-número da medição aparece.
+([0080](../decisoes/0080-supressao-complementar-do-recorte-pequeno.md)), e a tela não diz qual das
+escondidas é a pequena, porque isso poderia deixar uma só resposta. Os itens medidos aparecem
+quando chegam ao limite, porque a medição guardada já é pesada por eles, salvo se o andamento já
+mostrou uma contagem a poucos itens deles ([019](019-telas-campanha-avaliacao-e-parecer.md)). Quando
+eles se escondem, nenhum número da medição aparece.
 
 Guardar não basta. Toda métrica que acompanha um dataset precisa ser refazível por quem o recebe, a
 partir do que está no artefato ([requisito 016](../requisitos/016-metricas-recalculaveis.md)).

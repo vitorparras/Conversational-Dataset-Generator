@@ -45,6 +45,10 @@ internal static class MeasurementCase
         return new MeasurementView(campaign, ToldMeasurement.Of(kept, Limit), Reliable) { InForce = InForce };
     }
 
+    /// <summary>The same measurements, each made when the progress told the given count of items read more than once, the first measured first.</summary>
+    internal static MeasurementView After(MeasurementView view, params int[] readTwice) =>
+        view with { Told = ToldMeasurement.Of([.. view.Told.Select((told, index) => told.Kept with { ReadTwice = readTwice[^(index + 1)] })], Limit) };
+
     private static Measurement Kept(NumberedCampaign campaign, IEnumerable<CampaignReading> readings, int index)
     {
         List<CampaignReading> read = [.. readings];

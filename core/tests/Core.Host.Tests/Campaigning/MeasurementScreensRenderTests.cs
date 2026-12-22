@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
+using Core.Agreement;
 using Core.Host.Campaigning;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
@@ -98,7 +99,7 @@ public sealed partial class MeasurementScreensRenderTests
     {
         var page = await PageAsync(typeof(MeasurementWhereScreen), View([.. Items(1, 40, A, A), .. Items(41, 8, B, B), .. Items(49, 2, C, C)]));
 
-        Assert.Equal(["40 itens", MeasurementTexts.HiddenAlong, ProgressScreen.TooSmall], RowsOf(page, "companhia").Select(row => Cells(row)[^1]));
+        Assert.Equal(["40 itens", MeasurementTexts.HiddenAlong, MeasurementTexts.HiddenAlong], RowsOf(page, "companhia").Select(row => Cells(row)[^1]));
         Assert.DoesNotContain("Nenhum item da dupla recebeu", page.Body!.TextContent, StringComparison.Ordinal);
     }
 
@@ -114,6 +115,20 @@ public sealed partial class MeasurementScreensRenderTests
         Assert.Empty(RowsOf(summary, "resultado-da-medicao"));
         Assert.Equal([$"{ScreenPaths.MeasurementOf(Campaign.Id)}?ver=anteriores"], summary.QuerySelectorAll(".actions a").Select(link => link.GetAttribute("href")));
         Assert.Equal([ProgressScreen.TooSmall, "50 itens"], series.QuerySelectorAll("tbody tr").Select(row => Cells(row)[^1]));
+    }
+
+    [Fact]
+    public async Task MeasurementMadeAfterTheProgressToldACountAFewAwayShowsNoNumberAndSaysWhy()
+    {
+        var view = After(View(Items(1, 50, A, A), Items(1, 60, A, A)), 50, 62);
+
+        var summary = await PageAsync(typeof(MeasurementScreen), view);
+        var series = await PageAsync(typeof(MeasurementSeriesScreen), view);
+
+        Assert.Contains(MeasurementTexts.WithheldOf(Concealment.Together), summary.Body!.TextContent, StringComparison.Ordinal);
+        Assert.Empty(summary.QuerySelectorAll("tbody tr"));
+        Assert.Equal([MeasurementTexts.HiddenAlong, "50 itens"], series.QuerySelectorAll("tbody tr").Select(row => Cells(row)[^1]));
+        Assert.All([summary, series], (IHtmlDocument page) => Assert.DoesNotContain("60 itens", page.Body!.TextContent, StringComparison.Ordinal));
     }
 
     [Fact]

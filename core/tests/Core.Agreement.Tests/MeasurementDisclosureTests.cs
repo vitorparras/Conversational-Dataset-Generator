@@ -13,7 +13,7 @@ public sealed class MeasurementDisclosureTests
         // Twenty items on "a", eight on "b" and two on "c": what is hidden adds up to the limit only with "b" in it.
         var shown = Shown([.. Items(1, 20, "a", "a"), .. Items(21, 8, "b", "b"), .. Items(29, 2, "c", "c")]);
 
-        Assert.Equal([("a", new ShownResult(Fraction.Of(1, 1), 20, Concealment.None)), ("b", Together), ("c", Small)], shown.Categories.Select(row => (row.Codes[0], row.Result)));
+        Assert.Equal([("a", new ShownResult(Fraction.Of(1, 1), 20, Concealment.None)), ("b", Together), ("c", Together)], shown.Categories.Select(row => (row.Codes[0], row.Result)));
         Assert.Equal(
             [("P1", "a", 20), ("P1", "b", null), ("P1", "c", null), ("P2", "a", 20), ("P2", "b", null), ("P2", "c", null)],
             shown.Uses.Select(row => (row.Codes[0], row.Codes[1], row.Result.Items)));
@@ -32,7 +32,7 @@ public sealed class MeasurementDisclosureTests
     {
         var shown = Shown([.. Items(1, 20, "a", "a"), .. Items(21, 2, "a", "a").Select((reading, index) => reading with { PrincipalDerived = index % 2 == 0 })]);
 
-        Assert.Equal((Small, Together, Together), (shown.ChosenAgainstTied, shown.Principal, Assert.Single(shown.Pairs).Result));
+        Assert.Equal((Together, Together, Together), (shown.ChosenAgainstTied, shown.Principal, Assert.Single(shown.Pairs).Result));
         Assert.Null(shown.Pairs[0].BeyondChance);
         Assert.Equal(22, shown.Total.Items);
     }
@@ -50,12 +50,26 @@ public sealed class MeasurementDisclosureTests
     }
 
     [Fact]
+    public void HiddenOfAKnownSumDoNotSayWhichIsTheSmallOne()
+    {
+        // The two hidden pairs add up to six: told apart as small and as enough, they could only be one and five.
+        var shown = Shown(
+        [
+            .. Items(1, 29, "a", "a"), .. Items(30, 5, "a", "a").Select(reading => reading.Person == "P2" ? reading with { Person = "P3" } : reading),
+            .. Items(35, 1, "a", "a").Select(reading => reading.Person == "P1" ? reading with { Person = "P3" } : reading),
+        ]);
+
+        Assert.Equal([29, null, null], shown.Pairs.Select(row => row.Result.Items));
+        Assert.Equal([Together, Together], shown.Pairs.Skip(1).Select(row => row.Result));
+    }
+
+    [Fact]
     public void SmallSwapTakesTheNextAlongAndTheMostFrequentComesFirst()
     {
         var shown = Shown([.. Items(1, 6, "a", "b"), .. Items(7, 30, "a", "c"), .. Items(37, 2, "b", "c"), .. Items(39, 20, "b", "d")]);
 
         Assert.Equal([("a", "c", 30), ("b", "d", 20), ("a", "b", null), ("b", "c", null)], shown.Swaps.Select(row => (row.Codes[0], row.Codes[1], row.Result.Items)));
-        Assert.Equal([Together, Small], shown.Swaps.Skip(2).Select(row => row.Result));
+        Assert.Equal([Together, Together], shown.Swaps.Skip(2).Select(row => row.Result));
     }
 
     [Fact]
@@ -114,6 +128,30 @@ public sealed class MeasurementDisclosureTests
 
         Assert.Equal((52, 52, 52), (shown.Total.Items, shown.Partial.Items, shown.Alpha.Items));
         Assert.Equal(Together, shown.Principal);
+    }
+
+    [Theory]
+    [InlineData(50, Concealment.None)]
+    [InlineData(51, Concealment.Together)]
+    [InlineData(50 + Limit - 1, Concealment.Together)]
+    [InlineData(50 - Limit + 1, Concealment.Together)]
+    [InlineData(50 + Limit, Concealment.None)]
+    [InlineData(50 - Limit, Concealment.None)]
+    public void ItemsMeasuredAFewAwayFromWhatTheProgressToldHideTheMeasurement(int readTwice, Concealment why)
+    {
+        var measured = Measured(Items(1, 50, "a", "a"));
+
+        Assert.Equal(why, MeasurementDisclosure.OfTheBase(measured, Limit, readTwice));
+        Assert.Equal(why is Concealment.None ? 50 : null, MeasurementDisclosure.Of([measured], Limit, readTwice)?.Total.Items);
+    }
+
+    [Fact]
+    public void AnyCountTheProgressToldBeforeIsWeighed()
+    {
+        var measured = Measured(Items(1, 50, "a", "a"));
+
+        Assert.Null(MeasurementDisclosure.Of([measured], Limit, 48, 60));
+        Assert.Equal(Concealment.Small, MeasurementDisclosure.OfTheBase(Measured(Items(1, Limit - 1, "a", "a")), Limit, Limit));
     }
 
     [Fact]

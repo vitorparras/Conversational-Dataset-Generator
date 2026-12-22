@@ -41,7 +41,7 @@ else
         }
         else
         {
-            <EmptyState Title="@ProgressScreen.TooSmall"><p>A medição cobre poucos itens.</p></EmptyState>
+            <EmptyState Title="@MeasurementTexts.HiddenOf(last.Withheld)"><p>@MeasurementTexts.WithheldOf(last.Withheld)</p></EmptyState>
         }
         @Asking(last.Shown)
         @if (last.Shown is { } told)

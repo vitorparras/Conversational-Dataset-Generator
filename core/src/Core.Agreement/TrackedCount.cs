@@ -20,7 +20,8 @@ internal sealed record TrackedCount(IReadOnlyList<int> Readings, int Limit)
     {
         if (hidden || GivesAway)
         {
-            return new ShownResult(null, null, IsSmall ? Concealment.Small : Concealment.Together);
+            // Of a sum that is known, which of the hidden ones is the small one would narrow them to a single answer.
+            return new ShownResult(null, null, IsSmall && !hidden ? Concealment.Small : Concealment.Together);
         }
 
         return new ShownResult(value, Now, Concealment.None);

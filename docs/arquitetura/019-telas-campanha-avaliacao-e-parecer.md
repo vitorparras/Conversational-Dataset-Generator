@@ -29,6 +29,14 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   declara ([060](../operacao/060-configuracao-do-nucleo.md)), sai com a marca "Base pequena". O que a
   tela esconde está no [009](009-modulo-validacao.md). A fronteira não aparece, porque a medição
   guardada não a tem.
+- Entre o andamento e a concordância, a tela que publica por último esconde o seu número. Se o
+  andamento já mostrava "Com mais de uma leitura" quando a medição foi feita, e entre essa contagem e
+  os itens medidos a diferença vai de um até o limite do recorte pequeno menos um, a concordância
+  esconde os itens medidos, mesmo acima do limite; com diferença zero, nada se esconde. A medição
+  guarda a contagem que o andamento mostrava, porque ele a troca depois.
+- Os itens medidos são a base de todo valor, e várias taxas juntas os devolvem: escondidos eles,
+  nenhum número da medição aparece, só o aviso que diz por quê. O custo é perder a medição inteira na
+  tela quando poucos itens ficaram fora da conta e o andamento já tinha sido aberto.
 - A campanha são quatro telas: a situação (`/campanha`), a declaração (`/campanha/nova`), a
   conferência do que congela (`/campanha/conferir`) e o encerramento (`/campanha/encerrar`), que diz
   quantos itens faltam e quantas divergências estão abertas, que ainda se arbitram depois dele.

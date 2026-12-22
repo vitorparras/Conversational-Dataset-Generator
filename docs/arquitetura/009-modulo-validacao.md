@@ -136,9 +136,11 @@ valor calculado sobre ela. Onde a soma é conhecida, somem também as menores se
 soma das escondidas nem a mudança dela entregue poucos itens
 ([0080](../decisoes/0080-supressao-complementar-do-recorte-pequeno.md)), e a tela não diz qual das
 escondidas é a pequena, porque isso poderia deixar uma só resposta. Os itens medidos aparecem
-quando chegam ao limite, porque a medição guardada já é pesada por eles, salvo se o andamento já
-mostrou uma contagem a poucos itens deles ([019](019-telas-campanha-avaliacao-e-parecer.md)). Quando
-eles se escondem, nenhum número da medição aparece.
+quando chegam ao limite, porque a medição guardada já é pesada por eles, salvo se, somados ou
+subtraídos com o que o andamento já mostrou, devolverem poucos itens. "De uma leitura só", "Alguém
+não decidiu" e "Repetidas" se escondem antes deles pela mesma conta, que está na
+[019](019-telas-campanha-avaliacao-e-parecer.md). Quando os itens medidos se escondem, nenhum número
+da medição aparece.
 
 Uma tabela também não devolve o que a outra esconde. Quando a contagem de um par de pessoas some,
 some o que as pessoas dele usaram, porque o total de cada uma, menos os pares à vista, seria a

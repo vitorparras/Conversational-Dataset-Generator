@@ -2,6 +2,7 @@ using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
 using Core.Annotation;
 using Core.Annotation.Suggesting;
+using Core.Host.Endpoints;
 using Core.Host.Screens;
 using Core.Persistence.Content;
 
@@ -261,6 +262,26 @@ public sealed class MarkingFormTests
         var level = Assert.Single(Radios(page, MarkingForm.LevelField));
         Assert.Equal((MarkingForm.WholeLevel, true), (level.Value, level.IsChecked));
     }
+
+    [Theory]
+    [InlineData(true, "Conversa inteira", MarkingForm.WholeLevel)]
+    [InlineData(false, "Mensagem, item 7", MarkingForm.ItemLevel)]
+    public async Task MarksAtTheOtherLevelAreNamedAndLedTo(bool apart, string named, string level)
+    {
+        var page = await RenderAsync(new(7, Synthetic, "zqx-abertura") { Apart = apart }, "conversation");
+
+        var link = page.GetElementById(MarkingForm.ApartId)!;
+        Assert.Equal($"{ScreenPaths.MarkingItemOf(7)}?{MarkingForm.LevelField}={level}", link.GetAttribute("href"));
+        Assert.Contains($"em “{named}”", link.Closest("[role=status]")!.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task WithoutMarksAtTheOtherLevelNothingIsSaidOfIt() =>
+        Assert.Null((await RenderAsync(new(7, Synthetic, "zqx-abertura"), "conversation")).GetElementById(MarkingForm.ApartId));
+
+    [Fact]
+    public async Task ItemRecordedIsNotLedBackToTheMarksOfTheMessage() =>
+        Assert.Null((await RenderAsync(new(7, Synthetic, "zqx-abertura") { Apart = false }, "conversation", wholeAlone: true)).GetElementById(MarkingForm.ApartId));
 
     [Fact]
     public async Task DomainWithoutTaxonomyOffersNothingToSend()

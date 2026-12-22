@@ -1,4 +1,5 @@
 using System.Net;
+using Core.Host.Endpoints;
 using Core.Host.Screens;
 using Core.Host.Tests.Annotation;
 using Core.Persistence.Tests.Fixtures;
@@ -8,7 +9,7 @@ namespace Core.Host.Tests.Annotating;
 
 /// <summary>
 /// The two drafts a person has of the same item behind the real gates, one of the item and one of the whole material: each is kept, joined and ended by itself, and the form opens with the
-/// one kept last, the other coming back once that one is recorded.
+/// one kept last, says that the other has marks and leads to it, and the other also comes back once that one is recorded.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class AnnotationLevelsRouteTests
@@ -68,6 +69,56 @@ public sealed class AnnotationLevelsRouteTests
         AssertShows(opened.Page, wholeLast, shown: $"item {items[0]}, frase 2", absent: $"item {items[0]}, frase 1");
         AssertShows(after.Page, !wholeLast, shown: $"item {items[0]}, frase 1", absent: $"item {items[0]}, frase 2");
         Assert.Equal([$"{items[0]}|13|23"], await world.ReadAsync(Supports));
+    }
+
+    [DatabaseTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ItemWithMarksAtTheOtherLevelSaysSo(bool wholeLast)
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Parts(2));
+        var page = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        _ = await world.KeepDraftAsync(items[0], Draft(page, LevelOf(!wholeLast), items, $"{items[0]}:1"));
+        _ = await world.KeepDraftAsync(items[0], Draft(page, LevelOf(wholeLast), items, $"{items[0]}:2"));
+
+        var opened = await world.ScreenAsync(items[0], leaving: Token);
+        var led = await world.ScreenAsync(items[0], mark: $"{MarkingForm.LevelField}={LevelOf(!wholeLast)}", leaving: Token);
+
+        AssertShows(opened.Page, wholeLast, shown: $"item {items[0]}, frase 2", absent: $"item {items[0]}, frase 1");
+        Assert.Contains(LinkTo(items[0], !wholeLast), opened.Page, StringComparison.Ordinal);
+        AssertShows(led.Page, !wholeLast, shown: $"item {items[0]}, frase 1", absent: $"item {items[0]}, frase 2");
+        Assert.Contains(LinkTo(items[0], wholeLast), led.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task OtherLevelWithEverythingUnmarkedIsNotSpokenOf()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Parts(2));
+        var page = await world.ScreenAsync(items[0], leaving: Token);
+        _ = await world.KeepDraftAsync(items[0], Draft(page, MarkingForm.WholeLevel, []));
+        _ = await world.KeepDraftAsync(items[0], [.. Draft(page, MarkingForm.WholeLevel, []).Take(2)]);
+        _ = await world.KeepDraftAsync(items[0], Draft(page, MarkingForm.ItemLevel, []));
+
+        var opened = await world.ScreenAsync(items[0], leaving: Token);
+
+        Assert.Contains(MarkingForm.Draft, opened.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain(MarkingForm.ApartId, opened.Page, StringComparison.Ordinal);
+    }
+
+    // The marks of the level asked were recorded or thrown away since the page that led to it was shown.
+    [DatabaseFact]
+    public async Task LevelAskedWithNoDraftOpensWithTheOneKept()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Parts(2));
+        _ = await world.KeepDraftAsync(items[0], Draft(await world.ScreenAsync(items[0], leaving: Token), MarkingForm.WholeLevel, []));
+
+        var led = await world.ScreenAsync(items[0], mark: $"{MarkingForm.LevelField}={MarkingForm.ItemLevel}", leaving: Token);
+
+        Assert.Contains($" value=\"{MarkingForm.WholeLevel}\" checked", led.Page, StringComparison.Ordinal);
+        Assert.Contains(MarkingForm.Draft, led.Page, StringComparison.Ordinal);
     }
 
     // The person marks the message in one block and changes to the whole material in the next one.
@@ -142,6 +193,8 @@ public sealed class AnnotationLevelsRouteTests
         Assert.Equal([$"{items[0]}:1"], await MarksAsync(world, whole: false));
         Assert.Equal("1", await world.ReadDraftsAsync(Count));
     }
+
+    private static string LinkTo(long item, bool whole) => $"id=\"{MarkingForm.ApartId}\" href=\"{ScreenPaths.MarkingItemOf(item)}?{MarkingForm.LevelField}={LevelOf(whole)}\"";
 
     private static string LevelOf(bool whole) => whole ? MarkingForm.WholeLevel : MarkingForm.ItemLevel;
 

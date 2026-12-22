@@ -70,10 +70,8 @@ public sealed class ItemReports
 
     /// <summary>Whether the decisions are on the reports open now, span by span: one that came since, or was decided, is not among the ones the person saw.</summary>
     private static bool AreTheOnesDecided(IEnumerable<PersonalDataReport> open, ItemDecision decision) =>
-        open.GroupBy(report => (report.Start, report.End), report => report.Id).Select(KeyOf).Order(StringComparer.Ordinal)
-            .SequenceEqual(decision.Spans.Select(span => KeyOf(span.Reports)).Order(StringComparer.Ordinal), StringComparer.Ordinal);
-
-    private static string KeyOf(IEnumerable<long> reports) => string.Join(',', reports.Order());
+        open.GroupBy(report => (report.Start, report.End), report => report.Id).Select(reports => string.Join(',', reports.Order())).Order(StringComparer.Ordinal)
+            .SequenceEqual(decision.Spans.Select(span => string.Join(',', span.Reports.Order())).Order(StringComparer.Ordinal), StringComparer.Ordinal);
 
     /// <summary>Closes the reports of the span, each with its event; what the chain refused, or the report no longer open.</summary>
     private static async Task<(ItemDecisionOutcome Outcome, CustodyResult? Refused)> CloseAsync(

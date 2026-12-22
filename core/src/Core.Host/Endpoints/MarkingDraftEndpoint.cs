@@ -81,8 +81,8 @@ internal static class MarkingDraftEndpoint
     }
 
     /// <summary>The form with the draft of the person in it, the one on its way included, when there is one with something the taxonomy in force still has; as it was otherwise. A form shown
-    /// before stays at its level, and one shown now takes the draft kept last, of either. The support of a sending that was not kept stands in the place of the one of the draft.</summary>
-    internal static async Task<MarkingForm.View?> ResumedAsync(MarkingSources sources, ServedForm target, MarkingForm.View? form, CancellationToken cancellationToken)
+    /// before stays at its level, and one shown now takes the draft of the level asked, or else the one kept last, of either. The support of a sending that was not kept stands in the place of the one of the draft.</summary>
+    internal static async Task<MarkingForm.View?> ResumedAsync(MarkingSources sources, ServedForm target, MarkingForm.View? form, bool? asked, CancellationToken cancellationToken)
     {
         if (form is null || sources.Drafts is not { } drafts)
         {
@@ -91,7 +91,7 @@ internal static class MarkingDraftEndpoint
 
         await (sources.Opened?.KeptAsync(target, cancellationToken) ?? Task.CompletedTask);
         var held = await drafts.OfAsync(target.Domain, target.Reader, form.Item, cancellationToken);
-        var whole = form.Read.Of(form.Read.Whole).Showed is null && held is [{ } last, ..] ? last.Whole : form.Read.Whole;
+        var whole = form.Read.Of(form.Read.Whole).Showed is null && held is [{ } last, ..] ? (held.FirstOrDefault(one => one.Whole == asked) ?? last).Whole : form.Read.Whole;
         foreach (var level in (bool[])[false, true])
         {
             if (!form.Read.Of(level).Unkept)
@@ -101,17 +101,22 @@ internal static class MarkingDraftEndpoint
         }
 
         var (draft, read) = (held.FirstOrDefault(one => one.Whole == whole), form.Read.Of(whole));
-        form = form with { Unkept = read.Unkept };
+        var apart = held.FirstOrDefault(one => one.Whole != whole);
+        form = form with { Unkept = read.Unkept, Apart = apart is not null && IsMarked(Fitting(MarkedOf(apart), form.InForce)) ? apart.Whole : null };
         var marked = Fitting(draft is null ? MarkingForm.Marked.Nothing : MarkedOf(draft), form.InForce) with { Support = read.Support };
         if (read.Unkept)
         {
             marked = marked with { Whole = whole };
         }
 
-        return marked is { Choices.Count: 0, Principal: null, Axes.Count: 0, Undecided: false, Reason: null, Whole: false, Support: null }
-            ? form
-            : await MarkingSupport.CheckedAsync(sources, target, form with { Given = marked, ResumedFrom = draft?.SavedAt }, cancellationToken);
+        return marked.Whole || IsMarked(marked)
+            ? await MarkingSupport.CheckedAsync(sources, target, form with { Given = marked, ResumedFrom = draft?.SavedAt }, cancellationToken)
+            : form;
     }
+
+    // The level alone marks nothing.
+    private static bool IsMarked(MarkingForm.Marked marked) =>
+        marked is not { Choices.Count: 0, Principal: null, Axes.Count: 0, Undecided: false, Reason: null, Support: null };
 
     // The page waits for no answer, so what was kept answers with no body.
     private static async Task<IResult> PutAsync(long id, HttpContext context, [AsParameters] MarkingSources sources)

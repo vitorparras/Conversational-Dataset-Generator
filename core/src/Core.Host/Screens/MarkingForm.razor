@@ -15,6 +15,11 @@
     {
         <Notice Kind="Notice.Tone.Pending">As últimas marcas ainda não chegaram; recarregue.</Notice>
     }
+    @if (Shown?.Apart is { } apart && WholeOf is { } both && (apart || !WholeAlone))
+    {
+        var level = LevelsOf(both).Single(one => one.Value == (apart ? WholeLevel : ItemLevel));
+        <Notice Kind="Notice.Tone.Info">Há marcas suas, ainda não gravadas, em “@level.Caption”. <a id="@ApartId" href="@($"{ScreenPaths.MarkingItemOf(Shown.Item)}?{LevelField}={level.Value}")">Ver essas marcas</a></Notice>
+    }
     @if (Shown is null)
     {
         <Notice Kind="Notice.Tone.Info">@NothingInForce</Notice>
@@ -164,6 +169,9 @@
         /// <summary>When the draft given back here was kept; none when what is marked came from no draft.</summary>
         public DateTimeOffset? ResumedFrom { get; init; }
 
+        /// <summary>The level the page is not at, when the person has marks kept there: true for the whole material, false for the item, and none without them.</summary>
+        public bool? Apart { get; init; }
+
         /// <summary>The marks of the support whose text changed since they were kept.</summary>
         public IReadOnlyList<AnnotationSupport> Unresolved { get; init; } = [];
 
@@ -208,6 +216,9 @@
     internal const string FormId = "anotacao-formulario";
 
     internal const string DimensionsId = "dimensoes";
+
+    /// <summary>The link to the marks kept at the level the page is not at.</summary>
+    internal const string ApartId = "outro-nivel";
 
     internal const string OpeningField = "abertura";
 

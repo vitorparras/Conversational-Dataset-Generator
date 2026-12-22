@@ -1,6 +1,7 @@
 # 0087 — O rascunho da anotação é um por pessoa, item e nível
 
-> Decisão vigente. 2026-12-17. Substitui a 0086 quanto ao rascunho único da pessoa no item.
+> Decisão substituída por [0091](0091-aviso-das-marcas-no-outro-nivel.md) quanto ao que a tela diz do
+> rascunho do outro nível. 2026-12-17. Substitui a 0086 quanto ao rascunho único da pessoa no item.
 
 ## Contexto
 

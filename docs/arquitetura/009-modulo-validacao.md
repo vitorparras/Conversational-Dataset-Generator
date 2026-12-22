@@ -5,7 +5,7 @@
 > fronteira, o kappa de cada par de pessoas e o alfa da campanha. O sorteio da dupla, também dele,
 > roda ao abrir a campanha, e a regra da divergência, ao gravar a segunda leitura.
 > `core/src/Core.Persistence/Content/Measuring` mede uma campanha e guarda o resultado em
-> `content.measurement`, sem a fronteira. A resolução e a medição são serviço, ainda sem tela.
+> `content.measurement`, sem a fronteira. A tela é a [concordância](019-telas-campanha-avaliacao-e-parecer.md).
 > O resto vem com a [concordância](../roadmap/008-concordancia.md).
 
 Este módulo responde a uma pergunta: este recorte de anotação está bom o suficiente para sair? Ele
@@ -76,6 +76,11 @@ redefinir a categoria — mudança cujo efeito sobre o que já foi anotado tem d
 ([0016](../decisoes/0016-mudanca-de-taxonomia-com-anotacao-existente.md)), porque anotação não se
 reescreve nem se converte em lote.
 
+Por isso a medição guarda onde a divergência está. Para cada categoria, em quantos itens alguém a
+usou e em que proporção a outra pessoa também a marcou; para cada par de categorias, quantas vezes
+uma pessoa pôs uma como principal e a outra pôs a outra; e a proporção de cada categoria por pessoa,
+pelo código dela. A categoria que ninguém da dupla usou sai com zero.
+
 A arbitragem é de uma terceira pessoa, que escolhe uma das duas leituras, inteira, ou diz que o item
 não é decidível, e registra o motivo. Não apaga as duas anotações originais: elas e a resolução
 ficam. São as duas que produziram a medida, que não muda com a resolução, e é nelas que está a
@@ -123,7 +128,15 @@ As partes pesadas são, em cada modo de contar o replicado, os itens medidos, os
 sugestões aceitas e a diferença entre os dois, e também os itens que cada pessoa leu duas vezes e os
 que não voltaram a ela. Por isso, com itens a reapresentar, uma medição nova espera mais: a segunda
 leitura de poucos itens de uma só pessoa já a recusa. As demais contagens da medição ficam guardadas
-sem peso na regra, e a tela que as mostrar esconde a contagem pequena ou pouco mudada.
+sem peso na regra, e a tela esconde a contagem pequena ou pouco mudada.
+
+A tela esconde a contagem abaixo do limite do recorte pequeno e a que mudou, por menos que o limite,
+desde qualquer medição anterior da mesma campanha; zero e igual aparecem. Com a contagem some o
+valor calculado sobre ela. Onde a soma é conhecida, somem também as menores seguintes, até que nem a
+soma das escondidas nem a mudança dela entregue poucos itens
+([0080](../decisoes/0080-supressao-complementar-do-recorte-pequeno.md)). Os itens medidos aparecem
+sempre que chegam ao limite, porque a medição guardada já é pesada por eles; abaixo dele, nenhum
+número da medição aparece.
 
 Guardar não basta. Toda métrica que acompanha um dataset precisa ser refazível por quem o recebe, a
 partir do que está no artefato ([requisito 016](../requisitos/016-metricas-recalculaveis.md)).

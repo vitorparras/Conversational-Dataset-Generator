@@ -96,6 +96,9 @@ public static class ContentColumns
     /// <summary>The table of the examples found in material that came in: the entry or the category each is of, never the example nor the item.</summary>
     public static string ExampleWithheld => "example_withheld";
 
+    /// <summary>The table of the opinions on the set of a campaign: codes, numbers and the digest of the set, never a word of the material.</summary>
+    public static string ReadinessOpinion => "readiness_opinion";
+
     /// <summary>The table of the reports of personal data: identifiers, limits, a motive of a closed list and the decision, never a word of the material.</summary>
     public static string PersonalDataReport => "personal_data_report";
 
@@ -473,6 +476,13 @@ public static class ContentColumns
         new(ExampleWithheld, "taxonomy_version", ClearKind.Motive),
         new(ExampleWithheld, "category", ClearKind.Motive),
         new(ExampleWithheld, "withheld_at", ClearKind.Moment),
+        new(ReadinessOpinion, "id", ClearKind.Identifier),
+        new(ReadinessOpinion, "domain_id", ClearKind.Domain),
+        new(ReadinessOpinion, "campaign_id", ClearKind.Identifier),
+        new(ReadinessOpinion, "opinion", ClearKind.Measures),
+        new(ReadinessOpinion, "set_digest", ClearKind.Motive),
+        new(ReadinessOpinion, "issued_by", ClearKind.Identifier),
+        new(ReadinessOpinion, "issued_at", ClearKind.Moment),
         new(AnnotationStale, "id", ClearKind.Identifier),
         new(AnnotationStale, "domain_id", ClearKind.Domain),
         new(AnnotationStale, "annotation_id", ClearKind.Identifier),

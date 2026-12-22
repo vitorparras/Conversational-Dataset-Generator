@@ -55,12 +55,12 @@ internal sealed class ProgressDesk
         return new ProgressView(ProgressOutcome.Read, items, batches) { PublishedAt = read.PublishedAt, Campaign = read.Campaign is { } campaign ? CampaignOf(campaign, limit) : null };
     }
 
-    // The campaign says how many items it has, so each count is cut with what that total leaves of it.
+    // The campaign says how many items it has, so each count is cut with what that total leaves of it; a total below the limit hides too (0080).
     internal static ProgressScreen.CampaignView CampaignOf(ProgressCampaign campaign, int limit) =>
         new(campaign.Number, campaign.Open, campaign.PairPercent,
             SmallSliceRule.WithTotalKnown([campaign.Decided, campaign.Waiting, campaign.Items - campaign.Decided - campaign.Waiting], limit),
             SmallSliceRule.WithTotalKnown([campaign.Twice, campaign.Items - campaign.Twice], limit),
-            campaign.Items);
+            campaign.Items is > 0 and var items && items < limit ? null : campaign.Items);
 
     /// <summary>The counts as the screen shows them: of the items by condition and, of the domain whole, of the batches by state and of the campaign, with when they were published.</summary>
     internal sealed record ProgressView(ProgressOutcome Outcome, SlicedCounts? Items, SlicedCounts? Batches)

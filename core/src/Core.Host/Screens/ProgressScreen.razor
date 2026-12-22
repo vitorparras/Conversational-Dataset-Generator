@@ -19,7 +19,7 @@
 }
 else if (Batch is null)
 {
-    <Notice>nenhuma campanha neste domínio. Os números abaixo são do acervo.</Notice>
+    <Notice>Nenhuma campanha neste domínio. Os números abaixo são do acervo.</Notice>
 }
 <DataTable Id="itens-por-condicao" Caption="@ItemsCaption" Headers="ItemColumns">
     <tbody role="rowgroup">
@@ -131,10 +131,16 @@ else if (Batch is null)
     // The share goes with the total it is of and with the share declared; a share hidden keeps both, and no percent.
     private static string ShareOf(CampaignView campaign)
     {
-        var percent = campaign.Twice.Parts[0] is { } twice && campaign.Items > 0
-            ? $" ({Math.Round(100m * twice / campaign.Items, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture)}%)"
+        var declared = $"; declarado: {campaign.PairPercent.ToString(CultureInfo.InvariantCulture)}%";
+        if (campaign.Items is not { } items)
+        {
+            return declared;
+        }
+
+        var percent = campaign.Twice.Parts[0] is { } twice && items > 0
+            ? $" ({Math.Round(100m * twice / items, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture)}%)"
             : "";
-        return $" de {CampaignFacts.Number(campaign.Items)}{percent}; declarado: {campaign.PairPercent.ToString(CultureInfo.InvariantCulture)}%";
+        return $" de {CampaignFacts.Number(items)}{percent}{declared}";
     }
 
     /// <summary>The campaign as the screen shows it.</summary>
@@ -143,6 +149,6 @@ else if (Batch is null)
     /// <param name="PairPercent">The share declared for more than one person, in percent.</param>
     /// <param name="Advance">The items everyone decided, the ones waiting for another reading and the rest, cut with the total known.</param>
     /// <param name="Twice">The items more than one person read and the rest, cut with the total known.</param>
-    /// <param name="Items">How many items the campaign has, always shown.</param>
-    public sealed record CampaignView(int Number, bool Open, int PairPercent, SlicedCounts Advance, SlicedCounts Twice, long Items);
+    /// <param name="Items">How many items the campaign has; none when below the limit.</param>
+    public sealed record CampaignView(int Number, bool Open, int PairPercent, SlicedCounts Advance, SlicedCounts Twice, long? Items);
 }

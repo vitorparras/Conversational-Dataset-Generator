@@ -22,11 +22,11 @@ public sealed class ProgressScreenTests
         var page = await RenderAsync(new SlicedCounts([1234, null, 0], null), new SlicedCounts([0, 3, 0], 3), batch: null);
 
         Assert.Contains("<h1>Andamento de zqx-dominio-a</h1>", page, StringComparison.Ordinal);
-        Assert.Contains("<th data-header=\"Condição\" scope=\"row\" role=\"rowheader\">Com texto</th>", page, StringComparison.Ordinal);
+        Assert.Contains("<th data-header=\"Condição\" scope=\"row\" role=\"rowheader\" class=\"data-table__plain\">Com texto</th>", page, StringComparison.Ordinal);
         Assert.Contains("<td data-header=\"Itens\" role=\"cell\">1.234</td>", page, StringComparison.Ordinal);
         Assert.Contains($"•••</span>{ProgressScreen.TooSmall}</span>", page, StringComparison.Ordinal);
         Assert.Contains("<td data-header=\"Lotes\" role=\"cell\">3</td>", page, StringComparison.Ordinal);
-        Assert.Contains("Aviso:</span> nenhuma campanha neste domínio.", page, StringComparison.Ordinal);
+        Assert.Contains("Aviso:</span> Nenhuma campanha neste domínio.", page, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -47,10 +47,10 @@ public sealed class ProgressScreenTests
         var page = await RenderAsync(new SlicedCounts([1240, 0, 0], 1240), null, batch: null, campaign: campaign);
 
         Assert.Contains("<caption id=\"campanha-legenda\">Campanha 1</caption>", page, StringComparison.Ordinal);
-        Assert.Matches("""<th data-header="O quê" scope="row" role="rowheader">Decididos por todos</th>\s*<td data-header="Itens" role="cell">512</td>""", page);
-        Assert.Matches("""<th data-header="O quê" scope="row" role="rowheader">Esperando outra leitura</th>\s*<td data-header="Itens" role="cell">20</td>""", page);
+        Assert.Matches("""<th data-header="O quê" scope="row" role="rowheader" class="data-table__plain">Decididos por todos</th>\s*<td data-header="Itens" role="cell">512</td>""", page);
+        Assert.Matches("""<th data-header="O quê" scope="row" role="rowheader" class="data-table__plain">Esperando outra leitura</th>\s*<td data-header="Itens" role="cell">20</td>""", page);
         Assert.Contains("<td data-header=\"Itens\" role=\"cell\">214 de 1.240 (17%); declarado: 20%</td>", page, StringComparison.Ordinal);
-        Assert.DoesNotContain("nenhuma campanha", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("Nenhuma campanha", page, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -82,6 +82,19 @@ public sealed class ProgressScreenTests
 
         Assert.Contains("<p class=\"status\">Números de 16/12/2026 · campanha 1 aberta</p>", page, StringComparison.Ordinal);
         Assert.Contains("<summary>Por que a data não é a de hoje</summary>", page, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task CampaignTotalBelowTheLimitHides()
+    {
+        var campaign = ProgressDesk.CampaignOf(new ProgressCampaign(1, true, 20, Decided: 0, Waiting: 0, Twice: 0, Items: 3), 5);
+
+        var page = await RenderAsync(new SlicedCounts([3, 0, 0], 3), null, batch: null, campaign: campaign);
+
+        // Three items, below the limit of five: the total the share is of hides like any count too small, and the share declared stays.
+        Assert.Null(campaign.Items);
+        Assert.Contains("<td data-header=\"Itens\" role=\"cell\">0; declarado: 20%</td>", page, StringComparison.Ordinal);
+        Assert.DoesNotContain(" de 3", page, StringComparison.Ordinal);
     }
 
     [Fact]

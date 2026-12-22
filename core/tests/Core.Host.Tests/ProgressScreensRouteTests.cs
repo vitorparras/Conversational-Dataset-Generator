@@ -154,7 +154,7 @@ public sealed partial class ProgressScreensRouteTests
 
         var page = await PageAsync(host, ScreenPaths.Progress, evaluator);
 
-        Assert.Contains("Aviso:</span> nenhuma campanha neste domínio. Os números abaixo são do acervo.", page, StringComparison.Ordinal);
+        Assert.Contains("Aviso:</span> Nenhuma campanha neste domínio. Os números abaixo são do acervo.", page, StringComparison.Ordinal);
     }
 
     [DatabaseFact]
@@ -250,7 +250,7 @@ public sealed partial class ProgressScreensRouteTests
     [GeneratedRegex("<p id=\"cabecalho-dominio\"[^>]*>.*?</p>", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex SaidDomain();
 
-    [GeneratedRegex("role=\"rowheader\">(?<name>[^<]+)</th>\\s*<td data-header=\"[^\"]*\" role=\"cell\">(?<value>.*?)</td>", RegexOptions.Singleline, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex("role=\"rowheader\" class=\"data-table__plain\">(?<name>[^<]+)</th>\\s*<td data-header=\"[^\"]*\" role=\"cell\">(?<value>.*?)</td>", RegexOptions.Singleline, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Row();
 
     [GeneratedRegex("<[^>]+>", RegexOptions.None, matchTimeoutMilliseconds: 1000)]

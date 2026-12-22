@@ -27,7 +27,9 @@ que prometeu — e a concordância é medida sobre o que sobrou.
 - Dado um item já decidido por uma pessoa, quando ele é atribuído a uma segunda, então a atribuição
   coexiste com a primeira em vez de substituí-la.
 - Dado um item que a própria pessoa já decidiu, quando ela pede sua lista de trabalho, então ele não
-  aparece; dado um item decidido só por outra pessoa, então aparece.
+  aparece, salvo quando volta sorteado para a segunda leitura, depois do intervalo que a campanha
+  declarou, ou enquanto houver nele rascunho vivo do material inteiro; dado um item decidido só por
+  outra pessoa, então aparece.
 - Dado um item com uma decisão de duas, quando se pergunta seu estado, então a resposta o distingue
   de não iniciado e de fechado, e diz quantas decisões faltam.
 - Dado uma contagem de progresso, quando ela é exibida ou exportada, então item que ainda espera

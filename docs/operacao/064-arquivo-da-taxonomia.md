@@ -41,13 +41,14 @@ nem espaços; trecho alterado ou cortado não é encontrado:
 
 - **Versão nova sobre material que já existe.** A partida procura cada exemplo nos textos do
   domínio, inclusive os de lote em revisão, e recusa a versão que tem um deles. A busca custa cerca
-  de 15 ms por item, e a partida espera por ela. Versão já gravada não é conferida de novo.
+  de 15 ms por item, e a partida espera por ela. A versão em uso não é conferida de novo.
 - **Material novo sobre versão em vigor.** O material entra, e o exemplo que aparece nele deixa de
   ser mostrado nas telas e em `GET /taxonomy`. Para trocá-lo, suba uma versão nova.
 
-Três casos ficam fora: a versão gravada antes de essa conferência existir; o material que outro
-processo grava entre a conferência da partida e a gravação da versão; e o item cuja chave foi
-declarada perdida, que não abre e não impede a partida.
+Quatro casos ficam fora: a versão gravada antes de essa conferência existir; o material que outro
+processo grava entre a conferência da partida e a gravação da versão; o item cuja chave foi
+declarada perdida, que não abre e não impede a partida; e o texto que a reexecução da sanitização
+regrava, que não é comparado de novo com os exemplos.
 
 ## O que o arquivo tem
 

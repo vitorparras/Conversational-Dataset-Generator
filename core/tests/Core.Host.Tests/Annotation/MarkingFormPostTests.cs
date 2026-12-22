@@ -117,6 +117,26 @@ public sealed class MarkingFormPostTests
         Assert.DoesNotContain("zqx-segredo", line, StringComparison.Ordinal);
     }
 
+    // Nobody waits for the end of the draft, so only the log tells that it failed.
+    [Fact]
+    public async Task RecordingIsAnsweredAndTheLogTellsThatItsDraftFailedToEnd()
+    {
+        using var log = new RecordedLog();
+        var stopping = new StoppingClock { Now = clock.GetUtcNow() };
+        var kept = new MarkingForms(stopping);
+        var issued = kept.Issue(new ServedForm(1, 2, 3));
+
+        var answer = await MarkingFormPost.EndingTheDraft(forms, kept, Target, false, issued, log.CreateLogger("zqx"), () =>
+        {
+            stopping.Now = null;
+            return Task.FromResult(Recorded);
+        })();
+        await forms.KeptAsync(Target, TestContext.Current.CancellationToken);
+
+        Assert.Equal(Recorded, answer);
+        Assert.Contains(typeof(InvalidOperationException).FullName!, Assert.Single(log.Lines), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task DraftEndedWithoutFailureWritesNothing()
     {
@@ -130,4 +150,12 @@ public sealed class MarkingFormPostTests
     private DraftOrder Order(bool whole) => recorded.Read.Of(whole).Order;
 
     private void Sent(bool whole) => _ = Order(whole).Take(null, recorded.Read.Of(whole), MarkingForm.Marked.Nothing with { Whole = whole }, [7]);
+
+    /// <summary>A clock that fails once it has no time to give.</summary>
+    private sealed class StoppingClock : TimeProvider
+    {
+        internal DateTimeOffset? Now { get; set; }
+
+        public override DateTimeOffset GetUtcNow() => Now ?? throw new InvalidOperationException("zqx-relogio");
+    }
 }

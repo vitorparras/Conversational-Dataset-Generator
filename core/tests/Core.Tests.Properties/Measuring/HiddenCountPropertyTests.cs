@@ -7,7 +7,7 @@ namespace Core.Tests.Properties.Measuring;
 
 /// <summary>
 /// What holds for the counts of the progress over any sequence of readings (decisions 0080 and 0088): a part published never moves by less than the limit, the domain is the sum of what the
-/// batches published, and a total known from elsewhere less the parts shown never gives back a count that hides.
+/// batches published, no count of the campaign shown, its total among them, moves by less than the limit, and a total known from elsewhere less the parts shown never gives back a count that hides.
 /// </summary>
 public sealed class HiddenCountPropertyTests
 {
@@ -27,6 +27,16 @@ public sealed class HiddenCountPropertyTests
         from batches in Gen.Long[0, 30].Array[width].Array[1, 3]
         where batches.Sum(batch => batch.Sum()) >= limit
         select (limit, batches);
+
+    // A limit, and up to eight readings of a campaign of up to forty items, which items leave as they are emptied.
+    private static readonly Gen<(int Limit, (long Decided, long Waiting, long Twice, long Items)[] Readings)> Campaigns =
+        from limit in Gen.Int[1, 6]
+        from readings in (from items in Gen.Long[0, 40]
+                          from decided in Gen.Long[0, items]
+                          from waiting in Gen.Long[0, items - decided]
+                          from twice in Gen.Long[0, items]
+                          select (decided, waiting, twice, items)).Array[2, 8]
+        select (limit, readings);
 
     [Fact]
     [Trait("Kind", "Property")]
@@ -50,6 +60,32 @@ public sealed class HiddenCountPropertyTests
                 Assert.All(changes, change => Assert.True(change == 0 || change >= limit, $"a part moved by {change}, below the limit {limit}"));
                 var domain = SmallSliceRule.OfBatches(published, Width, limit);
                 Assert.All(Enumerable.Range(0, Width), part => Assert.True(domain.Parts[part] is null || domain.Parts[part] == published.Sum(batch => batch[part])));
+            }
+        });
+
+    [Fact]
+    [Trait("Kind", "Property")]
+    public void CampaignCountsShownNeverMoveByLessThanTheLimit() =>
+        PropertyRunner.FromProcess().Check(Campaigns, sequence =>
+        {
+            var (limit, readings) = sequence;
+            long[]? published = null;
+            foreach (var (decided, waiting, twice, items) in readings)
+            {
+                var current = CampaignParts.Of(decided, waiting, twice, items);
+                if (!SuccessiveCountsRule.Publishes(published, current, limit))
+                {
+                    continue;
+                }
+
+                // What the screen shows of the campaign: the decided, the waiting, the read twice, and the items they are a share of.
+                if (published is not null)
+                {
+                    long[][] shown = [[published[0], current[0]], [published[1], current[1]], [published[3], current[3]], [published[5], current[5]]];
+                    Assert.All(shown, pair => Assert.True(pair[0] == pair[1] || Math.Abs(pair[1] - pair[0]) >= limit, $"a count shown moved from {pair[0]} to {pair[1]}, below the limit {limit}"));
+                }
+
+                published = current;
             }
         });
 

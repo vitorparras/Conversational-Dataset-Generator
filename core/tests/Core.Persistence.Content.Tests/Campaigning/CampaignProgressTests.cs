@@ -1,12 +1,13 @@
 using Core.Persistence.Content;
+using Core.Persistence.Content.Emptying;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 
 namespace Core.Persistence.Tests.Campaigning;
 
 /// <summary>
-/// The campaign in the progress follows the rule of the batches (0088): its first reading publishes its counts, and a change of a part by less than the limit gives the counts of before
-/// and their date.
+/// The campaign in the progress follows the rule of the batches (0088): its first reading publishes its counts, and a change of a part by less than the limit, the total among them, gives
+/// the counts of before and their date.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class CampaignProgressTests
@@ -32,6 +33,26 @@ public sealed class CampaignProgressTests
         Assert.Equal(new ProgressCampaign(opened.Number, true, 100, 0, 0, 0, 2), first.Campaign);
         Assert.Equal(first.Campaign, second.Campaign);
         Assert.Equal(first.PublishedAt, second.PublishedAt);
-        Assert.Equal(["{0,0,2,0,2}"], await ready.World.Content.Database.FirstColumnAsOwnerAsync(PublishedParts));
+        Assert.Equal(["{0,0,2,0,2,2}"], await ready.World.Content.Database.FirstColumnAsOwnerAsync(PublishedParts));
+    }
+
+    [DatabaseFact]
+    public async Task ItemEmptiedDoesNotReachTheTotal()
+    {
+        await using var ready = await CampaignCase.CreateAsync();
+        _ = await ready.OpenedAsync();
+        var reader = await ready.World.Content.PersonAsync("zqx-active");
+        var counts = new ProgressCounts(ready.World.Content.DataSource);
+        var first = await counts.ReadAsync(reader, 1, null, Limit, Token);
+        var emptied = await ready.World.Content.Emptier.EmptyAsync(
+            new ItemEmptying(ContentActor.Person(ready.World.Curator), 1, ready.Comments[0], EmptyingMotive.ContractRequirement, "PROT-2026/0042"), Token);
+        Assert.Equal(EmptyingOutcome.Emptied, emptied.Outcome);
+
+        var second = await counts.ReadAsync(reader, 1, null, Limit, Token);
+
+        // The item emptied leaves the campaign, one less than the limit: the total of before stays, with its date, so that it never tells the one emptied.
+        Assert.Equal(2, second.Campaign!.Items);
+        Assert.Equal(first.PublishedAt, second.PublishedAt);
+        Assert.Equal(["{0,0,2,0,2,2}"], await ready.World.Content.Database.FirstColumnAsOwnerAsync(PublishedParts));
     }
 }

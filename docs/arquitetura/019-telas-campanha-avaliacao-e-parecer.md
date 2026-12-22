@@ -26,8 +26,8 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   [0088](../decisoes/0088-contagem-escondida-entre-leituras.md). As partes de cada lote são
   os itens com texto, os esvaziados e os com pedido de reversão; o domínio soma o que os lotes
   publicaram. As partes da campanha são os decididos, os que esperam outra leitura, o resto do
-  total, os que têm mais de uma leitura e o resto do total. Os lotes por estado não apontam item e
-  não entram na regra.
+  total, os que têm mais de uma leitura, o resto do total e o próprio total, que perde o item
+  esvaziado. Os lotes por estado não apontam item e não entram na regra.
 - Como o total de um lote e o da campanha aparecem em outras telas, a parte escondida leva junto a
   menor seguinte, até as escondidas somarem o limite. A tela diz "Escondido junto" no lugar dela.
 - A campanha são quatro telas: a situação (`/campanha`), a declaração (`/campanha/nova`), a

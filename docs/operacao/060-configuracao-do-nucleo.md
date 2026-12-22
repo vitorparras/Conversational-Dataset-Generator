@@ -145,6 +145,11 @@ ou limite fora disso recusam a partida, e domínio do banco sem par também, nom
 Domínio criado com o núcleo no ar fica com a tela indisponível até a partida seguinte, que já exige
 o par dele. O `migrate` não a exige.
 
+`Metrics:ReliableBases` é opcional e leva, nos mesmos pares, a quantos itens um resultado da
+concordância passa a ser confiável em cada domínio ([0032](../decisoes/0032-representacao-na-dupla-anotacao.md)).
+Domínio sem par usa 30. Abaixo disso o resultado aparece com a marca "Base pequena". Par fora da
+forma recusa a partida.
+
 `Taxonomy:Folder` é obrigatória ao servir, sem valor padrão, e leva o caminho absoluto da pasta
 com o arquivo da taxonomia de cada domínio ([064](064-arquivo-da-taxonomia.md)). Caminho relativo
 recusa a partida, e domínio do banco sem arquivo válido também, com nenhum domínio no ar. Domínio

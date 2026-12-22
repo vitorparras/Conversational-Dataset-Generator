@@ -19,8 +19,8 @@ namespace Core.Persistence.Ingestion;
 /// </summary>
 public sealed class ProgressCounts
 {
-    // One reading publishes at a time in a domain, so that two never replace the same counts from the same last ones.
-    private const string Turn = "SELECT pg_advisory_xact_lock(hashtext('published_count:' || @domain))";
+    // One reading publishes at a time in a domain, so that two never replace the same counts from the same last ones; a measurement takes the turn too, to keep what was told.
+    internal const string Turn = "SELECT pg_advisory_xact_lock(hashtext('published_count:' || @domain))";
     private const NpgsqlDbType IntegerArray = (NpgsqlDbType)((int)NpgsqlDbType.Array + (int)NpgsqlDbType.Integer);
 
     // The parts of a batch, in the order they are published.

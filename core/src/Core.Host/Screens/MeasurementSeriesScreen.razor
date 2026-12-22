@@ -1,0 +1,34 @@
+@using Core.Agreement
+@using Core.Host.Campaigning
+@using Core.Host.Endpoints
+
+<h1>@Title</h1>
+@if (View.Before is { } earlier && MeasurementTexts.NotCompared(earlier, View.Campaign, View.Told[0].Kept.Base) is { } why)
+{
+    <Notice>@why</Notice>
+}
+<DataTable Id="medicoes" Caption="@($"Campanha {View.Campaign.Number}")" Headers="Columns">
+    <tbody role="rowgroup">
+        @foreach (var told in View.Told)
+        {
+            <ResultRow Columns="Columns" Names="[ReversalMark.DayOf(told.Kept.MeasuredAt)]" Values="[told.Shown?.Partial.Value, told.Shown?.Alpha.Value]" Result="told.Shown?.Partial ?? new ShownResult(null, null, told.Withheld)" Reliable="View.Reliable" />
+        }
+    </tbody>
+</DataTable>
+<div class="actions">
+    <Button Href="@ScreenPaths.MeasurementOf(View.Campaign.Id)" Kind="Button.Look.Secondary">Voltar ao resumo</Button>
+    @if (View.Before is { } before)
+    {
+        <Button Href="@ScreenPaths.MeasurementOf(before.Id)" Kind="Button.Look.Quiet">Ver a campanha @before.Number</Button>
+    }
+</div>
+
+@code {
+    internal const string Title = "Medições anteriores";
+
+    private static readonly string[] Columns = ["Quando", "Parcial", "Alfa", "Base"];
+
+    /// <summary>The campaign and its measurements, one at least.</summary>
+    [Parameter, EditorRequired]
+    public MeasurementView View { get; set; } = null!;
+}

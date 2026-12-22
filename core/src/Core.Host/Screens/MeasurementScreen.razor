@@ -1,0 +1,162 @@
+@using System.Globalization
+@using Core.Agreement
+@using Core.Host.Campaigning
+@using Core.Host.Endpoints
+
+@if (View is null)
+{
+    <h1>@Title</h1>
+    <EmptyState Title="Nenhuma campanha neste domínio."><p>A concordância se mede sobre as leituras de uma campanha, que a Curadoria abre.</p></EmptyState>
+}
+else
+{
+    <h1>@Title da campanha @View.Campaign.Number</h1>
+    @if (View.Told is not [var last, ..])
+    {
+        <EmptyState Title="Nenhuma medição ainda.">
+            @if (View.ReadTwice is { } twice)
+            {
+                <p>Pelo andamento, a campanha @View.Campaign.Number tem @CampaignFacts.ItemsOf(twice) com mais de uma leitura.</p>
+            }
+            <p>A medição compara as leituras independentes de cada item, antes da arbitragem.</p>
+        </EmptyState>
+        @Asking(null)
+    }
+    else
+    {
+        var day = ReversalMark.DayOf(last.Kept.MeasuredAt);
+        @if (Result == TooSoon)
+        {
+            <Notice>poucos itens novos desde @day; a medição anterior continua valendo.</Notice>
+        }
+        else if (Result == Measured)
+        {
+            <Notice Kind="Notice.Tone.Success">a medição foi guardada.</Notice>
+        }
+        <p class="status">Medida em @day, antes da arbitragem · taxonomia versão @last.Kept.Base.TaxonomyVersion</p>
+        @if (last.Shown is { } shown)
+        {
+            <DataTable Id="resultado-da-medicao" Caption="Resultado da medição" Headers="Columns">
+                <tbody role="rowgroup">
+                    @foreach (var (name, result) in ResultsOf(shown))
+                    {
+                        <ResultRow Columns="Columns" Names="[name]" Values="[result.Value]" Result="result" Reliable="View.Reliable" />
+                    }
+                </tbody>
+            </DataTable>
+        }
+        else
+        {
+            <EmptyState Title="@ProgressScreen.Hidden"><p>@MeasurementTexts.WithheldOf(last.Withheld)</p></EmptyState>
+        }
+        @Asking(last.Shown)
+        @if (last.Shown is { } told)
+        {
+            <details class="more">
+                <summary>O que ficou fora da conta</summary>
+                <FactList>
+                    <Fact Term="De uma leitura só">@CountOf(told.SingleReading)</Fact>
+                    <Fact Term="Alguém não decidiu">@CountOf(told.Undecided)</Fact>
+                    <Fact Term="Fora só da principal, escolhida contra empate">@CountOf(told.ChosenAgainstTied)</Fact>
+                    <Fact Term="Repetidas de outra mensagem, que conta uma vez">@CountOf(told.Replicated)</Fact>
+                </FactList>
+            </details>
+            <details class="more">
+                <summary>Sem as sugestões aceitas</summary>
+                @if (last.Kept.Base.Suggestion)
+                {
+                    <DataTable Id="sem-as-aceitas" Caption="Sem as leituras que só aceitaram a sugestão" Headers="Columns">
+                        <tbody role="rowgroup">
+                            @for (var index = 0; index < told.WithoutAccepted.Count; index++)
+                            {
+                                <ResultRow Columns="Columns" Names="[Whole[index]]" Values="[told.WithoutAccepted[index].Value]" Result="told.WithoutAccepted[index]" Reliable="View.Reliable" />
+                            }
+                        </tbody>
+                    </DataTable>
+                }
+                else
+                {
+                    <p>Os valores são os mesmos: a campanha foi declarada sem sugestão na tela.</p>
+                }
+            </details>
+        }
+        <details class="more">
+            <summary>A base da medição</summary>
+            <FactList>
+                <Fact Term="Taxonomia">versão @last.Kept.Base.TaxonomyVersion</Fact>
+                <Fact Term="Forma">@BatchDetailTexts.FormNameOf(last.Kept.Base.Unit)</Fact>
+                <Fact Term="Coincidência parcial">parte comum dividida pelo total marcado (@last.Kept.Base.Credit)</Fact>
+                <Fact Term="Discordância">toda pesa igual (@last.Kept.Base.Distance)</Fact>
+                <Fact Term="Resumo das leituras medidas"><code>@last.Kept.BaseDigest</code></Fact>
+            </FactList>
+            <p>As mesmas leituras, contadas assim, dão sempre os mesmos números.</p>
+        </details>
+    }
+}
+
+@code {
+    /// <summary>The title of the page and of its entry in the menu.</summary>
+    internal const string Title = "Concordância";
+
+    /// <summary>The campaign the form asks to be measured, so that a page left behind never measures another.</summary>
+    internal const string CampaignField = "campanha";
+
+    /// <summary>The key of the view in the address, and the views beside the summary.</summary>
+    internal const string ViewKey = "ver";
+
+    internal const string Where = "onde";
+    internal const string Readers = "pessoas";
+    internal const string Earlier = "anteriores";
+
+    /// <summary>The key, in the address, of what became of a measurement asked for.</summary>
+    internal const string ResultKey = "resultado";
+
+    internal const string Measured = "medida";
+    internal const string TooSoon = "cedo";
+
+    private static readonly string[] Columns = ["Medida", "Valor", "Base"];
+    private static readonly string[] Whole = ["Conjunto, coincidência total", "Conjunto, coincidência parcial", "Conjunto, além do acaso (alfa)"];
+
+    /// <summary>The campaign and its measurements; none while the domain opened no campaign.</summary>
+    [Parameter]
+    public MeasurementView? View { get; set; }
+
+    /// <summary>What became of the measurement just asked for, by its code in the address.</summary>
+    [Parameter]
+    public string? Result { get; set; }
+
+    private IEnumerable<(string Name, ShownResult Result)> ResultsOf(ShownMeasurement shown) =>
+    [
+        (Whole[0], shown.Total),
+        (Whole[1], shown.Partial),
+        (Whole[2], shown.Alpha),
+        ("Principal, coincidência", shown.Principal),
+        .. shown.Dimensions.Select(row => ($"{DivergenceTexts.AxisOf(row.Codes[0], View?.InForce)}, coincidência", row.Result)),
+    ];
+
+    private static string CountOf(ShownResult result) => result.Items is { } items ? CampaignFacts.ItemsOf(items) : ProgressScreen.Hidden;
+
+    private static string ViewOf(long campaign, string view) => $"{ScreenPaths.MeasurementOf(campaign)}?{ViewKey}={view}";
+
+    private RenderFragment Asking(ShownMeasurement? shown) => @<form class="form" method="post" action="@ScreenPaths.MeasurementNew" data-wait="medir-espera">
+        <PageDomain />
+        <input type="hidden" name="@CampaignField" value="@View!.Campaign.Id.ToString(CultureInfo.InvariantCulture)" />
+        <WaitNotice Id="medir-espera" Text="Medindo a concordância; a resposta pode levar alguns segundos." />
+        <div class="actions">
+            <Button Id="medir" Kind="Button.Look.Primary">Medir agora</Button>
+            @if (shown is not null)
+            {
+                <Button Href="@ViewOf(View.Campaign.Id, Where)" Kind="Button.Look.Secondary">Onde diverge</Button>
+                <Button Href="@ViewOf(View.Campaign.Id, Readers)" Kind="Button.Look.Secondary">Por pessoa</Button>
+            }
+            @if (View.Told.Count > 0)
+            {
+                <Button Href="@ViewOf(View.Campaign.Id, Earlier)" Kind="Button.Look.Quiet">Anteriores</Button>
+            }
+            else if (View.Before is { } before)
+            {
+                <Button Href="@ScreenPaths.MeasurementOf(before.Id)" Kind="Button.Look.Quiet">Ver a campanha @before.Number</Button>
+            }
+        </div>
+    </form>;
+}

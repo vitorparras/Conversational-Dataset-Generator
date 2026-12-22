@@ -3,6 +3,7 @@ using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Domains;
+using Core.Persistence.Ingestion;
 using Npgsql;
 using NpgsqlTypes;
 using static Core.Persistence.Content.Rerun.RerunRows;
@@ -23,18 +24,22 @@ public sealed class Measurements
     private readonly NpgsqlDataSource dataSource;
     private readonly RetryPlan plan;
     private readonly CampaignMeasuring measuring;
+    private readonly ReadTwiceTelling telling;
 
     /// <summary>The measurements over the source with the credential of the application.</summary>
     /// <param name="dataSource">The source of the connections.</param>
     /// <param name="time">The clock the pause before another attempt is measured by.</param>
     /// <param name="measuring">The arithmetic of the agreement.</param>
-    public Measurements(NpgsqlDataSource dataSource, TimeProvider time, CampaignMeasuring measuring)
+    /// <param name="telling">What the progress tells of the items read more than once.</param>
+    public Measurements(NpgsqlDataSource dataSource, TimeProvider time, CampaignMeasuring measuring, ReadTwiceTelling telling)
     {
         ArgumentNullException.ThrowIfNull(dataSource);
         ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(measuring);
+        ArgumentNullException.ThrowIfNull(telling);
         this.dataSource = dataSource;
         this.measuring = measuring;
+        this.telling = telling;
         plan = new RetryPlan(Attempts, cancellationToken => Task.Delay(Pause, time, cancellationToken));
     }
 
@@ -59,11 +64,13 @@ public sealed class Measurements
     /// <summary>The measurements kept of the campaign, read by who evaluates the domain; the reading enters the chain with them, or nothing is handed over.</summary>
     /// <param name="act">Who asks, and where.</param>
     /// <param name="campaign">The campaign.</param>
+    /// <param name="limit">The limit of the small slice of the domain, which says whether the progress is telling its count.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public Task<MeasurementSeries> OfCampaignAsync(CampaignAct act, long campaign, CancellationToken cancellationToken)
+    public Task<MeasurementSeries> OfCampaignAsync(CampaignAct act, long campaign, int limit, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(act);
-        return ConflictRetry.RunAsync(() => SeriesAsync(act, campaign, cancellationToken), series => series.Refusal?.Outcome == CustodyOutcome.Conflict, plan, cancellationToken);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
+        return ConflictRetry.RunAsync(() => SeriesAsync(act, campaign, limit, cancellationToken), series => series.Refusal?.Outcome == CustodyOutcome.Conflict, plan, cancellationToken);
     }
 
     private static Bound Of(long campaign) => new("campaign", NpgsqlDbType.Bigint, campaign);
@@ -81,7 +88,7 @@ public sealed class Measurements
         return await DomainFunction.IsEvaluationAsync(scope, act.PersonId, act.DomainId, cancellationToken).ConfigureAwait(false) ? grant : null;
     }
 
-    private static async Task<long> KeepAsync(CustodyScope scope, CampaignAct act, Material material, MeasuredCampaign measured, CancellationToken cancellationToken)
+    private static async Task<long> KeepAsync(CustodyScope scope, CampaignAct act, Material material, MeasuredCampaign measured, long? readTwice, CancellationToken cancellationToken)
     {
         Bound[] values =
         [
@@ -95,6 +102,7 @@ public sealed class Measurements
             new("digest", NpgsqlDbType.Text, measured.BaseDigest),
             new("parts", IntegerArray, measured.Parts.ToArray()),
             new("person", NpgsqlDbType.Bigint, act.PersonId),
+            new("twice", NpgsqlDbType.Integer, (int?)readTwice),
         ];
         return (long)(await ScalarAsync(scope, (ContentQueries.InsertMeasurement, values), cancellationToken).ConfigureAwait(false))!;
     }
@@ -105,7 +113,7 @@ public sealed class Measurements
             scope,
             ContentQueries.ReadMeasuredCampaign,
             [Of(campaign)],
-            row => (Suggestion: row.GetBoolean(0), AxisValues: LinesOf(row, 1), Later: row.GetInt32(2), Spans: row.GetInt32(3)),
+            row => (Suggestion: row.GetBoolean(0), AxisValues: LinesOf(row, 1), Later: row.GetInt32(2), Spans: row.GetInt32(3), Categories: LinesOf(row, 4)),
             cancellationToken).ConfigureAwait(false);
         if (measured is not [var declared])
         {
@@ -117,6 +125,7 @@ public sealed class Measurements
         var measurable = new CampaignReadings(readings, declared.AxisValues, declared.Suggestion, request.EveryReplicated)
         {
             Returning = returning.ToDictionary(drawn => drawn.Person, drawn => drawn.Items, StringComparer.Ordinal),
+            Categories = [.. declared.Categories.Select(written => written[(written.LastIndexOf('/') + 1)..])],
         };
         return new Material(campaign, measurable, declared.Later, declared.Spans);
     }
@@ -139,6 +148,16 @@ public sealed class Measurements
         AxisValues = LinesOf(row, 6),
         FirstOccurrence = row.IsDBNull(7) ? null : row.GetInt64(7),
         SecondPass = row.GetBoolean(8),
+    };
+
+    private static NumberedCampaign NumberedOf(NpgsqlDataReader row) => new(row.GetInt64(0), row.GetInt32(1))
+    {
+        DomainId = row.GetInt32(2),
+        TaxonomyVersion = row.GetString(3),
+        Unit = row.GetString(4),
+        Credit = row.GetString(5),
+        Distance = row.GetString(6),
+        Suggestion = row.GetBoolean(7),
     };
 
     private static Measurement MeasurementOf(NpgsqlDataReader row)
@@ -164,6 +183,7 @@ public sealed class Measurements
             Results = row.GetString(14),
             BaseDigest = row.GetString(15),
             MeasuredAt = row.GetFieldValue<DateTimeOffset>(16),
+            ReadTwice = row.IsDBNull(17) ? null : row.GetInt32(17),
         };
     }
 
@@ -193,8 +213,9 @@ public sealed class Measurements
                     return null;
                 }
 
+                var readTwice = await ToldAsync(scope, act.DomainId, campaign, request.Limit, cancellationToken).ConfigureAwait(false);
                 await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
-                return CustodyEvent.MeasurementRecorded(act.PersonId, await KeepAsync(scope, act, material, measured, cancellationToken).ConfigureAwait(false), grant);
+                return CustodyEvent.MeasurementRecorded(act.PersonId, await KeepAsync(scope, act, material, measured, readTwice, cancellationToken).ConfigureAwait(false), grant);
             },
             cancellationToken).ConfigureAwait(false);
         return recorded switch
@@ -205,10 +226,29 @@ public sealed class Measurements
         };
     }
 
-    private async Task<MeasurementSeries> SeriesAsync(CampaignAct act, long campaign, CancellationToken cancellationToken)
+    /// <summary>
+    /// The items read more than once the progress is telling; none when it never opened or hides them. A progress being read is waited for: its event, in the chain meanwhile, refuses this act, which
+    /// starts over and sees what was told.
+    /// </summary>
+    private async Task<long?> ToldAsync(CustodyScope scope, int domainId, long campaign, int limit, CancellationToken cancellationToken)
+    {
+        _ = await ScalarAsync(scope, (ProgressCounts.Turn, [new("domain", NpgsqlDbType.Integer, domainId)]), cancellationToken).ConfigureAwait(false);
+        var published = await RowsAsync(scope, ContentQueries.ReadPublishedReadTwice, [Of(campaign)], row => (Twice: row.GetInt32(0), Items: row.GetInt32(1)), cancellationToken).ConfigureAwait(false);
+        if (published is not [var last])
+        {
+            return null;
+        }
+
+        var measured = await RowsAsync(scope, ContentQueries.ReadMeasuredItems, [Of(campaign)], row => (long)row.GetInt32(0), cancellationToken).ConfigureAwait(false);
+        return telling(last.Twice, last.Items, measured, limit);
+    }
+
+    private async Task<MeasurementSeries> SeriesAsync(CampaignAct act, long campaign, int limit, CancellationToken cancellationToken)
     {
         var unread = SeriesOutcome.NotEvaluation;
-        IReadOnlyList<Measurement> kept = [];
+        List<Measurement> kept = [];
+        long? readTwice = null;
+        List<NumberedCampaign> campaigns = [];
         var recorded = await AppendedAsync(
             async scope =>
             {
@@ -217,20 +257,24 @@ public sealed class Measurements
                     return null;
                 }
 
-                if (await ScalarAsync(scope, (ContentQueries.ReadCampaignIdentity, [Of(campaign)]), cancellationToken).ConfigureAwait(false) is null)
+                campaigns = await RowsAsync(scope, ContentQueries.ReadCampaignAndTheOneBefore, [Of(campaign)], NumberedOf, cancellationToken).ConfigureAwait(false);
+                if (campaigns.Count == 0)
                 {
                     unread = SeriesOutcome.NotFound;
                     return null;
                 }
 
                 kept = await RowsAsync(scope, ContentQueries.ReadMeasurements, [Of(campaign)], MeasurementOf, cancellationToken).ConfigureAwait(false);
+
+                // The count the progress tells, never one of now: beside it, that would give back the few read since (0088).
+                readTwice = kept.Count == 0 ? await ToldAsync(scope, act.DomainId, campaign, limit, cancellationToken).ConfigureAwait(false) : null;
                 return CustodyEvent.MeasurementsRead(act.PersonId, act.DomainId, grant, campaign);
             },
             cancellationToken).ConfigureAwait(false);
         return recorded switch
         {
             null => new MeasurementSeries(unread),
-            { Outcome: CustodyOutcome.Appended } => new MeasurementSeries(SeriesOutcome.Read) { Measurements = kept },
+            { Outcome: CustodyOutcome.Appended } => new MeasurementSeries(SeriesOutcome.Read) { Measurements = kept, Campaign = campaigns[0], Before = campaigns.ElementAtOrDefault(1), ReadTwice = readTwice },
             _ => new MeasurementSeries(SeriesOutcome.NotRecorded) { Refusal = recorded },
         };
     }

@@ -1,3 +1,5 @@
+using Core.Agreement;
+using Core.Host.Campaigning;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Emptying;
 using Core.Persistence.Content.Measuring;
@@ -87,6 +89,82 @@ public sealed class CampaignProgressTests
     }
 
     [DatabaseFact]
+    public async Task MeasurementAfterTheProgressKeepsWhatItToldAndHidesAFewAway()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = await ready.OpenAsync();
+        var counts = new ProgressCounts(ready.World.Content.DataSource);
+        await ready.AgreeAsync(0, 1);
+        var told = await counts.ReadAsync(ready.Evaluator, 1, null, MeasurementCase.Limit, Token);
+        await ready.AgreeAsync(2);
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id));
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id, everyReplicated: true));
+
+        var kept = await ready.KeptAsync(campaign.Id);
+        var after = await counts.ReadAsync(ready.Evaluator, 1, null, MeasurementCase.Limit, Token);
+
+        // Two of the four told, then three measured: one away, so the measurement hides. From there on the progress hides its count too, so the second measurement keeps none, and hides by the first.
+        Assert.Equal(2, ShownTwice(told));
+        Assert.Equal([null, 2], kept.Select(one => one.ReadTwice));
+        Assert.All(ToldMeasurement.Of(kept, MeasurementCase.Limit), one => Assert.Equal((null, Concealment.Together), (one.Shown, one.Withheld)));
+        Assert.Null(ShownTwice(after));
+    }
+
+    [DatabaseTheory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task MeasurementKeepsNoCountTheProgressDidNotTell(bool opened)
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = await ready.OpenAsync();
+        await ready.AgreeAsync(0, 1, 2);
+        if (opened)
+        {
+            // Three of the four: the one left is too few to tell, so the count hides.
+            var hidden = await new ProgressCounts(ready.World.Content.DataSource).ReadAsync(ready.Evaluator, 1, null, MeasurementCase.Limit, Token);
+            Assert.Null(ShownTwice(hidden));
+        }
+
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id));
+
+        var kept = Assert.Single(await ready.KeptAsync(campaign.Id));
+        Assert.Null(kept.ReadTwice);
+        Assert.Equal(3, ToldMeasurement.Of([kept], MeasurementCase.Limit)[0].Shown?.Total.Items);
+    }
+
+    [DatabaseFact]
+    public async Task CampaignNeverMeasuredTellsOnlyWhatTheProgressTells()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = await ready.OpenAsync();
+        var counts = new ProgressCounts(ready.World.Content.DataSource);
+        await ready.AgreeAsync(0, 1);
+        var unopened = await ready.SeriesAsync(campaign.Id, ready.Evaluator);
+        _ = await counts.ReadAsync(ready.Evaluator, 1, null, MeasurementCase.Limit, Token);
+        var told = await ready.SeriesAsync(campaign.Id, ready.Evaluator);
+        await ready.AgreeAsync(2);
+        var later = await ready.SeriesAsync(campaign.Id, ready.Evaluator);
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id));
+        var measured = await ready.SeriesAsync(campaign.Id, ready.Evaluator);
+
+        // Nothing before the progress opened, then its two; the third item read since is not told, since three less two would give it back; and nothing once there is a measurement.
+        Assert.Equal([null, 2, 2, null], new[] { unopened, told, later, measured }.Select(series => series.ReadTwice));
+    }
+
+    [DatabaseFact]
+    public async Task CampaignNeverMeasuredHidesTheCountTheProgressHides()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = await ready.OpenAsync();
+        await ready.AgreeAsync(0, 1, 2);
+        var hidden = await new ProgressCounts(ready.World.Content.DataSource).ReadAsync(ready.Evaluator, 1, null, MeasurementCase.Limit, Token);
+
+        // Three of the four: the one left is too few to tell, here as in the progress.
+        Assert.Null(ShownTwice(hidden));
+        Assert.Null((await ready.SeriesAsync(campaign.Id, ready.Evaluator)).ReadTwice);
+    }
+
+    [DatabaseFact]
     public async Task ItemEmptiedDoesNotReachTheTotal()
     {
         await using var ready = await CampaignCase.CreateAsync();
@@ -104,6 +182,13 @@ public sealed class CampaignProgressTests
         Assert.Equal(2, second.Campaign!.Items);
         Assert.Equal(first.PublishedAt, second.PublishedAt);
         Assert.Equal(["{0,0,2,0,2,2}"], await PublishedAsync(ready.World.Content.Database));
+    }
+
+    /// <summary>The items read more than once, as the screen of the progress shows them of what it read.</summary>
+    private static long? ShownTwice(ProgressRead read)
+    {
+        var campaign = Assert.IsType<ProgressCampaign>(read.Campaign);
+        return ReadTwiceCut.Told(campaign.Twice, campaign.Items, campaign.Measured ?? [], MeasurementCase.Limit);
     }
 
     /// <summary>The campaign counts published, read by the superuser, whom the row policy does not hold to a domain declared.</summary>

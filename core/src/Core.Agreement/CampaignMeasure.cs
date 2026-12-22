@@ -19,7 +19,10 @@ public static class CampaignMeasure
                 Accepted: Count(items, ReadingProvenance.Accepted),
                 Corrected: Count(items, ReadingProvenance.Corrected),
                 Created: Count(items, ReadingProvenance.Created),
-                OnlyAccepted: items.Count(item => item.TrueForAll(IsAccepted))));
+                OnlyAccepted: items.Count(item => item.TrueForAll(IsAccepted))))
+        {
+            Diagnosis = DiagnosisMeasure.Of(readings, conventions),
+        };
     }
 
     private static MeasuredAgreement Over(IReadOnlyCollection<ItemReading> readings, CampaignConventions conventions) =>

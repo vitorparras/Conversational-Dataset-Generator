@@ -16,8 +16,6 @@ namespace Core.Persistence.Content.Opinions;
 /// </summary>
 public sealed class ReadinessOpinions
 {
-    private const int Attempts = 3;
-    private static readonly TimeSpan Pause = TimeSpan.FromMilliseconds(200);
     private readonly NpgsqlDataSource dataSource;
     private readonly RetryPlan plan;
     private readonly OpinionJudging judging;
@@ -41,7 +39,7 @@ public sealed class ReadinessOpinions
         this.judging = judging;
         this.measuring = measuring;
         this.telling = telling;
-        plan = new RetryPlan(Attempts, cancellationToken => Task.Delay(Pause, time, cancellationToken));
+        plan = RetryPlan.OfTheChain(time);
     }
 
     /// <summary>Gives the opinion on the campaign and keeps it with its event, or says why none was given.</summary>

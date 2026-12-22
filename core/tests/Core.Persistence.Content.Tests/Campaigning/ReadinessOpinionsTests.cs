@@ -4,6 +4,7 @@ using Core.Persistence.Content.Measuring;
 using Core.Persistence.Content.Opinions;
 using Core.Persistence.Tests.Content;
 using Core.Persistence.Tests.Fixtures;
+using Core.Persistence.Tests.Reversal;
 
 namespace Core.Persistence.Tests.Campaigning;
 
@@ -56,6 +57,19 @@ public sealed class ReadinessOpinionsTests
         var opinion = Readiness.Parse(Assert.Single((await ready.OpinionsAsync(ready.Evaluator)).Kept).Text);
         Assert.True(opinion.IsReady);
         Assert.Equal(4, opinion.Counts.Settled);
+    }
+
+    [DatabaseFact]
+    public async Task OpinionThatLosesTheLinkNineTimesIsKeptInTheTenth()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = (await ready.OpenAsync()).Id;
+        await ReversalReveals.RefuseTheFirstInTheChainAsync(ready.World.Content, "opinion_issued", 9, "40001");
+
+        Assert.Equal(OpinionOutcome.Done, await ready.IssueAsync(campaign));
+
+        _ = Assert.Single((await ready.OpinionsAsync(ready.Evaluator)).Kept);
+        _ = Assert.Single(await ready.World.Content.Database.FirstColumnAsOwnerAsync("SELECT item_id::text FROM public.custody_event WHERE step = 'opinion_issued'"));
     }
 
     [DatabaseFact]

@@ -10,4 +10,7 @@ public sealed record CampaignConventions(ReplicatedCounting ReplicatedCounting, 
 {
     /// <summary>How many items were drawn to come back to each person, by their code; the person with none is absent.</summary>
     public IReadOnlyDictionary<string, int> Returning { get; init; } = ReadOnlyDictionary<string, int>.Empty;
+
+    /// <summary>The codes of the categories of the taxonomy of the campaign, so that one nobody used is told.</summary>
+    public IReadOnlyCollection<string> Categories { get; init; } = [];
 }

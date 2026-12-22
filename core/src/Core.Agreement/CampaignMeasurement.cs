@@ -9,4 +9,7 @@ public sealed record CampaignMeasurement(IReadOnlyList<ItemsOfReadings> People, 
 {
     /// <summary>How much each person agrees with their own earlier reading, by code; none when no item was drawn to come back.</summary>
     public IReadOnlyList<PersonConsistency> Consistency { get; init; } = [];
+
+    /// <summary>Where the divergence sits; none in a measurement kept before it was taken.</summary>
+    public Diagnosis? Diagnosis { get; init; }
 }

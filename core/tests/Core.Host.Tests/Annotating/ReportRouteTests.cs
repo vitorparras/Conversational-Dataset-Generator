@@ -301,11 +301,11 @@ public sealed partial class ReportRouteTests
     {
         // The queue reads the drafts too: they are held only once the sending is past it, at the count of its readings.
         await using var counting = await Sql.OpenAsync(world.Submissions.Database.SuperuserConnectionString);
-        await using var counted = await HoldAsync(counting, "public.custody_event");
+        await using var counted = await HoldAsync(counting, "LOCK TABLE public.custody_event IN ACCESS EXCLUSIVE MODE");
         var sending = send();
         await UntilItWaitsAsync(world, "public.custody_event");
         await using var holder = await Sql.OpenAsync(world.Submissions.Database.SuperuserConnectionString);
-        await using var held = await HoldAsync(holder, "content.annotation_draft");
+        await using var held = await HoldAsync(holder, "LOCK TABLE content.annotation_draft IN ACCESS EXCLUSIVE MODE");
         await counted.CommitAsync(Token);
         await UntilItWaitsAsync(world, "content.annotation_draft");
 
@@ -314,11 +314,11 @@ public sealed partial class ReportRouteTests
         return await sending;
     }
 
-    [SuppressMessage("Security", "CA2100", Justification = "The table is a literal of this file, never input.")]
-    private static async Task<NpgsqlTransaction> HoldAsync(NpgsqlConnection holder, string table)
+    [SuppressMessage("Security", "CA2100", Justification = "The statement is a literal of this file, never input.")]
+    private static async Task<NpgsqlTransaction> HoldAsync(NpgsqlConnection holder, string statement)
     {
         var held = await holder.BeginTransactionAsync(Token);
-        await using var locking = new NpgsqlCommand($"LOCK TABLE {table} IN ACCESS EXCLUSIVE MODE", holder, held);
+        await using var locking = new NpgsqlCommand(statement, holder, held);
         _ = await locking.ExecuteNonQueryAsync(Token);
         return held;
     }

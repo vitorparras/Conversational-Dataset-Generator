@@ -45,7 +45,9 @@ com texto e a dos que divergiram, que a proporção de acertos da concordância 
 Quando o andamento não acompanhou a mudança, somem também as de itens pendentes e as de esvaziados.
 
 Contagem que já foi pequena num parecer da campanha segue escondida nos seguintes, mesmo depois de
-crescer: mostrada depois, ela devolveria a antiga.
+crescer: mostrada depois, ela devolveria a antiga. A
+[0093](0093-medicoes-seguidas-podem-devolver-contagem.md) aceita essa volta só entre medições
+seguidas da concordância, e não vale para o parecer.
 
 "Em dupla" menos "Divergências resolvidas" diz quantas duplas concordaram, mesmo que sejam poucas. O
 parecer não acrescenta nada com isso: a concordância já mostra essa proporção, que não se esconde.

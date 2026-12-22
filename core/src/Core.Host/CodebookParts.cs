@@ -114,9 +114,10 @@ internal static class CodebookParts
             defects.AddRange(categories.Select(category => $"{place}a categoria '{category}' tem um exemplo que aparece no material; escreva outro no arquivo"));
             if (unopened > 0)
             {
-                defects.Add(unopened == 1
-                    ? $"{place}1 item do material não abriu, e os exemplos não foram procurados nele por inteiro"
-                    : $"{place}{unopened} itens do material não abriram, e os exemplos não foram procurados neles por inteiro");
+                var said = unopened == 1
+                    ? "1 item do material não abriu, e os exemplos não foram procurados nele por inteiro"
+                    : $"{unopened} itens do material não abriram, e os exemplos não foram procurados neles por inteiro";
+                defects.Add($"{place}{said}; inicie de novo e, se continuar, confira se as chaves do domínio estão instaladas e se a cadeia de custódia está íntegra");
             }
         }
 

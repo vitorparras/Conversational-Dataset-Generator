@@ -273,7 +273,7 @@ public sealed class TaxonomyChangeStartTests : IDisposable
 
         var check = await world.StartAsync(folder);
 
-        Assert.Equal((CheckStatus.Failed, $"nenhum domínio sobe: domínio 'zqx-domain-a', arquivo 'zqx-domain-a.json': {said}"), (check.Status, check.Message));
+        Assert.Equal((CheckStatus.Failed, $"nenhum domínio sobe: domínio 'zqx-domain-a', arquivo 'zqx-domain-a.json': {said}; inicie de novo e, se continuar, confira se as chaves do domínio estão instaladas e se a cadeia de custódia está íntegra"), (check.Status, check.Message));
         Assert.Equal(["ensaio-1"], await world.ReadAsync(Versions));
     }
 

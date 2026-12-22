@@ -1,5 +1,6 @@
 using System.Diagnostics.CodeAnalysis;
 using System.Text;
+using Core.Annotation;
 using Core.Boundary.Contracts;
 using Core.Boundary.Text;
 using Core.Host.Submissions;
@@ -65,6 +66,9 @@ internal sealed class SubmissionWorld : IAsyncDisposable
 
     internal IngestionBatches Batches { get; }
 
+    /// <summary>The taxonomies in force, whose examples the submissions look for in what comes in; none until a test loads one.</summary>
+    internal TaxonomiesInForce Taxonomies { get; private init; } = new();
+
     internal ProtectedContentReader Reader { get; }
 
     /// <summary>The name the world gave to the domain, as the grants name it.</summary>
@@ -90,12 +94,18 @@ internal sealed class SubmissionWorld : IAsyncDisposable
 
         var conditions = OriginConditions.Of([Strictest, "zqx_media", Loosest]);
         var content = SealingOf(labels ?? ["texto-bruto/1/v1", "texto-bruto/2/v1", "mapa-reversao/1/v1", "mapa-reversao/2/v1"]);
+        var taxonomies = new TaxonomiesInForce();
         var intake = Intake(maxBytes, conditions, content, dataSource, replication, recognizer: recognizer);
-        intake = intake with { Cleaner = use.Cleaner ?? intake.Cleaner, Swap = use.Swap ?? intake.Swap };
+        intake = intake with
+        {
+            Cleaner = use.Cleaner ?? intake.Cleaner,
+            Swap = use.Swap ?? intake.Swap,
+            Withhold = CodebookParts.WithholdingOf(dataSource, content, taxonomies),
+        };
         var batches = attempts is { } made ? new IngestionBatches(dataSource, conditions, made) : new IngestionBatches(dataSource, conditions);
         var log = new SubmissionLog();
         var service = new SubmissionService(intake, batches, dataSource, log);
-        return new SubmissionWorld(database, dataSource, (service, content, batches, log));
+        return new SubmissionWorld(database, dataSource, (service, content, batches, log)) { Taxonomies = taxonomies };
     }
 
     /// <summary>The path of protected content over a synthetic key that holds the labels given, as the installation would load them.</summary>
@@ -120,7 +130,8 @@ internal sealed class SubmissionWorld : IAsyncDisposable
             replication is null ? null : new ReplicationMarking(new ReplicationStore(dataSource), MarkingDerivation(), replication, marking ?? new TextBoundaries()),
             recognizer ?? AnsweringRecognizer.Finding(),
             new Sanitizer(CompositionRoot.StepsOf(), new TextBoundaries()),
-            CompositionRoot.SwapOf());
+            CompositionRoot.SwapOf(),
+            CodebookParts.WithholdingOf(dataSource, content, new TaxonomiesInForce()));
 
     private static KeyDerivation MarkingDerivation()
     {

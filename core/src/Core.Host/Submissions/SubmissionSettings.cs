@@ -1,3 +1,4 @@
+using Core.Annotation;
 using Core.Boundary.Contracts;
 using Core.Ingestion;
 using Core.Persistence.Ingestion;
@@ -14,6 +15,7 @@ namespace Core.Host.Submissions;
 /// <param name="Revoked">The labels the database revoked.</param>
 /// <param name="Replication">The criterion of the replicated content the configuration gave.</param>
 /// <param name="Recognizer">The recognizer at the boundary that analyses every text before an item is written.</param>
+/// <param name="Taxonomies">The taxonomies the start loaded, whose examples are looked for in the material.</param>
 internal sealed record SubmissionSettings(
     IngestionBatches Batches, OriginConditions Conditions, long MaxBytes, IReadOnlySet<string> Registered, IReadOnlySet<string> Revoked, ReplicationRule Replication,
-    IRecognizer Recognizer);
+    IRecognizer Recognizer, TaxonomiesInForce Taxonomies);

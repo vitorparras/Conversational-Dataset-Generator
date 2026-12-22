@@ -16,7 +16,7 @@ public sealed partial class CampaignRecordingRouteTests
 {
     private const string Count = "SELECT count(*)::text FROM content.annotation";
 
-    private const string TextsRead = "SELECT count(*)::text FROM public.custody_event WHERE step = 'pseudonymized_text_read'";
+    private const string TextsRead = "SELECT count(*)::text FROM public.custody_event WHERE step = 'pseudonymized_text_read' AND actor_person_id IS NOT NULL";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 

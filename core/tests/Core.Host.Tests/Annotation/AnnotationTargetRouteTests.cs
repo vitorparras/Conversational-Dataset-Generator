@@ -26,7 +26,7 @@ public sealed class AnnotationTargetRouteTests
 
     private const string Scope = "SELECT concat_ws('|', scope_first_item, scope_last_item, scope_neighbour_read::text, scope_items_read) FROM content.annotation";
 
-    private const string Readings = "SELECT count(*)::text FROM public.custody_event WHERE step = 'pseudonymized_text_read'";
+    private const string Readings = "SELECT count(*)::text FROM public.custody_event WHERE step = 'pseudonymized_text_read' AND actor_person_id IS NOT NULL";
 
     [DatabaseTheory]
     [ClassData(typeof(RehearsalFolders))]

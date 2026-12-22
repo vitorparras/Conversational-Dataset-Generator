@@ -65,9 +65,9 @@ internal static class SubmissionStoring
     }
 
     /// <summary>
-    /// Analyses and sanitizes every text of the material before the first item, then writes each unit as an item of the batch with the occurrences decided in it and its sanitized text, and says how
-    /// it ended: kept, a text with no analysis, a step that failed, an occurrence of another destination the swap met, a write that failed, one the database never serialized or the chain never took,
-    /// told to try again as a collision, or a submission cancelled while it analysed or wrote (issue 775); when not kept, the items before the failed one still stand for the rejection to remove.
+    /// Analyses and sanitizes every text of the material before the first item, then writes each unit as an item of the batch with the occurrences decided in it and its sanitized text, withholds the
+    /// examples of the domain that occur in them, and says how it ended: kept, a text with no analysis, a step that failed, an occurrence of another destination the swap met, a write that failed, one
+    /// the database never serialized or the chain never took, told to try again as a collision, or a submission cancelled while it analysed or wrote (issue 775); when not kept, the items before the failed one still stand for the rejection to remove.
     /// </summary>
     /// <param name="intake">Holds the writer of the items and the marking of the replicated content.</param>
     /// <param name="kept">The domain and the batch, open, what the reader gave and the form it was declared in.</param>
@@ -88,12 +88,13 @@ internal static class SubmissionStoring
                 return Keeping.StepFailed;
             }
 
-            var written = await SubmissionSwapping.WriteAsync(new(intake, logger), kept, new(decided, positions, sanitized), cancellationToken).ConfigureAwait(false);
+            var (written, texts) = await SubmissionSwapping.WriteAsync(new(intake, logger), kept, new(decided, positions, sanitized), cancellationToken).ConfigureAwait(false);
             if (kept.Form == MaterialForm.Conversation && intake.Marking is { } marking)
             {
                 await marking.MarkAsync(new ReplicationTarget(kept.Actor, kept.DomainId, kept.BatchId), written, cancellationToken).ConfigureAwait(false);
             }
 
+            await intake.Withhold!(kept.DomainId, texts, cancellationToken).ConfigureAwait(false);
             return Keeping.Kept;
         }
         catch (OperationCanceledException)

@@ -46,6 +46,7 @@ else
             <Button Href="@ScreenPaths.CampaignNew" Kind="Button.Look.Primary">Declarar outra campanha</Button>
             <Button Href="@ScreenPaths.CampaignAssignment" Kind="Button.Look.Quiet">Ver atribuição</Button>
         }
+        <Button Href="@ScreenPaths.Opinion" Kind="Button.Look.Quiet">Ver parecer</Button>
     </div>
     <CampaignFacts Declared="Latest.Declared" Version="@Latest.TaxonomyVersion" Items="Latest.Items" Who="[.. Latest.People.Select(person => person.Name)]" Folded />
 }

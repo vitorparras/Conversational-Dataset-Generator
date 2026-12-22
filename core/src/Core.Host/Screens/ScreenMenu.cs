@@ -12,7 +12,7 @@ internal static class ScreenMenu
     {
         var routes = context.RequestServices.GetRequiredService<EndpointDataSource>().Endpoints.OfType<RouteEndpoint>()
             .Select(route => (Route: route, Access: route.Metadata.GetMetadata<ScreenAccess>()))
-            .Where(screen => screen.Access?.Caption is not null && reach.Reaches(screen.Access))
+            .Where(screen => reach.Lists(screen.Access))
             .OrderBy(screen => screen.Access!.Place)
             .Select(screen => new ScreenNav.Entry(screen.Access!.Caption!, screen.Route.RoutePattern.RawText ?? ScreenPaths.Home));
         var entries = new List<ScreenNav.Entry>(routes);

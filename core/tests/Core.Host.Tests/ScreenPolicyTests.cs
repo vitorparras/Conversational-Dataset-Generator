@@ -59,6 +59,18 @@ public sealed class ScreenPolicyTests
         Assert.Equal(["Primeira:/zqx-primeira", "Segunda:/zqx-segunda"], menu.Select(entry => $"{entry.Caption}:{entry.Path}"));
     }
 
+    [Fact]
+    public void TheMenuLeavesOutAScreenAnotherOneLeadsTheFunctionTo()
+    {
+        var access = ScreenAccess.OfFunction("Zqx parecer", 1, PersonFunctions.Audit).AndUnlisted(PersonFunctions.Curation);
+        var context = ContextWith(Screen("/zqx-parecer", access));
+        ScreenReach audit = new(PersonFunctions.Audit, Enumerable.Repeat("zqx-dominio", 1)), curation = new(PersonFunctions.Curation, Enumerable.Repeat("zqx-dominio", 1));
+
+        Assert.Equal((true, true), (audit.Opens(access), curation.Opens(access)));
+        Assert.Equal("Zqx parecer", Assert.Single(ScreenMenu.Of(context, audit)).Caption);
+        Assert.Empty(ScreenMenu.Of(context, curation));
+    }
+
     [Theory]
     [InlineData("Curadoria do acervo", true)]
     [InlineData("Anotação", false)]

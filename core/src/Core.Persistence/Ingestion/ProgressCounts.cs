@@ -54,6 +54,14 @@ public sealed class ProgressCounts
         return RecordedAsync(personId, domainId, batchId, limit, cancellationToken);
     }
 
+    /// <summary>The campaign as the progress tells it, published again first when it may be: another screen that counts the same items starts from it. The person stays declared.</summary>
+    internal static async Task<ProgressCampaign?> TellCampaignAsync(CustodyScope scope, long personId, int domainId, int limit, CancellationToken cancellationToken)
+    {
+        _ = await ScalarAsync(scope, (Turn, [new("domain", NpgsqlDbType.Integer, domainId)]), cancellationToken).ConfigureAwait(false);
+        var published = await RowsAsync(scope, ContentQueries.ReadPublishedCounts, [], PublishedOf, cancellationToken).ConfigureAwait(false);
+        return (await CampaignAsync(scope, personId, domainId, published, limit, cancellationToken).ConfigureAwait(false))?.Campaign;
+    }
+
     /// <summary>The reading, or none when the chain is already broken: publishing writes to the content, which the broken chain refuses before the record is even tried.</summary>
     private async Task<ProgressRead> RecordedAsync(long personId, int domainId, long? batchId, int limit, CancellationToken cancellationToken)
     {

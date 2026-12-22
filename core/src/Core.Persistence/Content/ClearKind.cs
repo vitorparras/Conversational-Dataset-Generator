@@ -43,6 +43,6 @@ public enum ClearKind
     /// <summary>A day of the calendar, with no hour: the one a campaign stops on.</summary>
     Day = 10,
 
-    /// <summary>The results of a measurement: names of measures, codes and numbers in one text without a space or an accent, which the table checks by form.</summary>
+    /// <summary>The results of a measurement, or an opinion on the set of a campaign: names of measures, codes and numbers in one text without a space or an accent, which the table checks by form.</summary>
     Measures = 11,
 }

@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <Compile Include="..\Core.Host.Tests\Campaigning\MeasurementCase.cs" Link="Fixtures\MeasurementCase.cs" />
+    <Compile Include="..\Core.Host.Tests\Campaigning\OpinionCase.cs" Link="Fixtures\OpinionCase.cs" />
   </ItemGroup>
 
   <ItemGroup>

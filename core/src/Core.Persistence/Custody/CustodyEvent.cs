@@ -721,6 +721,16 @@ public sealed record CustodyEvent
         };
     }
 
+    /// <summary>The event of an opinion on the set of a campaign kept by the person; the item is the opinion and the reference the grant it was asked under, and the event says neither the answer nor a count.</summary>
+    internal static CustodyEvent OpinionIssued(long personId, long opinionId, long grantId)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(grantId);
+        return new CustodyEvent(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.ReadinessOpinion, opinionId), CustodyStep.OpinionIssued, CustodyReason.AdministrativeAct)
+        {
+            Reference = string.Create(CultureInfo.InvariantCulture, $"concessao/{grantId}"),
+        };
+    }
+
     private static CustodyEvent AboutCampaign(long personId, long campaignId, CustodyStep step) =>
         new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Campaign, campaignId), step, CustodyReason.AdministrativeAct);
 

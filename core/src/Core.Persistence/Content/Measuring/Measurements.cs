@@ -71,6 +71,12 @@ public sealed class Measurements
         return ConflictRetry.RunAsync(() => SeriesAsync(act, campaign, limit, cancellationToken), series => series.Refusal?.Outcome == CustodyOutcome.Conflict, plan, cancellationToken);
     }
 
+    /// <summary>Whether the last measurement of the campaign is of its readings as they are; false before the first. Read by the system.</summary>
+    internal static async Task<bool> IsOfTheReadingsAsync(CustodyScope scope, long campaign, CampaignMeasuring measuring, CancellationToken cancellationToken) =>
+        await MaterialAsync(scope, new MeasurementRequest([campaign], EveryReplicated: false, Limit: 1), campaign, cancellationToken).ConfigureAwait(false) is { } material
+            && await LastAsync(scope, material, cancellationToken).ConfigureAwait(false) is { } last
+            && last.BaseDigest == measuring(material.Readings).BaseDigest;
+
     private static Bound Of(long campaign) => new("campaign", NpgsqlDbType.Bigint, campaign);
 
     private static bool IsTooClose(LastMeasurement last, MeasuredCampaign measured, int limit) =>

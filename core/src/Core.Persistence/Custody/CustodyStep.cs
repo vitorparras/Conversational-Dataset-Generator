@@ -253,4 +253,7 @@ public enum CustodyStep
 
     /// <summary>A version of the taxonomy recorded before came back into use with no example in the material: by the system, about the domain, with the version and the last item seen as the reference.</summary>
     TaxonomyExamplesChecked,
+
+    /// <summary>An opinion on the set of a campaign was given and kept, under the grant the reference names; the item is the opinion, and nothing says which it was.</summary>
+    OpinionIssued,
 }

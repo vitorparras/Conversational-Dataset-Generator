@@ -65,4 +65,7 @@ public enum CustodyItemKind
 
     /// <summary>A measurement of a campaign, by its identifier: what its keeping is about.</summary>
     Measurement,
+
+    /// <summary>An opinion on the set of a campaign, by its identifier: what its giving is about.</summary>
+    ReadinessOpinion,
 }

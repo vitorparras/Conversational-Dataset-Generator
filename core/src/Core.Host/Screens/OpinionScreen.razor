@@ -1,0 +1,156 @@
+@using System.Globalization
+@using Core.Agreement
+@using Core.Host.Campaigning
+@using Core.Host.Endpoints
+
+@if (View is not { Read.Campaign: { } campaign })
+{
+    <h1>@Title</h1>
+    <EmptyState Title="Nenhuma campanha neste domínio."><p>O parecer é sobre os itens de uma campanha, que a Curadoria abre.</p></EmptyState>
+}
+else
+{
+    <h1>@Title da campanha @campaign.Number</h1>
+    @if (View is not { Given: { } given, Shown: { } shown })
+    {
+        <EmptyState Title="Nenhum parecer emitido."><p>Ele confere contagens e estados, nunca o valor da concordância.</p></EmptyState>
+        @Issuing(campaign.Id, "Emitir parecer")
+    }
+    else if (!View.Read.IsCurrent)
+    {
+        <p class="status"><StateMark Kind="StateMark.Tone.Waiting">@Outdated</StateMark> · era @AnswerOf(given) em @Day</p>
+        <Notice>O conjunto mudou depois do parecer: @(View.Read.ByTheEvaluation ? "emita outro." : "a Avaliação pode emitir outro.")</Notice>
+        @Issuing(campaign.Id, "Emitir parecer")
+    }
+    else
+    {
+        <p class="status"><StateMark Kind="@ToneOf(given.IsReady)">@AnswerOf(given)</StateMark> · emitido em @Day</p>
+        @if (given.IsReady)
+        {
+            <FactList>
+                <Fact Term="Itens">@CountOf(shown.Items)</Fact>
+                <Fact Term="Em dupla">@CountOf(given.Counts.ReadTwice)@ShareOf(given.Counts, shown)</Fact>
+                <Fact Term="Divergências resolvidas">@CountOf(shown.Resolved)</Fact>
+                @if (View.Read.ByTheEvaluation)
+                {
+                    <Fact Term="Coincidência parcial">@ResultOf(View.Measured?.Partial)</Fact>
+                    <Fact Term="Além do acaso (alfa)">@ResultOf(View.Measured?.Alpha)</Fact>
+                }
+            </FactList>
+        }
+        else
+        {
+            <DataTable Id="conferencias" Caption="O que foi conferido" Headers="CheckColumns">
+                <tbody role="rowgroup">
+                    @foreach (var (name, passed, items) in ChecksOf(given, shown))
+                    {
+                        <tr role="row">
+                            <th data-header="@CheckColumns[0]" scope="row" role="rowheader" class="data-table__plain">@name</th>
+                            <td data-header="@CheckColumns[1]" role="cell"><StateMark Kind="@ToneOf(passed)">@(passed ? "Sim" : "Não")</StateMark></td>
+                            <td data-header="@CheckColumns[2]" role="cell">@items</td>
+                        </tr>
+                    }
+                </tbody>
+            </DataTable>
+        }
+        @if (View.Preventing.Count > 0)
+        {
+            <DataTable Id="itens-que-impedem" Caption="Itens que impedem" Headers="ItemColumns">
+                <tbody role="rowgroup">
+                    @foreach (var item in View.Preventing)
+                    {
+                        <tr role="row">
+                            <th data-header="@ItemColumns[0]" scope="row" role="rowheader" class="data-table__plain"><a href="@ScreenPaths.CollectionItemOf(item.Id)">Item @item.Id.ToString(CultureInfo.InvariantCulture)</a></th>
+                            <td data-header="@ItemColumns[1]" role="cell">@ImpedimentOf(item)</td>
+                        </tr>
+                    }
+                </tbody>
+            </DataTable>
+        }
+        @if (shown.Excluded.Count > 0)
+        {
+            <DataTable Id="itens-fora" Caption="Itens fora, por motivo" Headers="ExcludedColumns">
+                <tbody role="rowgroup">
+                    @foreach (var (reason, count) in shown.Excluded)
+                    {
+                        <CountRow Columns="ExcludedColumns" Name="@ReasonOf(reason)" Count="count" />
+                    }
+                </tbody>
+            </DataTable>
+        }
+        @Issuing(campaign.Id, "Emitir de novo")
+    }
+}
+
+@code {
+    /// <summary>The title of the page and of its entry in the menu.</summary>
+    internal const string Title = "Parecer";
+
+    /// <summary>The campaign the form asks an opinion on, so that a page left behind never asks for another.</summary>
+    internal const string CampaignField = "campanha";
+
+    internal const string Ready = "Pronto";
+    internal const string NotReady = "Não está pronto";
+    internal const string Outdated = "Desatualizado";
+
+    /// <summary>What a check of no item shows in the place of the count.</summary>
+    internal const string NoItems = "—";
+
+    private static readonly string[] CheckColumns = ["Conferência", "Resultado", "Itens"];
+    private static readonly string[] ItemColumns = ["Item", "Motivo"];
+    private static readonly string[] ExcludedColumns = ["Motivo", "Itens"];
+
+    /// <summary>The last campaign and its opinions; none while the domain opened no campaign.</summary>
+    [Parameter]
+    public OpinionView? View { get; set; }
+
+    private string Day => ReversalMark.DayOf(View!.Read.Kept[^1].IssuedAt);
+
+    private static string AnswerOf(Readiness given) => given.IsReady ? Ready : NotReady;
+
+    private static StateMark.Tone ToneOf(bool passed) => passed ? StateMark.Tone.Good : StateMark.Tone.Bad;
+
+    private static string CountOf(long? count) => count is { } told ? CampaignFacts.Number(told) : ProgressScreen.Hidden;
+
+    private static string ResultOf(ShownResult? result) => result is { Concealment: Concealment.None } told ? MeasurementTexts.ValueOf(told.Value) : ProgressScreen.Hidden;
+
+    /// <summary>Each check, its answer and how many items it is about; a check that passed is about none, except the one of the items left out.</summary>
+    private static IEnumerable<(string Name, bool Passed, string Items)> ChecksOf(Readiness given, ShownReadiness shown) =>
+    [
+        ("Campanha encerrada", given.Closed, NoItems),
+        ("Leituras que a campanha pediu", given.EveryReading, given.EveryReading ? NoItems : CountOf(shown.Missing)),
+        ("Nenhuma divergência aberta", given.NoneOpen, given.NoneOpen ? NoItems : CountOf(shown.Open)),
+        ("Excluídos contados por motivo", given.EveryReason, CountOf(shown.ExcludedInAll)),
+        ("Medição da base atual", given.Measured, NoItems),
+    ];
+
+    // The share is of the items with their text, as the progress tells it, and only when every number it is made of is told.
+    private static string ShareOf(ReadinessCounts counts, ShownReadiness shown) =>
+        counts.ReadTwice is { } twice && shown is { Items: { } items, ExcludedInAll: { } excluded } && items + excluded - counts.Excluded.GetValueOrDefault(ReadinessItem.Emptied) is > 0 and var all
+            ? $" ({Math.Round(100m * twice / all, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture)}%)"
+            : "";
+
+    private string ImpedimentOf(ReadinessItem item) => item.State switch
+    {
+        ItemReadiness.Open => "Divergência aberta",
+        ItemReadiness.Excluded => ReasonOf(ReadinessCounts.Unstated),
+        _ when item.Asked - item.Readers is > 1 and var lacking => $"Faltam {lacking.ToString(CultureInfo.InvariantCulture)} leituras",
+        _ => "Falta uma leitura",
+    };
+
+    private string ReasonOf(string code) => code switch
+    {
+        ReadinessItem.Emptied => "Esvaziado",
+        ReadinessItem.Neither => "Não decidível: nenhuma das duas serve",
+        ReadinessItem.Several => "Não decidível: motivos diferentes",
+        ReadinessCounts.Unstated => "Sem motivo registrado",
+        _ => $"Não decidível: {DivergenceTexts.ReasonOf(code[ReadinessItem.OfTheTaxonomy.Length..], View?.InForce)}",
+    };
+
+    private RenderFragment? Issuing(long campaign, string caption) => !View!.Read.ByTheEvaluation ? null : @<form class="form" method="post" action="@ScreenPaths.OpinionNew" data-wait="emitir-espera">
+        <PageDomain />
+        <input type="hidden" name="@CampaignField" value="@campaign.ToString(CultureInfo.InvariantCulture)" />
+        <WaitNotice Id="emitir-espera" Text="Conferindo a campanha; a resposta pode levar alguns segundos." />
+        <div class="actions"><Button Id="emitir" Kind="Button.Look.Primary">@caption</Button></div>
+    </form>;
+}

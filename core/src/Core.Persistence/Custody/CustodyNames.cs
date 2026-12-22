@@ -28,6 +28,7 @@ internal static class CustodyNames
         [CustodyItemKind.Campaign] = "campaign",
         [CustodyItemKind.Divergence] = "divergence",
         [CustodyItemKind.Measurement] = "measurement",
+        [CustodyItemKind.ReadinessOpinion] = "readiness_opinion",
     }.ToFrozenDictionary();
 
     private static readonly FrozenDictionary<CustodyStep, string> Steps = new Dictionary<CustodyStep, string>
@@ -111,6 +112,7 @@ internal static class CustodyNames
         [CustodyStep.MeasurementRecorded] = "measurement_recorded",
         [CustodyStep.ExampleWithheld] = "example_withheld",
         [CustodyStep.TaxonomyExamplesChecked] = "taxonomy_examples_checked",
+        [CustodyStep.OpinionIssued] = "opinion_issued",
     }.ToFrozenDictionary();
 
     private static readonly FrozenDictionary<CustodyReason, string> Reasons = new Dictionary<CustodyReason, string>

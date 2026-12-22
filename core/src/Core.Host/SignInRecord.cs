@@ -7,13 +7,10 @@ namespace Core.Host;
 /// <summary>
 /// The record of the entry as the host keeps it: what <see cref="SignInAttempts"/> writes to the chain, and a line of the log for a refusal
 /// that did not reach the chain, so the series of the prefix does not lose it unseen. The line carries how the chain answered and the prefix
-/// of the origin, and nothing the person typed. An attempt accepted that meets another writer at the chain even after the tries of <see cref="SignInAttempts"/>
-/// is recorded again after a short pause, a few rounds more, because refusing a right password for it would say what is not true.
+/// of the origin, and nothing the person typed.
 /// </summary>
 internal sealed class SignInRecord
 {
-    private static readonly RetryPlan Rounds = RetryPlan.Fixed(4, TimeSpan.FromMilliseconds(250));
-
     private readonly SignInAttempts attempts;
     private readonly ILoggerFactory logs;
 
@@ -23,9 +20,9 @@ internal sealed class SignInRecord
         this.logs = logs;
     }
 
-    /// <summary>Records an attempt that was accepted, again while the chain is busy up to the rounds given; anything but <see cref="CustodyOutcome.Appended"/> means it was not.</summary>
+    /// <summary>Records an attempt that was accepted; anything but <see cref="CustodyOutcome.Appended"/> means it was not.</summary>
     internal Task<CustodyResult> AcceptedAsync(long author, IPAddress? origin, CancellationToken cancellationToken) =>
-        ConflictRetry.RunAsync(() => attempts.AcceptedAsync(author, origin, cancellationToken), result => result.Outcome == CustodyOutcome.Conflict, Rounds, cancellationToken);
+        attempts.AcceptedAsync(author, origin, cancellationToken);
 
     /// <summary>Leaves a line of the log for an accepted attempt the chain stayed too busy to take, with how it answered and the prefix of the origin.</summary>
     internal void AcceptanceNotRecorded(CustodyOutcome outcome, IPAddress? origin) =>

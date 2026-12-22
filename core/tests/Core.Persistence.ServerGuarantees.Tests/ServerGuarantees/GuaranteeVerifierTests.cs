@@ -267,7 +267,7 @@ public sealed class GuaranteeVerifierTests
     }
 
     [DatabaseFact]
-    public async Task VerdictThatAlwaysMeetsAnotherWriterIsTriedTheFiveTimesAndTheAnswerSaysConflictWithNothingWritten()
+    public async Task VerdictThatAlwaysMeetsAnotherWriterIsTriedTheTenTimesAndTheAnswerSaysConflictWithNothingWritten()
     {
         await using var world = await FidelityWorld.CreateAsync();
         await ConflictOnVerdictAsync(world, conflicts: int.MaxValue);
@@ -275,7 +275,7 @@ public sealed class GuaranteeVerifierTests
         var verification = await world.Verifier().VerifyAsync(TestContext.Current.CancellationToken);
 
         Assert.Equal(CustodyOutcome.Conflict, verification.Recorded.Outcome);
-        Assert.Equal(["5"], await world.OwnerColumnAsync($"SELECT last_value::text FROM {Tries}"));
+        Assert.Equal(["10"], await world.OwnerColumnAsync($"SELECT last_value::text FROM {Tries}"));
         Assert.Empty(await world.OwnerColumnAsync(Verification));
     }
 

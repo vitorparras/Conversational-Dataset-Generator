@@ -27,7 +27,7 @@ public sealed class CustodianRegistry
         SELECT c.role, p.name, c.since FROM public.custodian c JOIN public.person p ON p.id = c.person_id WHERE c.ended_at IS NULL ORDER BY c.role DESC
         """;
 
-    private static readonly RetryPlan Retries = RetryPlan.Fixed(5, TimeSpan.FromMilliseconds(100));
+    private static readonly RetryPlan Retries = RetryPlan.OfTheChain();
 
     private readonly NpgsqlDataSource dataSource;
 

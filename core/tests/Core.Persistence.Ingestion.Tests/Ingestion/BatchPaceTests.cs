@@ -3,7 +3,7 @@ using Core.Persistence.Ingestion;
 
 namespace Core.Persistence.Tests.Ingestion;
 
-/// <summary>The repeating of a write that met another writer (issue 75): only the collision is repeated, at most three times in all, and the last answer is the one that comes back.</summary>
+/// <summary>The repeating of a write that met another writer (issue 75): only the collision is repeated, at most ten times in all, and the last answer is the one that comes back.</summary>
 public sealed class BatchPaceTests
 {
     private static readonly BatchResult Written = new() { Outcome = BatchOutcome.Opened, BatchId = 1 };
@@ -11,13 +11,13 @@ public sealed class BatchPaceTests
     private static readonly BatchResult Refused = new() { Outcome = BatchOutcome.NotRecorded, Refusal = CustodyRefusals.ActorUnknown() };
 
     [Fact]
-    public async Task AWriteThatAlwaysCollidesIsMadeThreeTimesAndTheLastCollisionComesBack()
+    public async Task AWriteThatAlwaysCollidesIsMadeTenTimesAndTheLastCollisionComesBack()
     {
         var made = 0;
 
         var result = await RetriedAsync(() => Count(ref made, Collided));
 
-        Assert.Equal((3, true), (made, result.Collided));
+        Assert.Equal((10, true), (made, result.Collided));
     }
 
     [Fact]
@@ -47,7 +47,7 @@ public sealed class BatchPaceTests
         Assert.Equal((false, false, true), (Written.Collided, Refused.Collided, Collided.Collided));
 
     private static Task<BatchResult> RetriedAsync(Func<BatchResult> answer) =>
-        ConflictRetry.RunAsync(() => Task.FromResult(answer()), result => result.Collided, BatchPace.Plan, TestContext.Current.CancellationToken);
+        ConflictRetry.RunAsync(() => Task.FromResult(answer()), result => result.Collided, RetryPlan.OfTheChain(), TestContext.Current.CancellationToken);
 
     private static BatchResult Count(ref int made, BatchResult answer)
     {

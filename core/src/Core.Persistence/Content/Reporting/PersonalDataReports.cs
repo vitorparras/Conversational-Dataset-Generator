@@ -13,7 +13,7 @@ namespace Core.Persistence.Content.Reporting;
 
 /// <summary>
 /// The queue of the reports of personal data: who annotates puts a span there with a motive, and who curates the domain decides it once. Each step is written with its event in one
-/// serializable transaction, again after a pause while it conflicts with another, up to three times. Nothing here reads or changes the text.
+/// serializable transaction, again after a pause while it conflicts with another (see <see cref="RetryPlan.OfTheChain" />). Nothing here reads or changes the text.
 /// </summary>
 public sealed class PersonalDataReports
 {
@@ -28,7 +28,7 @@ public sealed class PersonalDataReports
         ArgumentNullException.ThrowIfNull(dataSource);
         ArgumentNullException.ThrowIfNull(time);
         this.dataSource = dataSource;
-        plan = ReversalAttempts.Plan(time);
+        plan = RetryPlan.OfTheChain(time);
     }
 
     /// <summary>Puts every span in the queue, each a report of its own with its event, or none of them.</summary>

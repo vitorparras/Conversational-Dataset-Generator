@@ -15,7 +15,7 @@ namespace Core.Persistence.Domains;
 /// </summary>
 public sealed class DomainGrantRegistry
 {
-    private static readonly RetryPlan Retries = RetryPlan.Fixed(5, TimeSpan.FromMilliseconds(100));
+    private static readonly RetryPlan Retries = RetryPlan.OfTheChain();
 
     private readonly NpgsqlDataSource dataSource;
 

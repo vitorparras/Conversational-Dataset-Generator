@@ -146,7 +146,7 @@ public sealed class ItemClearanceCustodyTests
     [InlineData(Contested, true)]
     [InlineData(ContestedSequence, false)]
     [InlineData(ContestedSequence, true)]
-    public async Task AWriteWhoseEventLosesTheTipOfTheChainAtEveryTryIsACollisionAfterThreeAndLeavesNothing(string error, bool pseudonymized)
+    public async Task AWriteWhoseEventLosesTheTipOfTheChainAtEveryTryIsACollisionAfterTenAndLeavesNothing(string error, bool pseudonymized)
     {
         await using var world = await IngestionWorld.CreateAsync();
         var batch = await IngestionWorld.OpenAsync(world);
@@ -154,7 +154,7 @@ public sealed class ItemClearanceCustodyTests
 
         _ = await Assert.ThrowsAsync<CustodyCollisionException>(() => WriteAsync(world, batch, pseudonymized));
 
-        Assert.Equal((3L, Nothing), (await TriesAsync(world), await world.AsSuperuserInDomainAsync(IngestionWorld.Domain, Left)));
+        Assert.Equal((10L, Nothing), (await TriesAsync(world), await world.AsSuperuserInDomainAsync(IngestionWorld.Domain, Left)));
     }
 
     [Fact]
@@ -188,7 +188,7 @@ public sealed class ItemClearanceCustodyTests
         var thrown = await Record.ExceptionAsync(() => IngestionWorld.AddPseudonymizedItemAsync(world, batch));
 
         Assert.Equal(
-            (answer, 3L, Nothing, 0L),
+            (answer, 10L, Nothing, 0L),
             (thrown?.GetType(), await TriesAsync(world), await world.AsSuperuserInDomainAsync(IngestionWorld.Domain, Left), await SameConnectionTriesAsync(world)));
         Assert.InRange(await ShortestWaitAsync(world), OneWait, long.MaxValue);
     }

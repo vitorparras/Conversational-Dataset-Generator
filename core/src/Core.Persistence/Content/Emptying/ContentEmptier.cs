@@ -15,7 +15,7 @@ namespace Core.Persistence.Content.Emptying;
 /// </summary>
 public sealed class ContentEmptier
 {
-    private static readonly RetryPlan Plan = RetryPlan.Fixed(3, TimeSpan.FromMilliseconds(50));
+    private static readonly RetryPlan Plan = RetryPlan.OfTheChain();
     private readonly NpgsqlDataSource dataSource;
 
     /// <summary>The emptier writes through the data source built with the application's credential.</summary>

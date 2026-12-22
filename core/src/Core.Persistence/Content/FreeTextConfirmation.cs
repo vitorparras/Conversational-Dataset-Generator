@@ -11,7 +11,7 @@ namespace Core.Persistence.Content;
 /// </summary>
 internal static class FreeTextConfirmation
 {
-    private static readonly RetryPlan Conflicts = RetryPlan.Fixed(3, TimeSpan.FromMilliseconds(200));
+    private static readonly RetryPlan Conflicts = RetryPlan.OfTheChain();
 
     /// <summary>Adds the event, about the domain and by the person, with nothing of the text.</summary>
     internal static Task AppendAsync(CustodyScope scope, int domainId, long personId, CancellationToken cancellationToken) => CustodyAppend.AppendOrRefuseAsync(

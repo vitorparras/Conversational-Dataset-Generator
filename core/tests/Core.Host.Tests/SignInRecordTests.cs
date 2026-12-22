@@ -13,7 +13,7 @@ public sealed class SignInRecordTests
     private const string Tries = "public.zqx_tries";
 
     [DatabaseFact]
-    public async Task RefusalThatConflictsInAllThreeTriesLeavesALineWithTheOutcomeAndThePrefix()
+    public async Task RefusalThatConflictsInAllTenTriesLeavesALineWithTheOutcomeAndThePrefix()
     {
         await using var database = await ConflictingDatabaseAsync();
         using var recorded = new RecordedLog();
@@ -27,7 +27,7 @@ public sealed class SignInRecordTests
         Assert.StartsWith("Warning: ", line, StringComparison.Ordinal);
         Assert.Contains("(Conflict)", line, StringComparison.Ordinal);
         Assert.Contains("prefixo 203.0.113.0/24", line, StringComparison.Ordinal);
-        Assert.Equal(["3"], await database.FirstColumnAsOwnerAsync($"SELECT last_value::text FROM {Tries}"));
+        Assert.Equal(["10"], await database.FirstColumnAsOwnerAsync($"SELECT last_value::text FROM {Tries}"));
         Assert.Equal(["0"], await database.FirstColumnAsOwnerAsync("SELECT count(*)::text FROM public.sign_in_attempt"));
     }
 

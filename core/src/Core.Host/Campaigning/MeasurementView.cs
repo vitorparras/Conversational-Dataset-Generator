@@ -12,6 +12,9 @@ public sealed record MeasurementView(NumberedCampaign Campaign, IReadOnlyList<To
     /// <summary>The campaign the domain opened before it, if any.</summary>
     internal NumberedCampaign? Before { get; init; }
 
+    /// <summary>The items read more than once the progress is telling, for a campaign never measured; none when it tells no such count.</summary>
+    internal long? ReadTwice { get; init; }
+
     /// <summary>The taxonomy in force, which gives the codes their captions.</summary>
     internal Taxonomy? InForce { get; init; }
 }

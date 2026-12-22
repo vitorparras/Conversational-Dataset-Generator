@@ -15,6 +15,9 @@ public sealed record MeasurementSeries(SeriesOutcome Outcome)
     /// <summary>The campaign the domain opened before it; none before the second.</summary>
     public NumberedCampaign? Before { get; init; }
 
+    /// <summary>The items read more than once the progress is telling, while the campaign was never measured; none when it tells no such count, nor after the first measurement.</summary>
+    public long? ReadTwice { get; init; }
+
     /// <summary>Why the chain did not record the reading.</summary>
     public CustodyResult? Refusal { get; init; }
 }

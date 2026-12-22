@@ -88,7 +88,7 @@ internal sealed class MeasurementCase : IAsyncDisposable
         return series.Measurements;
     }
 
-    internal Task<MeasurementSeries> SeriesAsync(long campaign, long person) => Measurements.OfCampaignAsync(new CampaignAct(1, person), campaign, Token);
+    internal Task<MeasurementSeries> SeriesAsync(long campaign, long person) => Measurements.OfCampaignAsync(new CampaignAct(1, person), campaign, Limit, Token);
 
     /// <summary>The number of the grant of the person in the domain of the case.</summary>
     internal async Task<long> GrantAsync(long person) => long.Parse(

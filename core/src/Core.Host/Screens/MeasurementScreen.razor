@@ -13,7 +13,13 @@ else
     <h1>@Title da campanha @View.Campaign.Number</h1>
     @if (View.Told is not [var last, ..])
     {
-        <EmptyState Title="Nenhuma medição ainda."><p>A medição compara as leituras independentes de cada item, antes da arbitragem.</p></EmptyState>
+        <EmptyState Title="Nenhuma medição ainda.">
+            @if (View.ReadTwice is { } twice)
+            {
+                <p>Pelo andamento, a campanha @View.Campaign.Number tem @CampaignFacts.ItemsOf(twice) com mais de uma leitura.</p>
+            }
+            <p>A medição compara as leituras independentes de cada item, antes da arbitragem.</p>
+        </EmptyState>
         @Asking(null)
     }
     else

@@ -273,6 +273,19 @@ public sealed partial class MeasurementScreensRenderTests
         Assert.Equal([ScreenPaths.MeasurementOf(11)], page.QuerySelectorAll(".actions a").Select(link => link.GetAttribute("href")));
     }
 
+    [Theory]
+    [InlineData(214, true)]
+    [InlineData(null, false)]
+    public async Task CampaignNeverMeasuredTellsTheCountTheProgressTells(int? told, bool said)
+    {
+        var page = await PageAsync(typeof(MeasurementScreen), new MeasurementView(Campaign, [], Reliable) { ReadTwice = told });
+
+        var text = page.Body!.TextContent;
+        Assert.Contains("Nenhuma medição ainda.", text, StringComparison.Ordinal);
+        Assert.Equal(said, text.Contains("Pelo andamento, a campanha 2 tem 214 itens com mais de uma leitura.", StringComparison.Ordinal));
+        Assert.Equal(said, text.Contains("Pelo andamento", StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task DomainWithNoCampaignHasNothingToMeasure()
     {

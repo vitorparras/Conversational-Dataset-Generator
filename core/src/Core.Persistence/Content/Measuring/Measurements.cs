@@ -64,11 +64,13 @@ public sealed class Measurements
     /// <summary>The measurements kept of the campaign, read by who evaluates the domain; the reading enters the chain with them, or nothing is handed over.</summary>
     /// <param name="act">Who asks, and where.</param>
     /// <param name="campaign">The campaign.</param>
+    /// <param name="limit">The limit of the small slice of the domain, which says whether the progress is telling its count.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public Task<MeasurementSeries> OfCampaignAsync(CampaignAct act, long campaign, CancellationToken cancellationToken)
+    public Task<MeasurementSeries> OfCampaignAsync(CampaignAct act, long campaign, int limit, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(act);
-        return ConflictRetry.RunAsync(() => SeriesAsync(act, campaign, cancellationToken), series => series.Refusal?.Outcome == CustodyOutcome.Conflict, plan, cancellationToken);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
+        return ConflictRetry.RunAsync(() => SeriesAsync(act, campaign, limit, cancellationToken), series => series.Refusal?.Outcome == CustodyOutcome.Conflict, plan, cancellationToken);
     }
 
     private static Bound Of(long campaign) => new("campaign", NpgsqlDbType.Bigint, campaign);
@@ -241,10 +243,11 @@ public sealed class Measurements
         return telling(last.Twice, last.Items, measured, limit);
     }
 
-    private async Task<MeasurementSeries> SeriesAsync(CampaignAct act, long campaign, CancellationToken cancellationToken)
+    private async Task<MeasurementSeries> SeriesAsync(CampaignAct act, long campaign, int limit, CancellationToken cancellationToken)
     {
         var unread = SeriesOutcome.NotEvaluation;
-        IReadOnlyList<Measurement> kept = [];
+        List<Measurement> kept = [];
+        long? readTwice = null;
         List<NumberedCampaign> campaigns = [];
         var recorded = await AppendedAsync(
             async scope =>
@@ -262,13 +265,16 @@ public sealed class Measurements
                 }
 
                 kept = await RowsAsync(scope, ContentQueries.ReadMeasurements, [Of(campaign)], MeasurementOf, cancellationToken).ConfigureAwait(false);
+
+                // The count the progress tells, never one of now: beside it, that would give back the few read since (0088).
+                readTwice = kept.Count == 0 ? await ToldAsync(scope, act.DomainId, campaign, limit, cancellationToken).ConfigureAwait(false) : null;
                 return CustodyEvent.MeasurementsRead(act.PersonId, act.DomainId, grant, campaign);
             },
             cancellationToken).ConfigureAwait(false);
         return recorded switch
         {
             null => new MeasurementSeries(unread),
-            { Outcome: CustodyOutcome.Appended } => new MeasurementSeries(SeriesOutcome.Read) { Measurements = kept, Campaign = campaigns[0], Before = campaigns.ElementAtOrDefault(1) },
+            { Outcome: CustodyOutcome.Appended } => new MeasurementSeries(SeriesOutcome.Read) { Measurements = kept, Campaign = campaigns[0], Before = campaigns.ElementAtOrDefault(1), ReadTwice = readTwice },
             _ => new MeasurementSeries(SeriesOutcome.NotRecorded) { Refusal = recorded },
         };
     }

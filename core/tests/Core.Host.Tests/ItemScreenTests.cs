@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Core.Host.Screens;
+using Core.Persistence.Content.Emptying;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Ingestion;
 
@@ -43,6 +44,38 @@ public sealed class ItemScreenTests
         Assert.Contains($"<input type=\"hidden\" name=\"{ItemScreen.SeenKey}\" value=\"4\" />", page, StringComparison.Ordinal);
         Assert.Contains("id=\"abrir-texto\"", page, StringComparison.Ordinal);
         Assert.DoesNotContain($"id=\"{ItemScreen.TextAnchor}\"", page, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(CollectionAnnotation.InDivergence, "Em divergência")]
+    [InlineData(CollectionAnnotation.Resolved, "Resolvido")]
+    [InlineData(CollectionAnnotation.Undecidable, "Não decidível")]
+    public async Task FactsSayTheStateOfTheAnnotation(CollectionAnnotation state, string said)
+    {
+        var facts = await FactsAsync(state, emptied: null);
+
+        Assert.Contains("Anotação", facts, StringComparison.Ordinal);
+        Assert.Contains(said, facts, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task FactsOfAnEmptiedItemSayNoStateOfTheAnnotation()
+    {
+        var facts = await FactsAsync(CollectionAnnotation.Closed, new EmptiedItem(DateTimeOffset.UnixEpoch, "zqx-curadora", EmptyingMotive.ContractRequirement, "PROT-2026/0611"));
+
+        Assert.Contains("Esvaziado em", facts, StringComparison.Ordinal);
+        Assert.DoesNotContain("Anotação", facts, StringComparison.Ordinal);
+        Assert.DoesNotContain("Fechado", facts, StringComparison.Ordinal);
+    }
+
+    private static async Task<string> FactsAsync(CollectionAnnotation state, EmptiedItem? emptied)
+    {
+        var page = await ScreenPattern.DocumentAsync(typeof(ItemScreen), new Dictionary<string, object?>
+        {
+            [nameof(ItemScreen.Entry)] = new CollectionEntry(11, 3, DateTimeOffset.UnixEpoch, Form: null, CollectionCondition.Held) { Annotation = state },
+            [nameof(ItemScreen.Emptied)] = emptied,
+        });
+        return page.QuerySelector("section[aria-labelledby='item-fatos-titulo']")!.TextContent;
     }
 
     private static Task<string> ReadAsync(string? term) =>

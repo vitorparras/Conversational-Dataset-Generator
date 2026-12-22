@@ -15,6 +15,10 @@
         </tbody>
     </DataTable>
 }
+else
+{
+    <p>Nenhum item medido tem a leitura de duas pessoas.</p>
+}
 @if (Shown.Consistency.Count > 0)
 {
     <DataTable Id="consistencia" Caption="Cada pessoa com ela mesma, nos itens que voltaram" Headers="ReaderColumns">

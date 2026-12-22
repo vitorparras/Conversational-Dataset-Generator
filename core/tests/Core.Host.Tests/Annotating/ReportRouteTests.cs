@@ -25,7 +25,7 @@ public sealed partial class ReportRouteTests
     private const string Clearances = "SELECT string_agg(concat_ws(':', item_id, id), ',' ORDER BY id) FROM content.item_cleared";
 
     private const string ItemsRead =
-        "SELECT coalesce(string_agg(item_id::text, ',' ORDER BY sequence), '') FROM public.custody_event WHERE step = 'pseudonymized_text_read'";
+        "SELECT coalesce(string_agg(item_id::text, ',' ORDER BY sequence), '') FROM public.custody_event WHERE step = 'pseudonymized_text_read' AND actor_person_id IS NOT NULL";
 
     private static readonly string[] Texts = ["zqx parte 1. zqx fim 1.", "zqx inteiro"];
 

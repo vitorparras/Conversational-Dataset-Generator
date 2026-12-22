@@ -93,6 +93,9 @@ public static class ContentColumns
     /// <summary>The table of the counts the progress published, of each batch and of each campaign: whole numbers and the moment, never a word of the material.</summary>
     public static string PublishedCount => "published_count";
 
+    /// <summary>The table of the examples found in material that came in: the entry or the category each is of, never the example nor the item.</summary>
+    public static string ExampleWithheld => "example_withheld";
+
     /// <summary>The table of the reports of personal data: identifiers, limits, a motive of a closed list and the decision, never a word of the material.</summary>
     public static string PersonalDataReport => "personal_data_report";
 
@@ -464,6 +467,12 @@ public static class ContentColumns
         new(PublishedCount, "campaign_id", ClearKind.Identifier),
         new(PublishedCount, "parts", ClearKind.Counts),
         new(PublishedCount, "published_at", ClearKind.Moment),
+        new(ExampleWithheld, "id", ClearKind.Identifier),
+        new(ExampleWithheld, "domain_id", ClearKind.Domain),
+        new(ExampleWithheld, "glossary_entry_id", ClearKind.Identifier),
+        new(ExampleWithheld, "taxonomy_version", ClearKind.Motive),
+        new(ExampleWithheld, "category", ClearKind.Motive),
+        new(ExampleWithheld, "withheld_at", ClearKind.Moment),
         new(AnnotationStale, "id", ClearKind.Identifier),
         new(AnnotationStale, "domain_id", ClearKind.Domain),
         new(AnnotationStale, "annotation_id", ClearKind.Identifier),

@@ -36,8 +36,8 @@ internal static class GlossaryScreensEndpoint
     {
         var entries = desk is null ? null : await desk.ReadGlossaryAsync(RequestReader.ReaderOf(context), domainId, context.RequestAborted);
         var searched = TextOpening.Of((await RequestReader.FormAsync(context))?[GlossaryList.TermKey].ToString().Trim() ?? string.Empty, LongestSearch);
-        return new GlossaryList.View(
-            entries, context.Request.Query.ContainsKey(GlossaryList.ReplacedKey), searched.Length == 0 ? null : searched);
+        var term = searched.Length == 0 ? null : searched;
+        return new GlossaryList.View(entries, context.Request.Query.ContainsKey(GlossaryList.ReplacedKey), term) { TellsWithheld = IsReachedBy(context) };
     }
 
     private static Task<IResult> FormAsync(HttpContext context, [FromServices] CodebookDesk? desk) => CriteriaScreensEndpoint.ActingAsync(context, desk, async acting =>

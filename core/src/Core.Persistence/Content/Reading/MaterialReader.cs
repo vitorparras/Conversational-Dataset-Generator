@@ -3,6 +3,7 @@ using Core.Persistence.Content.Sealing;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain.Append;
 using Core.Persistence.Domains;
+using Core.Persistence.Ingestion;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -40,7 +41,7 @@ public sealed class MaterialReader
     {
         ArgumentNullException.ThrowIfNull(actor);
         ArgumentNullException.ThrowIfNull(items);
-        return OpeningAsync(actor, domainId, items, seen: null, cancellationToken);
+        return RetriedAsync(actor, domainId, items, seen: null, cancellationToken);
     }
 
     /// <summary>
@@ -56,8 +57,13 @@ public sealed class MaterialReader
     {
         ArgumentNullException.ThrowIfNull(actor);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(item);
-        return OpeningAsync(actor, domainId, [item], seen, cancellationToken);
+        return RetriedAsync(actor, domainId, [item], seen, cancellationToken);
     }
+
+    // Another writer of the chain is a passing conflict, which recorded nothing, and not a refusal of the block.
+    private Task<BlockRead> RetriedAsync(ContentActor actor, int domainId, IReadOnlyList<long> items, long? seen, CancellationToken cancellationToken) =>
+        ConflictRetry.RunAsync(
+            () => OpeningAsync(actor, domainId, items, seen, cancellationToken), read => read.Refusal?.Outcome == CustodyOutcome.Conflict, BatchPace.Plan, cancellationToken);
 
     private async Task<BlockRead> OpeningAsync(ContentActor actor, int domainId, IReadOnlyList<long> items, long? seen, CancellationToken cancellationToken)
     {

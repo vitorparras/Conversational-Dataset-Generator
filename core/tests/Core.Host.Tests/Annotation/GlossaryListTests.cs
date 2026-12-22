@@ -30,6 +30,20 @@ public sealed class GlossaryListTests
         Assert.Matches("Desde <time [^>]+>10/12/2026", page);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ExampleWithheldIsNotShownAndOnlyTheCurationIsTold(bool told)
+    {
+        GlossaryEntry[] entries = [new(7, Now, "zqx-alfa", "zqx-dominio-7", "zqx-contexto-7", string.Empty) { ExampleWithheld = true }];
+
+        var page = Squeezed(await ScreenPattern.RenderAsync(typeof(GlossaryList), Given(new GlossaryList.View(entries, WithReplaced: false, Term: null) { TellsWithheld = told })));
+
+        Assert.Equal(told, page.Contains("<dt>Exemplo sintético</dt><dd>Exemplo retirado: aparece no material.</dd>", StringComparison.Ordinal));
+        Assert.Equal(told, page.Contains("Exemplo", StringComparison.Ordinal));
+        Assert.Contains("zqx-contexto-7", page, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task ReplacedEntryIsListedOnlyWhenAskedAndLeadsToTheOneInForce()
     {

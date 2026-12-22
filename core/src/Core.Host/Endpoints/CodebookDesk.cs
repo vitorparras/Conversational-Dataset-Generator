@@ -1,3 +1,4 @@
+using Core.Annotation;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Criteria;
 using Core.Persistence.Content.Glossary;
@@ -36,6 +37,16 @@ internal sealed class CodebookDesk
     /// <summary>The identifier of the domain with the name given, as the active domain of the person names it; none when no domain has the name.</summary>
     internal Task<int?> DomainIdOfAsync(string name, CancellationToken cancellationToken) => GrantedDomains.IdOfAsync(domains, name, cancellationToken);
 
+    /// <summary>
+    /// The taxonomy as it may be shown now, without the examples of the categories that had one found in material that came in later, and which those are. It asks for no key, and
+    /// is read at each screen, since material comes in while the host serves.
+    /// </summary>
+    internal async Task<(Taxonomy Shown, IReadOnlyList<string> Withheld)> ShownAsync(int domainId, Taxonomy inForce, CancellationToken cancellationToken)
+    {
+        var withheld = await new TaxonomyVersions(source).WithheldAsync(ContentActor.Of(SystemWork.Taxonomy), domainId, inForce.Version, cancellationToken).ConfigureAwait(false);
+        return (inForce with { Categories = [.. inForce.Categories.Select(one => withheld.Contains(one.Id) ? one with { Includes = [], Excludes = [] } : one)] }, withheld);
+    }
+
     /// <summary>Every decision of the domain as it stands now, the newest first; none when the key, or one of the decisions, cannot be opened.</summary>
     internal Task<IReadOnlyList<CriterionDecision>?> ReadCriteriaAsync(long reader, int domainId, CancellationToken cancellationToken) =>
         OverTheKeyAsync<IReadOnlyList<CriterionDecision>>(content => CompositionRoot.CriteriaOf(source, content).ReadAsync(ContentActor.Person(reader), domainId, at: null, cancellationToken), cancellationToken);
@@ -53,7 +64,7 @@ internal sealed class CodebookDesk
         async content => await CompositionRoot.CriteriaOf(source, content).RecordAsync(domainId, author, draft, cancellationToken).ConfigureAwait(false), cancellationToken);
 
     /// <summary>Records the entry of the person and says what became of it; none when the key cannot be read or the chain is broken, and then nothing was recorded.</summary>
-    internal Task<GlossaryRecording?> RecordAsync(int domainId, long author, GlossaryDraft draft, CancellationToken cancellationToken) => OverTheChainAsync<GlossaryRecording>(
+    internal Task<GlossaryRecording?> RecordAsync(int domainId, long author, GlossaryDraft draft, CancellationToken cancellationToken) => OverTheChainAsync<GlossaryRecording?>(
         async content => await CompositionRoot.GlossaryOf(source, content).RecordAsync(domainId, author, draft, cancellationToken).ConfigureAwait(false), cancellationToken);
 
     /// <summary>Whether the person annotates in the domain now, and so may raise a doubt there; none when the key cannot be read.</summary>

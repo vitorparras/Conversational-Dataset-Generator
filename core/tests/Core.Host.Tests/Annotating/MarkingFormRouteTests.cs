@@ -60,6 +60,24 @@ public sealed partial class MarkingFormRouteTests
         Assert.Equal(["zqx-cat-a,zqx-cat-b|zqx-cat-b|zqx-eixo/alto|created"], await world.ReadAsync(Rows));
     }
 
+    /// <summary>The form given back shows the taxonomy again: an example withheld after the page was opened is not in it, and the marks are.</summary>
+    [DatabaseFact]
+    public async Task RefusedFormComesBackWithoutTheExampleWithheld()
+    {
+        const string example = "exemplo sintético zqx um";
+        await using var world = await MarkingWorld.CreateAsync();
+        var opened = await world.ScreenAsync(world.Item);
+        var (submitted, _) = await world.Submissions.SubmitUntilKeptAsync(SubmissionWorld.Messages(("ZQXUM", $"antes {example} depois")));
+
+        var refused = await world.ScreenAsync(world.Item, Marked(OpeningOf(opened), ["zqx-cat-a", "zqx-cat-b"], principal: null));
+
+        Assert.NotNull(submitted.Batch);
+        Assert.Contains(example, opened.Page, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
+        Assert.Equal(["zqx-cat-a", "zqx-cat-b", "alto"], CheckedIn(refused.Page));
+        Assert.DoesNotContain(example, refused.Page, StringComparison.Ordinal);
+    }
+
     [DatabaseFact]
     public async Task EachOtherFieldMissingIsNamed()
     {

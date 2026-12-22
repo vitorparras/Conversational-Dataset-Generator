@@ -1,6 +1,8 @@
 # 0064 — O ensaio de recuperação lê as amostras no escopo do sistema
 
-> Decisão vigente. 2026-12-05. Abre uma exceção na regra do escopo do sistema da migração 0035.
+> Decisão substituída por [0090](0090-conferencia-dos-exemplos-le-lote-em-revisao.md) quanto a o ensaio
+> ser a única leitura no escopo do sistema. 2026-12-05. Abre uma exceção na regra do escopo do
+> sistema da migração 0035.
 
 ## Contexto
 

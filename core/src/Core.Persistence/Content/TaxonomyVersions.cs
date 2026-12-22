@@ -1,7 +1,9 @@
+using Core.Persistence.Content.Rerun;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Custody.Chain.Append;
 using Npgsql;
+using NpgsqlTypes;
 
 namespace Core.Persistence.Content;
 
@@ -86,6 +88,22 @@ public sealed class TaxonomyVersions
                 _ = read.Parameters.AddWithValue("version", version);
                 return await read.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is DateTime loaded ? new DateTimeOffset(loaded) : null;
             }
+        }
+    }
+
+    /// <summary>The categories of the version whose examples occur in material that came in after they were written, and which no screen shows any more.</summary>
+    /// <param name="actor">Who reads; a person sees the domain only while holding a grant in force in it.</param>
+    /// <param name="domainId">The identifier of the domain.</param>
+    /// <param name="version">The version the file declares.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public async Task<IReadOnlyList<string>> WithheldAsync(ContentActor actor, int domainId, string version, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(version);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            return await RerunRows.RowsAsync(
+                transaction.AsCustodyScope(), ContentQueries.ReadCategoriesWithheld, [new("version", NpgsqlDbType.Text, version)], row => row.GetString(0), cancellationToken).ConfigureAwait(false);
         }
     }
 

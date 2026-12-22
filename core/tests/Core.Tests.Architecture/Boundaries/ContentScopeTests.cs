@@ -3,7 +3,7 @@ using Core.Tests.Architecture.CodeRules;
 namespace Core.Tests.Architecture.Boundaries;
 
 /// <summary>
-/// Only the rotation, the rewrap, the check of the epochs, the copy and the rehearsal of the recovery (decision 0064) open the scope of the system,
+/// Only the rotation, the rewrap, the check of the epochs, the copy, the rehearsal of the recovery (decision 0064) and the check of the examples (decision 0090) open the scope of the system,
 /// and only the content transaction names the setting that carries it.
 /// </summary>
 public sealed class ContentScopeTests
@@ -56,6 +56,20 @@ public sealed class ContentScopeTests
         var violations = ContentScopeRules.Check([SourceFile.FromText(Folder + path, text)]);
 
         Assert.Empty(violations);
+    }
+
+    [Fact]
+    public void OfTheGlossaryOnlyTheCheckOfTheExamplesMayOpenTheScope()
+    {
+        const string Glossary = "/Core.Persistence/Content/Glossary/";
+        var text = SourceTree.FixtureText(Path.Combine(Fixtures, "OpensTheScope.cs"));
+        var names = SourceTree.ProductionFiles()
+            .Where(file => file.Path.Replace(Path.DirectorySeparatorChar, '/').Contains(Glossary, StringComparison.Ordinal))
+            .Select(file => file.FileName);
+
+        var allowed = names.Where(name => !ContentScopeRules.Check([SourceFile.FromText($"core/src{Glossary}{name}", text)]).Any());
+
+        Assert.Equal(["ExampleCheck.cs"], allowed);
     }
 
     [Fact]

@@ -7,7 +7,7 @@ namespace Core.Host.Endpoints;
 
 /// <summary>
 /// The taxonomy the domain of the session works under, as the start loaded it from its file: the version, the file and its digest, the categories in the order of the file, the axes
-/// and the reasons for not deciding. The four functions that hold a domain reach it; it has no screen of its own.
+/// and the reasons for not deciding, without the examples withheld. The four functions that hold a domain reach it; it has no screen of its own.
 /// </summary>
 internal static class CodebookEndpoint
 {
@@ -26,7 +26,7 @@ internal static class CodebookEndpoint
             .Gated();
 
     /// <summary>With no database there is no domain; a domain the start did not load, created after it, has none until the next start.</summary>
-    private static async Task<IResult> InForceAsync(HttpContext context, [FromServices] DomainListing? listing, [FromServices] TaxonomiesInForce kept)
+    private static async Task<IResult> InForceAsync(HttpContext context, [FromServices] DomainListing? listing, [FromServices] TaxonomiesInForce kept, [FromServices] CodebookDesk? desk)
     {
         if (listing is null)
         {
@@ -34,8 +34,11 @@ internal static class CodebookEndpoint
         }
 
         var domain = await ActiveDomain.OfAsync(context, (name, token) => GrantedDomains.IdOfAsync(listing, name, token));
-        return domain is not null && kept.Of(domain.Id) is { } loaded
-            ? Results.Ok(loaded)
-            : Results.Problem("o domínio da sessão não tem taxonomia carregada; ela é carregada na partida do host", statusCode: StatusCodes.Status404NotFound);
+        if (domain is null || kept.Of(domain.Id) is not { } loaded)
+        {
+            return Results.Problem("o domínio da sessão não tem taxonomia carregada; ela é carregada na partida do host", statusCode: StatusCodes.Status404NotFound);
+        }
+
+        return Results.Ok(desk is null ? loaded : loaded with { Taxonomy = (await desk.ShownAsync(domain.Id, loaded.Taxonomy, context.RequestAborted)).Shown });
     }
 }

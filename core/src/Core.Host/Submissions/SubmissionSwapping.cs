@@ -20,7 +20,7 @@ internal static class SubmissionSwapping
     /// <summary>The step of the swap that writes each pseudonymized item.</summary>
     internal const string WriteStep = "pseudonym_write";
 
-    /// <summary>Swaps every sanitized text of the material, holds its markers for the batch and writes each unit as a pseudonymized item, in the order of the units.</summary>
+    /// <summary>Swaps every sanitized text of the material, holds its markers for the batch and writes each unit as a pseudonymized item, in the order of the units; answers them with every text written, original and pseudonymized.</summary>
     /// <param name="writing">Holds the swap and the writer, and the log that says at which step and before which item the swap failed.</param>
     /// <param name="kept">The domain and the batch, open, what the reader gave and the form it was declared in.</param>
     /// <param name="cleaned">The destinations decided, the position of each unit in the material and what the sanitization left of each unit.</param>
@@ -29,13 +29,14 @@ internal static class SubmissionSwapping
     /// Every draw met a marker another batch holds, a marker the batch held was taken from it, or an occurrence falls outside its text or names nothing a marker stands for.
     /// </exception>
     /// <exception cref="NpgsqlException">The database refused a marker held or an item written.</exception>
-    internal static async Task<List<(long Item, ReadUnit Unit)>> WriteAsync(
+    internal static async Task<(List<(long Item, ReadUnit Unit)> Items, List<string> Texts)> WriteAsync(
         SwapWriting writing, SubmissionStoring.Kept kept, Cleaned cleaned, CancellationToken cancellationToken)
     {
         var intake = writing.Intake;
         var writer = intake.Writer!;
         var author = kept.Actor;
         var written = new List<(long Item, ReadUnit Unit)>();
+        var texts = new List<string>();
         var step = DrawStep;
         try
         {
@@ -51,6 +52,7 @@ internal static class SubmissionSwapping
                 var text = DecidedItemTexts.Swapped(cleaned.Decided, position, unit.Text, clean, drawn) with { Accommodation = accommodation, Structure = structure };
                 var item = await writer.AddPseudonymizedItemAsync(author, kept.DomainId, kept.BatchId, text, cancellationToken).ConfigureAwait(false);
                 written.Add((item.ItemId ?? throw new InvalidOperationException("A marker the batch held was taken from it."), unit));
+                texts.AddRange([unit.Text, drawn.Text]);
             }
         }
         catch (Exception failure) when (failure is InvalidOperationException or ArgumentException or NpgsqlException)
@@ -65,7 +67,7 @@ internal static class SubmissionSwapping
             throw;
         }
 
-        return written;
+        return (written, texts);
     }
 
     /// <summary>The request of each unit: its sanitized text, each mention with its referent, and the author of its message.</summary>

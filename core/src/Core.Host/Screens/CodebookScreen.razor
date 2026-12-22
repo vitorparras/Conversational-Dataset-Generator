@@ -41,6 +41,10 @@ else
                     {
                         <details class="more"><summary>O que inclui e o que não inclui</summary><FactList><Fact Term="Inclui">@Examples(category.Includes)</Fact><Fact Term="Não inclui">@Examples(category.Excludes)</Fact></FactList></details>
                     }
+                    @if (RecordsEntries && Withheld.Contains(category.Id))
+                    {
+                        <p class="field__hint">@GlossaryList.ExampleWithheld</p>
+                    }
                 </Fact>
             }
         </FactList>
@@ -104,6 +108,10 @@ else
     /// <summary>The taxonomy the start loaded for the domain; none when the domain was created after the start.</summary>
     [Parameter]
     public Taxonomy? Codebook { get; set; }
+
+    /// <summary>The categories whose examples occur in material that came in after them, and are not shown; only the curation is told.</summary>
+    [Parameter]
+    public IReadOnlyList<string> Withheld { get; set; } = [];
 
     /// <summary>When the start first wrote the version, which is since when it is in force; none when it is not known.</summary>
     [Parameter]

@@ -25,18 +25,20 @@ public sealed class ProgressCountsReadingTests
     }
 
     [Theory]
-    [InlineData(0L, 1, null, "personId")]
-    [InlineData(-1L, 1, null, "personId")]
-    [InlineData(1L, 0, null, "domainId")]
-    [InlineData(1L, -1, null, "domainId")]
-    [InlineData(1L, 1, 0L, "batchId")]
-    [InlineData(1L, 1, -1L, "batchId")]
-    public async Task ArgumentThatIsNotPositiveIsRefusedAtTheCallItselfBeforeAnyTask(long personId, int domainId, long? batchId, string named)
+    [InlineData(0L, 1, null, 1, "personId")]
+    [InlineData(-1L, 1, null, 1, "personId")]
+    [InlineData(1L, 0, null, 1, "domainId")]
+    [InlineData(1L, -1, null, 1, "domainId")]
+    [InlineData(1L, 1, 0L, 1, "batchId")]
+    [InlineData(1L, 1, -1L, 1, "batchId")]
+    [InlineData(1L, 1, null, 0, "limit")]
+    [InlineData(1L, 1, null, -1, "limit")]
+    public async Task ArgumentThatIsNotPositiveIsRefusedAtTheCallItselfBeforeAnyTask(long personId, int domainId, long? batchId, int limit, string named)
     {
         await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
         var counts = new ProgressCounts(dataSource);
 
-        var refused = Assert.Throws<ArgumentOutOfRangeException>(() => { _ = counts.ReadAsync(personId, domainId, batchId, Token); });
+        var refused = Assert.Throws<ArgumentOutOfRangeException>(() => { _ = counts.ReadAsync(personId, domainId, batchId, limit, Token); });
 
         Assert.Equal(named, refused.ParamName);
     }
@@ -46,7 +48,7 @@ public sealed class ProgressCountsReadingTests
     {
         await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
 
-        var refused = Assert.Throws<ArgumentOutOfRangeException>(() => { _ = new ProgressCounts(dataSource).ReadAsync(1, 1, 0, Token); });
+        var refused = Assert.Throws<ArgumentOutOfRangeException>(() => { _ = new ProgressCounts(dataSource).ReadAsync(1, 1, 0, 1, Token); });
 
         Assert.Equal((0L, true), (refused.ActualValue, refused.Message.StartsWith("A batch is named by a positive identifier.", StringComparison.Ordinal)));
     }
@@ -61,8 +63,8 @@ public sealed class ProgressCountsReadingTests
         var reader = await world.PersonAsync("zqx-active");
         var counts = new ProgressCounts(world.DataSource);
 
-        var ofTheDomain = await counts.ReadAsync(reader, IngestionWorld.Domain, null, Token);
-        var ofTheFirst = await counts.ReadAsync(reader, IngestionWorld.Domain, first, Token);
+        var ofTheDomain = await counts.ReadAsync(reader, IngestionWorld.Domain, null, 1, Token);
+        var ofTheFirst = await counts.ReadAsync(reader, IngestionWorld.Domain, first, 1, Token);
 
         Assert.Equal((ProgressOutcome.Read, ProgressOutcome.Read), (ofTheDomain.Outcome, ofTheFirst.Outcome));
         Assert.Equal(new Dictionary<CollectionCondition, long> { [CollectionCondition.Held] = 3 }, ofTheDomain.Conditions);
@@ -80,7 +82,7 @@ public sealed class ProgressCountsReadingTests
         await using var world = await IngestionWorld.CreateAsync();
         var reader = await world.PersonAsync("zqx-active");
 
-        var read = await new ProgressCounts(world.DataSource).ReadAsync(reader, IngestionWorld.Domain, null, Token);
+        var read = await new ProgressCounts(world.DataSource).ReadAsync(reader, IngestionWorld.Domain, null, 1, Token);
 
         Assert.Equal((ProgressOutcome.Read, 0, 0, 0, 1L), (read.Outcome, read.Conditions.Count, read.ConditionsByBatch.Count, read.Batches.Count, await world.ScalarAsync(MetricsEvents)));
     }
@@ -92,7 +94,7 @@ public sealed class ProgressCountsReadingTests
         var ofTheOther = await IngestionWorld.OpenFileAsync(world, 2, 'a');
         var reader = await world.PersonAsync("zqx-active");
 
-        var read = await new ProgressCounts(world.DataSource).ReadAsync(reader, IngestionWorld.Domain, ofTheOther, Token);
+        var read = await new ProgressCounts(world.DataSource).ReadAsync(reader, IngestionWorld.Domain, ofTheOther, 1, Token);
 
         Assert.Equal((ProgressOutcome.NotFound, 0, 0L), (read.Outcome, read.Conditions.Count, await world.ScalarAsync(MetricsEvents)));
     }

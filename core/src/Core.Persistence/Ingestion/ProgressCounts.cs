@@ -1,18 +1,31 @@
+using Core.Ingestion.Contracts.Measuring;
 using Core.Persistence.Content;
 using Core.Persistence.Custody;
+using Core.Persistence.Custody.Chain;
 using Core.Persistence.Custody.Chain.Append;
 using Core.Persistence.Domains;
+using Core.Persistence.People;
 using Npgsql;
 using NpgsqlTypes;
+using static Core.Persistence.Content.Rerun.RerunRows;
 
 namespace Core.Persistence.Ingestion;
 
 /// <summary>
 /// The counts of a domain, read under the grant in force of the person and recorded in the chain in the same transaction, which names the grant and the batch and never a count:
-/// aggregates over the tables of content, with no column of text. Without a grant nothing is read nor recorded; a count the chain did not record is not given.
+/// aggregates over the tables of content, with no column of text. Without a grant nothing is read nor recorded; a count the chain did not record is not given. The counts given are the ones
+/// last published: a batch, or a campaign, publishes the counts of the reading only when each part stayed the same or changed by the limit (0088), so that two readings apart never give
+/// back a count hidden.
 /// </summary>
 public sealed class ProgressCounts
 {
+    // One reading publishes at a time in a domain, so that two never replace the same counts from the same last ones.
+    private const string Turn = "SELECT pg_advisory_xact_lock(hashtext('published_count:' || @domain))";
+    private const NpgsqlDbType IntegerArray = (NpgsqlDbType)((int)NpgsqlDbType.Array + (int)NpgsqlDbType.Integer);
+
+    // The parts of a batch, in the order they are published.
+    private static readonly CollectionCondition[] BatchParts = [CollectionCondition.Held, CollectionCondition.Emptied, CollectionCondition.Reversal];
+
     private readonly NpgsqlDataSource dataSource;
 
     /// <summary>The counts are read through the data source built with the application's credential, and recorded in the chain of the same source.</summary>
@@ -26,17 +39,63 @@ public sealed class ProgressCounts
     /// <param name="personId">The person who reads.</param>
     /// <param name="domainId">The domain of work.</param>
     /// <param name="batchId">The batch, or null for the domain whole.</param>
+    /// <param name="limit">The limit of the small slice the domain declares, which a part must change by before its count is replaced.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public Task<ProgressRead> ReadAsync(long personId, int domainId, long? batchId, CancellationToken cancellationToken)
+    public Task<ProgressRead> ReadAsync(long personId, int domainId, long? batchId, int limit, CancellationToken cancellationToken)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(personId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(domainId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
         if (batchId is <= 0)
         {
             throw new ArgumentOutOfRangeException(nameof(batchId), batchId, "A batch is named by a positive identifier.");
         }
 
-        return ReadingAsync(personId, domainId, batchId, cancellationToken);
+        return ReadingAsync(personId, domainId, batchId, limit, cancellationToken);
+    }
+
+    /// <summary>The counts last published of the batch or of the campaign, replaced by the ones of the reading when these may replace them.</summary>
+    private static async Task<Published> PublishAsync(CustodyScope scope, Subject subject, Published? last, long[] current, int limit, CancellationToken cancellationToken)
+    {
+        if (!SuccessiveCountsRule.Publishes(last?.Parts, current, limit))
+        {
+            return last!;
+        }
+
+        Bound[] values =
+        [
+            new("domain", NpgsqlDbType.Integer, subject.DomainId), new("batch", NpgsqlDbType.Bigint, subject.Batch), new("campaign", NpgsqlDbType.Bigint, subject.Campaign),
+            new("parts", IntegerArray, current.Select(part => checked((int)part)).ToArray()),
+        ];
+        return new Published(subject.Batch, subject.Campaign, current, (DateTimeOffset)(await ScalarAsync(scope, (ContentQueries.InsertPublishedCount, values), cancellationToken).ConfigureAwait(false))!);
+    }
+
+    /// <summary>The campaign open in the domain or, with none open, the last one closed, with the counts it last published; read by the system, since an annotation of another is hidden from a person.</summary>
+    private static async Task<(ProgressCampaign Campaign, DateTimeOffset At)?> CampaignAsync(
+        CustodyScope scope, long personId, int domainId, IReadOnlyList<Published> published, int limit, CancellationToken cancellationToken)
+    {
+        await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Of(SystemWork.Assignment), domainId, cancellationToken).ConfigureAwait(false);
+        var latest = (await RowsAsync(scope, ContentQueries.ReadLatestCampaign, [], row => (Id: row.GetInt64(0), Number: row.GetInt32(1), Pair: row.GetInt32(4), Open: row.IsDBNull(14)), cancellationToken)
+            .ConfigureAwait(false)).ToArray();
+        long[] current = [];
+        if (latest is [var campaign])
+        {
+            // Each count goes with what the total leaves of it, so that the total never gives back a count that stayed.
+            Bound[] asked = [new("campaign", NpgsqlDbType.Bigint, campaign.Id), new("annotation", NpgsqlDbType.Text, PersonFunctions.Annotation)];
+            current = (await RowsAsync(scope, ContentQueries.ReadCampaignAdvance, asked, row => (long[])[row.GetInt32(0), row.GetInt32(1), row.GetInt32(3) - row.GetInt32(0) - row.GetInt32(1),
+                row.GetInt32(2), row.GetInt32(3) - row.GetInt32(2)], cancellationToken).ConfigureAwait(false)).Single();
+        }
+
+        await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(personId), domainId, cancellationToken).ConfigureAwait(false);
+        if (latest is not [var opened])
+        {
+            return null;
+        }
+
+        var kept = await PublishAsync(scope, new Subject(domainId, null, opened.Id), published.FirstOrDefault(row => row.Campaign == opened.Id), current, limit, cancellationToken)
+            .ConfigureAwait(false);
+        var parts = kept.Parts;
+        return (new ProgressCampaign(opened.Number, opened.Open, opened.Pair, parts[0], parts[1], parts[3], parts[0] + parts[1] + parts[2]), kept.At);
     }
 
     private static async Task<Dictionary<string, long>> CountsAsync(ContentTransaction transaction, string statement, long? batchId, CancellationToken cancellationToken)
@@ -86,7 +145,7 @@ public sealed class ProgressCounts
         }
     }
 
-    private async Task<ProgressRead> ReadingAsync(long personId, int domainId, long? batchId, CancellationToken cancellationToken)
+    private async Task<ProgressRead> ReadingAsync(long personId, int domainId, long? batchId, int limit, CancellationToken cancellationToken)
     {
         var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Person(personId), domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
@@ -97,6 +156,8 @@ public sealed class ProgressCounts
                 return new ProgressRead { Outcome = ProgressOutcome.WithoutGrant };
             }
 
+            var scope = transaction.AsCustodyScope();
+            _ = await ScalarAsync(scope, (Turn, [new("domain", NpgsqlDbType.Integer, domainId)]), cancellationToken).ConfigureAwait(false);
             var batches = await CountsAsync(transaction, ContentQueries.ReadBatchStateCounts, batchId, cancellationToken).ConfigureAwait(false);
             if (batchId is not null && batches.Count == 0)
             {
@@ -104,9 +165,21 @@ public sealed class ProgressCounts
             }
 
             var conditions = await ConditionsAsync(transaction, batchId, cancellationToken).ConfigureAwait(false);
+            var published = await RowsAsync(scope, ContentQueries.ReadPublishedCounts, [], PublishedOf, cancellationToken).ConfigureAwait(false);
+            var shown = new Dictionary<long, IReadOnlyDictionary<CollectionCondition, long>>();
+            DateTimeOffset? at = null;
+            foreach (var (batch, read) in conditions)
+            {
+                var kept = await PublishAsync(scope, new Subject(domainId, batch, null), published.FirstOrDefault(row => row.Batch == batch),
+                    [.. BatchParts.Select(part => read.GetValueOrDefault(part))], limit, cancellationToken).ConfigureAwait(false);
+                shown[batch] = BatchParts.Zip(kept.Parts).Where(part => part.Second != 0).ToDictionary(part => part.First, part => part.Second);
+                at = at > kept.At ? at : kept.At;
+            }
 
-            // The record commits with the reading or neither stays: a refusal of the chain rolls the reading back.
-            var scope = transaction.AsCustodyScope();
+            var campaign = batchId is null ? await CampaignAsync(scope, personId, domainId, published, limit, cancellationToken).ConfigureAwait(false) : null;
+            at = campaign is { } ofTheCampaign && !(at > ofTheCampaign.At) ? ofTheCampaign.At : at;
+
+            // The record commits with the reading or neither stays: a refusal of the chain rolls the reading back, and the counts it published with it.
             var recorded = await CustodyAppend.AppendAsync(scope, CustodyEvent.MetricsRead(personId, domainId, grant, batchId), cancellationToken).ConfigureAwait(false);
             if ((await CustodyAppend.CommitIfAppendedAsync(scope, recorded, cancellationToken).ConfigureAwait(false)).Outcome != CustodyOutcome.Appended)
             {
@@ -116,10 +189,21 @@ public sealed class ProgressCounts
             return new ProgressRead
             {
                 Outcome = ProgressOutcome.Read,
-                Conditions = conditions.Values.SelectMany(ofTheBatch => ofTheBatch).GroupBy(count => count.Key).ToDictionary(sum => sum.Key, sum => sum.Sum(count => count.Value)),
-                ConditionsByBatch = conditions.ToDictionary(ofTheBatch => ofTheBatch.Key, ofTheBatch => (IReadOnlyDictionary<CollectionCondition, long>)ofTheBatch.Value),
+                Conditions = shown.Values.SelectMany(ofTheBatch => ofTheBatch).GroupBy(count => count.Key).ToDictionary(sum => sum.Key, sum => sum.Sum(count => count.Value)),
+                ConditionsByBatch = shown,
                 Batches = batchId is null ? batches.ToDictionary(count => Enum.Parse<BatchState>(count.Key, ignoreCase: true), count => count.Value) : [],
+                PublishedAt = at,
+                Campaign = campaign?.Campaign,
             };
         }
     }
+
+    private static Published PublishedOf(NpgsqlDataReader row) =>
+        new(row.IsDBNull(0) ? null : row.GetInt64(0), row.IsDBNull(1) ? null : row.GetInt64(1), [.. row.GetFieldValue<int[]>(2).Select(part => (long)part)], row.GetFieldValue<DateTimeOffset>(3));
+
+    /// <summary>What publishes: a batch or a campaign of the domain, never both.</summary>
+    private sealed record Subject(int DomainId, long? Batch, long? Campaign);
+
+    /// <summary>The counts a batch or a campaign last published, in the order of its parts, and when.</summary>
+    private sealed record Published(long? Batch, long? Campaign, IReadOnlyList<long> Parts, DateTimeOffset At);
 }

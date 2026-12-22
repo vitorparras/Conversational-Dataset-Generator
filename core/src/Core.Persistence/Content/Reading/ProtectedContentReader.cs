@@ -2,7 +2,9 @@ using System.Data.Common;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
+using Core.Persistence.Custody.Chain.Append;
 using Core.Persistence.Domains;
+using Core.Platform.Keys;
 using Npgsql;
 using NpgsqlTypes;
 
@@ -62,14 +64,74 @@ public sealed class ProtectedContentReader
         ReadingAsync(new ContentRead(ContentActor.Of(SystemWork.SanitizationRerun), ContentColumns.SanitizedText, domainId, itemId), first: false, new Lookup(ContentQueries.ReadHeldSanitizedText, itemId, First: false, [
             new NpgsqlParameter("entry", entry), new NpgsqlParameter("held", until), new NpgsqlParameter("now", now)]), cancellationToken);
 
-    /// <summary>Reads the column of the item in the transaction the caller opens, recorded as every reading of it. Only the check of the examples calls it, which finds the item whatever the state of its batch and gives no text to anyone.</summary>
-    internal Task<ContentReadResult> ReadInAsync(
-        Func<int, CancellationToken, Task<ContentTransaction>> opening, ProtectedColumn column, int domainId, long itemId, CancellationToken cancellationToken) =>
-        ReadingAsync(
-            new ContentRead(ContentActor.Of(SystemWork.GlossaryCheck), column, domainId, itemId),
-            first: false,
-            ReadingOf(column) is { } reading ? new Lookup(reading.Query, itemId, First: false) { Opening = opening } : null,
-            cancellationToken);
+    /// <summary>
+    /// Reads the columns of the items in the transaction the caller opens, and records the readings together in another, so that the other writers of the chain meet them once and not at every text; an answer for
+    /// each column asked, in the order asked, whose text opens only when asked for, and none of them when the chain does not take the events. Only the check of the examples calls it, which finds the
+    /// item whatever the state of its batch and gives no text to anyone.
+    /// </summary>
+    internal async Task<IReadOnlyList<ReadingTogether>> ReadTogetherAsync(
+        Func<Task<ContentTransaction>> opening, int domainId, IReadOnlyList<(long Item, ProtectedColumn Column)> asked, RetryPlan conflicts, CancellationToken cancellationToken)
+    {
+        var lost = await DeclaredKeyLoss.ScopesAsync(dataSource, cancellationToken).ConfigureAwait(false);
+        var answers = new List<ReadingTogether>(asked.Count);
+        var events = new List<CustodyEvent>(asked.Count);
+        foreach (var (item, column, reading, stored) in await StoredTogetherAsync(opening, asked, cancellationToken).ConfigureAwait(false))
+        {
+            if (!stored.Found || stored.Envelope is null || stored.Withheld)
+            {
+                answers.Add(new ReadingTogether(item, Unread(stored)));
+            }
+            else if (RefusalTogether(lost, stored) is { } refused)
+            {
+                answers.Add(new ReadingTogether(item, refused));
+            }
+            else
+            {
+                events.Add(CustodyEvent.Of(CustodyAuthor.System, new CustodyItem(reading.Kind, item), reading.Step, reading.Reason));
+                answers.Add(new ReadingTogether(item, ContentReadOutcome.Read) { Open = () => protectedContent.Open(column, domainId, stored.Envelope, stored.Key!) });
+            }
+        }
+
+        var recorded = await ConflictRetry.RunAsync(
+            () => CustodyTransaction.RunAsync(dataSource, scope => CustodyAppend.AllAsync(scope, events, cancellationToken), cancellationToken),
+            result => result?.Outcome == CustodyOutcome.Conflict,
+            conflicts,
+            cancellationToken).ConfigureAwait(false);
+        return recorded is null or { Outcome: CustodyOutcome.Appended }
+            ? answers
+            : [.. answers.Select(answer => answer.Open is null ? answer : new ReadingTogether(answer.Item, ContentReadOutcome.NotRecorded))];
+    }
+
+    // An envelope whose header was changed names no label, and must not stop the reading of the others.
+    private ContentReadOutcome? RefusalTogether(IReadOnlySet<string> lost, StoredValue stored)
+    {
+        try
+        {
+            return SealedValueRefusal.Of(lost, protectedContent, stored.Envelope!, stored.Key!)?.Outcome;
+        }
+        catch (EnvelopeRefusedException)
+        {
+            return ContentReadOutcome.LabelMissing;
+        }
+    }
+
+    // The transaction ends before the chain is written, so that no connection is held while another is waited for.
+    private static async Task<List<(long Item, ProtectedColumn Column, ColumnReading Reading, StoredValue Stored)>> StoredTogetherAsync(
+        Func<Task<ContentTransaction>> opening, IReadOnlyList<(long Item, ProtectedColumn Column)> asked, CancellationToken cancellationToken)
+    {
+        var values = new List<(long, ProtectedColumn, ColumnReading, StoredValue)>(asked.Count);
+        var transaction = await opening().ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            foreach (var (item, column) in asked)
+            {
+                var reading = ReadingOf(column) ?? throw new ArgumentException("The column is not a protected column of the content.", nameof(asked));
+                values.Add((item, column, reading, await ReadStoredAsync(transaction, new Lookup(reading.Query, item, First: false), cancellationToken).ConfigureAwait(false)));
+            }
+        }
+
+        return values;
+    }
 
     private async Task<ContentReadResult> ReadingAsync(ContentRead request, bool first, Lookup? held, CancellationToken cancellationToken)
     {
@@ -104,20 +166,10 @@ public sealed class ProtectedContentReader
     private Task<ContentReadResult?> RefusedBeforeRecordingAsync(StoredValue stored, CancellationToken cancellationToken) =>
         SealedValueRefusal.OfAsync(dataSource, protectedContent, stored.Envelope!, stored.Key!, cancellationToken);
 
-    private Task<ContentTransaction> OpeningAsync(ContentRead request, Lookup lookup, CancellationToken cancellationToken)
-    {
-        if (lookup.Opening is { } opening)
-        {
-            return opening(request.DomainId, cancellationToken);
-        }
-
-        return ContentTransaction.BeginAsync(dataSource, request.Actor, request.DomainId, cancellationToken);
-    }
-
     // The grant is looked up before the content, so that a person without one leaves no reading of the table in the server's log.
     private async Task<StoredValue> FetchAsync(ContentRead request, ColumnReading reading, Lookup lookup, CancellationToken cancellationToken)
     {
-        var transaction = await OpeningAsync(request, lookup, cancellationToken).ConfigureAwait(false);
+        var transaction = await ContentTransaction.BeginAsync(dataSource, request.Actor, request.DomainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             var reader = reading.UnderGrant ? request.Actor.Author.PersonId : null;
@@ -217,11 +269,7 @@ public sealed class ProtectedContentReader
         public bool UnderGrant { get; init; }
     }
 
-    private sealed record Lookup(string Statement, long Id, bool First, NpgsqlParameter[]? Bound = null)
-    {
-        /// <summary>Opens the transaction the row is read in, when it is not the one of who asks.</summary>
-        public Func<int, CancellationToken, Task<ContentTransaction>>? Opening { get; init; }
-    }
+    private sealed record Lookup(string Statement, long Id, bool First, NpgsqlParameter[]? Bound = null);
 
     private sealed record StoredValue(bool Found, long RowId, byte[]? Envelope, bool Emptied = false, ContentKey? Key = null, ItemAccommodation? Accommodation = null)
     {

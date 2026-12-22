@@ -134,7 +134,8 @@ material desde a última conferência dela. A categoria que já teve o exemplo r
 conferência, porque não aparece em tela nenhuma.
 
 A partida registra na cadeia, como do sistema, a versão que voltou e o último item do domínio
-naquele momento. A conferência leva cerca de 15 ms por item do domínio, pela medida da #1411.
+naquele momento. A conferência leva cerca de 15 ms por item do domínio, pela medida da #1411, de
+quando cada leitura entrava sozinha na cadeia; hoje entram juntas, até 500 itens por vez.
 Partir de novo com a versão em uso não confere nada, e o domínio que nunca trocou de versão não
 paga esse tempo. O material que outro processo do núcleo grava durante a partida não é visto.
 

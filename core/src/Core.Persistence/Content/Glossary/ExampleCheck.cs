@@ -12,13 +12,16 @@ namespace Core.Persistence.Content.Glossary;
 
 /// <summary>
 /// The work of the system that looks for an example, of an entry or of a category, whole, in the original and in the pseudonymized text of every item of the domain, of the batches accepted and of the
-/// ones under review, each reading recorded in the chain as the system's before the text is opened. Case, spacing and an accent written apart from its letter tell no two texts apart; an example
+/// ones under review, each reading recorded in the chain as the system's before the text is opened, those of many items in one transaction. Case, spacing and an accent written apart from its letter tell no two texts apart; an example
 /// changed or cut from the material is not found. An example found leaves in the chain who asked for the entry and in which domain, and nothing of the example nor of the item.
 /// </summary>
 public sealed class ExampleCheck
 {
     // Another writer of the chain is a passing conflict, and not an item that does not open.
     private static readonly RetryPlan Conflicts = RetryPlan.Fixed(3, TimeSpan.FromMilliseconds(200));
+
+    /// <summary>How many items have their readings recorded in one transaction: whoever else writes to the chain waits for its commit and tries again while the next ones are read, which must last longer than the wait between their attempts.</summary>
+    internal int ItemsTogether { get; init; } = 500;
 
     // The core runs with the invariant globalization, under which string.Normalize changes nothing, so the letters are joined here.
     // shortcut: only the accented letters of U+00C0 to U+00FF, which cover Portuguese; add the other blocks when a domain has material in a script that needs them.
@@ -51,7 +54,7 @@ public sealed class ExampleCheck
     /// The refusal of the example: it occurs in the material, or how many items could not be opened to say; none when every text was read and none holds it. The items seen are not looked in,
     /// and the ones looked in are seen from then on.
     /// </summary>
-    // shortcut: one event and one opening per text, about 15 ms an item, so whoever writes waits longer the more items the domain has; make it a queued work when that wait passes 10 s.
+    // shortcut: one event and one opening per text, so whoever writes waits longer the more items the domain has; make it a queued work when that wait passes 10 s.
     internal async Task<GlossaryRecording?> RefusalAsync(int domainId, long personId, string example, HashSet<long> seen, CancellationToken cancellationToken)
     {
         var (found, unopened) = await LookAsync(domainId, seen, lostStops: true, text => OccursIn([text], example), cancellationToken).ConfigureAwait(false);
@@ -126,23 +129,26 @@ public sealed class ExampleCheck
     private async Task<(bool Stopped, int Unopened)> LookAsync(int domainId, HashSet<long> seen, bool lostStops, Func<string, bool> isLast, CancellationToken cancellationToken)
     {
         var unopened = 0;
-        foreach (var item in (await ItemsAsync(domainId, cancellationToken).ConfigureAwait(false)).Where(seen.Add))
+        foreach (var items in (await ItemsAsync(domainId, cancellationToken).ConfigureAwait(false)).Where(seen.Add).Chunk(ItemsTogether))
         {
-            var opened = true;
-            foreach (var column in new[] { ContentColumns.RawText, ContentColumns.PseudonymizedText })
+            var closed = new HashSet<long>();
+            foreach (var reading in await ReadAsync(domainId, items, cancellationToken).ConfigureAwait(false))
             {
-                var (outcome, text) = await TextAsync(domainId, item, column, cancellationToken).ConfigureAwait(false);
+                var text = TextOf(reading);
                 if (text is not null && isLast(Evened(text)))
                 {
                     return (true, unopened);
                 }
 
                 // One emptied since the list was read or that never had the text holds nothing an example could have come from; one withheld has the text, which was not looked in.
-                opened &= outcome is ContentReadOutcome.Read or ContentReadOutcome.Emptied or ContentReadOutcome.Empty or ContentReadOutcome.NotFound
-                    || (outcome == ContentReadOutcome.KeyLossDeclared && !lostStops);
+                if (text is null && reading.Outcome is not (ContentReadOutcome.Emptied or ContentReadOutcome.Empty or ContentReadOutcome.NotFound)
+                    && (lostStops || reading.Outcome != ContentReadOutcome.KeyLossDeclared))
+                {
+                    _ = closed.Add(reading.Item);
+                }
             }
 
-            unopened += opened ? 0 : 1;
+            unopened += closed.Count;
         }
 
         return (false, unopened);
@@ -166,17 +172,24 @@ public sealed class ExampleCheck
         return appended.Outcome == CustodyOutcome.Appended;
     }
 
-    private async Task<(ContentReadOutcome? Outcome, string? Text)> TextAsync(int domainId, long item, ProtectedColumn column, CancellationToken cancellationToken)
+    private Task<IReadOnlyList<ReadingTogether>> ReadAsync(int domainId, long[] items, CancellationToken cancellationToken) =>
+        reader.ReadTogetherAsync(
+            () => OpeningAsync(dataSource, domainId, cancellationToken),
+            domainId,
+            [.. items.SelectMany(item => new[] { (item, ContentColumns.RawText), (item, ContentColumns.PseudonymizedText) })],
+            Conflicts,
+            cancellationToken);
+
+    // None when the text was not read, or was changed and no longer opens.
+    private static string? TextOf(ReadingTogether reading)
     {
         try
         {
-            var read = await ConflictRetry.RunAsync(
-                () => reader.ReadInAsync((domain, token) => OpeningAsync(dataSource, domain, token), column, domainId, item, cancellationToken), result => result.Refusal?.Outcome == CustodyOutcome.Conflict, Conflicts, cancellationToken).ConfigureAwait(false);
-            return (read.Outcome, read.Text);
+            return reading.Open?.Invoke();
         }
         catch (Exception refused) when (refused is EnvelopeRefusedException or CryptographicException)
         {
-            return (null, null);
+            return null;
         }
     }
 

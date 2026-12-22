@@ -55,10 +55,11 @@ internal sealed record Redistribution(string Seed, int Left, IReadOnlyDictionary
     /// <summary>Writes what each person receives; the answer of the chain that refused one of them, or none.</summary>
     internal async Task<CustodyResult?> WriteAsync(CustodyScope scope, CampaignAct act, long campaign, CancellationToken cancellationToken)
     {
+        IReadOnlyList<long> returning = [];
         foreach (var (person, items) in Given.Where(share => share.Value.Count > 0))
         {
             var assignment = new AssignmentAct(CustodyAuthor.Person(act.PersonId), new CustodyItem(CustodyItemKind.Campaign, campaign), act.DomainId, person);
-            if (await AssignmentWriting.MakeAsync(scope, assignment, (campaign, Seed, []), items, cancellationToken).ConfigureAwait(false) is { Outcome: not CustodyOutcome.Appended } refused)
+            if (await AssignmentWriting.MakeAsync(scope, assignment, (campaign, Seed, returning), items, cancellationToken).ConfigureAwait(false) is { Outcome: not CustodyOutcome.Appended } refused)
             {
                 return refused;
             }

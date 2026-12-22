@@ -79,7 +79,7 @@ public sealed class AnnotationRouteTests
 
         foreach (var label in first.Taxonomy.Categories.Select(category => first.Taxonomy.Label(category)))
         {
-            var (recorded, _) = await first.PostAsync(first.Item, label);
+            var (recorded, _) = await first.PostAsync(await first.AnotherItemAsync(), label);
             var (refused, body) = await second.PostAsync(second.Item, label);
 
             Assert.Equal(HttpStatusCode.Created, recorded);
@@ -195,22 +195,22 @@ public sealed class AnnotationRouteTests
 
     [DatabaseTheory]
     [ClassData(typeof(RehearsalFolders))]
-    public async Task CorrectionPointsTheOneBeforeOnlyOnce(string rehearsal)
+    public async Task CorrectionOfAnItemAlreadyRecordedAnswersAsOneThatDoesNotExist(string rehearsal)
     {
         await using var world = await MarkingWorld.CreateAsync(rehearsal);
         var names = world.Taxonomy;
         var label = names.Label(names.First);
-        var (_, first) = await world.PostAsync(world.Item, label);
+        var load = (await world.OpenAsync(world.Item)).Body.GetProperty("load").GetString();
+        var (_, first) = await world.PostWithAsync(world.Item, label, load);
         var id = first.GetProperty("id").GetInt64();
         var corrects = label[..^1] + ",\"corrects\":" + id.ToString(CultureInfo.InvariantCulture) + "}";
 
-        var (corrected, _) = await world.PostAsync(world.Item, corrects);
-        var (again, _) = await world.PostAsync(world.Item, corrects);
-        var (nowhere, _) = await world.PostAsync(world.Item, label[..^1] + ",\"corrects\":999999}");
+        var (corrected, said) = await world.PostWithAsync(world.Item, corrects, load);
+        var (nowhere, unknown) = await world.PostWithAsync(world.Item, label[..^1] + ",\"corrects\":999999}", load);
 
-        Assert.Equal((HttpStatusCode.Created, HttpStatusCode.Conflict, HttpStatusCode.NotFound), (corrected, again, nowhere));
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound, Detail(unknown)), (corrected, nowhere, Detail(said)));
         Assert.Equal(
-            ["-|false", $"{id}|true"],
+            ["-|false"],
             await world.ReadAsync("SELECT concat_ws('|', coalesce(corrects::text, '-'), not_independent::text) FROM content.annotation ORDER BY id"));
     }
 

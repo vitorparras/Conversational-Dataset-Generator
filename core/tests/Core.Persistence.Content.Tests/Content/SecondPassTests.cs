@@ -18,6 +18,10 @@ public sealed class SecondPassTests
         + "scope_first_item, scope_last_item, scope_neighbour_read, scope_items_read, support_whole, campaign_id) "
         + "VALUES (1, @author, '" + SeededAnnotations.Version + "', 'item', @item, 'decided', 'zqx-cat-a', 'zqx-cat-a', false, 'zqx-eixo/alto', 'created', @item, @item, false, 1, true, " + SeededAnnotations.OpenCampaign + ")";
 
+    private static readonly string PassOnSpan = Pass
+        .Replace("item_id, outcome", "item_id, span_start, span_end, span_unit, outcome", StringComparison.Ordinal)
+        .Replace("'item', @item", "'span', @item, 0, 3, 'code-point'", StringComparison.Ordinal);
+
     private const string ItsEvent =
         "INSERT INTO public.custody_event (actor_person_id, item_kind, item_id, step, reason) "
         + "SELECT @author, 'annotation', max(id), 'annotation_recorded', 'administrative_act' FROM content.annotation";
@@ -47,14 +51,31 @@ public sealed class SecondPassTests
         var (author, item) = (await world.PersonAsync("zqx-active"), await ItemAsync(world));
 
         await using var first = await ContentTransaction.BeginAsync(world.DataSource, ContentActor.Person(author), 1, IsolationLevel.Serializable, Token);
+        await ExecuteAsync(first, PassOnSpan, ("author", author), ("item", item));
+        await ExecuteAsync(first, ItsEvent, ("author", author));
+        var later = OnSpanAsync(world, author, item, (0, 3));
+        await Contention.UntilSomeoneWaitsAsync(world);
+        await first.CommitAsync(Token);
+        await later;
+
+        Assert.Equal("false,true", await MarksAsync(world));
+    }
+
+    [DatabaseFact]
+    public async Task TwoRecordingsOfAnItemAtOnceLeaveOne()
+    {
+        await using var world = await WorldAsync();
+        var (author, item) = (await world.PersonAsync("zqx-active"), await ItemAsync(world));
+
+        await using var first = await ContentTransaction.BeginAsync(world.DataSource, ContentActor.Person(author), 1, IsolationLevel.Serializable, Token);
         await ExecuteAsync(first, Pass, ("author", author), ("item", item));
         await ExecuteAsync(first, ItsEvent, ("author", author));
         var later = SeededAnnotations.TryRecordAsync(world.DataSource, SeededAnnotations.Row(1, author, item));
         await Contention.UntilSomeoneWaitsAsync(world);
         await first.CommitAsync(Token);
 
-        Assert.Equal(AnnotationOutcome.Recorded, (await later).Outcome);
-        Assert.Equal("false,true", await MarksAsync(world));
+        Assert.Equal(AnnotationOutcome.ItemNotFound, (await later).Outcome);
+        Assert.Equal("false", await MarksAsync(world));
     }
 
     [DatabaseFact]

@@ -38,7 +38,18 @@ internal static class WorkListScreensEndpoint
             [nameof(WorkListScreen.WithoutCampaign)] =
                 domain is not null && await campaigns.CurrentAsync(new CampaignAct(domain.Id, RequestReader.ReaderOf(context)), context.RequestAborted) is null,
             [nameof(WorkListScreen.Situation)] = situation,
+            [nameof(WorkListScreen.Recorded)] = RecordedOf(query),
         };
         return ScreenResult.Of(context, typeof(WorkListScreen), WorkListScreen.Title, screen);
+    }
+
+    private static WorkListScreen.Outcome? RecordedOf(IQueryCollection address)
+    {
+        if (!address.ContainsKey(WorkListScreen.RecordedKey))
+        {
+            return null;
+        }
+
+        return address.ContainsKey(WorkListScreen.BeforeKey) ? WorkListScreen.Outcome.Before : WorkListScreen.Outcome.Now;
     }
 }

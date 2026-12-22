@@ -45,10 +45,10 @@ public sealed class AnnotationProvenanceTests
         world.Mechanism = SuggestionMechanism.Exercise;
 
         var (equal, _) = await world.PostAsync(world.Item, names.Label(names.First));
-        var (part, _) = await world.PostAsync(world.Item, names.Label(names.Last, names.First));
-        var (nothing, _) = await world.PostAsync(world.Item, names.Label(names.Last));
+        var (part, _) = await world.PostAsync(await world.AnotherItemAsync(), names.Label(names.Last, names.First));
+        var (nothing, _) = await world.PostAsync(await world.AnotherItemAsync(), names.Label(names.Last));
         world.Mechanism = SuggestionMechanism.None;
-        var (unserved, _) = await world.PostAsync(world.Item, names.Label(names.First));
+        var (unserved, _) = await world.PostAsync(await world.AnotherItemAsync(), names.Label(names.First));
 
         Assert.Equal([HttpStatusCode.Created, HttpStatusCode.Created, HttpStatusCode.Created, HttpStatusCode.Created], [equal, part, nothing, unserved]);
         Assert.Equal(["accepted|exercicio-1", "corrected|exercicio-1", "created|-", "created|-"], await world.ReadAsync(Provenances));
@@ -63,7 +63,7 @@ public sealed class AnnotationProvenanceTests
 
         var (unserved, _) = await world.PostAsync(world.Item, names.Label(names.Last)[..^1] + ""","provenance":"accepted"}""");
         world.Mechanism = SuggestionMechanism.Exercise;
-        var (equal, _) = await world.PostAsync(world.Item, names.Label(names.First)[..^1] + ""","provenance":"created"}""");
+        var (equal, _) = await world.PostAsync(await world.AnotherItemAsync(), names.Label(names.First)[..^1] + ""","provenance":"created"}""");
 
         Assert.Equal((HttpStatusCode.Created, HttpStatusCode.Created), (unserved, equal));
         Assert.Equal(["created|-", "accepted|exercicio-1"], await world.ReadAsync(Provenances));
@@ -98,7 +98,7 @@ public sealed class AnnotationProvenanceTests
         var before = await world.ReadAsync(Whole);
 
         world.Mechanism = SuggestionMechanism.None;
-        var (status, _) = await world.PostAsync(world.Item, names.Label(names.First));
+        var (status, _) = await world.PostAsync(await world.AnotherItemAsync(), names.Label(names.First));
 
         Assert.Equal(HttpStatusCode.Created, status);
         var after = await world.ReadAsync(Whole);

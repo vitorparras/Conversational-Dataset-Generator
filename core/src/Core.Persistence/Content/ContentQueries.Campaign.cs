@@ -87,10 +87,12 @@ public static partial class ContentQueries
         + "JOIN content.taxonomy_version v ON v.domain_id = c.domain_id AND v.version = c.taxonomy_version CROSS JOIN LATERAL (SELECT pg_catalog.regexp_replace(t.entry, '^.*/', ''), t.place "
         + "FROM pg_catalog.unnest(pg_catalog.string_to_array(v.categories, E'\\n')) WITH ORDINALITY AS t (entry, place)) AS k (category, place) WHERE c.id = @campaign ORDER BY k.place";
 
+    /// <summary>The items drawn to come back to each person, of every campaign.</summary>
+    internal const string ReadItemsReturning = "SELECT r.campaign_id, r.person_id, r.item_id FROM content.assignment r WHERE r.passage = 2";
+
     /// <summary>Whether the annotation <c>n</c> is what its author read again in an item that came back to them, instead of a correction or of the reading of an item known from before.</summary>
     private const string IsSecondPass =
-        "(n.not_independent AND n.corrects IS NULL AND n.target_kind = 'item' AND EXISTS (SELECT 1 FROM content.assignment r "
-        + "WHERE r.campaign_id = n.campaign_id AND r.person_id = n.author_id AND r.item_id = n.item_id AND r.passage = 2)) ";
+        "(n.not_independent AND n.corrects IS NULL AND n.target_kind = 'item' AND (n.campaign_id, n.author_id, n.item_id) IN (" + ReadItemsReturning + ")) ";
 
     /// <summary>The items of the campaign that the draw gave to two people.</summary>
     internal const string ReadDrawnPairs =

@@ -117,10 +117,10 @@ internal sealed class MarkingWorld : IAsyncDisposable
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
                 .AddSingleton(new DomainListing(source)).AddSingleton<DomainGrants>(new RegisteredDomainGrants(source))
                 .AddSingleton(new AnnotationDrafts(source, DraftLifetime))
-                .AddSingleton(new Annotations(source, TimeProvider.System, SeededAnnotations.Alike)).AddSingleton(new Assignments(source))
+                .AddSingleton(new Annotations(source, TimeProvider.System, SeededAnnotations.Alike)).AddSingleton(new WorkList(source, DraftLifetime))
                 .AddSingleton(new Campaigns(source, TimeProvider.System, CampaignDraws.Drawing))
                 .AddSingleton(new PersonalDataReports(source, TimeProvider.System)).AddSingleton(new ItemReports(source, TimeProvider.System))
-                .AddSingleton(new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(world.Key).BuildServiceProvider()).AddSingleton(TimeProvider.System).AddSingleton(ReadingDesk.Of)
+                .AddSingleton(new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(world.Key).BuildServiceProvider()).AddSingleton(TimeProvider.System).AddSingleton(CompositionRoot.ReadingDeskOf)
                 .AddTransient(_ => new MarkingDesk(world.kept, world.Mechanism, world.Forms)).AddTransient(_ => world.Opened)
                 .AddSingleton<RecordedLog>().AddSingleton<ILoggerProvider>(provider => provider.GetRequiredService<RecordedLog>()),
             routes =>
@@ -130,6 +130,7 @@ internal sealed class MarkingWorld : IAsyncDisposable
                 MarkingEndpoint.Map(routes);
                 MarkingScreensEndpoint.Map(routes);
                 MarkingDraftEndpoint.Map(routes);
+                WorkListScreensEndpoint.Map(routes);
             },
             Token);
         world.session = world.host.Sessions.Open(SubmissionWorld.Person);
@@ -192,6 +193,9 @@ internal sealed class MarkingWorld : IAsyncDisposable
         return (batch, items);
     }
 
+    /// <summary>Another item of the person, on its own, for an annotation that is not of <see cref="Item"/>.</summary>
+    internal async Task<long> AnotherItemAsync() => (await MaterialAsync("comment", "zqx-texto")).Item;
+
     /// <summary>Opens the form of the item given as the person of the session: the status, and the body read as JSON, a problem included.</summary>
     internal Task<(HttpStatusCode Status, JsonElement Body)> OpenAsync(long item) => OpenAtAsync(item.ToString(CultureInfo.InvariantCulture));
 
@@ -230,6 +234,12 @@ internal sealed class MarkingWorld : IAsyncDisposable
     /// <summary>The screen of the item given as the browser asks it, as the person of the session unless another is given, with the mark of its query; with fields, the form posted, a field as often as it comes, until the browser leaves.</summary>
     internal Task<Reply> ScreenAsync(long item, IEnumerable<KeyValuePair<string, string>>? fields = null, long? person = null, string mark = "", CancellationToken leaving = default) =>
         AnsweredAsync($"{ScreenPaths.MarkingItemOf(item)}?{mark}", fields, person, leaving);
+
+    /// <summary>The list of the person of the session, at its own address or at the one given, which leads to it.</summary>
+    internal Task<Reply> ListAsync(string address = ScreenPaths.WorkList) => PageAsync(address);
+
+    /// <summary>The page of the address given as the browser asks it, as the person of the session; with fields, the form posted.</summary>
+    internal Task<Reply> PageAsync(string address, IEnumerable<KeyValuePair<string, string>>? fields = null) => AnsweredAsync(address, fields, person: null, Token);
 
     /// <summary>The glossary beside the form of the item given as the browser asks it, as the person of the session unless another is given; with fields, the form posted.</summary>
     internal Task<Reply> GlossaryScreenAsync(long item, IEnumerable<KeyValuePair<string, string>>? fields = null, long? person = null) =>
@@ -313,6 +323,16 @@ internal sealed class MarkingWorld : IAsyncDisposable
         var item = ItemTexts.PseudonymizedItem("zqx-bruto-b", null, "zqx-pseudonimizado-b");
         return Assert.NotNull((await writer.AddPseudonymizedItemAsync(SubmissionWorld.Domain, SubmissionWorld.Domain, item, Token)).ItemId);
     }
+
+    /// <summary>Gives the person of the session the second reading of the item given, as the opening that drew it does; the campaign of the world waits no day for it.</summary>
+    internal Task ReturnAsync(long item) => submissions.Database.RunAsOwnerAsync(
+        "ALTER TABLE content.assignment DISABLE TRIGGER assignment_needs_event",
+        $"SELECT set_config('app.actor', 'system:copy', false), set_config('app.domain', '{SubmissionWorld.Domain}', false)",
+        "INSERT INTO content.assignment (domain_id, person_id, item_id, campaign_id, position, passage, seed) SELECT a.domain_id, a.person_id, a.item_id, a.campaign_id, "
+        + "(SELECT max(p.position) + 1 FROM content.assignment p WHERE p.campaign_id = a.campaign_id AND p.person_id = a.person_id), 2, a.seed FROM content.assignment a "
+        + string.Create(CultureInfo.InvariantCulture, $"WHERE a.person_id = {SubmissionWorld.Person} AND a.item_id = {item} AND a.passage = 1 AND a.removed_at IS NULL"),
+        "SELECT set_config('app.domain', '', false)",
+        "ALTER TABLE content.assignment ENABLE ALWAYS TRIGGER assignment_needs_event");
 
     /// <summary>Takes the assignment of the item given from the person of the session.</summary>
     internal async Task RemoveAssignmentAsync(long item) =>

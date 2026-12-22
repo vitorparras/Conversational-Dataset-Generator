@@ -1,4 +1,5 @@
 using System.Data;
+using Core.Persistence.Content.Assigning;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Domains;
@@ -95,7 +96,8 @@ public sealed class AnnotationDrafts
             var scope = transaction.AsCustodyScope();
             try
             {
-                if (await ScalarAsync(scope, (ContentQueries.ReadAssignmentsInForce, TargetOf(personId, itemId)), cancellationToken).ConfigureAwait(false) is null)
+                var reach = await ScalarAsync(scope, (ContentQueries.ReadItemReach, [.. TargetOf(personId, itemId), LifetimeOf()]), cancellationToken).ConfigureAwait(false) as int?;
+                if (reach is null || (reach == (int)ItemReach.ForTheWhole && !draft.Whole))
                 {
                     return DraftOutcome.NotAssigned;
                 }

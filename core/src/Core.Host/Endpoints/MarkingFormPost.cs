@@ -14,7 +14,7 @@ internal static class MarkingFormPost
     /// <summary>Records what the form posted for the person, the domain and the item given; none when the host has nothing to record with.</summary>
     internal static async Task<Posted?> RecordAsync(MarkingSources sources, ServedForm target, IFormCollection form)
     {
-        if (sources is not { Desk: { } reading, Marking: { } desk, Opened: { } forms, Store: { } store, Assignments: { } assignments }
+        if (sources is not { Desk: { } reading, Marking: { } desk, Opened: { } forms, Store: { } store, Queue: { } queue }
             || desk.InForce.Of(target.Domain) is not { Taxonomy: var taxonomy })
         {
             return null;
@@ -29,7 +29,7 @@ internal static class MarkingFormPost
 
         // A second click aborts the first request of the browser: the recording both share must not be cancelled with it.
         var before = opened.Recorded;
-        var parts = new MarkingParts(store, assignments, reading, desk.Forms, taxonomy) { Support = given.Undecided ? null : given.Support };
+        var parts = new MarkingParts(store, queue, reading, desk.Forms, taxonomy) { Support = given.Undecided ? null : given.Support };
         var marked = given.Whole ? target with { Item = null, Batch = target.Material } : target;
         var content = ContentOf(given);
         var unfit = before && !IsMalformed(form) ? MarkingForm.Problem.None : UnfitOf(form, target, given, conflicts);
@@ -46,7 +46,7 @@ internal static class MarkingFormPost
 
         return (answer is null ? unfit : ProblemOf(answer)) switch
         {
-            MarkingForm.Problem.None when answer?.Result?.Outcome == AnnotationOutcome.Recorded => new Posted(before ? MarkingScreen.Outcome.Before : MarkingScreen.Outcome.Now, null),
+            MarkingForm.Problem.None when answer?.Result?.Outcome == AnnotationOutcome.Recorded => new Posted(before ? WorkListScreen.Outcome.Before : WorkListScreen.Outcome.Now, null),
             MarkingForm.Problem.None => new Posted(null, null),
             MarkingForm.Problem.Expired => Expired(sources, target, given),
             var problem and (MarkingForm.Problem.OtherPageMarked or MarkingForm.Problem.OtherCampaign) => UnderAnother(sources, target, given, form, problem),
@@ -110,9 +110,21 @@ internal static class MarkingFormPost
     private static Posted Expired(MarkingSources sources, ServedForm target, MarkingForm.Marked given) =>
         new(null, MarkingFormPage.Open(sources, target) is { } opened ? opened with { Given = given, Refused = MarkingForm.Problem.Expired } : null);
 
-    // The page recorded another annotation before, or at once, in another tab: what came now goes back under a new opening, beside the one recorded.
-    private static Posted Another(MarkingSources sources, ServedForm target, MarkingForm.Marked given, AnnotationRow recorded) =>
-        new(null, MarkingFormPage.Open(sources, target) is { } opened ? opened with { Given = given, Refused = MarkingForm.Problem.AnotherRecorded, Recorded = recorded } : null);
+    // The page recorded another annotation before, or at once, in another tab: what came now goes back under a new opening, beside the one recorded. A decision on the item is never shown
+    // again, and the item takes no other.
+    private static Posted Another(MarkingSources sources, ServedForm target, MarkingForm.Marked given, AnnotationRow recorded)
+    {
+        var ofItem = recorded.BatchId is null;
+        if (ofItem && !given.Whole)
+        {
+            return new(WorkListScreen.Outcome.Before, null);
+        }
+
+        var shown = ofItem ? null : recorded;
+        return new(null, MarkingFormPage.Open(sources, target) is { } opened
+            ? opened with { Given = given, Refused = MarkingForm.Problem.AnotherRecorded, Recorded = shown }
+            : null);
+    }
 
     // Under a new opening, since the same page sent again by a reload still goes on from what it had shown, and one of another campaign never records in this one; what was read under the old
     // one was read by the same person.
@@ -252,5 +264,5 @@ internal static class MarkingFormPost
     };
 
     /// <summary>What became of the form posted: recorded now or by an earlier sending, or the form to give back; neither when the item is no longer of the person.</summary>
-    internal sealed record Posted(MarkingScreen.Outcome? Recorded, MarkingForm.View? Refused);
+    internal sealed record Posted(WorkListScreen.Outcome? Recorded, MarkingForm.View? Refused);
 }

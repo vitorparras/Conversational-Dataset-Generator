@@ -89,7 +89,7 @@ internal sealed class ReversalCase : IAsyncDisposable
                         .AddSingleton(new MarkingDesk(kept, SuggestionMechanism.Exercise, new MarkingForms(TimeProvider.System)))
                         .AddSingleton(new OpenedForms(TimeProvider.System))
                         .AddSingleton(provider => new Annotations(provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System, SeededAnnotations.Alike))
-                        .AddSingleton(provider => new Assignments(provider.GetRequiredService<NpgsqlDataSource>()))
+                        .AddSingleton(provider => new WorkList(provider.GetRequiredService<NpgsqlDataSource>(), TimeSpan.FromDays(7)))
                         .AddSingleton(provider => new Campaigns(
                             provider.GetRequiredService<NpgsqlDataSource>(), TimeProvider.System, CampaignDraws.Drawing))
                         .AddSingleton(provider => new CampaignAssignments(
@@ -102,6 +102,7 @@ internal sealed class ReversalCase : IAsyncDisposable
                     BatchRoutes.Map(routes);
                     MarkingScreensEndpoint.Map(routes);
                     MarkingDraftEndpoint.Map(routes);
+                    WorkListScreensEndpoint.Map(routes);
                     CodebookScreensEndpoint.Map(routes);
                     CampaignScreensEndpoint.Map(routes);
                     AssignmentScreensEndpoint.Map(routes);

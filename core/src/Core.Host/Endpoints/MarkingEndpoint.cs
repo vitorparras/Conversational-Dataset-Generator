@@ -36,10 +36,10 @@ internal static class MarkingEndpoint
             .Gated();
 
     private static async Task<IResult> RecordAsync(
-        [FromBody] AnnotationRequest asked, HttpContext context, [FromServices] DomainListing? listing, [FromServices] Annotations? store, [FromServices] Assignments? assignments,
+        [FromBody] AnnotationRequest asked, HttpContext context, [FromServices] DomainListing? listing, [FromServices] Annotations? store, [FromServices] WorkList? queue,
         [FromServices] ReadingDesk? reading, [FromServices] MarkingDesk desk)
     {
-        if (listing is null || store is null || assignments is null || reading is null)
+        if (listing is null || store is null || queue is null || reading is null)
         {
             return Results.Problem("o host serve sem banco declarado e não grava anotação", statusCode: StatusCodes.Status503ServiceUnavailable);
         }
@@ -56,7 +56,7 @@ internal static class MarkingEndpoint
         }
 
         var target = new ServedForm(RequestReader.ReaderOf(context), domain.Id, asked.Item, asked.Conversation);
-        var answer = await MarkingRecording.RecordAsync(new MarkingParts(store, assignments, reading, desk.Forms, loaded.Taxonomy), target, asked, context.RequestAborted);
+        var answer = await MarkingRecording.RecordAsync(new MarkingParts(store, queue, reading, desk.Forms, loaded.Taxonomy), target, asked, context.RequestAborted);
         if (answer.Defect is { } defect)
         {
             return Refused(defect);

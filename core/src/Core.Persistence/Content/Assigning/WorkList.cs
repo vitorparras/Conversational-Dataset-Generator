@@ -64,6 +64,21 @@ public sealed class WorkList
         }
     }
 
+    /// <summary>How the item is in the queue of the person. An item that comes back is told apart from a new one only to the server, never to the person.</summary>
+    /// <param name="domainId">The domain.</param>
+    /// <param name="personId">The person, who reads their own.</param>
+    /// <param name="itemId">The item.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public async Task<ItemReach> ReachAsync(int domainId, long personId, long itemId, CancellationToken cancellationToken)
+    {
+        var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Person(personId), domainId, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            Bound[] values = [.. ValuesOf(personId), new("item", NpgsqlDbType.Bigint, itemId)];
+            return (ItemReach)(await ScalarAsync(transaction.AsCustodyScope(), (ContentQueries.ReadItemReach, values), cancellationToken).ConfigureAwait(false) as int? ?? 0);
+        }
+    }
+
     private async Task<WorkTotals> CountingAsync(ContentTransaction transaction, long personId, CancellationToken cancellationToken) =>
         (await RowsAsync(
             transaction.AsCustodyScope(), ContentQueries.ReadMyWorkTotals, ValuesOf(personId), row => new WorkTotals(row.GetInt64(0), row.GetInt64(1)), cancellationToken)

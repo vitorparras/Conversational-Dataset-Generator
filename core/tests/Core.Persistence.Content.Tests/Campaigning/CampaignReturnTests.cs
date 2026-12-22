@@ -1,8 +1,11 @@
 using System.Globalization;
 using System.Text.Json;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Campaigning;
+using Core.Persistence.Content.Drafting;
 using Core.Persistence.Content.Measuring;
+using Core.Persistence.Tests.Content;
 using Core.Persistence.Tests.Fixtures;
 
 namespace Core.Persistence.Tests.Campaigning;
@@ -22,6 +25,8 @@ public sealed class CampaignReturnTests
         + "INSERT INTO content.replication_mark (domain_id, batch_id, item_id, message_position, first_item_id, first_message_position) "
         + "SELECT t.domain_id, t.batch_id, t.id, 0, t.id, 0 FROM content.item_text t WHERE t.id = @item; "
         + "ALTER TABLE content.replication_occurrence ENABLE TRIGGER USER; ALTER TABLE content.replication_mark ENABLE TRIGGER USER";
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [DatabaseFact]
     public async Task ItemComesBackOnlyAfterTheInterval()
@@ -59,6 +64,30 @@ public sealed class CampaignReturnTests
 
         Assert.Equal(AnnotationOutcome.Recorded, corrected.Outcome);
         Assert.Equal(returning, await world.MineAsync(person));
+    }
+
+    // A draft of the whole from before the interval, still offered when the item comes back, would tell the person that they had been there.
+    [DatabaseFact]
+    public async Task ItemComesBackOnlyWithNoDraftOfTheWholeFromBeforeTheInterval()
+    {
+        await using var ready = await CampaignCase.CreateAsync();
+        var (world, person) = (ready.World, ready.World.First);
+        var (_, items) = await world.MaterialAsync("conversation", 2, covered: false);
+        Assert.Equal(CampaignOutcome.Done, (await ready.OpenAsync(ready.Declared with { Form = "conversation", RepeatPercent = 100, RepeatDays = 1 })).Outcome);
+        var (drafts, whole) = (new AnnotationDrafts(world.Content.DataSource, TimeSpan.FromDays(7)), new AnnotationDraft { Categories = "zqx-cat-a", Principal = "zqx-cat-a", Whole = true });
+        var unread = await ReachesAsync(world, person, items);
+        _ = await drafts.KeepAsync(1, person, items[0], whole, Token);
+        await AnnotateAsync(ready, person, [.. items]);
+
+        var recorded = await ReachesAsync(world, person, items);
+        await CampaignCase.AgeAsync(world, TimeSpan.FromDays(1));
+        var due = await ReachesAsync(world, person, items);
+        _ = await drafts.KeepAsync(1, person, items[0], whole, Token);
+
+        Assert.Equal([ItemReach.FirstReading, ItemReach.FirstReading], unread);
+        Assert.Equal([ItemReach.ForTheWhole, ItemReach.None], recorded);
+        Assert.Equal([ItemReach.ForTheWhole, ItemReach.SecondReading], due);
+        Assert.Equal([ItemReach.SecondReading, ItemReach.SecondReading], await ReachesAsync(world, person, items));
     }
 
     [DatabaseFact]
@@ -124,6 +153,17 @@ public sealed class CampaignReturnTests
     }
 
     private static List<long> Sorted(string items) => [.. items.Split(',').Select(item => long.Parse(item, CultureInfo.InvariantCulture)).Order()];
+
+    private static async Task<List<ItemReach>> ReachesAsync(AssignmentWorld world, long person, IReadOnlyList<long> items)
+    {
+        var reaches = new List<ItemReach>();
+        foreach (var item in items)
+        {
+            reaches.Add(await world.Work.ReachAsync(1, person, item, Token));
+        }
+
+        return reaches;
+    }
 
     private static async Task<string> ReturningAsync(CampaignCase ready, long person) =>
         Assert.IsType<string>(await ready.World.Content.InDomainAsync(ContentActor.Person(ready.World.Curator), 1, Returning, ("person", person)));

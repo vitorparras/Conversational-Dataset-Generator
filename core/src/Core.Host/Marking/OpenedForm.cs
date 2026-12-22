@@ -49,6 +49,19 @@ internal sealed class OpenedForm
         }
     }
 
+    /// <summary>Whether an annotation was recorded from this opening, the one under way included, which the database may hold already.</summary>
+    internal async Task<bool> HasRecordedAsync()
+    {
+        Task? sending;
+        lock (turn)
+        {
+            sending = recording;
+        }
+
+        await (sending ?? Task.CompletedTask).ConfigureAwait(ConfigureAwaitOptions.SuppressThrowing);
+        return Recorded;
+    }
+
     private async Task<MarkingAnswer> RunAsync(Func<Task<MarkingAnswer>> record)
     {
         var answer = await record();

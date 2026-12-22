@@ -184,7 +184,7 @@ public sealed class MarkingFormTests
     [InlineData(MarkingForm.Problem.Expired, "O formulário venceu e este envio não gravou nada.")]
     [InlineData(MarkingForm.Problem.NotRecorded, "A anotação não foi gravada.")]
     [InlineData(MarkingForm.Problem.Unfit, "não cabe na taxonomia em vigor")]
-    [InlineData(MarkingForm.Problem.AnotherRecorded, MarkingForm.AnotherRecorded)]
+    [InlineData(MarkingForm.Problem.AnotherRecorded, MarkingForm.ItemRecorded)]
     [InlineData(MarkingForm.Problem.OtherPageMarked, "Nada foi gravado: chegaram marcas de outra página deste item; confira e grave de novo.")]
     public async Task RefusalOfNoGroupIsSaidAtTheTopWhichTakesTheFocus(MarkingForm.Problem refused, string said)
     {
@@ -208,6 +208,7 @@ public sealed class MarkingFormTests
 
         var page = await RenderAsync(new(7, Synthetic, "zqx-abertura") { Given = AllThree, Refused = MarkingForm.Problem.AnotherRecorded, Recorded = recorded });
 
+        Assert.Contains(MarkingForm.AnotherRecorded, page.QuerySelector(".notice--error")!.TextContent, StringComparison.Ordinal);
         var listed = page.GetElementById(KeptMarking.Id)!.TextContent;
         Assert.All(["Item 7", LabelOf("zqx-cat-b"), "Eixo ZQX", "O alvo inteiro"], said => Assert.Contains(said, listed, StringComparison.Ordinal));
         Assert.DoesNotContain(LabelOf("zqx-cat-a1"), listed, StringComparison.Ordinal);
@@ -253,6 +254,15 @@ public sealed class MarkingFormTests
     }
 
     [Fact]
+    public async Task ItemRecordedOffersOnlyTheWhole()
+    {
+        var page = await RenderAsync(new(7, Synthetic, "zqx-abertura"), "conversation", wholeAlone: true);
+
+        var level = Assert.Single(Radios(page, MarkingForm.LevelField));
+        Assert.Equal((MarkingForm.WholeLevel, true), (level.Value, level.IsChecked));
+    }
+
+    [Fact]
     public async Task DomainWithoutTaxonomyOffersNothingToSend()
     {
         var page = await RenderAsync(null);
@@ -269,6 +279,11 @@ public sealed class MarkingFormTests
 
     private static List<IHtmlInputElement> Radios(IHtmlDocument page, string field) => [.. page.QuerySelectorAll<IHtmlInputElement>($"input[type=radio][name={field}]")];
 
-    private static Task<IHtmlDocument> RenderAsync(MarkingForm.View? shown, string? wholeOf = null) =>
-        ScreenPattern.DocumentAsync(typeof(MarkingForm), new Dictionary<string, object?> { [nameof(MarkingForm.Shown)] = shown, [nameof(MarkingForm.WholeOf)] = wholeOf });
+    private static Task<IHtmlDocument> RenderAsync(MarkingForm.View? shown, string? wholeOf = null, bool wholeAlone = false) =>
+        ScreenPattern.DocumentAsync(typeof(MarkingForm), new Dictionary<string, object?>
+        {
+            [nameof(MarkingForm.Shown)] = shown,
+            [nameof(MarkingForm.WholeOf)] = wholeOf,
+            [nameof(MarkingForm.WholeAlone)] = wholeAlone,
+        });
 }

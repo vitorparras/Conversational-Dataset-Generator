@@ -10,7 +10,7 @@ namespace Core.Host.Tests;
 
 /// <summary>
 /// The screen of the progress rendered as the server renders it, before any route: each count in its row under the header of its column, a count hidden as too small in words, the
-/// batches only for the domain whole, and the notice that there is no campaign.
+/// batches only for the domain whole, the notice that there is no campaign or the campaign with its share and its total, and the date of the numbers.
 /// </summary>
 public sealed class ProgressScreenTests
 {
@@ -37,7 +37,52 @@ public sealed class ProgressScreenTests
         Assert.DoesNotContain("Lotes por estado", page, StringComparison.Ordinal);
     }
 
-    private static async Task<string> RenderAsync(SlicedCounts items, SlicedCounts? batches, long? batch)
+    [Fact]
+    public async Task ProgressTellsTheShareWithItsTotal()
+    {
+        var campaign = new ProgressScreen.CampaignView(1, true, 20, SmallSliceRule.WithTotalKnown([512, 20, 708], 5), SmallSliceRule.WithTotalKnown([214, 1026], 5), 1240);
+
+        var page = await RenderAsync(new SlicedCounts([1240, 0, 0], 1240), null, batch: null, campaign: campaign);
+
+        Assert.Contains("<caption id=\"campanha-legenda\">Campanha 1</caption>", page, StringComparison.Ordinal);
+        Assert.Matches("""<th data-header="O quê" scope="row" role="rowheader">Decididos por todos</th>\s*<td data-header="Itens" role="cell">512</td>""", page);
+        Assert.Matches("""<th data-header="O quê" scope="row" role="rowheader">Esperando outra leitura</th>\s*<td data-header="Itens" role="cell">20</td>""", page);
+        Assert.Contains("<td data-header=\"Itens\" role=\"cell\">214 de 1.240 (17%); declarado: 20%</td>", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("nenhuma campanha", page, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ShareHiddenKeepsItsTotalAndTheShareDeclaredWithNoPercent()
+    {
+        var campaign = new ProgressScreen.CampaignView(2, false, 30, SmallSliceRule.WithTotalKnown([0, 0, 40], 5), SmallSliceRule.WithTotalKnown([3, 37], 5), 40);
+
+        var page = await RenderAsync(new SlicedCounts([40, 0, 0], 40), null, batch: null, campaign: campaign);
+
+        Assert.Contains($"•••</span>{ProgressScreen.TooSmall}</span> de 40; declarado: 30%</td>", page, StringComparison.Ordinal);
+        Assert.Contains("campanha 2 encerrada", page, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task CountHiddenAlongIsSaidApartFromOneTooSmall()
+    {
+        var page = await RenderAsync(SmallSliceRule.WithTotalKnown([40, 2, 30], 5), null, batch: 4);
+
+        Assert.Matches($"""Esvaziado</th>\s*<td data-header="Itens" role="cell"><span class="mark mark--hidden"><span class="mark__shape" aria-hidden="true">•••</span>{ProgressScreen.TooSmall}</span></td>""", page);
+        Assert.Matches($"""Com pedido de reversão</th>\s*<td data-header="Itens" role="cell"><span class="mark mark--hidden"><span class="mark__shape" aria-hidden="true">•••</span>{ProgressScreen.HiddenAlong}</span></td>""", page);
+    }
+
+    [Fact]
+    public async Task ProgressSaysTheDateOfTheNumbers()
+    {
+        var campaign = new ProgressScreen.CampaignView(1, true, 20, SmallSliceRule.WithTotalKnown([512, 20, 708], 5), SmallSliceRule.WithTotalKnown([214, 1026], 5), 1240);
+
+        var page = await RenderAsync(new SlicedCounts([1240, 0, 0], 1240), null, batch: null, campaign: campaign, publishedAt: new DateTimeOffset(2026, 12, 16, 9, 30, 0, TimeSpan.Zero));
+
+        Assert.Contains("<p class=\"status\">Números de 16/12/2026 · campanha 1 aberta</p>", page, StringComparison.Ordinal);
+        Assert.Contains("<summary>Por que a data não é a de hoje</summary>", page, StringComparison.Ordinal);
+    }
+
+    private static async Task<string> RenderAsync(SlicedCounts items, SlicedCounts? batches, long? batch, ProgressScreen.CampaignView? campaign = null, DateTimeOffset? publishedAt = null)
     {
         await using var services = new ServiceCollection().BuildServiceProvider();
         await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
@@ -47,6 +92,8 @@ public sealed class ProgressScreenTests
             [nameof(ProgressScreen.Batch)] = batch,
             [nameof(ProgressScreen.Items)] = items,
             [nameof(ProgressScreen.Batches)] = batches,
+            [nameof(ProgressScreen.Campaign)] = campaign,
+            [nameof(ProgressScreen.PublishedAt)] = publishedAt,
         };
         var html = await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<ProgressScreen>(ParameterView.FromDictionary(given))).ToHtmlString());
         return WebUtility.HtmlDecode(html);

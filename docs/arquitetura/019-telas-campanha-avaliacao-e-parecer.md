@@ -19,7 +19,17 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
 
 - A M1 tem duas telas: o andamento nasce na fase 6 e a concordância, na 8 (requisitos 013 e 016).
 - O andamento mostra itens por condição, do domínio ou de um lote (`?lote=N`), e lotes por estado,
-  só do domínio. O estado da campanha ainda não aparece nele.
+  só do domínio. No domínio, mostra também a campanha aberta, ou a última encerrada: os itens
+  decididos por todos, os que esperam outra leitura e os que têm mais de uma, com o total e a
+  porcentagem declarada. Sem campanha, diz que não há.
+- Os números do andamento são os últimos publicados, com a data, pela
+  [0088](../decisoes/0088-contagem-escondida-entre-leituras.md). As partes de cada lote são
+  os itens com texto, os esvaziados e os com pedido de reversão; o domínio soma o que os lotes
+  publicaram. As partes da campanha são os decididos, os que esperam outra leitura, o resto do
+  total, os que têm mais de uma leitura e o resto do total. Os lotes por estado não apontam item e
+  não entram na regra.
+- Como o total de um lote e o da campanha aparecem em outras telas, a parte escondida leva junto a
+  menor seguinte, até as escondidas somarem o limite. A tela diz "Escondido junto" no lugar dela.
 - A campanha são quatro telas: a situação (`/campanha`), a declaração (`/campanha/nova`), a
   conferência do que congela (`/campanha/conferir`) e o encerramento (`/campanha/encerrar`), que diz
   quantos itens faltam e quantas divergências estão abertas, que ainda se arbitram depois dele.

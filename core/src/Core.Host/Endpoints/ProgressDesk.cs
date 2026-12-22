@@ -38,7 +38,7 @@ internal sealed class ProgressDesk
             return new ProgressView(ProgressOutcome.NotRecorded, null, null);
         }
 
-        var read = await counts.ReadAsync(reader, domainId, batchId, cancellationToken).ConfigureAwait(false);
+        var read = await counts.ReadAsync(reader, domainId, batchId, limit, cancellationToken).ConfigureAwait(false);
         if (read.Outcome != ProgressOutcome.Read)
         {
             return new ProgressView(read.Outcome, null, null);
@@ -47,14 +47,28 @@ internal sealed class ProgressDesk
         var ofEachBatch = read.ConditionsByBatch.Values.Select(ofTheBatch => (IReadOnlyList<long>)[.. ProgressScreen.Conditions.Select(condition => ofTheBatch.GetValueOrDefault(condition))]).ToArray();
         var items = batchId is null
             ? SmallSliceRule.OfBatches(ofEachBatch, ProgressScreen.Conditions.Length, limit)
-            : SmallSliceRule.Of([.. ProgressScreen.Conditions.Select(condition => read.Conditions.GetValueOrDefault(condition))], limit);
+            : SmallSliceRule.WithTotalKnown([.. ProgressScreen.Conditions.Select(condition => read.Conditions.GetValueOrDefault(condition))], limit);
 
         // A count of batches points at no item, so it is not cut.
         long[] states = [.. ProgressScreen.States.Select(state => read.Batches.GetValueOrDefault(state))];
         var batches = batchId is null ? new SlicedCounts([.. states.Select(count => (long?)count)], states.Sum()) : null;
-        return new ProgressView(ProgressOutcome.Read, items, batches);
+        return new ProgressView(ProgressOutcome.Read, items, batches) { PublishedAt = read.PublishedAt, Campaign = read.Campaign is { } campaign ? CampaignOf(campaign, limit) : null };
     }
 
-    /// <summary>The counts as the screen shows them: of the items by condition and, of the domain whole, of the batches by state.</summary>
-    internal sealed record ProgressView(ProgressOutcome Outcome, SlicedCounts? Items, SlicedCounts? Batches);
+    // The campaign says how many items it has, so each count is cut with what that total leaves of it.
+    private static ProgressScreen.CampaignView CampaignOf(ProgressCampaign campaign, int limit) =>
+        new(campaign.Number, campaign.Open, campaign.PairPercent,
+            SmallSliceRule.WithTotalKnown([campaign.Decided, campaign.Waiting, campaign.Items - campaign.Decided - campaign.Waiting], limit),
+            SmallSliceRule.WithTotalKnown([campaign.Twice, campaign.Items - campaign.Twice], limit),
+            campaign.Items);
+
+    /// <summary>The counts as the screen shows them: of the items by condition and, of the domain whole, of the batches by state and of the campaign, with when they were published.</summary>
+    internal sealed record ProgressView(ProgressOutcome Outcome, SlicedCounts? Items, SlicedCounts? Batches)
+    {
+        /// <summary>When the latest of the counts was published; none when nothing was counted.</summary>
+        public DateTimeOffset? PublishedAt { get; init; }
+
+        /// <summary>The campaign, cut; none with no campaign, or for one batch.</summary>
+        public ProgressScreen.CampaignView? Campaign { get; init; }
+    }
 }

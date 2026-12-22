@@ -5,11 +5,11 @@
     <td data-header="@Columns[1]" role="cell">
         @if (Count is { } count)
         {
-            @count.ToString("N0", Format)
+            @count.ToString("N0", Format)@Tail
         }
         else
         {
-            <StateMark Kind="StateMark.Tone.Hidden">@ProgressScreen.TooSmall</StateMark>
+            <StateMark Kind="StateMark.Tone.Hidden">@(Along ? ProgressScreen.HiddenAlong : ProgressScreen.TooSmall)</StateMark>@Tail
         }
     </td>
 </tr>
@@ -25,7 +25,15 @@
     [Parameter, EditorRequired]
     public string Name { get; set; } = "";
 
-    /// <summary>The count; none when it is too small to show.</summary>
+    /// <summary>The count; none when it is hidden.</summary>
     [Parameter]
     public long? Count { get; set; }
+
+    /// <summary>Whether a count hidden is not too small itself, but hidden along with a smaller one, so that a total known never gives that one back.</summary>
+    [Parameter]
+    public bool Along { get; set; }
+
+    /// <summary>What follows the count in its cell, as the total it is a share of; none for a count alone.</summary>
+    [Parameter]
+    public string? Tail { get; set; }
 }

@@ -1,0 +1,74 @@
+@using Core.Agreement
+@using Core.Host.Campaigning
+@using Core.Host.Endpoints
+
+<h1>@Title</h1>
+<p class="status">Campanha @View.Campaign.Number, medição de @ReversalMark.DayOf(Last.Kept.MeasuredAt) · não aprova nem reprova</p>
+@if (!Last.Diagnosed)
+{
+    <Notice>@Undiagnosed</Notice>
+}
+else
+{
+    @if (Shown.Categories.Any(Used))
+    {
+        <DataTable Id="companhia" Caption="Quem usou a categoria foi acompanhado pela outra pessoa?" Headers="CompanyColumns">
+            <tbody role="rowgroup">
+                @foreach (var row in Shown.Categories.Where(Used))
+                {
+                    <ResultRow Columns="CompanyColumns" Names="[NameOf(row.Codes[0])]" Values="[row.Result.Value]" Result="row.Result" Reliable="View.Reliable" />
+                }
+            </tbody>
+        </DataTable>
+    }
+    @if (Shown.Swaps.Any(Used))
+    {
+        <DataTable Id="trocas" Caption="Pares mais trocados na principal" Headers="SwapColumns">
+            <tbody role="rowgroup">
+                @foreach (var row in Shown.Swaps.Where(Used))
+                {
+                    <ResultRow Columns="SwapColumns" Names="@([$"{NameOf(row.Codes[0])} e {NameOf(row.Codes[1])}"])" Result="row.Result" />
+                }
+            </tbody>
+        </DataTable>
+    }
+    else if (!Shown.HidesSwaps)
+    {
+        <p>@NoSwap</p>
+    }
+    @if (Shown.HidesSwaps)
+    {
+        <p>@FewSwaps</p>
+    }
+    @if (Shown.Categories.Where(row => !Used(row)).Select(row => NameOf(row.Codes[0])).ToList() is { Count: > 0 } unused)
+    {
+        <p>Nenhum item da dupla recebeu @string.Join(", ", unused).</p>
+    }
+}
+<div class="actions"><Button Href="@ScreenPaths.MeasurementOf(View.Campaign.Id)" Kind="Button.Look.Secondary">Voltar ao resumo</Button></div>
+
+@code {
+    internal const string Title = "Onde está a divergência";
+
+    /// <summary>What a measurement kept before the diagnosis says in its place.</summary>
+    internal const string Undiagnosed = "esta medição foi guardada sem o diagnóstico; meça de novo para ver as categorias.";
+
+    internal const string NoSwap = "Nenhuma troca na principal.";
+    internal const string FewSwaps = "Trocas com poucos itens não aparecem.";
+
+    private static readonly string[] CompanyColumns = ["Categoria", "Acompanhada", "Base"];
+    private static readonly string[] SwapColumns = ["Par", "Itens"];
+
+    /// <summary>The campaign and its measurements, the last of which has results to show.</summary>
+    [Parameter, EditorRequired]
+    public MeasurementView View { get; set; } = null!;
+
+    private ToldMeasurement Last => View.Told[0];
+
+    private ShownMeasurement Shown => Last.Shown!;
+
+    /// <summary>Whether some item has it, the hidden ones included.</summary>
+    internal static bool Used(ShownRow row) => row.Result.Items != 0;
+
+    private string NameOf(string code) => DivergenceTexts.NameOf(code, View.InForce);
+}

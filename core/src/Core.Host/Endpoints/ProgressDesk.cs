@@ -1,3 +1,4 @@
+using Core.Host.Campaigning;
 using Core.Host.Screens;
 using Core.Ingestion.Measuring;
 using Core.Persistence.Domains;
@@ -58,15 +59,9 @@ internal sealed class ProgressDesk
     // The campaign says how many items it has, so each count is cut with what that total leaves of it; a total below the limit hides too (0080).
     internal static ProgressScreen.CampaignView CampaignOf(ProgressCampaign campaign, int limit)
     {
-        // The items read twice sit beside every count of items measured the agreement screen may show: closer than the limit, subtracting the two would give back the few between (0088).
-        var twice = SmallSliceRule.WithTotalKnown([campaign.Twice, campaign.Items - campaign.Twice], limit);
-        if (!(campaign.Measured ?? []).All(measured => SmallSliceRule.ShowsBeside(campaign.Twice, measured, limit)))
-        {
-            twice = new SlicedCounts([null, null], null);
-        }
-
         return new(campaign.Number, campaign.Open, campaign.PairPercent,
-            SmallSliceRule.WithTotalKnown([campaign.Decided, campaign.Waiting, campaign.Items - campaign.Decided - campaign.Waiting], limit), twice,
+            SmallSliceRule.WithTotalKnown([campaign.Decided, campaign.Waiting, campaign.Items - campaign.Decided - campaign.Waiting], limit),
+            ReadTwiceCut.Of(campaign.Twice, campaign.Items, campaign.Measured ?? [], limit),
             campaign.Items is > 0 and var items && items < limit ? null : campaign.Items);
     }
 

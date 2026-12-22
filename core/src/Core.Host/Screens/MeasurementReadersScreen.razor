@@ -1,0 +1,66 @@
+@using Core.Agreement
+@using Core.Host.Campaigning
+@using Core.Host.Endpoints
+
+<h1>@Title</h1>
+<p class="status">Campanha @View.Campaign.Number, medição de @ReversalMark.DayOf(View.Told[0].Kept.MeasuredAt)</p>
+@if (Shown.Pairs.Count > 0)
+{
+    <DataTable Id="pares" Caption="Por par, com o desconto do acaso (kappa)" Headers="PairColumns">
+        <tbody role="rowgroup">
+            @foreach (var row in Shown.Pairs)
+            {
+                <ResultRow Columns="PairColumns" Names="@([$"{row.Codes[0]} e {row.Codes[1]}"])" Values="[row.BeyondChance, row.Result.Value]" Result="row.Result" Reliable="View.Reliable" />
+            }
+        </tbody>
+    </DataTable>
+}
+else
+{
+    <p>Nenhum item medido tem a leitura de duas pessoas.</p>
+}
+@if (Shown.Consistency.Count > 0)
+{
+    <DataTable Id="consistencia" Caption="Cada pessoa com ela mesma, nos itens que voltaram" Headers="ReaderColumns">
+        <tbody role="rowgroup">
+            @foreach (var row in Shown.Consistency)
+            {
+                <ResultRow Columns="ReaderColumns" Names="[row.Codes[0]]" Values="[row.Result.Value]" Result="row.Result" Reliable="View.Reliable" />
+            }
+        </tbody>
+    </DataTable>
+}
+else
+{
+    <p>Nenhum item voltou à mesma pessoa.</p>
+}
+@if (!View.Told[0].Diagnosed)
+{
+    <Notice>@MeasurementWhereScreen.Undiagnosed</Notice>
+}
+else if (Shown.Uses.Any(MeasurementWhereScreen.Used))
+{
+    <DataTable Id="usos" Caption="O que cada pessoa usou, e se a outra acompanhou" Headers="UseColumns">
+        <tbody role="rowgroup">
+            @foreach (var row in Shown.Uses.Where(MeasurementWhereScreen.Used))
+            {
+                <ResultRow Columns="UseColumns" Names="[row.Codes[0], DivergenceTexts.NameOf(row.Codes[1], View.InForce)]" Values="[row.Result.Value]" Result="row.Result" Reliable="View.Reliable" />
+            }
+        </tbody>
+    </DataTable>
+}
+<div class="actions"><Button Href="@ScreenPaths.MeasurementOf(View.Campaign.Id)" Kind="Button.Look.Secondary">Voltar ao resumo</Button></div>
+
+@code {
+    internal const string Title = "Concordância por pessoa";
+
+    private static readonly string[] PairColumns = ["Par", "Kappa", "Coincidência", "Base"];
+    private static readonly string[] ReaderColumns = ["Código", "Coincidência", "Base"];
+    private static readonly string[] UseColumns = ["Código", "Categoria", "Acompanhada", "Base"];
+
+    /// <summary>The campaign and its measurements, the last of which has results to show; the people are in them by code alone.</summary>
+    [Parameter, EditorRequired]
+    public MeasurementView View { get; set; } = null!;
+
+    private ShownMeasurement Shown => View.Told[0].Shown!;
+}

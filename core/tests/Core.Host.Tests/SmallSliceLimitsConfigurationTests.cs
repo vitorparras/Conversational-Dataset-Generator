@@ -46,6 +46,25 @@ public sealed class SmallSliceLimitsConfigurationTests
     }
 
     [Fact]
+    public async Task ReliableBaseThatIsNotOneEntryPerDomainIsRefusedNamingTheKey()
+    {
+        var exit = await RunWithAsync("--Metrics:SmallSliceLimits=zqx-a=5", "--Metrics:ReliableBases=zqx-a=0");
+
+        Assert.Equal((int)ExitCode.ConfigurationRefused, exit.Code);
+        Assert.Contains("'Metrics:ReliableBases'", exit.Error, StringComparison.Ordinal);
+        Assert.DoesNotContain("'Metrics:SmallSliceLimits'", exit.Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ReliableBaseIsDeclaredByDomainAndApartFromTheLimits()
+    {
+        var values = new Dictionary<string, string> { [MetricsConfiguration.SmallSliceLimitsPath] = "zqx-a=10", [MetricsConfiguration.ReliableBasesPath] = "zqx-b=50" };
+
+        Assert.Equal(new Dictionary<string, int> { ["zqx-b"] = 50 }, MetricsConfiguration.ReliableBases(values));
+        Assert.Empty(MetricsConfiguration.ReliableBases(new Dictionary<string, string>()));
+    }
+
+    [Fact]
     public void DomainsWithoutALimitAreNamedInTheOrderGiven()
     {
         var limits = new Dictionary<string, int> { ["zqx-a"] = 10 };

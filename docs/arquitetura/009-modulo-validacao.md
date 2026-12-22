@@ -5,7 +5,7 @@
 > fronteira, o kappa de cada par de pessoas e o alfa da campanha. O sorteio da dupla, também dele,
 > roda ao abrir a campanha, e a regra da divergência, ao gravar a segunda leitura.
 > `core/src/Core.Persistence/Content/Measuring` mede uma campanha e guarda o resultado em
-> `content.measurement`, sem a fronteira. A resolução e a medição são serviço, ainda sem tela.
+> `content.measurement`, sem a fronteira. A tela é a [concordância](019-telas-campanha-avaliacao-e-parecer.md).
 > O resto vem com a [concordância](../roadmap/008-concordancia.md).
 
 Este módulo responde a uma pergunta: este recorte de anotação está bom o suficiente para sair? Ele
@@ -76,6 +76,11 @@ redefinir a categoria — mudança cujo efeito sobre o que já foi anotado tem d
 ([0016](../decisoes/0016-mudanca-de-taxonomia-com-anotacao-existente.md)), porque anotação não se
 reescreve nem se converte em lote.
 
+Por isso a medição guarda onde a divergência está. Para cada categoria, em quantos itens alguém a
+usou e em que proporção a outra pessoa também a marcou; para cada par de categorias, quantas vezes
+uma pessoa pôs uma como principal e a outra pôs a outra; e a proporção de cada categoria por pessoa,
+pelo código dela. A categoria que ninguém da dupla usou sai com zero.
+
 A arbitragem é de uma terceira pessoa, que escolhe uma das duas leituras, inteira, ou diz que o item
 não é decidível, e registra o motivo. Não apaga as duas anotações originais: elas e a resolução
 ficam. São as duas que produziram a medida, que não muda com a resolução, e é nelas que está a
@@ -123,7 +128,51 @@ As partes pesadas são, em cada modo de contar o replicado, os itens medidos, os
 sugestões aceitas e a diferença entre os dois, e também os itens que cada pessoa leu duas vezes e os
 que não voltaram a ela. Por isso, com itens a reapresentar, uma medição nova espera mais: a segunda
 leitura de poucos itens de uma só pessoa já a recusa. As demais contagens da medição ficam guardadas
-sem peso na regra, e a tela que as mostrar esconde a contagem pequena ou pouco mudada.
+sem peso na regra, e a tela esconde a contagem pequena ou pouco mudada.
+
+A tela esconde a contagem abaixo do limite do recorte pequeno e a que mudou, por menos que o limite,
+desde qualquer medição anterior da mesma campanha; zero e igual aparecem. Com a contagem some o
+valor calculado sobre ela. Onde a soma é conhecida, somem também as menores seguintes, até que nem a
+soma das escondidas nem a mudança dela entregue poucos itens
+([0080](../decisoes/0080-supressao-complementar-do-recorte-pequeno.md)), e a tela não diz qual das
+escondidas é a pequena, porque isso poderia deixar uma só resposta. Os itens medidos aparecem
+quando chegam ao limite, porque a medição guardada já é pesada por eles, salvo se o andamento já
+mostrou uma contagem a poucos itens deles ([019](019-telas-campanha-avaliacao-e-parecer.md)). Quando
+eles se escondem, nenhum número da medição aparece.
+
+Uma tabela também não devolve o que a outra esconde. Quando a contagem de um par de pessoas some,
+some o que as pessoas dele usaram, porque o total de cada uma, menos os pares à vista, seria a
+contagem; quando some a dos itens fora da principal, some o de todas. Com só duas pessoas o total é
+a base, que já aparece, e isso não acrescenta nada. Quando some a dos itens fora da principal, some
+também a menor categoria, se nenhuma estava escondida, porque as categorias somadas, menos a base,
+dariam esses itens. Some ainda a menor troca, e a tela não diz que não há nenhuma, porque os
+desacordos, que a taxa do conjunto dá, menos as trocas, os dariam.
+
+Quando alguém leu quase tudo, o total dessa pessoa é a base: se um uso se esconde e a categoria dele
+não, some o de todas as pessoas, porque a tabela de categorias o devolveria. Os itens que alguém não
+decidiu e os repetidos aparecem juntos ou não aparecem, porque o andamento dá a soma dos dois. A
+troca escondida sai da tabela sem o nome das categorias, e a tela só diz que trocas com poucos itens
+não aparecem.
+
+**O que ainda se deduz.** Primeiro, as trocas escondidas. Com duas leituras por item e uma categoria
+em cada uma, os itens das categorias somados, menos a base, são as trocas ao todo: 26 e 26 em 50
+itens dão 2. As contagens bastam, e esconder a taxa não mudaria isso; a taxa da principal diz o
+mesmo. Se a divergência fica entre duas ou três categorias, todas à vista, sempre se sabe também
+entre quais; com quatro ou mais, só em alguns casos, como o de uma categoria que está em todas as
+trocas. A taxa de cada par diz entre que pessoas foi. Entre duas medições, sabe-se quanto cada soma
+dessas mudou.
+
+Segundo, a soma dos itens que alguém não decidiu com os repetidos, e quanto ela mudou, por quem
+anotou as duas telas nas duas medições; quanto é de cada um, não. Terceiro, o alfa e o kappa: não
+são soma, mas em bases pequenas estreitam a categoria escondida, às vezes a uma só resposta. Quarto,
+os itens fora da principal por empate: as taxas total e parcial dão um teto para eles, que é o
+número certo quando toda leitura com duas categorias foi empate. Quinto, o que cada pessoa usou: as
+taxas dos pares às vezes o devolvem. Com três pessoas em 40 itens, se P2 e P3 sempre coincidem em
+`a` e P1 coincide com P2 em 3, P1 usou `a` em 3.
+
+**Entre medições seguidas**, em poucos casos, uma contagem que cresceu além do limite devolve a que
+a medição anterior escondeu. É um limite aceito, com o exemplo e a medida na
+[decisão 0093](../decisoes/0093-medicoes-seguidas-podem-devolver-contagem.md).
 
 Guardar não basta. Toda métrica que acompanha um dataset precisa ser refazível por quem o recebe, a
 partir do que está no artefato ([requisito 016](../requisitos/016-metricas-recalculaveis.md)).

@@ -11,7 +11,11 @@ internal static class CampaignReadingsMeasure
     {
         ItemReading[] readings = [.. campaign.Readings.Select(Of)];
         var axes = campaign.AxisValues.Select(Split).GroupBy(value => value.Axis, StringComparer.Ordinal).Select(axis => new MeasuredAxis(axis.Key, [.. axis.Select(value => value.Value)]));
-        var conventions = new CampaignConventions(campaign.EveryReplicated ? ReplicatedCounting.Every : ReplicatedCounting.Once, [.. axes], campaign.Suggestion) { Returning = campaign.Returning };
+        var conventions = new CampaignConventions(campaign.EveryReplicated ? ReplicatedCounting.Every : ReplicatedCounting.Once, [.. axes], campaign.Suggestion)
+        {
+            Returning = campaign.Returning,
+            Categories = campaign.Categories,
+        };
         return new MeasuredCampaign(
             MeasurementText.Of(CampaignMeasure.Of(readings, conventions)), MeasurementText.Places, ReadingsDigest.Of(readings), MeasurementParts.Of(readings, conventions));
     }

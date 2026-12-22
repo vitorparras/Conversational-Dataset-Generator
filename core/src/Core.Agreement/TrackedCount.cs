@@ -1,0 +1,28 @@
+namespace Core.Agreement;
+
+/// <summary>A count as each measurement of a campaign gave it, the last being the one told.</summary>
+internal sealed record TrackedCount(IReadOnlyList<int> Readings, int Limit)
+{
+    public int Now => Readings[^1];
+
+    /// <summary>Zero is not small: it says nothing of any item.</summary>
+    public bool IsSmall => Now > 0 && Now < Limit;
+
+    /// <summary>Whether telling it gives away a few items, by itself or by the difference to any measurement before.</summary>
+    public bool GivesAway => IsSmall || Readings.Any(before => before != Now && Math.Abs(Now - before) < Limit);
+
+    public TrackedCount Minus(TrackedCount other) => this with { Readings = [.. Readings.Zip(other.Readings, (one, less) => one - less)] };
+
+    public static TrackedCount Sum(IReadOnlyCollection<TrackedCount> counts) =>
+        counts.Aggregate((sum, count) => sum with { Readings = [.. sum.Readings.Zip(count.Readings, (one, more) => one + more)] });
+
+    public ShownResult Shown(Fraction? value, bool hidden = false)
+    {
+        if (hidden || GivesAway)
+        {
+            return new ShownResult(null, null, IsSmall ? Concealment.Small : Concealment.Together);
+        }
+
+        return new ShownResult(value, Now, Concealment.None);
+    }
+}

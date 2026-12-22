@@ -1,0 +1,128 @@
+namespace Core.Agreement;
+
+/// <summary>
+/// What may be told of a measurement kept, given the ones before it. A count below the limit of the small slice, or that changed by less than it since any of them, is hidden with its rate, and so
+/// is what would give it back. The items measured are told from the limit up, whatever they changed: what is kept is already weighed by them.
+/// </summary>
+public sealed class MeasurementDisclosure
+{
+    private const char Between = '\n';
+    private const string Tied = "";
+    private readonly IReadOnlyList<CampaignMeasurement> measurements;
+    private readonly CampaignMeasurement last;
+    private readonly int limit;
+
+    private MeasurementDisclosure(IReadOnlyList<CampaignMeasurement> measurements, int limit) => (this.measurements, last, this.limit) = (measurements, measurements[^1], limit);
+
+    /// <summary>The last of the measurements as it may be told; none when it covers few items, since every result has its base.</summary>
+    /// <param name="measurements">The measurements of one campaign, from the first to the one told.</param>
+    /// <param name="limit">The limit of the small slice of the domain, one at least.</param>
+    public static ShownMeasurement? Of(IReadOnlyList<CampaignMeasurement> measurements, int limit)
+    {
+        ArgumentNullException.ThrowIfNull(measurements);
+        ArgumentOutOfRangeException.ThrowIfZero(measurements.Count);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
+        var disclosure = new MeasurementDisclosure(measurements, limit);
+        var whole = disclosure.Count(one => one.All.Observed.Base.Items);
+        return whole.IsSmall ? null : disclosure.Shown(whole);
+    }
+
+    private ShownMeasurement Shown(TrackedCount whole)
+    {
+        var observed = last.All.Observed;
+        var tied = Count(one => one.All.Observed.Principal.ChosenAgainstTied);
+        var pairs = Rows(one => one.All.Kappa.Select(pair => (Key(pair.First.Person, pair.Second.Person), pair.Observed.Items)));
+
+        // The base is told, and every item of it is of a pair or left out of the principal: the ones left out are a row like the pairs.
+        var hiddenPairs = whole.Minus(tied).GivesAway ? [Tied, .. pairs.Keys] : HiddenRows.Of(pairs.Append(new(Tied, tied)));
+        var categories = Rows(one => (one.Diagnosis?.Categories ?? []).Select(category => (category.Category, category.Items)));
+        var hiddenCategories = HiddenRows.Of(categories);
+        return new ShownMeasurement
+        {
+            Total = OverAll(observed.Total.Value),
+            Partial = OverAll(observed.Partial.Value),
+            Alpha = OverAll(last.All.Alpha.Overlap.Value),
+            Principal = whole.Minus(tied).Shown(observed.Principal.Observed.Value, hiddenPairs.Contains(Tied)),
+            Dimensions = [.. last.All.Dimensions.Axes.Select(axis => Dimension(axis, whole))],
+            SingleReading = Count(one => one.All.Observed.Base.SingleReading).Shown(null),
+            Undecided = Count(one => one.All.Observed.Base.Undecided).Shown(null),
+            Replicated = Count(one => one.All.Observed.Base.Replicated).Shown(null),
+            ChosenAgainstTied = tied.Shown(null, hiddenPairs.Contains(Tied)),
+            WithoutAccepted = WithoutAccepted(whole),
+            Categories = [.. categories.Select(row => new ShownRow([row.Key], row.Value.Shown(ValueOf(last.Diagnosis?.Categories, row.Key), hiddenCategories.Contains(row.Key))))],
+            Swaps = Swaps(),
+            Pairs = [.. last.All.Kappa.Select(pair => Pair(pair, pairs, hiddenPairs))],
+            Uses = Uses(hiddenCategories),
+            Consistency = [.. last.Consistency.Select(Consistency)],
+        };
+    }
+
+    private ShownResult OverAll(Fraction? value) => new(value, last.All.Observed.Base.Items, Concealment.None);
+
+    private ShownRow Dimension(DimensionAgreement axis, TrackedCount whole)
+    {
+        var without = Count(one => one.All.Dimensions.Axes.FirstOrDefault(other => other.Axis.Axis == axis.Axis.Axis)?.WithoutValue ?? 0);
+        return new ShownRow([axis.Axis.Axis], whole.Minus(without).Shown(axis.Observed.Value, without.GivesAway));
+    }
+
+    private IReadOnlyList<ShownResult> WithoutAccepted(TrackedCount whole)
+    {
+        var (measured, items) = (last.WithoutAccepted, Count(one => one.WithoutAccepted.Observed.Base.Items));
+        var hidden = whole.Minus(items).GivesAway;
+        return [.. new[] { measured.Observed.Total.Value, measured.Observed.Partial.Value, measured.Alpha.Overlap.Value }.Select(value => items.Shown(value, hidden))];
+    }
+
+    private IReadOnlyList<ShownRow> Swaps()
+    {
+        var swaps = Rows(one => (one.Diagnosis?.Swaps ?? []).Select(swap => (Key(swap.First, swap.Second), swap.Items)));
+        var hidden = HiddenRows.Of(swaps);
+        return [.. swaps.Select(row => new ShownRow(row.Key.Split(Between), row.Value.Shown(null, hidden.Contains(row.Key)))).OrderByDescending(row => row.Result.Items ?? 0)];
+    }
+
+    private static ShownRow Pair(PairKappa pair, SortedDictionary<string, TrackedCount> pairs, HashSet<string> hidden)
+    {
+        var key = Key(pair.First.Person, pair.Second.Person);
+        var result = pairs[key].Shown(pair.Observed.Value, hidden.Contains(key));
+        return new ShownRow([pair.First.Person, pair.Second.Person], result) { BeyondChance = result.Items is null ? null : pair.Value };
+    }
+
+    // The people of a category add up to its uses, which its rate gives back, and the categories of a person to what they read: a category is hidden for everybody or for nobody.
+    private IReadOnlyList<ShownRow> Uses(HashSet<string> hiddenCategories)
+    {
+        List<string> people = [.. measurements.SelectMany(one => one.Diagnosis?.People ?? []).Select(person => person.Person).Distinct().Order(StringComparer.Ordinal)];
+        var uses = people.ConvertAll(person => Rows(one => (UsesOf(one, person) ?? []).Select(use => (use.Category, use.Items))));
+        var none = Count(_ => 0);
+        List<KeyValuePair<string, IReadOnlyList<TrackedCount>>> categories =
+        [
+            .. uses.SelectMany(person => person.Keys).Distinct().Order(StringComparer.Ordinal)
+                .Select(category => new KeyValuePair<string, IReadOnlyList<TrackedCount>>(category, uses.ConvertAll(person => person.GetValueOrDefault(category, none))))
+        ];
+        var hidden = HiddenRows.Of(categories, hiddenCategories);
+        return
+        [
+            .. people.SelectMany((person, column) => categories.Select(row =>
+                new ShownRow([person, row.Key], row.Value[column].Shown(ValueOf(UsesOf(last, person), row.Key), hidden.Contains(row.Key)))))
+        ];
+    }
+
+    private ShownRow Consistency(PersonConsistency person) =>
+        new([person.Person], Count(one => one.Consistency.FirstOrDefault(other => other.Person == person.Person)?.All.Base.Items ?? 0).Shown(person.All.Total.Value));
+
+    private static IReadOnlyList<CategoryCompany>? UsesOf(CampaignMeasurement measurement, string person) =>
+        measurement.Diagnosis?.People.FirstOrDefault(one => one.Person == person)?.Categories;
+
+    private static Fraction? ValueOf(IReadOnlyList<CategoryCompany>? categories, string category) => categories?.FirstOrDefault(one => one.Category == category)?.Value;
+
+    private static string Key(string first, string second) => first + Between + second;
+
+    private TrackedCount Count(Func<CampaignMeasurement, int> count) => new([.. measurements.Select(count)], limit);
+
+    /// <summary>The rows any of the measurements has, each with its count in all of them.</summary>
+    private SortedDictionary<string, TrackedCount> Rows(Func<CampaignMeasurement, IEnumerable<(string Key, int Items)>> rows)
+    {
+        var tables = measurements.Select(one => rows(one).ToDictionary(row => row.Key, row => row.Items, StringComparer.Ordinal)).ToList();
+        return new SortedDictionary<string, TrackedCount>(
+            tables.SelectMany(table => table.Keys).Distinct().ToDictionary(key => key, key => new TrackedCount([.. tables.Select(table => table.GetValueOrDefault(key))], limit)),
+            StringComparer.Ordinal);
+    }
+}

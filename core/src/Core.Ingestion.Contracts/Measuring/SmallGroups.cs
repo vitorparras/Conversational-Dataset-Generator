@@ -4,15 +4,25 @@ namespace Core.Ingestion.Contracts.Measuring;
 /// Whether the counts several screens told of one campaign, added to and subtracted from one another, give back how many items a small group has: one or more, and fewer than the limit. A group is a set of
 /// the ways an item may go over the moments of the screens, so a difference that is small by coincidence, and counts no item, is none.
 /// </summary>
-/// <param name="everyoneTwice">Whether every item of the campaign is of two people.</param>
-/// <param name="limit">The limit of the small slice of the domain, one at least.</param>
-public sealed class SmallGroups(bool everyoneTwice, int limit)
+public sealed class SmallGroups
 {
     // The counts are whole and the elimination divides by small whole numbers.
     private const double Close = 1e-6;
 
+    private readonly bool everyoneTwice;
+
+    /// <summary>The groups of a campaign.</summary>
+    /// <param name="everyoneTwice">Whether every item of the campaign is of two people.</param>
+    /// <param name="limit">The limit of the small slice of the domain, one at least.</param>
+    public SmallGroups(bool everyoneTwice, int limit)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(limit, 1);
+        this.everyoneTwice = everyoneTwice;
+        Limit = limit;
+    }
+
     /// <summary>The limit of the small slice of the domain.</summary>
-    public int Limit { get; } = limit > 0 ? limit : throw new ArgumentOutOfRangeException(nameof(limit), limit, "The limit is one at least.");
+    public int Limit { get; }
 
     /// <summary>Whether the screens, put together, give back the count of a small group. What the agreement and the total of the campaign give back by themselves is weighed elsewhere, and is none of it.</summary>
     /// <param name="screens">What each screen told, the last published last.</param>

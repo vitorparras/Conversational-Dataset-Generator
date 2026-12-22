@@ -29,7 +29,7 @@ internal readonly record struct ItemStanding(ItemStage Stage, bool Undecided = f
             from repeated in either
             select ((ItemStage[])[ItemStage.Unread, ItemStage.Waiting, ItemStage.Compared, .. diverged ? [ItemStage.Resolved] : Array.Empty<ItemStage>()])
                 .Select(stage => new ItemStanding(stage, undecided, diverged, repeated)).ToArray();
-        ItemStanding[][] alone = everyoneTwice ? [] : [[new(ItemStage.Unread), new(ItemStage.Alone)]];
+        var alone = everyoneTwice ? Array.Empty<ItemStanding[]>() : [[new(ItemStage.Unread), new(ItemStage.Alone)]];
         return [.. pairs.Concat(alone).SelectMany(stages => Along(stages, moments))];
     }
 

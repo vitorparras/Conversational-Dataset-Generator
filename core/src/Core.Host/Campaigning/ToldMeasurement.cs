@@ -50,12 +50,13 @@ public sealed record ToldMeasurement(Measurement Kept, ShownMeasurement? Shown, 
 
         var earlier = before?.Kept.Beside is { } its ? before.ScreenAt(its.At) : null;
         CampaignScreen[] others = [.. beside.Progress.Select(at => new CampaignScreen(at)), .. earlier is null ? Array.Empty<CampaignScreen>() : [earlier]];
-        return MeasurementCut.Of(screen, others, new SmallGroups(Kept.EveryoneTwice, limit)) is { } told
-            ? this with
-            {
-                Shown = Shown! with { SingleReading = Cut(Shown.SingleReading, told.SingleReading), Undecided = Cut(Shown.Undecided, told.Undecided), Replicated = Cut(Shown.Replicated, told.Replicated) },
-            }
-            : this with { Shown = null, Withheld = Concealment.Together };
+        if (MeasurementCut.Of(screen, others, new SmallGroups(Kept.EveryoneTwice, limit)) is not { } told)
+        {
+            return this with { Shown = null, Withheld = Concealment.Together };
+        }
+
+        var shown = Shown! with { SingleReading = Cut(Shown.SingleReading, told.SingleReading), Undecided = Cut(Shown.Undecided, told.Undecided), Replicated = Cut(Shown.Replicated, told.Replicated) };
+        return this with { Shown = shown };
     }
 
     /// <summary>The counts it tells of the campaign, or none when it tells nothing. Of one that did not keep how many diverged, the ones whose sets differ, which the total gives.</summary>

@@ -265,10 +265,11 @@ public sealed partial class MarkingDraftRouteTests
 
         var late = await world.KeepDraftAsync(world.Item, Numbered(1, fields));
         var left = await world.ReadDraftsAsync(Rows);
-        _ = await world.KeepDraftAsync(world.Item, Numbered(3, fields));
+        var newer = await world.KeepDraftAsync(world.Item, Numbered(3, fields));
 
         _ = Assert.Single(await world.ReadAsync(Annotations));
-        Assert.Equal((HttpStatusCode.NotFound, "0", "0"), (late, left, await world.ReadDraftsAsync(Rows)));
+        Assert.Equal((HttpStatusCode.NoContent, "0"), (late, left));
+        Assert.Equal((HttpStatusCode.NotFound, "0"), (newer, await world.ReadDraftsAsync(Rows)));
     }
 
     [DatabaseFact]

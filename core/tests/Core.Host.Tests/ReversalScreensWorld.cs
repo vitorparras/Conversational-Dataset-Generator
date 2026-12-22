@@ -130,7 +130,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
                 .AddSingleton<DomainGrants>(new GrantedTo((SubmissionWorld.Domain, [people.Curator, people.Second, Annotator]), (SubmissionWorld.OtherDomain, [people.Other, people.Curator])))
                 .AddSingleton(new DomainListing(source)).AddSingleton(new TaxonomyVersions(source)).AddSingleton(new TaxonomiesInForce())
                 .AddSingleton(new Campaigns(source, clock, CampaignDraws.Drawing))
-                .AddSingleton(new CampaignAssignments(source, clock, CampaignDraws.Drawing))
+                .AddSingleton(new CampaignAssignments(source, clock, CampaignDraws.Drawing)).AddSingleton(new WorkList(source, TimeSpan.FromDays(7)))
                 .AddSingleton(provider => new MarkingDesk(provider.GetRequiredService<TaxonomiesInForce>(), SuggestionMechanism.Exercise, new MarkingForms(clock)))
                 .AddSingleton(new ItemListing(source)).AddSingleton(new PersonRegistry(source)).AddSingleton(new PersonalDataReports(source, clock)).AddSingleton(new ItemReports(source, clock)).AddSingleton(new AccessSeries(source))
                 .AddSingleton(provider => refusals ? new RefusalRecord(new CustodyChain(source), new RefusalMinute(), provider.GetRequiredService<TimeProvider>()) : null!),

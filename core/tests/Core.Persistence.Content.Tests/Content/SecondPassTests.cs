@@ -38,10 +38,10 @@ public sealed class SecondPassTests
         await OnSpanAsync(world, author, item, (0, 4));
         await OnSpanAsync(world, author, item, (1, 3));
         await OnSpanAsync(world, author, elsewhere, (0, 3));
-        _ = await SeededAnnotations.RecordAsync(world.DataSource, 1, author, item);
         await OnSpanAsync(world, author, item, (0, 3));
+        _ = await SeededAnnotations.RecordAsync(world.DataSource, 1, author, item);
 
-        Assert.Equal("false,false,false,false,false,true", await MarksAsync(world));
+        Assert.Equal("false,false,false,false,true,false", await MarksAsync(world));
     }
 
     [DatabaseFact]

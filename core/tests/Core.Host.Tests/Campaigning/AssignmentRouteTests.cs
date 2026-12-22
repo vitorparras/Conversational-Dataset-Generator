@@ -22,7 +22,7 @@ public sealed class AssignmentRouteTests
         "SELECT coalesce(string_agg(concat_ws('|', e.actor_person_id, e.item_id, m.label, e.occurred_at > now() - interval '1 minute'), ',' ORDER BY e.sequence), '') "
         + "FROM public.custody_event e JOIN content.campaign_person m ON m.campaign_id = e.item_id AND 'pessoa/' || m.person_id = e.reference WHERE e.step = 'campaign_label_read'";
     private const string Draws = "SELECT count(*)::text FROM public.custody_event WHERE step = 'campaign_redistributed'";
-    private const string InForce = "SELECT count(*)::text FROM content.assignment a JOIN public.person p ON p.id = a.person_id WHERE a.removed_at IS NULL AND p.name = 'zqx-anotadora-b'";
+    private const string InForce = "SELECT count(*)::text FROM content.assignment a JOIN public.person p ON p.id = a.person_id WHERE a.removed_at IS NULL AND a.passage = 1 AND p.name = 'zqx-anotadora-b'";
 
     [DatabaseFact]
     public async Task AssignmentShowsLabelsAndNoName()

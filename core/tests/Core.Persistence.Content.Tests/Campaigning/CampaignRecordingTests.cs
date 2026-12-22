@@ -36,7 +36,8 @@ public sealed class CampaignRecordingTests
     public async Task AnnotationLeadsToItsDeclaration()
     {
         await using var ready = await CampaignCase.CreateAsync();
-        var opened = await ready.OpenedAsync();
+        Assert.Equal(CampaignOutcome.Done, (await ready.OpenAsync(ready.Declared with { RepeatPercent = 5 })).Outcome);
+        var opened = await ready.LatestAsync();
 
         Assert.Equal(AnnotationOutcome.Recorded, await CampaignCase.AnnotateAsync(ready.World, ready.Comments[0], ready.World.First));
 

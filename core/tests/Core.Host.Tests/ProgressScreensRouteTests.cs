@@ -16,7 +16,7 @@ namespace Core.Host.Tests;
 
 /// <summary>
 /// The screen of the progress behind the real gates, over a database of its own with two domains and one item in the first: only the evaluation of the domain of work reaches it, it shows
-/// numbers alone, a count below the limit of the domain is said too small and takes the total with it, each reading goes to the chain with the grant, and without a grant the answer is the
+/// numbers alone, a count below the limit of the domain is said too small and takes the total with it, a change below the limit keeps the numbers published, each reading goes to the chain with the grant, and without a grant the answer is the
 /// one of an address that does not exist, whether the domain holds material or not.
 /// </summary>
 [Trait("Category", "Database")]
@@ -26,7 +26,7 @@ public sealed partial class ProgressScreensRouteTests
     private const string Missing = "/zqx-nao-existe-6230";
     private const string First = "zqx-domain-a";
     private const string Second = "zqx-domain-b";
-    private const string Hidden = "•••" + ProgressScreen.TooSmall;
+    private const string Hidden = "•••" + ProgressScreen.Hidden;
     private const int Limit = 5;
     private const string MetricsEvents = "SELECT count(*)::text FROM public.custody_event WHERE step = 'metrics_read'";
 
@@ -89,7 +89,7 @@ public sealed partial class ProgressScreensRouteTests
     }
 
     [DatabaseFact]
-    public async Task HiddenPartCannotBeRecoveredFromTheTotal()
+    public async Task ChangeBelowTheLimitDoesNotReachTheScreen()
     {
         await using var world = await EmptyingWorld.CreateAsync();
         await world.AddItemsAsync(Limit);
@@ -101,8 +101,8 @@ public sealed partial class ProgressScreensRouteTests
         var cut = await PageAsync(host, ScreenPaths.Progress, evaluator);
 
         Assert.Equal([("Com texto", "6"), ("Esvaziado", "0"), ("Com pedido de reversão", "0"), ("Total", "6")], CellsOf(whole).Take(4));
-        Assert.Equal([("Com texto", "5"), ("Esvaziado", Hidden), ("Com pedido de reversão", "0"), ("Total", Hidden)], CellsOf(cut).Take(4));
-        Assert.DoesNotContain(CellsOf(cut), cell => cell.Value == "6");
+        Assert.Equal(CellsOf(whole).Take(4), CellsOf(cut).Take(4));
+        Assert.DoesNotContain(CellsOf(cut), cell => cell.Value == "5");
     }
 
     [DatabaseFact]
@@ -154,7 +154,7 @@ public sealed partial class ProgressScreensRouteTests
 
         var page = await PageAsync(host, ScreenPaths.Progress, evaluator);
 
-        Assert.Contains("Aviso:</span> nenhuma campanha neste domínio. Os números abaixo são do acervo.", page, StringComparison.Ordinal);
+        Assert.Contains("Aviso:</span> Nenhuma campanha neste domínio. Os números abaixo são do acervo.", page, StringComparison.Ordinal);
     }
 
     [DatabaseFact]
@@ -250,7 +250,7 @@ public sealed partial class ProgressScreensRouteTests
     [GeneratedRegex("<p id=\"cabecalho-dominio\"[^>]*>.*?</p>", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex SaidDomain();
 
-    [GeneratedRegex("role=\"rowheader\">(?<name>[^<]+)</th>\\s*<td data-header=\"[^\"]*\" role=\"cell\">(?<value>.*?)</td>", RegexOptions.Singleline, matchTimeoutMilliseconds: 1000)]
+    [GeneratedRegex("role=\"rowheader\" class=\"data-table__plain\">(?<name>[^<]+)</th>\\s*<td data-header=\"[^\"]*\" role=\"cell\">(?<value>.*?)</td>", RegexOptions.Singleline, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Row();
 
     [GeneratedRegex("<[^>]+>", RegexOptions.None, matchTimeoutMilliseconds: 1000)]

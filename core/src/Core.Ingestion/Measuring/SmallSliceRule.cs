@@ -23,7 +23,34 @@ public static class SmallSliceRule
         return new SlicedCounts(shown, shown.Contains(null) ? null : parts.Sum());
     }
 
-    /// <summary>The parts and the total of the domain that may be shown, out of the counts of each of its batches.</summary>
+    /// <summary>
+    /// Whether a count may show beside one another screen shows of nearly the same items, as the items read twice beside the items measured (0088): only when the two are the same or apart by
+    /// the limit, so that subtracting one screen from the other never gives back a count too small. A count the other screen hides, or none there, leaves nothing to subtract from.
+    /// </summary>
+    /// <param name="count">The count of this screen.</param>
+    /// <param name="elsewhere">The count of the other screen, or none when it has none.</param>
+    /// <param name="limit">The limit of the small slice of the domain, one at least.</param>
+    public static bool ShowsBeside(long count, long? elsewhere, int limit)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(limit);
+        if (elsewhere is not { } other || (other > 0 && other < limit))
+        {
+            return true;
+        }
+
+        var apart = Math.Abs(count - other);
+        return apart == 0 || apart >= limit;
+    }
+
+    /// <summary>The parts and the total that may be shown when the total is known elsewhere, as a campaign tells how many items it has: what hides takes the smallest parts shown along until it reaches the limit.</summary>
+    /// <param name="parts">The counts of the table, none of them negative.</param>
+    /// <param name="limit">The limit of the small slice of the domain, one at least.</param>
+    public static SlicedCounts WithTotalKnown(IReadOnlyList<long> parts, int limit) => Along(parts, Of(parts, limit).Parts, limit);
+
+    /// <summary>
+    /// The parts and the total of the domain that may be shown, out of the counts of each of its batches, each with its total known: a part hidden in any batch hides from the domain, and what
+    /// hides in the domain takes the smallest parts shown along.
+    /// </summary>
     /// <param name="batches">The counts of each batch, all of the width given and none of them negative.</param>
     /// <param name="width">How many parts the table has.</param>
     /// <param name="limit">The limit of the small slice of the domain, one at least.</param>
@@ -36,9 +63,21 @@ public static class SmallSliceRule
         }
 
         var sums = Enumerable.Range(0, width).Select(part => batches.Sum(batch => batch[part])).ToArray();
-        var cut = Of(sums, limit);
-        var shown = cut.Parts.Select((count, part) => batches.Any(batch => IsSmall(batch[part], limit)) ? null : count).ToArray();
-        return new SlicedCounts(shown, shown.Contains(null) ? null : cut.Total);
+        var cuts = batches.Select(batch => WithTotalKnown(batch, limit)).ToArray();
+        var shown = Of(sums, limit).Parts.Select((count, part) => cuts.Any(cut => cut.Parts[part] is null) ? null : count).ToArray();
+        return Along(sums, shown, limit);
+    }
+
+    // The total less the parts shown gives back the sum of what hides, so the smallest part shown above zero hides too until that sum reaches the limit or nothing is left to take.
+    private static SlicedCounts Along(IReadOnlyList<long> parts, IReadOnlyList<long?> cut, int limit)
+    {
+        var shown = cut.ToArray();
+        while (shown.Contains(null) && parts.Where((_, part) => shown[part] is null).Sum() < limit && shown.Any(count => count > 0))
+        {
+            shown[Array.IndexOf(shown, shown.Where(count => count > 0).Min())] = null;
+        }
+
+        return new SlicedCounts(shown, shown.Contains(null) ? null : parts.Sum());
     }
 
     private static bool IsSmall(long count, int limit) => count > 0 && count < limit;

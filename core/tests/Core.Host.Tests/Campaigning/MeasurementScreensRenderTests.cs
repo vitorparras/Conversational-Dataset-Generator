@@ -145,7 +145,7 @@ public sealed partial class MeasurementScreensRenderTests
     {
         var page = await PageAsync(typeof(MeasurementWhereScreen), View([.. Items(1, 40, A, A), .. Items(41, 8, B, B), .. Items(49, 2, C, C)]));
 
-        Assert.Equal(["40 itens", MeasurementTexts.HiddenAlong, MeasurementTexts.HiddenAlong], RowsOf(page, "companhia").Select(row => Cells(row)[^1]));
+        Assert.Equal(["40 itens", ProgressScreen.Hidden, ProgressScreen.Hidden], RowsOf(page, "companhia").Select(row => Cells(row)[^1]));
         Assert.DoesNotContain("Nenhum item da dupla recebeu", page.Body!.TextContent, StringComparison.Ordinal);
     }
 
@@ -157,10 +157,10 @@ public sealed partial class MeasurementScreensRenderTests
         var summary = await PageAsync(typeof(MeasurementScreen), view);
         var series = await PageAsync(typeof(MeasurementSeriesScreen), view);
 
-        Assert.Contains(ProgressScreen.TooSmall, summary.Body!.TextContent, StringComparison.Ordinal);
+        Assert.Contains(ProgressScreen.Hidden, summary.Body!.TextContent, StringComparison.Ordinal);
         Assert.Empty(RowsOf(summary, "resultado-da-medicao"));
         Assert.Equal([$"{ScreenPaths.MeasurementOf(Campaign.Id)}?ver=anteriores"], summary.QuerySelectorAll(".actions a").Select(link => link.GetAttribute("href")));
-        Assert.Equal([ProgressScreen.TooSmall, "50 itens"], series.QuerySelectorAll("tbody tr").Select(row => Cells(row)[^1]));
+        Assert.Equal([ProgressScreen.Hidden, "50 itens"], series.QuerySelectorAll("tbody tr").Select(row => Cells(row)[^1]));
     }
 
     [Fact]
@@ -173,7 +173,7 @@ public sealed partial class MeasurementScreensRenderTests
 
         Assert.Contains(MeasurementTexts.WithheldOf(Concealment.Together), summary.Body!.TextContent, StringComparison.Ordinal);
         Assert.Empty(summary.QuerySelectorAll("tbody tr"));
-        Assert.Equal([MeasurementTexts.HiddenAlong, "50 itens"], series.QuerySelectorAll("tbody tr").Select(row => Cells(row)[^1]));
+        Assert.Equal([ProgressScreen.Hidden, "50 itens"], series.QuerySelectorAll("tbody tr").Select(row => Cells(row)[^1]));
         Assert.All([summary, series], (IHtmlDocument page) => Assert.DoesNotContain("60 itens", page.Body!.TextContent, StringComparison.Ordinal));
     }
 

@@ -48,5 +48,5 @@
     [Parameter]
     public int Reliable { get; set; }
 
-    private RenderFragment Hidden => @<StateMark Kind="StateMark.Tone.Hidden">@MeasurementTexts.HiddenOf(Result.Concealment)</StateMark>;
+    private static RenderFragment Hidden => @<StateMark Kind="StateMark.Tone.Hidden">@ProgressScreen.Hidden</StateMark>;
 }

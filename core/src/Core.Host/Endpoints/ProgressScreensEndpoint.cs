@@ -47,6 +47,8 @@ internal static class ProgressScreensEndpoint
             [nameof(ProgressScreen.Batch)] = batchId,
             [nameof(ProgressScreen.Items)] = items,
             [nameof(ProgressScreen.Batches)] = view.Batches,
+            [nameof(ProgressScreen.PublishedAt)] = view.PublishedAt,
+            [nameof(ProgressScreen.Campaign)] = view.Campaign,
         };
         return ScreenResult.Of(context, typeof(ProgressScreen), ProgressScreen.Title, screen);
     }

@@ -41,7 +41,7 @@ else
         }
         else
         {
-            <EmptyState Title="@MeasurementTexts.HiddenOf(last.Withheld)"><p>@MeasurementTexts.WithheldOf(last.Withheld)</p></EmptyState>
+            <EmptyState Title="@ProgressScreen.Hidden"><p>@MeasurementTexts.WithheldOf(last.Withheld)</p></EmptyState>
         }
         @Asking(last.Shown)
         @if (last.Shown is { } told)
@@ -128,7 +128,7 @@ else
         .. shown.Dimensions.Select(row => ($"{DivergenceTexts.AxisOf(row.Codes[0], View?.InForce)}, coincidência", row.Result)),
     ];
 
-    private static string CountOf(ShownResult result) => result.Items is { } items ? CampaignFacts.ItemsOf(items) : MeasurementTexts.HiddenOf(result.Concealment);
+    private static string CountOf(ShownResult result) => result.Items is { } items ? CampaignFacts.ItemsOf(items) : ProgressScreen.Hidden;
 
     private static string ViewOf(long campaign, string view) => $"{ScreenPaths.MeasurementOf(campaign)}?{ViewKey}={view}";
 

@@ -7,9 +7,6 @@ namespace Core.Host.Screens;
 /// <summary>The words the screens of the agreement share: a value, a result that is not shown, and why two campaigns are not put side by side.</summary>
 internal static class MeasurementTexts
 {
-    /// <summary>What a result that would give back a hidden one shows in its place.</summary>
-    internal const string HiddenAlong = "Escondido para não revelar poucos itens";
-
     internal const string SmallBase = "Base pequena";
 
     /// <summary>What a result shows with nothing to compare, or when chance alone gives full agreement.</summary>
@@ -18,8 +15,6 @@ internal static class MeasurementTexts
     private static readonly NumberFormatInfo Format = new() { NumberDecimalSeparator = "," };
 
     internal static string ValueOf(Fraction? value) => value is null ? NoValue : ((decimal)value.Numerator / (decimal)value.Denominator).ToString("0.00", Format);
-
-    internal static string HiddenOf(Concealment why) => why is Concealment.Small ? ProgressScreen.TooSmall : HiddenAlong;
 
     /// <summary>Why no number of a measurement is shown, in a sentence.</summary>
     internal static string WithheldOf(Concealment why) => why is Concealment.Small

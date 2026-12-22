@@ -128,6 +128,19 @@ public sealed partial class MeasurementScreensRenderTests
     }
 
     [Fact]
+    public async Task SmallSwapIsOnlySaidToExist()
+    {
+        var hidden = await PageAsync(typeof(MeasurementWhereScreen), View([.. Items(1, 24, A, A), .. Items(25, 24, B, B), .. Items(49, 2, A, B)]));
+        var none = await PageAsync(typeof(MeasurementWhereScreen), View(Items(1, 50, A, A)));
+
+        Assert.Empty(RowsOf(hidden, "trocas"));
+        Assert.Contains(MeasurementWhereScreen.FewSwaps, hidden.Body!.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain(MeasurementWhereScreen.NoSwap, hidden.Body.TextContent, StringComparison.Ordinal);
+        Assert.Contains(MeasurementWhereScreen.NoSwap, none.Body!.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain(MeasurementWhereScreen.FewSwaps, none.Body.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task HiddenCategoryIsSaidHiddenAndNotUnused()
     {
         var page = await PageAsync(typeof(MeasurementWhereScreen), View([.. Items(1, 40, A, A), .. Items(41, 8, B, B), .. Items(49, 2, C, C)]));

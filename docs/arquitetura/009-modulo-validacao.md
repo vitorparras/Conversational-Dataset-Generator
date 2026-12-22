@@ -140,6 +140,19 @@ quando chegam ao limite, porque a medição guardada já é pesada por eles, sal
 mostrou uma contagem a poucos itens deles ([019](019-telas-campanha-avaliacao-e-parecer.md)). Quando
 eles se escondem, nenhum número da medição aparece.
 
+Uma tabela também não devolve o que a outra esconde. Quando a contagem de um par de pessoas some,
+some o que as pessoas dele usaram, porque o total de cada uma, menos os pares à vista, seria a
+contagem; quando some a dos itens fora da principal, some o de todas. Com só duas pessoas o total é
+a base, que já aparece, e nada mais some. Os itens que alguém não decidiu e os repetidos aparecem
+juntos ou não aparecem, porque o andamento dá a soma dos dois. A troca escondida sai da tabela sem o
+nome das categorias, e a tela só diz que há trocas com poucos itens.
+
+**O que ainda se deduz.** A proporção de acertos aparece mesmo com poucos desacordos, e por isso as
+taxas dizem quantas são as trocas escondidas ao todo e quanto essa soma mudou desde a medição
+anterior. Com duas leituras por item e uma categoria em cada uma, elas dizem também quais são: se a
+divergência fica entre duas ou três categorias, todas à vista, sempre há uma só resposta; com
+quatro ou mais, só em alguns casos, como o de uma categoria que está em todas as trocas.
+
 Guardar não basta. Toda métrica que acompanha um dataset precisa ser refazível por quem o recebe, a
 partir do que está no artefato ([requisito 016](../requisitos/016-metricas-recalculaveis.md)).
 Métrica que o artefato não permita recalcular não é publicada — é afirmação, e quem recebe só

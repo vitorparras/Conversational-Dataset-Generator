@@ -32,9 +32,13 @@ else
             </tbody>
         </DataTable>
     }
-    else
+    else if (!Shown.HidesSwaps)
     {
-        <p>Nenhuma troca na principal.</p>
+        <p>@NoSwap</p>
+    }
+    @if (Shown.HidesSwaps)
+    {
+        <p>@FewSwaps</p>
     }
     @if (Shown.Categories.Where(row => !Used(row)).Select(row => NameOf(row.Codes[0])).ToList() is { Count: > 0 } unused)
     {
@@ -48,6 +52,9 @@ else
 
     /// <summary>What a measurement kept before the diagnosis says in its place.</summary>
     internal const string Undiagnosed = "esta medição foi guardada sem o diagnóstico; meça de novo para ver as categorias.";
+
+    internal const string NoSwap = "Nenhuma troca na principal.";
+    internal const string FewSwaps = "Trocas com poucos itens não aparecem, nem as que permitiriam calculá-las.";
 
     private static readonly string[] CompanyColumns = ["Categoria", "Acompanhada", "Base"];
     private static readonly string[] SwapColumns = ["Par", "Itens"];

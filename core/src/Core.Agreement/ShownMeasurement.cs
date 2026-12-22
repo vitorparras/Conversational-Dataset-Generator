@@ -36,8 +36,11 @@ public sealed record ShownMeasurement
     /// <summary>For each category, how often who used it was followed, over the items where somebody did.</summary>
     public required IReadOnlyList<ShownRow> Categories { get; init; }
 
-    /// <summary>The principals exchanged, the most frequent first and the hidden ones last.</summary>
+    /// <summary>The principals exchanged that may be told, the most frequent first.</summary>
     public required IReadOnlyList<ShownRow> Swaps { get; init; }
+
+    /// <summary>Whether there are others, hidden.</summary>
+    public required bool HidesSwaps { get; init; }
 
     /// <summary>The principal between each two people.</summary>
     public required IReadOnlyList<ShownRow> Pairs { get; init; }

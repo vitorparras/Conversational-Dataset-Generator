@@ -64,12 +64,110 @@ public sealed class MeasurementDisclosureTests
     }
 
     [Fact]
+    public void SmallPairHidesWhatThePeopleInItUsed()
+    {
+        // The categories of a person add up to what they read: less the pairs that are told, they would give the hidden one back.
+        var shown = Shown(
+        [
+            .. Items(1, 29, "a", "a"), .. Between(30, 5, "P1", "P3"), .. Between(35, 1, "P2", "P3"), .. Between(36, 40, "P4", "P5"),
+        ]);
+
+        Assert.Equal([29, null, null, 40], shown.Pairs.Select(row => row.Result.Items));
+        Assert.Equal([("P1", null), ("P2", null), ("P3", null), ("P4", 40), ("P5", 40)], shown.Uses.Select(row => (row.Codes[0], row.Result.Items)));
+    }
+
+    [Fact]
+    public void FewLeftOutOfThePrincipalHideWhatEverybodyUsed()
+    {
+        // The first two read thirty-one and their pair tells twenty-nine: the two left out would be the difference.
+        var shown = Shown(
+        [
+            .. Items(1, 29, "a", "a"), .. Items(30, 2, "a", "a").Select(reading => reading with { PrincipalDerived = reading.Person == "P1" }), .. Between(32, 10, "P3", "P4"),
+        ]);
+
+        Assert.Equal([29, null], shown.Pairs.Select(row => row.Result.Items));
+        Assert.All(shown.Uses, row => Assert.Equal(Together, row.Result));
+    }
+
+    [Fact]
+    public void PairOfTheOnlyTwoPeopleLeavesWhatTheyUsed()
+    {
+        ItemReading[] alike = [.. Items(1, 20, "a", "a"), .. Items(21, 10, "b", "b")];
+
+        var shown = Shown([.. alike, .. Items(31, 2, "a", "a").Select(reading => reading with { PrincipalDerived = reading.Person == "P1" })]);
+
+        // The kappa goes with the count, though it has a value here.
+        Assert.Equal((Together, null), (Assert.Single(shown.Pairs).Result, shown.Pairs[0].BeyondChance));
+        Assert.NotNull(Assert.Single(Shown(alike).Pairs).BeyondChance);
+        Assert.Equal([22, 10, 22, 10], shown.Uses.Select(row => row.Result.Items));
+    }
+
+    [Fact]
+    public void SmallUseOfOnePersonHidesTheNextCategoryOfEverybody()
+    {
+        // Six items on "c" for the first and three for the second: only what is hidden of the second is small.
+        var shown = Shown([.. Items(1, 20, "a", "a"), .. Items(21, 8, "b", "b"), .. Items(29, 3, "c", "c"), .. Items(32, 3, "c", "b")]);
+
+        Assert.Equal([20, 11, 6], shown.Categories.Select(row => row.Result.Items));
+        Assert.Equal([20, null, null, 20, null, null], shown.Uses.Select(row => row.Result.Items));
+    }
+
+    [Fact]
+    public void HiddenCategoryIsHiddenInWhatEachPersonUsed()
+    {
+        // By items, "d" is the next after "c"; by uses it would be "b", and the uses of "d" would give its items back.
+        var shown = Shown([.. Items(1, 20, "a", "a"), .. Items(21, 5, "a", "b"), .. Items(26, 5, "b", "a"), .. Items(31, 9, "d", "d"), .. Items(40, 2, "c", "c")]);
+
+        Assert.Equal([30, 10, null, null], shown.Categories.Select(row => row.Result.Items));
+        Assert.Equal([25, 5, null, null, 25, 5, null, null], shown.Uses.Select(row => row.Result.Items));
+    }
+
+    [Fact]
+    public void PrincipalThatChangedLittleHidesEveryPair()
+    {
+        var before = Measured([.. Between(1, 10, "P1", "P2"), .. Between(11, 20, "P3", "P4")]);
+        var after = Measured(
+        [
+            .. Between(1, 16, "P1", "P2"), .. Between(17, 15, "P3", "P4"), .. Between(32, 10, "P1", "P2").Select(reading => reading with { PrincipalDerived = reading.Person == "P1" }),
+        ]);
+
+        var shown = MeasurementDisclosure.Of([before, after], Limit)!;
+
+        // Each pair changed enough, but the two add up to the thirty of before and one more.
+        Assert.Equal(Together, shown.Principal);
+        Assert.Equal([Together, Together], shown.Pairs.Select(row => row.Result));
+    }
+
+    [Fact]
+    public void RowThatOnlyTheMeasurementBeforeHadIsWeighed()
+    {
+        var before = Measured([.. Items(1, 20, "a", "a"), .. Items(21, 10, "b", "b"), .. Items(31, 3, "c", "a")]);
+        var after = Measured([.. Items(1, 40, "a", "a"), .. Items(41, 30, "b", "b")]);
+
+        var shown = MeasurementDisclosure.Of([before, after], Limit)!;
+
+        Assert.Equal([("a", 40), ("b", null), ("c", null)], shown.Categories.Select(row => (row.Codes[0], row.Result.Items)));
+        Assert.True(shown.HidesSwaps);
+    }
+
+    [Fact]
+    public void SmallSwapIsSaidWithoutItsCategoriesAndTheRateStays()
+    {
+        var shown = Shown([.. Items(1, 24, "a", "a"), .. Items(25, 24, "b", "b"), .. Items(49, 2, "a", "b")]);
+
+        Assert.Equal((Fraction.Of(48, 50), 50), (shown.Principal.Value, shown.Principal.Items));
+        Assert.Empty(shown.Swaps);
+        Assert.True(shown.HidesSwaps);
+    }
+
+    [Fact]
     public void SmallSwapTakesTheNextAlongAndTheMostFrequentComesFirst()
     {
         var shown = Shown([.. Items(1, 6, "a", "b"), .. Items(7, 30, "a", "c"), .. Items(37, 2, "b", "c"), .. Items(39, 20, "b", "d")]);
 
-        Assert.Equal([("a", "c", 30), ("b", "d", 20), ("a", "b", null), ("b", "c", null)], shown.Swaps.Select(row => (row.Codes[0], row.Codes[1], row.Result.Items)));
-        Assert.Equal([Together, Together], shown.Swaps.Skip(2).Select(row => row.Result));
+        Assert.Equal([("a", "c", 30), ("b", "d", 20)], shown.Swaps.Select(row => (row.Codes[0], row.Codes[1], row.Result.Items)));
+        Assert.True(shown.HidesSwaps);
+        Assert.False(Shown(Items(1, 6, "a", "b")).HidesSwaps);
     }
 
     [Fact]
@@ -90,15 +188,29 @@ public sealed class MeasurementDisclosureTests
         Assert.Equal(22, shown.Total.Items);
     }
 
-    [Fact]
-    public void FewLeftOutAreHiddenEachByItself()
+    [Theory]
+    [InlineData(6, 3, null, null)]
+    [InlineData(3, 6, null, null)]
+    [InlineData(3, 0, null, null)]
+    [InlineData(6, 7, 6, 7)]
+    [InlineData(6, 0, 6, 0)]
+    public void UndecidedAndRepeatedAreToldTogetherOrNotAtAll(int undecided, int repeated, int? undecidedTold, int? repeatedTold)
     {
-        ItemReading[] undecided = [.. Items(31, 6, "a", "a").Select(reading => reading.Person == "P1" ? reading with { Categories = [], Principal = null } : reading)];
-        ItemReading[] repeated = [.. Items(41, 3, "a", "a").Select(reading => reading with { FirstOccurrence = 1 })];
+        var shown = Shown([.. Items(1, 20, "a", "a"), .. Alone(200, 2), .. Undecided(31, undecided), .. Repeated(41, repeated)]);
 
-        var shown = Shown([.. Items(1, 20, "a", "a"), .. Items(21, 2, "a", "a").Where(reading => reading.Person == "P1"), .. undecided, .. repeated]);
+        Assert.Equal((Small, undecidedTold, repeatedTold), (shown.SingleReading, shown.Undecided.Items, shown.Replicated.Items));
+        Assert.Equal(shown.Undecided.Concealment, shown.Replicated.Concealment);
+    }
 
-        Assert.Equal((Small, 6, Small), (shown.SingleReading, shown.Undecided.Items, shown.Replicated));
+    [Fact]
+    public void UndecidedThatChangedLittleHideTheRepeatedThatDidNot()
+    {
+        var before = Measured([.. Items(1, 20, "a", "a"), .. Undecided(100, 6), .. Repeated(200, 9)]);
+        var after = Measured([.. Items(1, 30, "a", "a"), .. Undecided(100, 8), .. Repeated(200, 9)]);
+
+        var shown = MeasurementDisclosure.Of([before, after], Limit)!;
+
+        Assert.Equal((Together, Together), (shown.Undecided, shown.Replicated));
     }
 
     [Fact]
@@ -213,6 +325,15 @@ public sealed class MeasurementDisclosureTests
         [.. Enumerable.Range(first, count).SelectMany(item => new[] { Readings.Of(item, "P1", one), Readings.Of(item, "P2", other) })];
 
     private static ItemReading[] Alone(int first, int count) => [.. Enumerable.Range(first, count).Select(item => Readings.Of(item, "P1", "a"))];
+
+    /// <summary>Items two people read alike.</summary>
+    private static ItemReading[] Between(int first, int count, string one, string other) =>
+        [.. Items(first, count, "a", "a").Select(reading => reading with { Person = reading.Person == "P1" ? one : other })];
+
+    private static ItemReading[] Undecided(int first, int count) =>
+        [.. Items(first, count, "a", "a").Select(reading => reading.Person == "P1" ? reading with { Categories = [], Principal = null } : reading)];
+
+    private static ItemReading[] Repeated(int first, int count) => [.. Items(first, count, "a", "a").Select(reading => reading with { FirstOccurrence = 1 })];
 
     private static ItemReading Toned(ItemReading reading, bool valued) => valued ? reading with { Dimensions = new Dictionary<string, string> { ["tone"] = "low" } } : reading;
 }

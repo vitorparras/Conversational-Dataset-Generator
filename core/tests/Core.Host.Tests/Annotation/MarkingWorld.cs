@@ -145,7 +145,8 @@ internal sealed class MarkingWorld : IAsyncDisposable
     internal async Task BringIntoForceAsync(string rehearsal)
     {
         Taxonomy = new RehearsalTaxonomy(rehearsal);
-        Assert.Equal(CheckStatus.Passed, (await StartAsync(Taxonomy.Folder)).Status);
+        var started = await StartAsync(Taxonomy.Folder);
+        Assert.True(started.Status == CheckStatus.Passed, started.Message);
         await SeededCampaigns.CoverAsync(submissions.Database.AppConnectionString, SubmissionWorld.Domain);
     }
 

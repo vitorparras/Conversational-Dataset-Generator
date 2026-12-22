@@ -158,7 +158,8 @@ A partida para, e a recusa nomeia o domínio, o arquivo e o defeito, quando:
 - um exemplo de versão nova, ou de versão que volta a valer, aparece no material: a recusa diz a
   categoria, e nunca o exemplo nem o item. Escreva outro no arquivo, com versão nova;
 - os exemplos precisam ser conferidos e a chave mestra não pôde ser lida, ou algum item não abriu. A
-  recusa diz quantos itens foram;
+  recusa diz quantos itens foram. Item com texto retido, à espera da reexecução da sanitização,
+  conta como não aberto: volte o arquivo anterior, reexecute e só então suba o novo;
 - a versão volta a valer e a cadeia de custódia não aceita o registro da volta.
 
 Com um domínio recusado, nenhum sobe. A partida que carrega diz, por domínio, a versão, o arquivo e

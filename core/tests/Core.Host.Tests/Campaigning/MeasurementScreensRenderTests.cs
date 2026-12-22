@@ -66,6 +66,39 @@ public sealed partial class MeasurementScreensRenderTests
     }
 
     [Fact]
+    public async Task PairShowsTheKappaApartFromHowOftenItCoincides() =>
+        Assert.Equal([$"{One} e {Other}", "0,00", "0,80", "50 itens"], Cells(Assert.Single(RowsOf(await PageAsync(typeof(MeasurementReadersScreen), Whole), "pares"))));
+
+    [Fact]
+    public async Task MeasurementTellsWhatItsNumbersDependOnAndWhatWasLeftOut()
+    {
+        var view = View(
+        [
+            .. Items(1, 40, A, A),
+            .. Items(41, 7, A, A).Where(reading => reading.Person == One),
+            .. Items(51, 6, A, A).Select(reading => reading.Person == One ? reading : reading with { Categories = [], Principal = null }),
+            .. Items(61, 8, A, A).Select(reading => reading with { PrincipalDerived = reading.Person == One }),
+            .. Items(71, 9, A, A).Select(reading => reading with { FirstOccurrence = reading.ItemId - 70 }),
+        ]);
+
+        var facts = (await PageAsync(typeof(MeasurementScreen), view)).QuerySelectorAll(".facts__item").Select(fact => string.Join(": ", Cells(fact)));
+
+        Assert.Equal(
+            [
+                "De uma leitura só: 7 itens",
+                "Alguém não decidiu: 6 itens",
+                "Fora só da principal, escolhida contra empate: 8 itens",
+                "Repetidas de outra mensagem, que conta uma vez: 9 itens",
+                "Taxonomia: versão zqx-2",
+                "Forma: Comentário",
+                "Coincidência parcial: parte comum dividida pelo total marcado (jaccard)",
+                "Discordância: toda pesa igual (nominal)",
+                $"Resumo das leituras medidas: {view.Told[0].Kept.BaseDigest}",
+            ],
+            facts);
+    }
+
+    [Fact]
     public async Task PersonWithThemselvesIsShownByCode()
     {
         var again = Enumerable.Range(1, 10).Select(item => Read(item, One, item > 8 ? B : A) with { SecondPass = true });

@@ -1,0 +1,104 @@
+@using System.Globalization
+@using Core.Annotation
+@using Core.Host.Endpoints
+@using Core.Persistence.Content.Arbitrating
+
+<h1>@Title</h1>
+@if (Recorded)
+{
+    <Notice Kind="Notice.Tone.Success">@RecordedNote</Notice>
+}
+@if (Waiting is null)
+{
+    <EmptyState Title="Nenhum item para mostrar."><p>Você não tem concessão em nenhum domínio. Quem administra o sistema é quem concede.</p></EmptyState>
+}
+else if (Waiting.Open.Count == 0)
+{
+    <EmptyState Title="@Nothing"><p>Elas chegam quando duas leituras do mesmo item diferem.</p></EmptyState>
+}
+else
+{
+    <p class="status">@DivergenceTexts.Counted(Waiting.Open, At)</p>
+    @if (ByCampaign().Count > 1)
+    {
+        <FactList>
+            @foreach (var campaign in ByCampaign())
+            {
+                <Fact Term="@DivergenceTexts.CampaignOf(campaign.Key)">@DivergenceTexts.Counted([.. campaign], At)</Fact>
+            }
+        </FactList>
+    }
+    <DataTable Id="divergencias" Caption="@Caption" Headers="Columns" Stacks="true">
+        <tbody role="rowgroup">
+            @foreach (var one in Waiting.Open.Skip((Page - 1) * Size).Take(Size))
+            {
+                <tr role="row">
+                    <th data-header="@Columns[0]" scope="row" role="rowheader"><a href="@ScreenPaths.DivergenceOf(one.Id)">@DivergenceTexts.ItemOf(one.ItemId)</a></th>
+                    <td data-header="@Columns[1]" role="cell">@DivergenceTexts.DiffersIn(one.Differs, InForce)</td>
+                    <td data-header="@Columns[2]" role="cell">@DivergenceTexts.AgeOf(one, At)</td>
+                </tr>
+            }
+        </tbody>
+    </DataTable>
+    <Pager Caption="divergências" Page="Page" PageCount="PageCount" PageSize="Size" Address="Address" />
+}
+@if (Waiting is { Undecidable.Count: > 0 })
+{
+    <details class="more" id="nao-decidiveis">
+        <summary>Não decidíveis</summary>
+        <p>Ficam fora do dataset e contam com o motivo; nada delas é apagado.</p>
+        <FactList>
+            @foreach (var campaign in Waiting.Undecidable.GroupBy(one => one.Campaign))
+            {
+                <Fact Term="@DivergenceTexts.CampaignOf(campaign.Key)">@string.Join("; ", campaign.Select(one => $"{DivergenceTexts.ReasonOf(one.Reason, InForce)}: {CampaignFacts.Number(one.Items)}"))</Fact>
+            }
+        </FactList>
+    </details>
+}
+
+@code {
+    internal const string Title = "Divergências abertas";
+
+    /// <summary>The name of the entry in the menu.</summary>
+    internal const string Entry = "Arbitragem";
+
+    internal const string Nothing = "Nenhuma divergência aberta.";
+
+    internal const string RecordedNote = "Decisão gravada. As duas leituras continuam guardadas.";
+
+    internal const string PageKey = "pagina";
+
+    // shortcut: every open divergence is read and the page is cut here, since the totals need them all; cut it in the database if a domain ever keeps thousands open.
+    internal const int Size = 50;
+
+    private static readonly string[] Columns = ["Item", "Difere em", "Aberta há"];
+
+    /// <summary>What waits, the oldest first; none when the one who entered holds no domain.</summary>
+    [Parameter]
+    public WaitingDivergences? Waiting { get; set; }
+
+    [Parameter]
+    public Taxonomy? InForce { get; set; }
+
+    /// <summary>The instant the ages are counted at.</summary>
+    [Parameter, EditorRequired]
+    public DateTimeOffset At { get; set; }
+
+    /// <summary>The page the address asks for, taken to the nearest there is.</summary>
+    [Parameter]
+    public int Asked { get; set; } = 1;
+
+    /// <summary>Whether the address says that a decision was just recorded.</summary>
+    [Parameter]
+    public bool Recorded { get; set; }
+
+    private int PageCount => Math.Max(1, ((Waiting?.Open.Count ?? 0) + Size - 1) / Size);
+
+    private int Page => Math.Clamp(Asked, 1, PageCount);
+
+    private IReadOnlyList<IGrouping<int, OpenDivergence>> ByCampaign() => [.. (Waiting?.Open ?? []).GroupBy(one => one.Campaign).OrderBy(group => group.Key)];
+
+    private string Caption => ByCampaign() is [var only] ? $"{DivergenceTexts.CampaignOf(only.Key)}, a mais antiga no alto" : "Todas as campanhas, a mais antiga no alto";
+
+    private static string Address(int page) => string.Create(CultureInfo.InvariantCulture, $"?{PageKey}={page}");
+}

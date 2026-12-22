@@ -11,6 +11,7 @@
 <FactList>
     <Fact Term="Itens sem todas as leituras">@CampaignFacts.Number(Open.Progress.Lacking)</Fact>
     <Fact Term="Critério de término">@(Reached ? "atingido" : "não atingido")</Fact>
+    <Fact Term="@Divergences">@DivergencesOf(Open.Progress.InDivergence)</Fact>
 </FactList>
 @if (Open.HeldByDivergence)
 {
@@ -32,6 +33,8 @@
     /// <summary>The campaign the page was about, so that a page left behind never closes another.</summary>
     internal const string CampaignField = "campanha";
 
+    internal const string Divergences = "Divergências abertas";
+
     [Parameter, EditorRequired]
     public Campaign Open { get; set; } = null!;
 
@@ -42,4 +45,12 @@
     /// <summary>Whether the closing could not be recorded.</summary>
     [Parameter]
     public bool NotRecorded { get; set; }
+
+    // Closing the campaign takes no divergence out of the queue.
+    private static string DivergencesOf(int open) => open switch
+    {
+        0 => "nenhuma",
+        1 => "1, que ainda se arbitra",
+        _ => $"{CampaignFacts.Number(open)}, que ainda se arbitram",
+    };
 }

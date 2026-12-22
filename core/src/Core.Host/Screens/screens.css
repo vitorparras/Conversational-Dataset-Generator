@@ -420,6 +420,12 @@ mark { color: inherit; background: var(--pending-surface); text-decoration: unde
 .anotar__acoes { position: sticky; bottom: 0; padding: var(--space-3) 0; border-top: var(--line) solid var(--edge-soft); background: var(--canvas); }
 .anotar__acoes > .wait { margin: 0; }
 .anotar__acoes > .wait:not(:empty) { margin-bottom: var(--space-2); }
+/* The two readings of a divergence side by side, one under the other where there is no room. */
+.leituras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4) var(--space-5); margin-bottom: var(--space-4); }
+.leitura { padding-top: var(--space-2); border-top: var(--line-strong) solid var(--edge); }
+.leitura > h2 { margin: 0 0 var(--space-2); }
+@media (max-width: 40rem) { .leituras { grid-template-columns: minmax(0, 1fr); } }
+
 /* The actions of a long form stay at the foot of the window, and what takes the focus is never left under them. */
 .form:has(> .actions--foot) :is(a, button, input, select, textarea, summary) { scroll-margin-bottom: 6rem; }
 .actions--foot { position: sticky; bottom: 0; z-index: 1; padding: var(--space-3) 0; border-top: var(--line) solid var(--edge-soft); background: var(--canvas); }

@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
+using Core.Annotation;
 using Core.Boundary.Fake;
 using Core.Boundary.Text;
 using Core.Host.Endpoints;
@@ -229,7 +230,7 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
                     ["Ingestion:Conditions"] = string.Join(',', SubmissionWorld.Strictest, "zqx_media", SubmissionWorld.Loosest),
                     ["Ingestion:ReviewSampleSize"] = SampleSize.ToString(CultureInfo.InvariantCulture),
                 }))
-                .AddSingleton(SubmissionServiceHolder.Of(service, 1_000_000))
+                .AddSingleton(SubmissionServiceHolder.Of(service, 1_000_000)).AddSingleton(new TaxonomiesInForce())
                 .AddSingleton(new ProgressDesk(held, new Dictionary<string, int> { [SubmissionWorld.NameOf(SubmissionWorld.Domain)] = 1 }))
                 .AddSingleton<DomainGrants>(new GrantsByName(SubmissionWorld.NameOf(SubmissionWorld.Domain))),
             routes =>

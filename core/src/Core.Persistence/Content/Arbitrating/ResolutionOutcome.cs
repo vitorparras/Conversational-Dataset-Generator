@@ -6,13 +6,13 @@ public enum ResolutionOutcome
     /// <summary>It was written, with its event.</summary>
     Resolved,
 
-    /// <summary>The domain holds no such divergence, between such readings, of an item that still has its text.</summary>
+    /// <summary>The domain holds no such divergence, with such a reading, of an item that still has its text.</summary>
     NotFound,
 
     /// <summary>The person does not arbitrate in the domain.</summary>
     NotArbitrator,
 
-    /// <summary>The person wrote one of the two readings.</summary>
+    /// <summary>The person annotated the item.</summary>
     AuthorOfAReading,
 
     /// <summary>Somebody resolved it first.</summary>

@@ -263,7 +263,7 @@ public sealed class AssignmentRouteTests
     }
 
     private static string HiddenOf(string field, string page) =>
-        System.Text.RegularExpressions.Regex.Match(page, $"name=\"{field}\" value=\"([^\"]*)\"").Groups[1].Value;
+        System.Text.RegularExpressions.Regex.Match(page, $"name=\"{field}\" value=\"([^\"]*)\"", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1)).Groups[1].Value;
 
     // The fields the page of a code sends: the campaign it showed and how many times whoever asks had looked the code up.
     private static KeyValuePair<string, string>[] Asked(string campaign, string seen = "0") => [new(RedistributionScreen.CampaignField, campaign), new(CodeScreen.SeenField, seen)];

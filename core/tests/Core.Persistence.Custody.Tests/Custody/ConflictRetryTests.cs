@@ -138,7 +138,7 @@ public sealed class ConflictRetryTests
 
         Assert.Equal((10, 200), (plan.Attempts, clock.Waits.Count));
         Assert.All(clock.Waits, wait => Assert.InRange(wait, TimeSpan.FromMilliseconds(10), TimeSpan.FromMilliseconds(250)));
-        Assert.True(clock.Waits.Distinct().Count() > 20, "The writers that met would wait the same time and meet again.");
+        Assert.True(clock.Waits.Min() < TimeSpan.FromMilliseconds(40) && clock.Waits.Max() > TimeSpan.FromMilliseconds(220), "The waits do not spread over the whole range, and the writers that met may meet again.");
     }
 
     [Fact]

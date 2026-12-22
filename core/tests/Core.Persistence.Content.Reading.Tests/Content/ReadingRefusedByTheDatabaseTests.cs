@@ -71,11 +71,11 @@ public sealed class ReadingRefusedByTheDatabaseTests
     {
         await using var world = await ContentWorld.CreateAsync();
         var item = await world.AssignedItemAsync();
-        await ReversalReveals.RefuseTheFirstInTheChainAsync(world, "pseudonymized_text_read", 2, "40001");
+        await ReversalReveals.RefuseTheFirstInTheChainAsync(world, "pseudonymized_text_read", 9, "40001");
 
         var block = once ? await Reader(world).OpenOnceAsync(world.Actor, 1, item, 0, Token) : await Reader(world).OpenAsync(world.Actor, 1, [item], Token);
 
-        Assert.Equal((ContentReadOutcome.Read, 1L, 3L), (block.Outcome, await world.ScalarAsync(Readings), await world.ScalarAsync(ReversalReveals.AttemptsInTheChain)));
+        Assert.Equal((ContentReadOutcome.Read, 1L, 10L), (block.Outcome, await world.ScalarAsync(Readings), await world.ScalarAsync(ReversalReveals.AttemptsInTheChain)));
     }
 
     /// <summary>Two people whose openings wait for the same link of the chain, which another event then takes, open their blocks all the same, with a reading recorded for each.</summary>

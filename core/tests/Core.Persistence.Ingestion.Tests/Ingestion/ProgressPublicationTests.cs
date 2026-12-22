@@ -6,7 +6,7 @@ using Core.Persistence.Tests.Fixtures;
 namespace Core.Persistence.Tests.Ingestion;
 
 /// <summary>
-/// The counts the progress gives are the ones last published (0088): the first reading of a batch publishes, a change of a part by less than the limit keeps the published ones, and the
+/// The counts the progress gives are the ones last published (0088): the first reading of a batch publishes, a change of a part by less than the limit keeps the published ones and one of the limit publishes anew, and the
 /// domain is the sum of what its batches published, not of what the reading counted.
 /// </summary>
 [Trait("Category", "Database")]
@@ -39,7 +39,7 @@ public sealed class ProgressPublicationTests
         var reader = await world.PersonAsync("zqx-active");
         var counts = new ProgressCounts(world.DataSource);
         var first = await counts.ReadAsync(reader, IngestionWorld.Domain, batch, Limit, Token);
-        await EmptyFirstItemAsync(world, batch);
+        await EmptyItemsAsync(world, batch, 1);
 
         var second = await counts.ReadAsync(reader, IngestionWorld.Domain, batch, Limit, Token);
 
@@ -47,6 +47,24 @@ public sealed class ProgressPublicationTests
         Assert.Equal(new Dictionary<CollectionCondition, long> { [CollectionCondition.Held] = 6 }, second.Conditions);
         Assert.Equal(first.PublishedAt, second.PublishedAt);
         Assert.Equal("{6,0,0}", await world.AsSuperuserAsync(PublishedParts, ("batch", batch)));
+    }
+
+    [DatabaseFact]
+    public async Task ChangeOfTheLimitPublishesAnew()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var batch = await AcceptedBatchAsync(world, 6);
+        var reader = await world.PersonAsync("zqx-active");
+        var counts = new ProgressCounts(world.DataSource);
+        var first = await counts.ReadAsync(reader, IngestionWorld.Domain, batch, Limit, Token);
+        await EmptyItemsAsync(world, batch, Limit);
+
+        var second = await counts.ReadAsync(reader, IngestionWorld.Domain, batch, Limit, Token);
+
+        // Five emptied move five from held to emptied: each part changed by the limit, so the reading publishes the new counts, with a date after the first.
+        Assert.Equal(new Dictionary<CollectionCondition, long> { [CollectionCondition.Held] = 1, [CollectionCondition.Emptied] = Limit }, second.Conditions);
+        Assert.True(second.PublishedAt > first.PublishedAt);
+        Assert.Equal("{1,5,0}", await world.AsSuperuserAsync(PublishedParts, ("batch", batch)));
     }
 
     [DatabaseFact]
@@ -58,7 +76,7 @@ public sealed class ProgressPublicationTests
         var reader = await world.PersonAsync("zqx-active");
         var counts = new ProgressCounts(world.DataSource);
         _ = await counts.ReadAsync(reader, IngestionWorld.Domain, null, Limit, Token);
-        await EmptyFirstItemAsync(world, first);
+        await EmptyItemsAsync(world, first, 1);
 
         var read = await counts.ReadAsync(reader, IngestionWorld.Domain, null, Limit, Token);
 
@@ -78,11 +96,20 @@ public sealed class ProgressPublicationTests
         return batch;
     }
 
-    private static async Task EmptyFirstItemAsync(BatchesWorld world, long batch)
+    // The first items of the batch, taken all before the first is emptied, each emptied by the curator.
+    private static async Task EmptyItemsAsync(BatchesWorld world, long batch, int count)
     {
-        var item = (long)(await world.AsSuperuserAsync("SELECT min(id) FROM content.item_text WHERE batch_id = @batch", ("batch", batch)))!;
-        var emptying = await new ContentEmptier(world.DataSource).EmptyAsync(
-            new ItemEmptying(ContentActor.Person(await world.PersonAsync("zqx-curator")), IngestionWorld.Domain, item, EmptyingMotive.ContractRequirement, "PROT-2026/0431"), Token);
-        Assert.Equal(EmptyingOutcome.Emptied, emptying.Outcome);
+        List<long> items = [];
+        for (var offset = 0; offset < count; offset++)
+        {
+            items.Add((long)(await world.AsSuperuserAsync("SELECT id FROM content.item_text WHERE batch_id = @batch ORDER BY id OFFSET @offset LIMIT 1", ("batch", batch), ("offset", offset)))!);
+        }
+
+        var curator = ContentActor.Person(await world.PersonAsync("zqx-curator"));
+        foreach (var item in items)
+        {
+            var emptying = await new ContentEmptier(world.DataSource).EmptyAsync(new ItemEmptying(curator, IngestionWorld.Domain, item, EmptyingMotive.ContractRequirement, "PROT-2026/0431"), Token);
+            Assert.Equal(EmptyingOutcome.Emptied, emptying.Outcome);
+        }
     }
 }

@@ -56,7 +56,7 @@ internal sealed class ProgressDesk
     }
 
     // The campaign says how many items it has, so each count is cut with what that total leaves of it.
-    private static ProgressScreen.CampaignView CampaignOf(ProgressCampaign campaign, int limit) =>
+    internal static ProgressScreen.CampaignView CampaignOf(ProgressCampaign campaign, int limit) =>
         new(campaign.Number, campaign.Open, campaign.PairPercent,
             SmallSliceRule.WithTotalKnown([campaign.Decided, campaign.Waiting, campaign.Items - campaign.Decided - campaign.Waiting], limit),
             SmallSliceRule.WithTotalKnown([campaign.Twice, campaign.Items - campaign.Twice], limit),

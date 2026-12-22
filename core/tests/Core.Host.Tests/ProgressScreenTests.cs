@@ -1,6 +1,8 @@
 using System.Net;
+using Core.Host.Endpoints;
 using Core.Host.Screens;
 using Core.Ingestion.Measuring;
+using Core.Persistence.Ingestion;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
@@ -80,6 +82,20 @@ public sealed class ProgressScreenTests
 
         Assert.Contains("<p class=\"status\">Números de 16/12/2026 · campanha 1 aberta</p>", page, StringComparison.Ordinal);
         Assert.Contains("<summary>Por que a data não é a de hoje</summary>", page, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task CampaignIsCutWithItsTotalKnown()
+    {
+        var campaign = ProgressDesk.CampaignOf(new ProgressCampaign(1, true, 20, Decided: 2, Waiting: 30, Twice: 3, Items: 100), 5);
+
+        var page = await RenderAsync(new SlicedCounts([100, 0, 0], 100), null, batch: null, campaign: campaign);
+
+        // The total of the campaign shows, so the two decided hidden take the thirty waiting along, and the three read twice take the rest.
+        Assert.Equal<long?>([null, null, 68L], campaign.Advance.Parts);
+        Assert.Equal([1], campaign.Advance.Along);
+        Assert.Equal<long?>([null, null], campaign.Twice.Parts);
+        Assert.Matches($"""Esperando outra leitura</th>\s*<td data-header="Itens" role="cell"><span class="mark mark--hidden"><span class="mark__shape" aria-hidden="true">•••</span>{ProgressScreen.HiddenAlong}</span></td>""", page);
     }
 
     private static async Task<string> RenderAsync(SlicedCounts items, SlicedCounts? batches, long? batch, ProgressScreen.CampaignView? campaign = null, DateTimeOffset? publishedAt = null)

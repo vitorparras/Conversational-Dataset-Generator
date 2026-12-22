@@ -34,8 +34,8 @@ custódia como do sistema e nunca mostra o texto a ninguém. O resto da 0064 con
   não foi esvaziado também é lido.
 - Piora: a cadeia de custódia ganha um evento por texto lido, inclusive de lote que ninguém aceitou.
   As leituras de até 500 itens entram numa transação só, antes de abrir o primeiro texto, e quem
-  grava na cadeia nesse momento espera. O exemplo achado cedo deixa registrada a leitura de texto que
-  não chegou a ser aberto.
+  grava na cadeia nesse momento espera. O exemplo achado cedo deixa registrada a leitura de texto
+  que não chegou a ser aberto.
 
 ## O que reabre esta decisão
 

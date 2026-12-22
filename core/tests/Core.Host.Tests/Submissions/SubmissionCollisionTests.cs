@@ -104,8 +104,8 @@ public sealed class SubmissionCollisionTests
     {
         await using var world = await SubmissionWorld.CreateAsync(recognizer: new FakeRecognizer());
         await world.Database.ExecuteAsSuperuserAsync(MeetingOfTheTwoDomains);
-        var ahead = SubmissionWorld.Request(SubmissionWorld.Messages([.. Enumerable.Range(0, Meetings).Select(at => ("ZQXANA", $"ZQXum {at}"))]));
-        var behind = SubmissionWorld.Request(SubmissionWorld.Messages(("ZQXBETO", "ZQXdois"))) with { DomainId = SubmissionWorld.OtherDomain };
+        var ahead = SubmissionWorld.Request(SubmissionWorld.Messages([.. Enumerable.Range(0, Meetings).Select(at => ("ZQXANA", $"ZQX-FAKE-PERSON-1 viu {at}"))]));
+        var behind = SubmissionWorld.Request(SubmissionWorld.Messages(("ZQXBETO", "ZQX-FAKE-PERSON-1 saiu"))) with { DomainId = SubmissionWorld.OtherDomain };
 
         var outcomes = await Task.WhenAll(world.SubmitAsync(ahead), world.SubmitAsync(behind));
 

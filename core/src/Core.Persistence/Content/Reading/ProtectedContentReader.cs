@@ -62,12 +62,13 @@ public sealed class ProtectedContentReader
         ReadingAsync(new ContentRead(ContentActor.Of(SystemWork.SanitizationRerun), ContentColumns.SanitizedText, domainId, itemId), first: false, new Lookup(ContentQueries.ReadHeldSanitizedText, itemId, First: false, [
             new NpgsqlParameter("entry", entry), new NpgsqlParameter("held", until), new NpgsqlParameter("now", now)]), cancellationToken);
 
-    /// <summary>Reads the column of the item whatever the state of its batch, recorded as every reading of it. Only the check of the examples calls it, which gives no text to anyone.</summary>
-    internal Task<ContentReadResult> ReadInAnyBatchAsync(ProtectedColumn column, int domainId, long itemId, CancellationToken cancellationToken) =>
+    /// <summary>Reads the column of the item in the transaction the caller opens, recorded as every reading of it. Only the check of the examples calls it, which finds the item whatever the state of its batch and gives no text to anyone.</summary>
+    internal Task<ContentReadResult> ReadInAsync(
+        Func<int, CancellationToken, Task<ContentTransaction>> opening, ProtectedColumn column, int domainId, long itemId, CancellationToken cancellationToken) =>
         ReadingAsync(
             new ContentRead(ContentActor.Of(SystemWork.GlossaryCheck), column, domainId, itemId),
             first: false,
-            ReadingOf(column) is { } reading ? new Lookup(reading.Query, itemId, First: false) { InAnyBatch = true } : null,
+            ReadingOf(column) is { } reading ? new Lookup(reading.Query, itemId, First: false) { Opening = opening } : null,
             cancellationToken);
 
     private async Task<ContentReadResult> ReadingAsync(ContentRead request, bool first, Lookup? held, CancellationToken cancellationToken)
@@ -103,12 +104,20 @@ public sealed class ProtectedContentReader
     private Task<ContentReadResult?> RefusedBeforeRecordingAsync(StoredValue stored, CancellationToken cancellationToken) =>
         SealedValueRefusal.OfAsync(dataSource, protectedContent, stored.Envelope!, stored.Key!, cancellationToken);
 
+    private Task<ContentTransaction> OpeningAsync(ContentRead request, Lookup lookup, CancellationToken cancellationToken)
+    {
+        if (lookup.Opening is { } opening)
+        {
+            return opening(request.DomainId, cancellationToken);
+        }
+
+        return ContentTransaction.BeginAsync(dataSource, request.Actor, request.DomainId, cancellationToken);
+    }
+
     // The grant is looked up before the content, so that a person without one leaves no reading of the table in the server's log.
     private async Task<StoredValue> FetchAsync(ContentRead request, ColumnReading reading, Lookup lookup, CancellationToken cancellationToken)
     {
-        var transaction = lookup.InAnyBatch
-            ? await ContentTransaction.BeginSystemAsync(dataSource, SystemWork.GlossaryCheck, request.DomainId, cancellationToken).ConfigureAwait(false)
-            : await ContentTransaction.BeginAsync(dataSource, request.Actor, request.DomainId, cancellationToken).ConfigureAwait(false);
+        var transaction = await OpeningAsync(request, lookup, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             var reader = reading.UnderGrant ? request.Actor.Author.PersonId : null;
@@ -210,8 +219,8 @@ public sealed class ProtectedContentReader
 
     private sealed record Lookup(string Statement, long Id, bool First, NpgsqlParameter[]? Bound = null)
     {
-        /// <summary>Whether an item of a batch under review is found too.</summary>
-        public bool InAnyBatch { get; init; }
+        /// <summary>Opens the transaction the row is read in, when it is not the one of who asks.</summary>
+        public Func<int, CancellationToken, Task<ContentTransaction>>? Opening { get; init; }
     }
 
     private sealed record StoredValue(bool Found, long RowId, byte[]? Envelope, bool Emptied = false, ContentKey? Key = null, ItemAccommodation? Accommodation = null)

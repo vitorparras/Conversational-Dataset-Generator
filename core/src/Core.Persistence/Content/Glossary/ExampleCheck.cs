@@ -68,7 +68,7 @@ public sealed class ExampleCheck
     /// <param name="domainId">The domain of the material.</param>
     /// <param name="examples">The examples to look for.</param>
     /// <param name="cancellationToken">Cancels the check.</param>
-    public async Task<(IReadOnlyList<string> Categories, int Unopened)> CategoriesInTheMaterialAsync(int domainId, IReadOnlyList<CategoryExample> examples, CancellationToken cancellationToken)
+    public async Task<CategoriesFound> CategoriesInTheMaterialAsync(int domainId, IReadOnlyList<CategoryExample> examples, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(examples);
         var found = new HashSet<string>(StringComparer.Ordinal);
@@ -82,7 +82,7 @@ public sealed class ExampleCheck
                 return false;
             },
             cancellationToken).ConfigureAwait(false);
-        return ([.. examples.Select(example => example.Category).Distinct(StringComparer.Ordinal).Where(found.Contains)], unopened);
+        return new CategoriesFound([.. examples.Select(example => example.Category).Distinct(StringComparer.Ordinal).Where(found.Contains)], unopened);
     }
 
     /// <summary>Whether the example, whole, is in one of the texts, which are evened already; a blank example is in none.</summary>
@@ -133,7 +133,7 @@ public sealed class ExampleCheck
         try
         {
             var read = await ConflictRetry.RunAsync(
-                () => reader.ReadInAnyBatchAsync(column, domainId, item, cancellationToken), result => result.Refusal?.Outcome == CustodyOutcome.Conflict, Conflicts, cancellationToken).ConfigureAwait(false);
+                () => reader.ReadInAsync(OpeningAsync, column, domainId, item, cancellationToken), result => result.Refusal?.Outcome == CustodyOutcome.Conflict, Conflicts, cancellationToken).ConfigureAwait(false);
             return (read.Outcome, read.Text);
         }
         catch (Exception refused) when (refused is EnvelopeRefusedException or CryptographicException)
@@ -144,12 +144,16 @@ public sealed class ExampleCheck
 
     private async Task<List<long>> ItemsAsync(int domainId, CancellationToken cancellationToken)
     {
-        var transaction = await ContentTransaction.BeginSystemAsync(dataSource, SystemWork.GlossaryCheck, domainId, cancellationToken).ConfigureAwait(false);
+        var transaction = await OpeningAsync(domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
             return await RowsAsync(transaction.AsCustodyScope(), ContentQueries.ReadItemsNotEmptied, [], row => row.GetInt64(0), cancellationToken).ConfigureAwait(false);
         }
     }
+
+    // The scope that sees the items of a batch under review as well: each text is compared in memory and given to no one.
+    private Task<ContentTransaction> OpeningAsync(int domainId, CancellationToken cancellationToken) =>
+        ContentTransaction.BeginSystemAsync(dataSource, SystemWork.GlossaryCheck, domainId, cancellationToken);
 
     /// <summary>The text as it is compared: each run of spaces and line breaks as one space, and each accented letter as one character.</summary>
     internal static string Evened(string text)

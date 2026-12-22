@@ -36,12 +36,12 @@ internal static class CodebookParts
         };
 
     /// <summary>Every example of the taxonomy, of what each category includes and of what it does not, as they are looked for in the material.</summary>
-    internal static TaxonomyExamples ExamplesOf(Taxonomy taxonomy) =>
-        new(taxonomy.Version, [.. taxonomy.Categories.SelectMany(category => category.Includes.Concat(category.Excludes).Select(text => new CategoryExample(category.Id, text)))]);
+    internal static TaxonomyExamples ExamplesOf(Taxonomy inForce) =>
+        new(inForce.Version, [.. inForce.Categories.SelectMany(category => category.Includes.Concat(category.Excludes).Select(text => new CategoryExample(category.Id, text)))]);
 
     /// <summary>What looks for the examples of a domain in the texts that came in, the ones of the glossary and of its taxonomy in force, and withholds the ones found.</summary>
     internal static Func<int, IReadOnlyList<string>, CancellationToken, Task> WithholdingOf(NpgsqlDataSource source, ProtectedContent content, TaxonomiesInForce kept) =>
-        (domain, texts, token) => new ExampleWithholding(source, content).WithholdAsync(domain, kept.Of(domain) is { } loaded ? ExamplesOf(loaded.Taxonomy) : null, texts, token);
+        (domain, texts, token) => CompositionRoot.ExampleWithholdingOf(source, content).WithholdAsync(domain, kept.Of(domain) is { } loaded ? ExamplesOf(loaded.Taxonomy) : null, texts, token);
 
     // Only the versions not recorded yet are looked for, since the material that came in after one was looked in as it came. The refusal names the category, and never the item.
     private static async Task<string?> InTheMaterialAsync(NpgsqlDataSource source, IMasterKeySource keys, IReadOnlyList<TaxonomyInForce> loaded, CancellationToken cancellationToken)

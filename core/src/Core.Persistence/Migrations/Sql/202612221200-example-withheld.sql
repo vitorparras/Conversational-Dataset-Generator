@@ -108,7 +108,7 @@ ALTER TABLE public.custody_event
         AND (step <> 'example_withheld' OR coalesce(reference ~ '^exemplo/[1-9][0-9]{0,17}$', false))
         AND (step <> 'taxonomy_examples_checked' OR coalesce(reference ~ '^versao/[1-9][0-9]{0,17}/item/(0|[1-9][0-9]{0,17})$', false)));
 
--- The load of a restore, as the 202612212000 had it, with the examples withheld among the tables it puts back.
+-- The load of a restore, as the 202612221000 had it, with the examples withheld among the tables it puts back.
 CREATE OR REPLACE FUNCTION public.restore_load(table_name text, rows jsonb) RETURNS bigint LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $load$
 DECLARE
     target regclass;
@@ -127,7 +127,7 @@ BEGIN
                               'content.reversal_request', 'content.reversal_authorization', 'content.reversal_revelation',
                               'content.taxonomy_version', 'content.annotation', 'content.annotation_stale', 'content.annotation_support', 'content.assignment', 'content.criterion_decision',
                               'content.glossary_entry', 'content.personal_data_report', 'content.glossary_doubt',
-                              'content.campaign', 'content.campaign_person', 'content.campaign_item', 'content.divergence', 'content.resolution', 'content.measurement', 'content.example_withheld') THEN
+                              'content.campaign', 'content.campaign_person', 'content.campaign_item', 'content.divergence', 'content.resolution', 'content.measurement', 'content.published_count', 'content.example_withheld') THEN
             RAISE EXCEPTION 'the table is not one the load puts back' USING ERRCODE = 'CE005';
         END IF;
 

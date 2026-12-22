@@ -3,7 +3,24 @@
 @using Core.Persistence.Ingestion
 
 <h1>@Heading</h1>
-<Notice>nenhuma campanha neste domínio. Os números abaixo são do acervo.</Notice>
+@if (Status is { } status)
+{
+    <p class="status">@status</p>
+}
+@if (Campaign is { } campaign)
+{
+    <DataTable Id="campanha" Caption="@($"Campanha {campaign.Number}")" Headers="CampaignColumns">
+        <tbody role="rowgroup">
+            <CountRow Columns="CampaignColumns" Name="Decididos por todos" Count="campaign.Advance.Parts[0]" />
+            <CountRow Columns="CampaignColumns" Name="Esperando outra leitura" Count="campaign.Advance.Parts[1]" />
+            <CountRow Columns="CampaignColumns" Name="Com mais de uma leitura" Count="campaign.Twice.Parts[0]" Tail="@ShareOf(campaign)" />
+        </tbody>
+    </DataTable>
+}
+else if (Batch is null)
+{
+    <Notice>Nenhuma campanha neste domínio. Os números abaixo são do acervo.</Notice>
+}
 <DataTable Id="itens-por-condicao" Caption="@ItemsCaption" Headers="ItemColumns">
     <tbody role="rowgroup">
         @for (var index = 0; index < ConditionNames.Length; index++)
@@ -27,7 +44,11 @@
 }
 <details class="more">
     <summary>Por que um número pode faltar</summary>
-    <p>Contagens abaixo do limite deste domínio não aparecem, para que ninguém reconheça um item pelo número. Quando uma parte não aparece, o total também não, e uma condição pequena em algum lote some também do domínio, para não deixar descobrir a parte pela conta. Cada consulta fica registrada.</p>
+    <p>Contagens abaixo do limite deste domínio não aparecem, para que ninguém reconheça um item pelo número. Quando uma parte não aparece, o total também não, e uma condição pequena em algum lote some também do domínio, para não deixar descobrir a parte pela conta. Como o total é conhecido, quando um número some, some outro com ele, e o aviso é o mesmo nos dois, para não dizer qual é o pequeno. O número de itens com mais de uma leitura some também quando fica perto do de itens medidos na concordância. Cada consulta fica registrada.</p>
+</details>
+<details class="more">
+    <summary>Por que a data não é a de hoje</summary>
+    <p>Um número só muda quando a mudança é grande o bastante. Assim, comparar dois dias não revela um número escondido.</p>
 </details>
 
 @code {
@@ -40,8 +61,8 @@
     /// <summary>The key of the batch in the address, which keeps it so that going back and sharing work.</summary>
     internal const string BatchKey = "lote";
 
-    /// <summary>What a count below the limit of the small slice shows in its place.</summary>
-    internal const string TooSmall = "Pequeno demais para mostrar";
+    /// <summary>What a count hidden shows in its place, the same for the small one and for the one hidden along: with the total known, telling them apart would give the small one back.</summary>
+    internal const string Hidden = "Escondido para não revelar poucos itens";
 
     /// <summary>The conditions of an item, in the order of the rows.</summary>
     internal static readonly CollectionCondition[] Conditions = [CollectionCondition.Held, CollectionCondition.Emptied, CollectionCondition.Reversal];
@@ -53,6 +74,7 @@
     private static readonly string[] StateNames = ["Aberto", "Aceito", "Rejeitado"];
     private static readonly string[] ItemColumns = ["Condição", "Itens"];
     private static readonly string[] BatchColumns = ["Estado", "Lotes"];
+    private static readonly string[] CampaignColumns = ["O quê", "Itens"];
 
     /// <summary>The domain of work, by name.</summary>
     [Parameter, EditorRequired]
@@ -70,9 +92,60 @@
     [Parameter]
     public SlicedCounts? Batches { get; set; }
 
+    /// <summary>When the latest of the counts was published; none when nothing was counted.</summary>
+    [Parameter]
+    public DateTimeOffset? PublishedAt { get; set; }
+
+    /// <summary>The campaign open in the domain or, with none open, the last one closed, cut; none with no campaign, or for one batch.</summary>
+    [Parameter]
+    public CampaignView? Campaign { get; set; }
+
     private string? BatchNumber => Batch?.ToString(CultureInfo.InvariantCulture);
 
     private string Heading => BatchNumber is { } number ? $"{Title} de {Domain}, lote {number}" : $"{Title} de {Domain}";
 
     private string ItemsCaption => BatchNumber is { } number ? $"Itens por condição no lote {number}, só números" : "Itens por condição, só números";
+
+    private string? Status
+    {
+        get
+        {
+            List<string> said = [];
+            if (PublishedAt is { } at)
+            {
+                said.Add($"Números de {ReversalMark.DayOf(at)}");
+            }
+
+            if (Campaign is { } campaign)
+            {
+                said.Add($"campanha {campaign.Number} {(campaign.Open ? "aberta" : "encerrada")}");
+            }
+
+            return said.Count > 0 ? string.Join(" · ", said) : null;
+        }
+    }
+
+    // The share goes with the total it is of and with the share declared; a share hidden keeps both, and no percent.
+    private static string ShareOf(CampaignView campaign)
+    {
+        var declared = $"; declarado: {campaign.PairPercent.ToString(CultureInfo.InvariantCulture)}%";
+        if (campaign.Items is not { } items)
+        {
+            return declared;
+        }
+
+        var percent = campaign.Twice.Parts[0] is { } twice && items > 0
+            ? $" ({Math.Round(100m * twice / items, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture)}%)"
+            : "";
+        return $" de {CampaignFacts.Number(items)}{percent}{declared}";
+    }
+
+    /// <summary>The campaign as the screen shows it.</summary>
+    /// <param name="Number">The number of the campaign in the domain.</param>
+    /// <param name="Open">Whether it is still open.</param>
+    /// <param name="PairPercent">The share declared for more than one person, in percent.</param>
+    /// <param name="Advance">The items everyone decided, the ones waiting for another reading and the rest, cut with the total known.</param>
+    /// <param name="Twice">The items more than one person read and the rest, cut with the total known.</param>
+    /// <param name="Items">How many items the campaign has; none when below the limit.</param>
+    public sealed record CampaignView(int Number, bool Open, int PairPercent, SlicedCounts Advance, SlicedCounts Twice, long? Items);
 }

@@ -90,6 +90,9 @@ public static class ContentColumns
     /// <summary>The table of the measurements of the campaigns: numbers, codes and the digest of the readings, never a word of the material.</summary>
     public static string Measurement => "measurement";
 
+    /// <summary>The table of the counts the progress published, of each batch and of each campaign: whole numbers and the moment, never a word of the material.</summary>
+    public static string PublishedCount => "published_count";
+
     /// <summary>The table of the examples found in material that came in: the entry or the category each is of, never the example nor the item.</summary>
     public static string ExampleWithheld => "example_withheld";
 
@@ -457,6 +460,12 @@ public static class ContentColumns
         new(Measurement, "parts", ClearKind.Counts),
         new(Measurement, "measured_by", ClearKind.Identifier),
         new(Measurement, "measured_at", ClearKind.Moment),
+        new(PublishedCount, "id", ClearKind.Identifier),
+        new(PublishedCount, "domain_id", ClearKind.Domain),
+        new(PublishedCount, "batch_id", ClearKind.Identifier),
+        new(PublishedCount, "campaign_id", ClearKind.Identifier),
+        new(PublishedCount, "parts", ClearKind.Counts),
+        new(PublishedCount, "published_at", ClearKind.Moment),
         new(ExampleWithheld, "id", ClearKind.Identifier),
         new(ExampleWithheld, "domain_id", ClearKind.Domain),
         new(ExampleWithheld, "glossary_entry_id", ClearKind.Identifier),

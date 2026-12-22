@@ -2,6 +2,8 @@ using System.Globalization;
 using System.Net;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
+using Core.Host.Submissions;
+using Core.Host.Tests.Submissions;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Tests.Fixtures;
 
@@ -123,6 +125,47 @@ public sealed class GlossaryRouteTests
         Assert.Equal("0", await world.ScalarAsync(Count));
     }
 
+    /// <summary>The example of the glossary comes in the raw text of a submission and the one of the taxonomy in another; each was on its screens before, and is on none after.</summary>
+    [DatabaseFact]
+    public async Task WithheldExampleIsOnNoScreen()
+    {
+        // The end of the example of the first category, which the taxonomy as data carries without an accent to escape.
+        const string ofTheTaxonomy = "tico zqx um";
+        const string told = "Exemplo retirado: aparece no material.";
+        await using var world = await ReversalScreensWorld.StartAsync();
+        await world.LoadTaxonomyAsync();
+        await RecordAsync(world, Typed(1));
+        var items = await world.MaterialAsync("document", ("zqx secao unica", new ItemStructure(0)));
+        var before = await EveryScreenAsync();
+
+        var (submitted, _) = await world.Submissions.SubmitUntilKeptAsync(SubmissionWorld.Messages(("ZQXUM", "antes ZQX-exemplo-1 depois"), ("ZQXDOIS", "antes exemplo sintético zqx um depois")));
+        var after = await EveryScreenAsync();
+
+        Assert.Equal(SubmissionState.Accepted, submitted.State);
+        Assert.All(before[..4], screen => Assert.Contains(ofTheTaxonomy, screen.Page, StringComparison.Ordinal));
+        Assert.All([before[0], before[1], before[4]], screen => Assert.Contains("zqx-exemplo-1", screen.Page, StringComparison.Ordinal));
+        Assert.All(after, screen =>
+        {
+            Assert.Equal(HttpStatusCode.OK, screen.Status);
+            Assert.DoesNotContain("zqx-exemplo-1", screen.Page, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain(ofTheTaxonomy, screen.Page, StringComparison.OrdinalIgnoreCase);
+        });
+        Assert.Equal([2, 0, 0, 0, 0, 0, 0, 0], after.Select(screen => screen.Page.Split(told).Length - 1));
+
+        // The taxonomy to the curation, to who annotates and as data, the form of an item with the glossary and the criteria beside it, and the two forms of the curation.
+        async Task<Reply[]> EveryScreenAsync() =>
+        [
+            await world.GetAsync(ScreenPaths.Codebook),
+            await world.GetAsync(ScreenPaths.Codebook, ReversalScreensWorld.Annotator),
+            await world.GetAsync(CodebookEndpoint.Route, ReversalScreensWorld.Annotator),
+            await world.GetAsync(ScreenPaths.MarkingItemOf(items[0]), ReversalScreensWorld.Annotator),
+            await world.GetAsync(ScreenPaths.MarkingGlossaryOf(items[0]), ReversalScreensWorld.Annotator),
+            await world.GetAsync(ScreenPaths.MarkingCriteriaOf(items[0]), ReversalScreensWorld.Annotator),
+            await world.GetAsync(ScreenPaths.Glossary),
+            await world.GetAsync(ScreenPaths.Criteria),
+        ];
+    }
+
     [DatabaseFact]
     public async Task ExampleCheckIsRecordedAsASystemRead()
     {
@@ -168,20 +211,20 @@ public sealed class GlossaryRouteTests
         Assert.Equal("0", await world.ScalarAsync(Count));
     }
 
-    // The only item is of an open batch, which the check does not see, so what meets the broken chain is the recording itself.
+    // There is no material to look in, so what meets the broken chain is the recording itself.
     [DatabaseFact]
     public async Task WithTheChainBrokenNothingIsRecordedAndTheTypedComesBack()
     {
         await using var world = await ReversalScreensWorld.StartAsync();
-        _ = await world.ItemOfAnOpenBatchAsync();
+        await RecordAsync(world, Typed(1));
         await world.BreakTheChainAsync();
 
-        var sent = await world.PostAsync(ScreenPaths.Glossary, Typed(1));
+        var sent = await world.PostAsync(ScreenPaths.Glossary, Typed(2));
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, sent.Status);
         Assert.Contains("nada foi registrado", sent.Page, StringComparison.Ordinal);
-        Assert.Contains("zqx-contexto-1", sent.Page, StringComparison.Ordinal);
-        Assert.Equal("0", await world.ScalarAsync(Count));
+        Assert.Contains("zqx-contexto-2", sent.Page, StringComparison.Ordinal);
+        Assert.Equal("1", await world.ScalarAsync(Count));
     }
 
     [DatabaseFact]

@@ -148,8 +148,12 @@ internal static class MarkingScreensEndpoint
             view.Read.Shows(view.Given);
         }
 
-        return view with { Removed = form?.ContainsKey(SupportList.RemoveField) is true };
+        return await ShownAsync(sources, target, view with { Removed = form?.ContainsKey(SupportList.RemoveField) is true }, context.RequestAborted);
     }
+
+    // The form as it may be shown: what is recorded is judged by the taxonomy in force, and only the examples withheld are left out of it.
+    private static async Task<MarkingForm.View> ShownAsync(MarkingSources sources, ServedForm target, MarkingForm.View view, CancellationToken cancellationToken) =>
+        sources.Codebook is { } desk ? view with { InForce = (await desk.ShownAsync(target.Domain, view.InForce, cancellationToken)).Shown } : view;
 
     // A post whose page saw fewer readings than the chain holds was sent again, by a reload or a resubmission: it answers 409 with the outline and the button, and reads nothing.
     private static Task<IResult> ShowAsync(long id, HttpContext context, MarkingSources sources, IFormCollection? form) => ReachingAsync(id, context, sources, async reached =>
@@ -213,8 +217,10 @@ internal static class MarkingScreensEndpoint
         var posted = await MarkingFormPost.RecordAsync(sources, target, form);
         if (posted?.Refused is not { } refused || sources.Opened is not { } opened)
         {
-            return posted;
+            return posted?.Refused is { } given ? posted with { Refused = await ShownAsync(sources, target, given, context.RequestAborted) } : posted;
         }
+
+        refused = await ShownAsync(sources, target, refused, context.RequestAborted);
 
         // A form given back under a new opening goes on from what the page had shown; of one no longer known, every mark is of the page, and none of another page is taken away.
         var before = MarkingSupport.ReadOf(sources, target, form);

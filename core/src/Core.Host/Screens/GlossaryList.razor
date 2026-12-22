@@ -45,7 +45,14 @@ else
                             <Fact Term="Distinção">@entry.Distinction</Fact>
                         }
                         <Fact Term="Contexto">@entry.Context</Fact>
-                        <Fact Term="Exemplo sintético">@entry.Example</Fact>
+                        @if (!entry.ExampleWithheld)
+                        {
+                            <Fact Term="Exemplo sintético">@entry.Example</Fact>
+                        }
+                        else if (Shown.TellsWithheld)
+                        {
+                            <Fact Term="Exemplo sintético">@ExampleWithheld</Fact>
+                        }
                     </FactList>
                     @if (entry.Replaces is { } previous)
                     {
@@ -70,7 +77,14 @@ else
     /// <param name="Entries">Every entry of the domain, the newest first; none when they could not be opened.</param>
     /// <param name="WithReplaced">Whether the ones replaced are listed too.</param>
     /// <param name="Term">What is searched in the entries; none when nothing is.</param>
-    public sealed record View(IReadOnlyList<GlossaryEntry>? Entries, bool WithReplaced, string? Term);
+    public sealed record View(IReadOnlyList<GlossaryEntry>? Entries, bool WithReplaced, string? Term)
+    {
+        /// <summary>Whether who reads is told that an example was withheld; whoever does not write the entries sees only that there is none.</summary>
+        public bool TellsWithheld { get; init; }
+    }
+
+    /// <summary>What is said to the curation in the place of an example withheld.</summary>
+    internal const string ExampleWithheld = "Exemplo retirado: aparece no material.";
 
     /// <summary>The mark, in the address, that lists the entries replaced too.</summary>
     internal const string ReplacedKey = "substituidos";

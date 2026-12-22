@@ -67,11 +67,68 @@ public sealed class SmallSliceRuleTests
     }
 
     [Fact]
+    public void WithTheTotalKnownTheHiddenPartTakesTheNextSmallestAlong()
+    {
+        var cut = SmallSliceRule.WithTotalKnown([40, 2, 30], 5);
+
+        Assert.Equal<long?>([40L, null, null], cut.Parts);
+        Assert.Equal([2], cut.Along);
+        Assert.Null(cut.Total);
+    }
+
+    [Fact]
+    public void WithTheTotalKnownPartsHiddenThatReachTheLimitTakeNothingAlong()
+    {
+        var cut = SmallSliceRule.WithTotalKnown([40, 2, 0, 3], 5);
+
+        Assert.Equal<long?>([40L, null, 0L, null], cut.Parts);
+        Assert.Empty(cut.Along);
+    }
+
+    [Fact]
+    public void WithTheTotalKnownZeroIsNotTakenAlongAndTheFirstOfTwoEqualIs()
+    {
+        var cut = SmallSliceRule.WithTotalKnown([2, 0, 9, 9], 5);
+
+        Assert.Equal<long?>([null, 0L, null, 9L], cut.Parts);
+        Assert.Equal([2], cut.Along);
+    }
+
+    [Fact]
+    public void WithTheTotalKnownAndNothingHiddenEverythingShows()
+    {
+        var cut = SmallSliceRule.WithTotalKnown([5, 0, 7], 5);
+
+        Assert.Equal<long?>([5L, 0L, 7L], cut.Parts);
+        Assert.Empty(cut.Along);
+        Assert.Equal((long?)12, cut.Total);
+    }
+
+    [Fact]
+    public void PartTakenAlongInABatchHidesFromTheDomainToo()
+    {
+        var cut = SmallSliceRule.OfBatches([[40, 2, 30], [10, 10, 10]], 3, 5);
+
+        Assert.Equal<long?>([50L, null, null], cut.Parts);
+        Assert.Equal([2], cut.Along);
+    }
+
+    [Fact]
+    public void PartHiddenInTheDomainTakesTheNextSmallestOfTheDomainAlong()
+    {
+        var cut = SmallSliceRule.OfBatches([[1, 0, 0], [0, 0, 50]], 3, 5);
+
+        Assert.Equal<long?>([null, 0L, null], cut.Parts);
+        Assert.Equal([2], cut.Along);
+    }
+
+    [Fact]
     public void PartOfTheDomainHidesWhenItIsSmallInAnyBatch()
     {
         var cut = SmallSliceRule.OfBatches([[10, 2, 0], [10, 7, 0]], 3, 5);
 
-        Assert.Equal<long?>([20L, null, 0L], cut.Parts);
+        // The 10 of the first batch hides along with its 2, so the domain hides both parts.
+        Assert.Equal<long?>([null, null, 0L], cut.Parts);
         Assert.Null(cut.Total);
     }
 
@@ -80,7 +137,7 @@ public sealed class SmallSliceRuleTests
     {
         long[][] batches = [[12, 3], [8, 6]];
         var domain = SmallSliceRule.OfBatches(batches, 2, 5);
-        var cuts = batches.Select(batch => SmallSliceRule.Of(batch, 5)).ToArray();
+        var cuts = batches.Select(batch => SmallSliceRule.WithTotalKnown(batch, 5)).ToArray();
 
         for (var part = 0; part < 2; part++)
         {
@@ -88,7 +145,7 @@ public sealed class SmallSliceRuleTests
             Assert.True(!hiddenInABatch || domain.Parts[part] is null, $"the part {part} of the domain less the batches shown gives back a count hidden in a batch");
         }
 
-        Assert.Equal<long?>([20L, null], domain.Parts);
+        Assert.Equal<long?>([null, null], domain.Parts);
         Assert.Null(domain.Total);
     }
 

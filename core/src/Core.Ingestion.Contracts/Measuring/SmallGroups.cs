@@ -52,6 +52,11 @@ public sealed class SmallGroups
         // One row for each count told: one or zero for each way an item may go, by whether it is counted, and at the end the count. Ways no count tells apart are one.
         double[][] rows = [.. numbers.Select((number, row) => (double[])[.. ways.Select(way => way[row]), number.Told])];
         var all = Weigh(rows);
+        if (all is { LeavesSmall: false, Groups: [] })
+        {
+            return false;
+        }
+
         var before = Weigh([.. rows.Where((_, row) => numbers[row].Before)]);
         if (all.LeavesSmall && !before.LeavesSmall)
         {
@@ -134,18 +139,29 @@ public sealed class SmallGroups
             return [];
         }
 
+        // The largest counts first: what is left soon is too little to bring a sum back below the limit.
+        basis = [.. basis.OrderByDescending(row => Math.Abs(row[^1]))];
+
         // The columns no row after the one given changes any more.
         var settled = Enumerable.Range(0, basis.Length).Select(row => Enumerable.Range(0, basis[0].Length - 1)
             .Where(column => !IsZero(basis[row][column]) && basis[(row + 1)..].All(later => IsZero(later[column]))).ToArray()).ToArray();
+        // The least and the most the count may still change by from each row on.
+        double[] least = [.. Enumerable.Range(0, basis.Length + 1).Select(row => basis[row..].Sum(left => Math.Min(left[^1], 0)))];
+        double[] most = [.. Enumerable.Range(0, basis.Length + 1).Select(row => basis[row..].Sum(left => Math.Max(left[^1], 0)))];
         List<double[]> groups = [];
         Take(0, new double[basis[0].Length]);
         return groups;
 
         void Take(int row, double[] sum)
         {
+            if (sum[^1] + least[row] >= Limit - Close || sum[^1] + most[row] <= -Close)
+            {
+                return;
+            }
+
             if (row == basis.Length)
             {
-                if (sum[^1] > -Close && sum[^1] < Limit - Close && sum[..^1].Any(value => !IsZero(value)))
+                if (sum[..^1].Any(value => !IsZero(value)))
                 {
                     groups.Add(sum);
                 }

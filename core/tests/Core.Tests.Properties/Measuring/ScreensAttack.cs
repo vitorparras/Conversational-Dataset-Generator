@@ -1,3 +1,5 @@
+using System.Numerics;
+
 namespace Core.Tests.Properties.Measuring;
 
 /// <summary>A number a screen tells: at which moment, which items it counts, how many there are, and whether it is of the agreement or the total of the campaign.</summary>
@@ -23,14 +25,17 @@ internal static class ScreensAttack
     /// <param name="terms">How many numbers a sum takes at most.</param>
     internal static IReadOnlyList<string> Of(IReadOnlyList<ToldNumber> numbers, bool everyoneTwice, int limit, int terms)
     {
+        numbers = [.. numbers.OrderByDescending(number => number.Told)];
         double[] moments = [.. numbers.Select(number => number.Moment).Distinct().Order()];
         var ways = Standing.Ways(moments.Length, everyoneTwice);
         int[][] counted =
         [
             .. ways.Select(way => numbers.Select(number => number.Counts(way[Array.IndexOf(moments, number.Moment)]) ? 1 : 0).ToArray()).DistinctBy(string.Concat),
         ];
+        Vector<sbyte>[][] columns = [.. numbers.Select((_, number) => Packed(way => counted[way][number] == 1))];
         List<(int Index, int Item)[]> sums = [];
-        Try(new int[numbers.Count], 0, terms, 0);
+        List<(int Index, int Item)> taken = [];
+        Try(0, 0);
         int[] weighed = [.. numbers.Index().Where(number => number.Item.Weighed).Select(number => number.Index)];
         var open = Open(sums);
         var alone = Open([.. sums.Where(sum => sum.All(term => numbers[term.Index].Weighed))]);
@@ -39,20 +44,19 @@ internal static class ScreensAttack
             .Select(group => Key(agreed.Where((way, column) => group[column] == 1 && open.Contains(way))))
             .ToHashSet();
         known.UnionWith(Settled());
-        return [.. sums.Where(sum => Told(sum) > 0 && IsGroup(sum, open) && !known.Contains(Key(Members(sum, open)))).Select(Said)];
+        return [.. Groups(sums.Where(sum => Told(sum) > 0), open).Where(group => !known.Contains(Key(group.Members))).Select(group => Said(group.Sum))];
 
         IEnumerable<string> Settled()
         {
             (int Index, int Item)[][] settled = [.. sums.Where(sum => sum.All(term => numbers[term.Index].Settled))];
-            var left = Open(settled);
-            return settled.Where(sum => IsGroup(sum, left)).Select(sum => Key(Members(sum, left).Where(open.Contains)));
+            return Groups(settled, Open(settled)).Select(group => Key(group.Members.Where(open.Contains)));
         }
 
         // A group of none leaves its ways out, and with fewer ways other sums become groups.
         HashSet<int> Open(IReadOnlyList<(int Index, int Item)[]> told)
         {
             var left = Enumerable.Range(0, counted.Length).ToHashSet();
-            while (told.Where(sum => Told(sum) == 0 && IsGroup(sum, left)).SelectMany(sum => Members(sum, left)).ToArray() is { Length: > 0 } nobody)
+            while (Groups(told.Where(sum => Told(sum) == 0), left).SelectMany(group => group.Members).ToArray() is { Length: > 0 } nobody)
             {
                 left.ExceptWith(nobody);
             }
@@ -60,29 +64,56 @@ internal static class ScreensAttack
             return left;
         }
 
-        void Try(int[] signs, int from, int left, long told)
+        void Try(int from, long told)
         {
-            if (left < terms && told >= 0 && told < limit)
+            if (taken.Count > 0 && told >= 0 && told < limit)
             {
-                sums.Add([.. signs.Index().Where(term => term.Item != 0)]);
+                sums.Add([.. taken]);
             }
 
-            for (var next = from; left > 0 && next < numbers.Count; next++)
+            // The numbers go from the largest to the smallest: once the ones still to take cannot bring the sum within the limit, no later one does.
+            for (var next = from; taken.Count < terms && next < numbers.Count && Math.Max(told - limit + 1, -told) <= (terms - taken.Count) * numbers[next].Told; next++)
             {
                 foreach (var sign in new[] { 1, -1 })
                 {
-                    signs[next] = sign;
-                    Try(signs, next + 1, left - 1, told + (sign * numbers[next].Told));
+                    taken.Add((next, sign));
+                    Try(next + 1, told + (sign * numbers[next].Told));
+                    taken.RemoveAt(taken.Count - 1);
                 }
-
-                signs[next] = 0;
             }
         }
 
+        // Many ways at a time, since almost no sum is a group.
+        IEnumerable<((int Index, int Item)[] Sum, int[] Members)> Groups(IEnumerable<(int Index, int Item)[]> told, HashSet<int> among)
+        {
+            var left = Packed(among.Contains);
+            return told.Where(sum => IsGroup(sum, left)).Select(sum => (sum, among.Where(way => sum.Sum(term => term.Item * counted[way][term.Index]) == 1).ToArray()));
+        }
+
+        bool IsGroup((int Index, int Item)[] sum, Vector<sbyte>[] left)
+        {
+            for (var at = 0; at < left.Length; at++)
+            {
+                var times = Vector<sbyte>.Zero;
+                foreach (var (index, sign) in sum)
+                {
+                    times = sign > 0 ? times + columns[index][at] : times - columns[index][at];
+                }
+
+                if ((times & -left[at] & ~Vector<sbyte>.One) != Vector<sbyte>.Zero)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
+
+        // One in the place of each way it takes.
+        Vector<sbyte>[] Packed(Func<int, bool> takes) =>
+            [.. Enumerable.Range(0, counted.Length).Select(way => takes(way) ? (sbyte)1 : (sbyte)0).Chunk(Vector<sbyte>.Count).Select(some => new Vector<sbyte>([.. some, .. new sbyte[Vector<sbyte>.Count - some.Length]]))];
+
         long Told((int Index, int Item)[] sum) => sum.Sum(term => term.Item * numbers[term.Index].Told);
-        int Times((int Index, int Item)[] sum, int way) => sum.Sum(term => term.Item * counted[way][term.Index]);
-        bool IsGroup((int Index, int Item)[] sum, HashSet<int> among) => among.All(way => Times(sum, way) is 0 or 1);
-        int[] Members((int Index, int Item)[] sum, HashSet<int> among) => [.. among.Where(way => Times(sum, way) == 1)];
         string Key(IEnumerable<int> group) => string.Join(',', group.Order());
         string Said((int Index, int Item)[] sum) => string.Join(' ', sum.Select(term => $"{(term.Item > 0 ? '+' : '-')} {numbers[term.Index].Told} {numbers[term.Index].Name} at {numbers[term.Index].Moment:F3}")) + $" = {Told(sum)}";
     }

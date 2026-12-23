@@ -363,7 +363,10 @@ public sealed class MeasurementDisclosureTests
         int? items = told ? whole : null;
         Assert.Equal((whole, whole), (shown.Total.Items, shown.Partial.Items));
         Assert.Equal((items, items), (shown.Alpha.Items, shown.Principal.Items));
-        Assert.All([.. shown.WithoutAccepted, Assert.Single(shown.Pairs).Result, shown.Categories[2].Result], result => Assert.Equal(told, result.Items is not null));
+        Assert.All([.. shown.WithoutAccepted, Assert.Single(shown.Pairs).Result], result => Assert.Equal(told, result.Items is not null));
+
+        // The one that took a place moved a category by one, which hides another with it.
+        Assert.Equal(exchanged is 0, shown.Categories[2].Result.Items is not null);
     }
 
     // Counted the other way, the same readings exchange nothing: only what the base changed by is weighed.

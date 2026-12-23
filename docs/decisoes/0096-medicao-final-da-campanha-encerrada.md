@@ -21,7 +21,8 @@ a contagem de categoria ou de pessoa que mudou pouco. Se a base mal mudou e há 
 pode ter entrado no lugar da que estava medida: só a total e a parcial aparecem.
 
 **O andamento e o parecer seguem pesando a final.** Se, com o que já mostraram, ela devolveria um
-grupo pequeno, some inteira, e o parecer fica pronto do mesmo modo: 9 de 693 campanhas sorteadas.
+grupo pequeno, some inteira, e o parecer fica pronto do mesmo modo. Com limite 5, foram 18 de 2.093
+campanhas sorteadas em que ela tinha poucos itens a mais que a anterior.
 
 **O que se descobre.** De 24 itens, com 20 iguais, para 26, com 21: são 2 novos, e um divergiu. Só
 quem avalia o domínio vê, sem texto nem número de item, e quem leu os novos não aparece. Exceção
@@ -51,10 +52,9 @@ pesa o andamento e o parecer, que contam por situação e motivo, nunca por cate
 
 Toda campanha encerrada, lida e decidida por inteiro chega ao parecer pronto, também quando uma
 divergência é decidida ou um item é esvaziado depois: basta emitir outro. **Piora:** o parecer pode
-sair sem o alfa, e quem viu a medição anterior descobre quantos são os últimos itens e quantos
-divergiram.
+sair sem o alfa, e quem viu a medição anterior descobre quantos são os últimos e quantos divergiram.
 
 ## O que reabre esta decisão
 
-Outra pessoa passar a ler a concordância, uma exportação que não publique as medidas do conjunto
-final, anotação aceita depois do encerramento, ou a medida em dado real dar mais que a da tabela.
+Outra pessoa ler a concordância, exportação que não publique as medidas do conjunto final, anotação
+aceita depois do encerramento, ou a medida em dado real dar mais que a da tabela.

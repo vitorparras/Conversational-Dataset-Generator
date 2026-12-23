@@ -147,8 +147,8 @@ nenhum número da medição aparece.
 
 O alfa se esconde quando os itens medidos mudaram, por menos que o limite, desde uma medição
 anterior, também quando a mudança vem só do modo de contar os replicados. A total e a parcial ficam.
-Quando poucas ocorrências repetidas tomam o lugar das que estavam medidas, com os itens quase
-iguais, só as duas aparecem.
+Quando os itens medidos quase não mudaram e as repetidas mudaram, só as duas aparecem: uma repetida
+pode ter tomado o lugar da que estava medida, e os valores mudariam por ela só.
 
 Uma tabela também não devolve o que a outra esconde. Quando a contagem de um par de pessoas some,
 some o que as pessoas dele usaram, porque o total de cada uma, menos os pares à vista, seria a

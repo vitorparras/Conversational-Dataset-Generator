@@ -6,9 +6,8 @@
 ## Contexto
 
 A [0088](0088-contagem-escondida-entre-leituras.md) recusa a medição pedida cedo demais, e a
-[0093](0093-medicoes-seguidas-podem-devolver-contagem.md) mantém a recusa. Se faltavam poucos itens
-na última medição, a da base inteira seria recusada para sempre, porque ninguém mais lê depois do
-encerramento, e o parecer nunca ficaria pronto.
+[0093](0093-medicoes-seguidas-podem-devolver-contagem.md) mantém a recusa. Se faltavam poucos itens,
+a da base inteira seria recusada para sempre, e o parecer da campanha encerrada nunca ficaria pronto.
 
 ## Decisão
 
@@ -17,13 +16,15 @@ para a anterior.** A que já é das leituras atuais não se repete. Na aberta, a
 
 **Esconda o alfa quando a base mudou menos que o limite** desde uma medição anterior, em toda tela
 que o mostra. Escondem-se também a principal, as dimensões, os pares, os valores sem as sugestões e
-a contagem de categoria ou de pessoa que mudou pouco. Quando uma repetida entra no lugar da que
-estava medida, a base não muda, e só a total e a parcial aparecem.
+a contagem de categoria ou de pessoa que mudou pouco. Se a base mal mudou e há mais repetidas, uma
+pode ter entrado no lugar da que estava medida: só a total e a parcial aparecem.
+
+**O andamento e o parecer seguem pesando a final.** Se, com o que já mostraram, ela devolveria um
+grupo pequeno, some inteira, e o parecer fica pronto do mesmo modo: 9 de 693 campanhas sorteadas.
 
 **O que se descobre.** De 24 itens, com 20 iguais, para 26, com 21: são 2 novos, e um divergiu. Só
-quem avalia o domínio vê, sem texto nem número de item, e quem leu os novos não aparece. Às vezes
-sobra a categoria de um deles, e isso é exceção aceita. A parte dos sorteios em que deu para
-sabê-la, com limite 5:
+quem avalia o domínio vê, sem texto nem número de item, e quem leu os novos não aparece. Exceção
+aceita: às vezes sobra a categoria de um deles. A parte dos sorteios em que sobrou, com limite 5:
 
 | Itens antes | Sem o alfa: de todos | Sem o alfa: de algum | Com o alfa: de todos | Com o alfa: de algum |
 |---|---|---|---|---|
@@ -42,7 +43,7 @@ situação e por motivo, nunca por categoria ou pessoa, e quantos divergiram a t
 
 **Mostrar também o alfa.** É a coluna da direita: diz a categoria que a tela esconde.
 
-**Guardar e esconder tudo.** O parecer ficaria pronto sobre números que ninguém vê.
+**Guardar e esconder sempre.** Todo parecer desses ficaria pronto sobre números que ninguém vê.
 
 **Aceitar no parecer a medição anterior.** O "sim" da medição valeria para 24 dos 26 itens.
 

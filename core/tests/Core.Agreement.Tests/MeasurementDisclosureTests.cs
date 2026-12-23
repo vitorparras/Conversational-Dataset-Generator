@@ -335,26 +335,35 @@ public sealed class MeasurementDisclosureTests
         Assert.Equal(told, shown.Alpha.Value is not null);
     }
 
-    // The first occurrence of a message, read last, takes the place of the one measured before: the base stays, and every value that changes changes by that item.
+    // The first occurrence of a message, read last, takes the place of the one measured before: the base stays, and every value that changes changes by that item. How many more are repeated does not say
+    // how many took a place, and the measurement of before may not be the last one, when that counted the other way.
     [Theory]
-    [InlineData(1, false)]
-    [InlineData(Limit - 1, false)]
-    [InlineData(Limit, true)]
-    public void FewOccurrencesThatTakeThePlaceOfTheOnesMeasuredHideTheValuesOverTheBase(int exchanged, bool told)
+    [InlineData(1, 0, 0, false)]
+    [InlineData(1, Limit, 0, false)]
+    [InlineData(Limit, 0, 0, false)]
+    [InlineData(1, 0, Limit - 1, false)]
+    [InlineData(1, 0, Limit, true)]
+    [InlineData(0, 0, 0, true)]
+    public void OccurrencesThatTakeThePlaceOfTheOnesMeasuredHideTheValuesOverTheBase(int exchanged, int repeated, int more, bool told)
     {
         ItemReading[] first =
         [
             .. Items(101, 20, "a", "a"), .. Items(121, 20, "b", "b"), .. Items(141, 20, "c", "c"),
             .. Items(201, Limit, "a", "b").Select(reading => reading with { FirstOccurrence = reading.Item - 200 }),
         ];
-        ItemReading[] last = [.. first, .. Items(1, exchanged, "a", "c").Select(reading => reading with { FirstOccurrence = reading.Item })];
+        ItemReading[] last =
+        [
+            .. first, .. Items(1, exchanged, "a", "c").Select(reading => reading with { FirstOccurrence = reading.Item }),
+            .. Items(301, repeated, "a", "a").Select(reading => reading with { FirstOccurrence = 101 }), .. Items(401, more, "c", "c"),
+        ];
 
-        var shown = MeasurementDisclosure.Of([Measured(first), Measured(last)], Limit)!;
+        var shown = MeasurementDisclosure.Of([Measured(first), Every(first), Measured(last)], Limit)!;
 
-        int? items = told ? 60 + Limit : null;
-        Assert.Equal((60 + Limit, 60 + Limit), (shown.Total.Items, shown.Partial.Items));
+        var whole = 60 + Limit + more;
+        int? items = told ? whole : null;
+        Assert.Equal((whole, whole), (shown.Total.Items, shown.Partial.Items));
         Assert.Equal((items, items), (shown.Alpha.Items, shown.Principal.Items));
-        Assert.All([.. shown.WithoutAccepted, Assert.Single(shown.Pairs).Result, shown.Categories[0].Result, shown.Uses[0].Result], result => Assert.Equal(told, result.Items is not null));
+        Assert.All([.. shown.WithoutAccepted, Assert.Single(shown.Pairs).Result, shown.Categories[2].Result], result => Assert.Equal(told, result.Items is not null));
     }
 
     // Counted the other way, the same readings exchange nothing: only what the base changed by is weighed.
@@ -366,8 +375,6 @@ public sealed class MeasurementDisclosureTests
         var shown = MeasurementDisclosure.Of([Every(readings), Measured(readings)], Limit)!;
 
         Assert.Equal((40, null, 10), (shown.Total.Items, shown.Alpha.Items, shown.SingleReading.Items));
-
-        static CampaignMeasurement Every(ItemReading[] readings) => CampaignMeasure.Of(readings, new CampaignConventions(ReplicatedCounting.Every, [], SuggestionOffered: true));
     }
 
     // Of 24, 4 apart; of 26, 5: the two more are told, and nothing says of whom or of which category they are.
@@ -476,6 +483,8 @@ public sealed class MeasurementDisclosureTests
                 Categories = categories ?? [],
                 Returning = returning ?? [],
             });
+
+    private static CampaignMeasurement Every(ItemReading[] readings) => CampaignMeasure.Of(readings, new CampaignConventions(ReplicatedCounting.Every, [], SuggestionOffered: true));
 
     private static ItemReading[] Items(int first, int count, string one, string other) =>
         [.. Enumerable.Range(first, count).SelectMany(item => new[] { Readings.Of(item, "P1", one), Readings.Of(item, "P2", other) })];

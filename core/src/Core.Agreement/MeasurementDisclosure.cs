@@ -19,10 +19,10 @@ public sealed class MeasurementDisclosure
     {
         (this.measurements, last, this.limit) = (measurements, measurements[^1], limit);
 
-        // The first occurrence of a message, read after the others, takes the place of the one measured: with the base about the same, only the repeated say that it happened.
+        // The first occurrence of a message, read after the others, takes the place of the one measured: with the base about the same, only the repeated say that it may have happened, and not how often.
         var now = last.All.Observed.Base;
         exchanged = measurements.Select(one => one.All.Observed.Base).Any(before =>
-            before.ReplicatedCounting == now.ReplicatedCounting && before.Replicated != now.Replicated && Math.Abs(before.Replicated - now.Replicated) < limit && Math.Abs(before.Items - now.Items) < limit);
+            before.ReplicatedCounting == now.ReplicatedCounting && before.Replicated != now.Replicated && Math.Abs(before.Items - now.Items) < limit);
     }
 
     /// <summary>The last of the measurements as it may be told; none when its base is hidden, since every result has it.</summary>

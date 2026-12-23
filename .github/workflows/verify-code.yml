@@ -216,8 +216,9 @@ jobs:
           overwrite: true
           if-no-files-found: error
 
-  # The core tests in three legs side by side, over the build of `build`: without the database, with
-  # it, and the architecture suite. Each keeps its reports for `dotnet`, which measures the coverage.
+  # The core tests in four legs side by side, over the build of `build`: without the database, with
+  # it (the longest project in a leg of its own), and the architecture suite. Each keeps its reports
+  # for `dotnet`, which measures the coverage.
   core_tests:
     name: Testes do núcleo (${{ matrix.part }})
     needs: [changes, build]
@@ -235,6 +236,12 @@ jobs:
             results: core
           - part: com banco
             results: core-database
+            pick: exceto
+            project: Core.Host.Tests
+          - part: com banco, Core.Host
+            results: core-database-host
+            pick: apenas
+            project: Core.Host.Tests
           - part: arquitetura
             results: architecture
     steps:
@@ -256,7 +263,7 @@ jobs:
           path: ${{ runner.temp }}/build-nucleo
       - name: Desempacotar bin e obj no lugar
         run: zstd -d -q -c "$RUNNER_TEMP/build-nucleo/build-nucleo.tar.zst" | tar -xf -
-      - if: matrix.part == 'com banco'
+      - if: matrix.pick
         uses: ./.github/actions/build-database-image
       - name: Validar o compose da raiz com o .env.example (a subida inteira é noturna, em offline_start)
         if: matrix.part == 'com banco'
@@ -274,8 +281,12 @@ jobs:
         if: ${{ !cancelled() && matrix.part == 'sem banco' }}
         run: bash tools/ci/core_test_reports.sh .verify-code/core
       - name: Testar o núcleo com banco, sem o serviço real, cada projeto que tem teste de banco
-        if: matrix.part == 'com banco'
-        run: bash tools/ci/core_tests_by_trait.sh Database .verify-code/core-database
+        if: matrix.pick
+        env:
+          RESULTS: ${{ matrix.results }}
+          PICK: ${{ matrix.pick }}
+          PROJECT: ${{ matrix.project }}
+        run: bash tools/ci/core_tests_by_trait.sh Database ".verify-code/$RESULTS" "$PICK" "$PROJECT"
       - name: Testar a arquitetura
         if: matrix.part == 'arquitetura'
         run: >-

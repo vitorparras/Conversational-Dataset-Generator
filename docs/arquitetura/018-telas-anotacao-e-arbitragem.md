@@ -64,8 +64,7 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   região. O endereço mostra o contorno do bloco e não abre texto. Bloco, busca, ordem e autoria vão
   por POST, como no acervo, e a região é trocada. O POST reenviado responde 409 e não lê nada.
 - O título é "Anotar" para todo item; o número dele vem na linha de situação. No texto, o item a
-  anotar tem fundo próprio, além da marca "Alvo". No celular, os botões ficam em duas linhas ao pé
-  da janela.
+  anotar tem fundo próprio, além da marca "Alvo". No celular, os botões ficam em duas linhas.
 - O botão "Critérios", tecla "C", troca a região pelas decisões de critério em vigor agora
   (`/anotar/itens/{id}/criterios`), sem abrir texto nem recriar o formulário. "Mostrar substituídas"
   traz as demais, e "Voltar ao texto" devolve o contorno do bloco.
@@ -252,9 +251,9 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - O não decidível fica fora do dataset, contado com o motivo na própria fila; nada dele é apagado.
 - Gravada a decisão, a fila diz "Decisão gravada" só a quem a gravou, por oito horas no máximo:
   endereço digitado ou de outra pessoa não diz nada.
-- Vale a primeira decisão: a segunda recebe o aviso e nada muda. Quem só abre o endereço de uma já
-  decidida lê que ela já foi decidida, sem as leituras. O item esvaziado sai da fila, e o
-  banco recusa decidir sobre ele.
+- Vale a primeira decisão: a segunda recebe o aviso e nada muda. Quem só abre o endereço de uma
+  divergência já resolvida lê que o item já foi decidido, sem as leituras. O item esvaziado sai da
+  fila, e o banco recusa decidir sobre ele.
 - Resolver não apaga as leituras originais (requisito 012,
   [0017](../decisoes/0017-dupla-anotacao-e-arbitragem.md)).
 

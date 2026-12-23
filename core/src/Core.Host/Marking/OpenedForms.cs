@@ -11,9 +11,11 @@ internal sealed class OpenedForms
 {
     private readonly FormTokens<OpenedForm> openings;
 
+    private readonly FormTokens<string> resolutions;
+
     private readonly ConcurrentDictionary<(long Reader, long? Item, long? Batch), Task> turns = new();
 
-    internal OpenedForms(TimeProvider time) => openings = new FormTokens<OpenedForm>(time);
+    internal OpenedForms(TimeProvider time) => (openings, resolutions) = (new FormTokens<OpenedForm>(time), new FormTokens<string>(time));
 
     /// <summary>What names the cookies of the drafts, drawn when the server starts as the sendings awaited live only until it stops, so a page loaded after a restart waits for none from before.</summary>
     // Reading the key of the installation for it would cost each page one reading.
@@ -41,6 +43,12 @@ internal sealed class OpenedForms
 
         return null;
     }
+
+    /// <summary>Keeps that the person resolved a divergence of the domain, not which one, and gives what proves it in the address of the list.</summary>
+    internal string Resolved(long reader, int domain) => resolutions.Keep(new ServedForm(reader, domain, Item: null), "");
+
+    /// <summary>Whether the proof is of a divergence the person resolved; not when it is unknown, expired or of anybody else.</summary>
+    internal bool HasResolved(string? proof, long reader) => resolutions.OfReader(proof, reader) is not null;
 
     /// <summary>Keeps a draft after the ones of the person on the same item that came before it, since each is added to the last; a page reloaded meanwhile waits for it, with
     /// <see cref="KeptAsync"/>.</summary>

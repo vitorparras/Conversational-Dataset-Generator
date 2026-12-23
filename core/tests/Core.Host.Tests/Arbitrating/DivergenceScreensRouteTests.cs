@@ -22,6 +22,8 @@ public sealed class DivergenceScreensRouteTests
 
     private static string Reason => DivergenceTexts.ReasonPrefix + FirstReason;
 
+    private static string ProofIn(Reply decided) => Assert.IsType<string>(decided.Location)[ScreenPaths.Divergences.Length..];
+
     [DatabaseFact]
     public async Task PageOfTheArbitrationNamesNobody()
     {
@@ -82,9 +84,9 @@ public sealed class DivergenceScreensRouteTests
         var (_, divergence) = await world.DivergeAsync();
 
         var decided = await world.DecideAsync(divergence, DivergenceTexts.Neither, Reason);
-        var list = await world.ListAsync(query: $"?{DivergenceScreensEndpoint.RecordedMark}");
+        var list = await world.ListAsync(query: ProofIn(decided));
 
-        Assert.Equal((HttpStatusCode.SeeOther, $"{ScreenPaths.Divergences}?{DivergenceScreensEndpoint.RecordedMark}"), (decided.Status, decided.Location));
+        Assert.Equal(HttpStatusCode.SeeOther, decided.Status);
         Assert.Contains(DivergencesScreen.RecordedNote, list.Page, StringComparison.Ordinal);
         Assert.Contains(DivergencesScreen.Nothing, list.Page, StringComparison.Ordinal);
         Assert.Equal([("Campanha 1", $"{CaptionOfTheReason}: 1")], Facts(Assert.Single(MainOf(list.Page).QuerySelectorAll("#nao-decidiveis"))).Select(fact => (fact.Key, fact.Value)));
@@ -92,6 +94,26 @@ public sealed class DivergenceScreensRouteTests
             [$"nothing,taxonomy_reason,{FirstReason}"],
             await world.Marking.ReadAsync("SELECT coalesce(chosen_annotation_id::text, 'nothing') || ',' || motive || ',' || undecided_reason FROM content.resolution"));
         Assert.Equal(["2"], await world.Marking.ReadAsync("SELECT count(*)::text FROM content.annotation"));
+    }
+
+    [DatabaseFact]
+    public async Task DecisionRecordedIsToldOnlyToWhoRecordedIt()
+    {
+        await using var world = await DivergenceWorld.CreateAsync();
+        var (_, divergence) = await world.DivergeAsync();
+        await SeededGrants.ChangeAsync(
+            world.Marking.Submissions.Database, DivergenceWorld.First, SubmissionWorld.NameOf(SubmissionWorld.Domain), PersonFunctions.Arbitration);
+        var proof = ProofIn(await world.DecideAsync(divergence, DivergenceTexts.Neither, Reason));
+
+        var typed = await world.ListAsync(query: $"?{DivergenceScreensEndpoint.RecordedMark}");
+        var forged = await world.ListAsync(query: $"?{DivergenceScreensEndpoint.RecordedMark}=zqx-forjada");
+        var ofAnother = await world.ListAsync(DivergenceWorld.First, proof);
+
+        Assert.All([typed, forged, ofAnother], list =>
+        {
+            Assert.Equal(HttpStatusCode.OK, list.Status);
+            Assert.DoesNotContain(DivergencesScreen.RecordedNote, list.Page, StringComparison.Ordinal);
+        });
     }
 
     [DatabaseFact]

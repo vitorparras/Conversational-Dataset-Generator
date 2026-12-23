@@ -244,6 +244,8 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   de não decidir são os da versão da taxonomia da campanha, mais "Nenhuma das duas serve". O que
   falta volta escrito no campo, com o resto preenchido.
 - O não decidível fica fora do dataset, contado com o motivo na própria fila; nada dele é apagado.
+- Gravada a decisão, a fila diz "Decisão gravada" só a quem a gravou, por oito horas no máximo:
+  endereço digitado ou de outra pessoa não diz nada.
 - Vale a primeira decisão: a segunda recebe o aviso e nada muda. O item esvaziado sai da fila, e o
   banco recusa decidir sobre ele.
 - Resolver não apaga as leituras originais (requisito 012,

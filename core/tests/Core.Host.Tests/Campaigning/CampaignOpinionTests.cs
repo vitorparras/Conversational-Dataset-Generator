@@ -12,9 +12,49 @@ public sealed class CampaignOpinionTests
     [Fact]
     public void WhileTheProgressIsStillToTellTheOpinionHoldsEveryCountItMay()
     {
-        var standing = new CampaignStanding(Closed: true, [.. OpinionCase.Settled(1, 20)], Measured: true) { Limit = OpinionCase.Limit, Told = new ToldCampaign(20, 0, 20, 20), ReadTwice = 20 };
-
-        Assert.Equal(3, Readiness.Parse(CampaignOpinion.Judge(standing)).Counts.Held);
-        Assert.Equal(0, Readiness.Parse(CampaignOpinion.Judge(standing with { Others = [] })).Counts.Held);
+        Assert.Equal(3, Readiness.Parse(CampaignOpinion.Judge(Of(20) with { Others = null })).Counts.Held);
+        Assert.Equal(0, Readiness.Parse(CampaignOpinion.Judge(Of(20))).Counts.Held);
     }
+
+    // Of the 7 nobody decided, 6 are out for several reasons, so the 10 out for one reason less the 7 are no 3 items of it: that would be all of them out for it.
+    [Fact]
+    public void OneReasonAloneMayLeaveOutOnlySomeOfTheOnesNobodyDecided()
+    {
+        var resolved = new StandingItem(0, 2, 2) { Diverged = true, Decided = true, Chosen = false };
+        StandingItem[] items =
+        [
+            .. OpinionCase.Settled(1, 150), .. OpinionCase.Undecided(151, 1), .. OpinionCase.Items(152, 6, new StandingItem(0, 2, 2) { Reasons = [OpinionCase.Context, "zqx-outro"] }),
+            .. OpinionCase.Items(158, 9, resolved with { Reasons = [OpinionCase.Context] }), .. OpinionCase.Items(167, 14, resolved), .. OpinionCase.Items(181, 20, resolved with { Chosen = true }),
+        ];
+        var now = new ToldCampaign(200, 0, 200, 200);
+        var standing = new CampaignStanding(Closed: true, items, Measured: true)
+        {
+            Limit = OpinionCase.Limit,
+            Told = now,
+            ReadTwice = 200,
+            EveryoneTwice = true,
+            Others = [new CampaignScreen(now, new MeasuredCounts(193, 43, 0, 7, 0, EveryReplicated: false))],
+        };
+
+        var counts = Readiness.Parse(CampaignOpinion.Judge(standing)).Counts;
+
+        Assert.Equal([10, 14, 6], counts.Excluded.OrderBy(left => left.Key == ReadinessItem.Several).ThenBy(left => left.Value).Select(left => left.Value));
+        Assert.Equal(0, counts.Held);
+    }
+
+    [Fact]
+    public void TheLastTwoOpinionsAreWeighed()
+    {
+        KeptOpinion[] given = [.. new[] { 20, 30, 40 }.Select(count => new KeptOpinion(CampaignOpinion.Judge(Of(count)), new string('a', 64), DateTimeOffset.UnixEpoch))];
+
+        Assert.Equal([30, 40], CampaignOpinion.Telling(given, OpinionCase.Limit).Select(screen => screen.At.Decided));
+    }
+
+    private static CampaignStanding Of(int settled) => new(Closed: true, [.. OpinionCase.Settled(1, settled)], Measured: true)
+    {
+        Limit = OpinionCase.Limit,
+        Told = new ToldCampaign(settled, 0, settled, settled),
+        ReadTwice = settled,
+        Others = [],
+    };
 }

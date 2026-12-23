@@ -82,15 +82,16 @@ public sealed class SmallGroupsTests
         Assert.Equal(new MeasuredCounts(62, 10, null, 0, 0, EveryReplicated: false), told);
     }
 
-    // The rest was not told, so hiding either one is enough.
+    // The read are 62 + 40 + 10, and less 75 decided and 33 waiting they are the 4 open: hiding the 40 or the 10 is enough.
     [Fact]
     public void MeasurementHidesTheSingleReadingBeforeTheUndecidedAndTheRepeated()
     {
-        var now = new ToldCampaign(60, 38, 62, 202, CampaignNumbers.Decided | CampaignNumbers.Waiting | CampaignNumbers.Items);
+        var now = new ToldCampaign(75, 33, 72, 202, CampaignNumbers.Decided | CampaignNumbers.Waiting | CampaignNumbers.Items);
+        var whole = new MeasuredCounts(62, 10, 40, 10, 0, EveryReplicated: false);
 
-        var told = MeasurementCut.Of(OfOneReading(now), [new CampaignScreen(now)], new SmallGroups(everyoneTwice: false, 5));
+        var told = MeasurementCut.Of(new CampaignScreen(now, whole), [new CampaignScreen(now)], new SmallGroups(everyoneTwice: false, 5));
 
-        Assert.Equal(new MeasuredCounts(62, 10, null, 0, 0, EveryReplicated: false), told);
+        Assert.Equal(whole with { SingleReading = null }, told);
     }
 
     [Fact]

@@ -26,7 +26,7 @@ internal sealed class MeasurementCase : IAsyncDisposable
     private MeasurementCase(CampaignCase opened, long evaluator, IReadOnlyList<long> items)
     {
         (this.opened, Evaluator, Items) = (opened, evaluator, items);
-        Measurements = new Measurements(World.Content.DataSource, TimeProvider.System, CampaignReadingsMeasure.Measure);
+        Measurements = new Measurements(World.Content.DataSource, TimeProvider.System, CampaignReadingsMeasure.Measure, ToldMeasurement.Telling);
         opinions = new ReadinessOpinions(World.Content.DataSource, TimeProvider.System, CampaignOpinion.Judge, CampaignReadingsMeasure.Measure, ToldMeasurement.Telling);
     }
 

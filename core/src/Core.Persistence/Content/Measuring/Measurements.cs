@@ -1,5 +1,6 @@
 using Core.Ingestion.Contracts.Measuring;
 using Core.Persistence.Content.Campaigning;
+using Core.Persistence.Content.Opinions;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Domains;
@@ -22,18 +23,22 @@ public sealed class Measurements
     private readonly NpgsqlDataSource dataSource;
     private readonly RetryPlan plan;
     private readonly CampaignMeasuring measuring;
+    private readonly CampaignTelling telling;
 
     /// <summary>The measurements over the source with the credential of the application.</summary>
     /// <param name="dataSource">The source of the connections.</param>
     /// <param name="time">The clock the pause before another attempt is measured by.</param>
     /// <param name="measuring">The arithmetic of the agreement.</param>
-    public Measurements(NpgsqlDataSource dataSource, TimeProvider time, CampaignMeasuring measuring)
+    /// <param name="telling">What the opinions tell, which a measurement keeps to be weighed with.</param>
+    public Measurements(NpgsqlDataSource dataSource, TimeProvider time, CampaignMeasuring measuring, CampaignTelling telling)
     {
         ArgumentNullException.ThrowIfNull(dataSource);
         ArgumentNullException.ThrowIfNull(time);
         ArgumentNullException.ThrowIfNull(measuring);
+        ArgumentNullException.ThrowIfNull(telling);
         this.dataSource = dataSource;
         this.measuring = measuring;
+        this.telling = telling;
         plan = RetryPlan.OfTheChain(time);
     }
 
@@ -100,7 +105,7 @@ public sealed class Measurements
             new("digest", NpgsqlDbType.Text, measured.BaseDigest),
             new("parts", IntegerArray, measured.Parts.ToArray()),
             new("person", NpgsqlDbType.Bigint, act.PersonId),
-            new("twice", NpgsqlDbType.Integer, (int?)TwiceOf(beside.Progress)), new("beside", IntegerArray, beside.Kept()),
+            new("twice", NpgsqlDbType.Integer, (int?)TwiceOf(beside.Others)), new("beside", IntegerArray, beside.Kept()),
         ];
         return (long)(await ScalarAsync(scope, (ContentQueries.InsertMeasurement, values), cancellationToken).ConfigureAwait(false))!;
     }
@@ -214,8 +219,10 @@ public sealed class Measurements
                     return null;
                 }
 
-                var beside = new MeasurementSurroundings(
-                    measured.Diverged, await ProgressCounts.StateAsync(scope, campaign, cancellationToken).ConfigureAwait(false), await ToldAsync(scope, act.DomainId, campaign, cancellationToken).ConfigureAwait(false));
+                var state = await ProgressCounts.StateAsync(scope, campaign, cancellationToken).ConfigureAwait(false);
+                var progress = await ToldAsync(scope, act.DomainId, campaign, cancellationToken).ConfigureAwait(false);
+                var opinions = telling([], await ReadinessOpinions.GivenAsync(scope, campaign, cancellationToken).ConfigureAwait(false), state, request.Limit);
+                var beside = new MeasurementSurroundings(measured.Diverged, state, [.. progress, .. opinions.Select(screen => screen.At)]);
                 await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
                 return CustodyEvent.MeasurementRecorded(act.PersonId, await KeepAsync(scope, act, material, measured, beside, cancellationToken).ConfigureAwait(false), grant);
             },
@@ -234,7 +241,7 @@ public sealed class Measurements
     /// What the progress is telling, the last publication first; empty when it never opened. A progress being read is waited for: its event, in the chain meanwhile, refuses this act, which starts over
     /// and sees what was told.
     /// </summary>
-    private static async Task<IReadOnlyList<ToldCampaign>> ToldAsync(CustodyScope scope, int domainId, long campaign, CancellationToken cancellationToken)
+    internal static async Task<IReadOnlyList<ToldCampaign>> ToldAsync(CustodyScope scope, int domainId, long campaign, CancellationToken cancellationToken)
     {
         _ = await ScalarAsync(scope, (ProgressCounts.Turn, [new("domain", NpgsqlDbType.Integer, domainId)]), cancellationToken).ConfigureAwait(false);
         var told = await RowsAsync(scope, ContentQueries.ReadPublishedTold, [Of(campaign)], row => row.GetFieldValue<int[]>(0), cancellationToken).ConfigureAwait(false);

@@ -10,8 +10,8 @@ namespace Core.Persistence.Tests.ServerGuarantees;
 public sealed class RestoredMeasurementTests
 {
     [DatabaseTheory]
-    [InlineData(true, 0, 11)]
-    [InlineData(false, null, 6)]
+    [InlineData(true, 0, 17)]
+    [InlineData(false, null, 9)]
     public async Task CopyAndRestoreCarryTheMeasurement(bool opened, int? told, int beside)
     {
         await using var copied = await CopiedWorld.CreateAsync(seed: world => MeasuredAsync(world, opened));
@@ -40,7 +40,7 @@ public sealed class RestoredMeasurementTests
             Assert.Equal(ProgressOutcome.Read, (await new ProgressCounts(world.DataSource).ReadAsync(evaluator, 1, null, 1, token)).Outcome);
         }
 
-        var measurements = new Measurements(world.DataSource, TimeProvider.System, _ => new MeasuredCampaign("""{"all":[]}""", 6, new string('a', 64), [0]));
+        var measurements = new Measurements(world.DataSource, TimeProvider.System, _ => new MeasuredCampaign("""{"all":[]}""", 6, new string('a', 64), [0]), (_, _, _, _) => []);
 
         Assert.Equal(MeasurementOutcome.Kept, (await measurements.MeasureAsync(new CampaignAct(1, evaluator), new MeasurementRequest([campaign], EveryReplicated: false, 1), token)).Outcome);
     }

@@ -49,6 +49,22 @@ public sealed class ToldMeasurementTests
         Assert.Equal((null, Concealment.Together), (told.Shown, told.Withheld));
     }
 
+    // Nothing went on since the measurement before the opinion, which said nothing is left to read: so nobody waited then, and 72 less 55 and 11 are the 6 nobody had read at the first publication.
+    [Fact]
+    public void MeasurementAfterTheOpinionHidesWhatItAloneConfirms()
+    {
+        var at = new ToldCampaign(236, 0, 72, 238);
+        ToldCampaign[] progress = [at with { Told = CampaignNumbers.Twice | CampaignNumbers.Items }, new(207, 11, 55, 238, Everything)];
+        var opinion = at with { Told = CampaignNumbers.Missing, Open = 2 };
+        var kept = View([.. Items(1, 68, A, A), .. Items(69, 4, A, B), .. Enumerable.Range(73, 166).Select(item => Read(item, "ZQX-222", A))]).Told[0].Kept;
+        var before = kept with { Beside = new MeasurementSurroundings(4, at, progress) };
+        var after = kept with { Beside = new MeasurementSurroundings(4, at, [.. progress, opinion]) };
+
+        var told = ToldMeasurement.Of([after, before], limit: 10);
+
+        Assert.Equal([(72, null, null), (72, 166, 0)], told.Select(one => (one.Shown?.Total.Items, one.Shown?.SingleReading.Items, one.Shown?.Undecided.Items)));
+    }
+
     // Sixty read twice, told before the last ones were: of the sixty-two measured since, ten are new and eight of the sixty were left out undecided, so the two between count no item.
     [Fact]
     public void CountCloseByCoincidenceToTheMeasuredHidesNothing()
@@ -71,7 +87,7 @@ public sealed class ToldMeasurementTests
         var few = View(Items(1, 3, A, A)).Told[0].Kept;
         var later = Kept with { Beside = new MeasurementSurroundings(11, At, []) };
 
-        var told = ToldMeasurement.Telling([few, later, View([.. Items(1, 40, A, A), .. Items(41, 10, A, B)]).Told[0].Kept], now, Limit);
+        var told = ToldMeasurement.Telling([few, later, View([.. Items(1, 40, A, A), .. Items(41, 10, A, B)]).Told[0].Kept], [], now, Limit);
 
         Assert.Equal([(now, 50L, 10L), (At, 62L, 11L)], told.Select(one => (one.At, one.Measured!.Items, one.Measured.Diverged)));
     }

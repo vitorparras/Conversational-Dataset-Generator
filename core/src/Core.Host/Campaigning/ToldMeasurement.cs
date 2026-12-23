@@ -1,6 +1,7 @@
 using Core.Agreement;
 using Core.Ingestion.Contracts.Measuring;
 using Core.Persistence.Content.Measuring;
+using Core.Persistence.Content.Opinions;
 
 namespace Core.Host.Campaigning;
 
@@ -13,7 +14,7 @@ public sealed record ToldMeasurement(Measurement Kept, ShownMeasurement? Shown, 
     /// <summary>Why its results are not shown, if they are not.</summary>
     public Concealment Withheld { get; private init; }
 
-    /// <summary>Every measurement of a campaign, the last first, each told given the ones made before it and what the progress was telling.</summary>
+    /// <summary>Every measurement of a campaign, the last first, each told given the ones made before it and what the progress and the opinions were telling.</summary>
     /// <param name="kept">The measurements, the last first.</param>
     /// <param name="limit">The limit of the small slice of the domain.</param>
     internal static IReadOnlyList<ToldMeasurement> Of(IReadOnlyList<Measurement> kept, int limit)
@@ -34,9 +35,9 @@ public sealed record ToldMeasurement(Measurement Kept, ShownMeasurement? Shown, 
         return told;
     }
 
-    /// <inheritdoc cref="MeasurementsTelling" />
-    internal static IReadOnlyList<CampaignScreen> Telling(IReadOnlyList<Measurement> kept, ToldCampaign now, int limit) =>
-        [.. Of(kept, limit).Reverse().Select(told => told.ScreenAt(told.Kept.Beside?.At ?? now)).OfType<CampaignScreen>()];
+    /// <inheritdoc cref="CampaignTelling" />
+    internal static IReadOnlyList<CampaignScreen> Telling(IReadOnlyList<Measurement> kept, IReadOnlyList<KeptOpinion> given, ToldCampaign now, int limit) =>
+        [.. Of(kept, limit).Reverse().Select(told => told.ScreenAt(told.Kept.Beside?.At ?? now)).OfType<CampaignScreen>().TakeLast(2), .. CampaignOpinion.Telling(given, limit)];
 
     private static ShownResult Cut(ShownResult shown, long? told) => told is null && shown.Concealment is Concealment.None ? new ShownResult(null, null, Concealment.Together) : shown;
 
@@ -49,7 +50,9 @@ public sealed record ToldMeasurement(Measurement Kept, ShownMeasurement? Shown, 
         }
 
         var earlier = before?.Kept.Beside is { } its ? before.ScreenAt(its.At) : null;
-        CampaignScreen[] others = [.. beside.Progress.Select(at => new CampaignScreen(at)), .. earlier is null ? Array.Empty<CampaignScreen>() : [earlier]];
+
+        // The measurement before comes first: an opinion on the same counts was given after it, and what the opinion says of its moment is not said of the measurement's.
+        CampaignScreen[] others = [.. earlier is null ? Array.Empty<CampaignScreen>() : [earlier], .. beside.Others.Select(at => new CampaignScreen(at))];
         if (MeasurementCut.Of(screen, others, new SmallGroups(Kept.EveryoneTwice, limit)) is not { } told)
         {
             return this with { Shown = null, Withheld = Concealment.Together };

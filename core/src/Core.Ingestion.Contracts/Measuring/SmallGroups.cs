@@ -24,36 +24,45 @@ public sealed class SmallGroups
     /// <summary>The limit of the small slice of the domain.</summary>
     public int Limit { get; }
 
-    /// <summary>Whether the screens, put together, give back the count of a small group. What the agreement and the total of the campaign give back by themselves is weighed elsewhere, and is none of it.</summary>
-    /// <param name="screens">What each screen told, the last published last.</param>
-    public bool GivenBackBy(IReadOnlyCollection<CampaignScreen> screens)
+    /// <summary>Whether the ones left out are counted for one reason only, and not all together.</summary>
+    public bool OfOneReason { get; init; }
+
+    /// <summary>
+    /// Whether a screen, put together with the others, gives back the count of a small group. What the agreement and the total of the campaign give back by themselves is weighed elsewhere, and what the
+    /// others already give back no longer depends on the screen: neither is of it.
+    /// </summary>
+    /// <param name="others">What each screen before it told, the last published last.</param>
+    /// <param name="screen">What the screen would tell.</param>
+    public bool GivenBackBy(IReadOnlyCollection<CampaignScreen> others, CampaignScreen screen)
     {
-        ArgumentNullException.ThrowIfNull(screens);
+        ArgumentNullException.ThrowIfNull(others);
+        ArgumentNullException.ThrowIfNull(screen);
 
         // Within a campaign no item comes, and the items decided and the ones read twice only grow: that puts the screens in order.
-        CampaignScreen[] ordered = [.. screens.OrderByDescending(screen => screen.At.Items).ThenBy(screen => screen.At.Decided + screen.At.Twice).ThenBy(screen => screen.At.Waiting)];
+        CampaignScreen[] ordered = [.. others.Append(screen).OrderByDescending(one => one.At.Items).ThenBy(one => one.At.Decided + one.At.Twice).ThenBy(one => one.At.Waiting)];
         int[] apart = [.. Enumerable.Range(0, ordered.Length)];
 
         // Two screens of the same counts may be of one moment, or of two with some items gone each way: whoever reads them may take them as either.
-        int[] together = [.. apart.Select(at => Array.FindIndex(ordered, screen => MomentOf(screen) == MomentOf(ordered[at])))];
-        return GivenBackBy(ordered, together) || (!together.SequenceEqual(apart) && GivenBackBy(ordered, apart));
+        int[] together = [.. apart.Select(at => Array.FindIndex(ordered, one => MomentOf(one) == MomentOf(ordered[at])))];
+        return GivenBackBy(ordered, together, screen) || (!together.SequenceEqual(apart) && GivenBackBy(ordered, apart, screen));
     }
 
-    private bool GivenBackBy(CampaignScreen[] screens, int[] moments)
+    private bool GivenBackBy(CampaignScreen[] screens, int[] moments, CampaignScreen last)
     {
-        var numbers = screens.SelectMany((screen, at) => screen.Numbers().Select(number => (Moment: moments[at], number.Counts, number.Told, number.Weighed))).ToArray();
-        var ways = ItemStanding.Paths(screens.Length, everyoneTwice).Select(path => numbers.Select(number => number.Counts(path[number.Moment]) ? 1d : 0d).ToArray()).DistinctBy(string.Concat).ToArray();
+        var numbers = screens.SelectMany((screen, at) => screen.Numbers().Select(number => (Moment: moments[at], number.Counts, number.Told, number.Weighed, Before: !ReferenceEquals(screen, last)))).ToArray();
+        var ways = ItemStanding.Paths(screens.Length, everyoneTwice, OfOneReason).Select(path => numbers.Select(number => number.Counts(path[number.Moment]) ? 1d : 0d).ToArray()).DistinctBy(string.Concat).ToArray();
 
         // One row for each count told: one or zero for each way an item may go, by whether it is counted, and at the end the count. Ways no count tells apart are one.
         double[][] rows = [.. numbers.Select((number, row) => (double[])[.. ways.Select(way => way[row]), number.Told])];
         var all = Weigh(rows);
-        if (all.LeavesSmall)
+        var before = Weigh([.. rows.Where((_, row) => numbers[row].Before)]);
+        if (all.LeavesSmall && !before.LeavesSmall)
         {
             return true;
         }
 
-        // The same group only: one of the agreement that takes in ways the other screens leave open is another, even of the same count.
-        var known = Weigh([.. rows.Where((_, row) => numbers[row].Weighed)]).Groups.Select(group => string.Join(',', group.Intersect(all.Open))).ToHashSet();
+        // The same group only: one already given back that takes in ways the other screens leave open is another, even of the same count.
+        var known = Weigh([.. rows.Where((_, row) => numbers[row].Weighed)]).Groups.Concat(before.Groups).Select(group => string.Join(',', group.Intersect(all.Open))).ToHashSet();
         return all.Groups.Exists(group => !known.Contains(string.Join(',', group)));
     }
 
@@ -81,7 +90,7 @@ public sealed class SmallGroups
 
     private bool IsSmall(double value) => !IsZero(value) && Math.Abs(value) < Limit - Close;
 
-    private static ToldCampaign MomentOf(CampaignScreen screen) => screen.At with { Told = CampaignNumbers.None };
+    private static ToldCampaign MomentOf(CampaignScreen screen) => screen.At with { Told = CampaignNumbers.None, Open = 0, Resolved = 0, LeftOut = 0 };
 
     /// <summary>The rows reduced to one leading column each, and the counts left by the ones the others already gave.</summary>
     private static (double[][] Basis, double[] Left) Reduced(double[][] rows)

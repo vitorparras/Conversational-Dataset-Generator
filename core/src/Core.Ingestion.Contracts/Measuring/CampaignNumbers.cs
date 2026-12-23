@@ -1,6 +1,6 @@
 namespace Core.Ingestion.Contracts.Measuring;
 
-/// <summary>The counts of the campaign the progress may tell.</summary>
+/// <summary>The counts of the campaign the progress may tell and, after them, the ones the opinion may.</summary>
 [Flags]
 public enum CampaignNumbers
 {
@@ -21,4 +21,19 @@ public enum CampaignNumbers
 
     /// <summary>The rest of the total, which no row of the screen says and the other counts give.</summary>
     Rest = 16,
+
+    /// <summary>The items somebody still has to read.</summary>
+    Missing = 32,
+
+    /// <summary>The items whose divergence waits.</summary>
+    Open = 64,
+
+    /// <summary>The items whose divergence was resolved by choosing a reading.</summary>
+    Resolved = 128,
+
+    /// <summary>The items of the set, without the ones left out.</summary>
+    Kept = 256,
+
+    /// <summary>The items left out for a reason, all together, without the ones that lost their text.</summary>
+    LeftOut = 512,
 }

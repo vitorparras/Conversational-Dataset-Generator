@@ -19,6 +19,6 @@ public static class MeasurementCut
         var whole = measurement.Measured;
         var withoutLeftOut = whole with { Undecided = null, Replicated = null };
         MeasuredCounts[] choices = [whole, whole with { SingleReading = null }, withoutLeftOut, withoutLeftOut with { SingleReading = null }];
-        return choices.FirstOrDefault(told => !groups.GivenBackBy([.. others, measurement with { Measured = told }]));
+        return choices.FirstOrDefault(told => !groups.GivenBackBy(others, measurement with { Measured = told }));
     }
 }

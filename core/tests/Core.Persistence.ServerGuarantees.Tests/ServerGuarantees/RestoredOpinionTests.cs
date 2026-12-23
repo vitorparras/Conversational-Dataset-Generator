@@ -30,7 +30,7 @@ public sealed class RestoredOpinionTests
         var evaluator = long.Parse(Assert.Single(await world.OwnerColumnAsync("SELECT id::text FROM public.person WHERE name = 'zqx-avaliadora'")), System.Globalization.CultureInfo.InvariantCulture);
         var campaign = Assert.IsType<long>(await FidelityWorld.InSystemScopeAsync(world.DataSource, 1, "SELECT id FROM content.campaign"));
         var opinions = new ReadinessOpinions(
-            world.DataSource, TimeProvider.System, _ => """{"closed":false}""", _ => new MeasuredCampaign("""{"all":[]}""", 6, new string('a', 64), [0]), (_, _, _, _) => null);
+            world.DataSource, TimeProvider.System, _ => """{"closed":false}""", _ => new MeasuredCampaign("""{"all":[]}""", 6, new string('a', 64), [0]), (_, _, _, _) => []);
 
         Assert.Equal(OpinionOutcome.Done, await opinions.IssueAsync(new CampaignAct(1, evaluator), campaign, 1, TestContext.Current.CancellationToken));
     }

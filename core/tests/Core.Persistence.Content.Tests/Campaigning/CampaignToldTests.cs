@@ -1,4 +1,5 @@
 using Core.Ingestion.Contracts.Measuring;
+using Core.Persistence.Content.Opinions;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 
@@ -26,8 +27,8 @@ public sealed class CampaignToldTests
         _ = await counts.ReadAsync(ready.Evaluator, 1, null, 1, Token);
 
         // Four items, none read, then two read by both: with the limit of one nothing hides.
-        Assert.Equal("{0,0,0,4,31}", first);
-        Assert.Equal("{2,0,2,4,31,0,0,0,4,31}", await ToldAsync(ready));
+        Assert.Equal("{0,0,0,4,31,0,0,0}", first);
+        Assert.Equal("{2,0,2,4,31,0,0,0,0,0,0,4,31,0,0,0}", await ToldAsync(ready));
     }
 
     [DatabaseFact]
@@ -42,7 +43,7 @@ public sealed class CampaignToldTests
 
         var second = await counts.ReadAsync(ready.Evaluator, 1, null, 1, Token);
 
-        Assert.Equal("{0,0,0,4,31}", await ToldAsync(ready));
+        Assert.Equal("{0,0,0,4,31,0,0,0}", await ToldAsync(ready));
         Assert.Equal(first.Campaign, second.Campaign);
     }
 
@@ -60,7 +61,24 @@ public sealed class CampaignToldTests
 
         var beside = Assert.Single(await ready.KeptAsync(campaign.Id)).Beside!;
         Assert.Equal((1, new ToldCampaign(2, 0, 3, 4)), (beside.Diverged, beside.At));
-        Assert.Equal([new ToldCampaign(2, 0, 2, 4, Everything)], beside.Progress);
+        Assert.Equal([new ToldCampaign(2, 0, 2, 4, Everything)], beside.Others);
+    }
+
+    // The opinion publishes the progress and goes last; a measurement made after it keeps what the two told.
+    [DatabaseFact]
+    public async Task MeasurementKeepsWhatTheOpinionBeforeItTold()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = await ready.OpenAsync();
+        await ready.AgreeAsync(0, 1);
+        Assert.Equal(OpinionOutcome.Done, await ready.IssueAsync(campaign.Id));
+
+        _ = await ready.MeasureAsync(campaign.Id);
+
+        var others = Assert.Single(await ready.KeptAsync(campaign.Id)).Beside!.Others;
+        Assert.Equal([new ToldCampaign(2, 0, 2, 4)], others.Select(one => one with { Told = CampaignNumbers.None }).Distinct());
+        Assert.Equal(2, others.Count);
+        Assert.True(others[^1].Told.HasFlag(CampaignNumbers.Open));
     }
 
     private static async Task<string> ToldAsync(MeasurementCase ready) => Assert.Single(await CampaignProgressTests.PublishedAsync(ready.World.Content.Database, Told));

@@ -28,6 +28,14 @@ public sealed record ReadinessCounts
     /// <summary>The items read more than once, as the progress told them; none when it hid them.</summary>
     public long? ReadTwice { get; init; }
 
+    /// <summary>The items with their text read more than once, as counted; none in an opinion kept before this was.</summary>
+    public int? Twice { get; init; }
+
+    /// <summary>
+    /// How far its screen holds the counts back because of what the other screens had told: from 1, the items of the set and the resolved; from 2, also the ones left out; at 3, also the ones pending.
+    /// </summary>
+    public int Held { get; init; }
+
     internal static ReadinessCounts Of(ReadinessFacts facts)
     {
         var items = facts.Items ?? [];
@@ -41,6 +49,7 @@ public sealed record ReadinessCounts
             Resolved = In(ItemReadiness.Resolved),
             Excluded = items.Where(item => item.State is ItemReadiness.Excluded).CountBy(item => item.Reason ?? Unstated).OrderBy(reason => reason.Key, StringComparer.Ordinal).ToDictionary(),
             ReadTwice = facts.ReadTwice,
+            Twice = items.Count(item => item is { IsEmptied: false, Readers: > 1 }),
         };
         var withText = items.Count(item => !item.IsEmptied);
         var pending = counts.Unread + counts.Partial + counts.Open;

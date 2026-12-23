@@ -73,7 +73,7 @@ public sealed class CampaignProgressTests
         await using var ready = await MeasurementCase.CreateAsync();
         var campaign = await ready.OpenAsync();
         List<IReadOnlyList<Measurement>> weighed = [];
-        var counts = new ProgressCounts(ready.World.Content.DataSource, (kept, _, _) =>
+        var counts = new ProgressCounts(ready.World.Content.DataSource, (kept, _, _, _) =>
         {
             weighed.Add(kept);
             return [];

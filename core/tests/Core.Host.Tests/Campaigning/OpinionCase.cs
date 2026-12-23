@@ -43,8 +43,10 @@ internal static class OpinionCase
         var twice = withText.Count(item => item.Readers > 1);
         var text = CampaignOpinion.Judge(new CampaignStanding(Closed: true, all, measured)
         {
-            Told = new ProgressCampaign(2, Open: false, 100, new ToldCampaign(withText.Count - pending, waiting, twice, withText.Count), DateTimeOffset.UnixEpoch),
+            Limit = Limit,
+            Told = new ToldCampaign(withText.Count - pending, waiting, twice, withText.Count),
             ReadTwice = twice,
+            Others = [],
         });
         var read = new OpinionReading(OpinionOutcome.Done)
         {

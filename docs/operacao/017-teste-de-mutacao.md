@@ -25,7 +25,8 @@ no relatório do passo, e o do que passa de 17 minutos sem estourar sai também 
 reprova. A área que estoura o teto declara `- Partes da mutação: N` no arquivo: o passo corta cada
 arquivo C# entre os membros, e por dentro o membro longo demais, e passa os trechos ao Stryker como
 `arquivo.cs{a..b}`, repartidos pelo peso ([039](039-repartir-a-mutacao.md)); a matriz abre um job
-por parte, com o mesmo teto, projeto de teste e limite. A soma das partes é a da área.
+por parte, com o mesmo teto, projeto de teste e limite. A soma das partes é a da área. O corte por
+tempo que sobrar numa noite se resolve reexecutando só a parte, como diz a 039.
 
 No núcleo, em todos os módulos, a verificação não conta **o mutante `false`→`true` do argumento de
 `ConfigureAwait`**: o host não tem contexto de sincronização, então esse mutante é equivalente por
@@ -60,6 +61,7 @@ reprova, e o sobrevivente que só teste de outro projeto mataria é do módulo, 
   que estoura o timeout. Quando o projeto de teste referencia o Testcontainers, o passo entrega o
   token em `CDG_TEST_DATABASE_REUSE` e o projeto mantém imagem e contêiner com o nome dele, que
   valem além dos reinícios; o passo os remove ao fim, também se o Stryker falha ou passa do teto.
+  Com o token, esse Postgres sobe com `fsync=off` e não espera o disco (decisão 0095).
   Sem a variável, cada execução sobe e descarta o seu Postgres; sem o `docker` no PATH, nada se
   reusa. Se a verificação morrer à força, ficam o contêiner `cdg-test-database-<token>` e a imagem
   `cdg-test-database:<token>`: ache-os com `docker ps -a --filter name=cdg-test-database-` e

@@ -45,6 +45,13 @@ sua máquina: divida os tempos dela pela duração da medição de cobertura no 
 pela mediana das partes. Todo mutante com cobertura tem de aparecer, então a rodada de medição usa
 um teto maior, só nela.
 
+## Quando uma parte passa do teto
+
+As máquinas da CI variam, e uma parte dentro do previsto pode passar dos 20 minutos numa noite.
+Reexecute só ela, pelo botão do job ou com `gh run rerun --job <id>`: as outras guardam o resultado,
+e o agregado se refaz com a nova. Se ela passar do teto de novo, a causa é o peso: refaça a tabela.
+A parte que reprova pelos sobreviventes não se reexecuta, porque o resultado é o mesmo: falta teste.
+
 ## O corte dentro da lista
 
 Uma lista estática de 26 elementos concentrava 21 desses mutantes.

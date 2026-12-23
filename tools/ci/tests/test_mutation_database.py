@@ -110,6 +110,20 @@ class MutationDatabaseTests(fixture.MutationFixture):
         self.assertIn(f'$"{mutation_database.CONTAINER_NAME}"', source)
         self.assertIn(f'$"{mutation_database.IMAGE_NAME}"', source)
 
+    def test_nothing_but_the_mutation_step_names_the_variable(self) -> None:
+        # The variable also turns off the fsync of the test database (docs/decisoes/0095): set by
+        # another job, the tests of a pull request would stop writing to disk.
+        root = fakes.CI.parents[1]
+        named = [
+            path.relative_to(root).as_posix()
+            for folder in (".github", "tools")
+            for path in (root / folder).rglob("*")
+            if path.suffix in {".py", ".yml", ".yaml", ".sh", ".ps1"}
+            and VARIABLE in path.read_text(encoding="utf-8")
+        ]
+
+        self.assertEqual(named, ["tools/ci/mutation/mutation_database.py"])
+
     def test_they_are_removed_when_the_run_is_interrupted(self) -> None:
         runner = Watched(healthy().stryker, raising=KeyboardInterrupt())
 

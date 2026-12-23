@@ -66,6 +66,16 @@ public sealed class ReadinessDisclosureTests
     }
 
     [Fact]
+    public void FewSettledTakeTheFirstOfTwoEqualReasonsAndNotTheNoneResolved()
+    {
+        // Hiding a none covers nothing, and between two reasons of the same size the code decides.
+        var shown = Shown(Whole with { Settled = 3, Resolved = 0, Unread = 20, Excluded = Out(("reason:y", 28), ("reason:x", 28)) });
+
+        Assert.Equal((0, null), (shown.Resolved, shown.Items));
+        Assert.Equal([("reason:x", null), ("reason:y", 28)], Rows(shown));
+    }
+
+    [Fact]
     public void ReasonHiddenByTheDecidedIsClosedAmongTheOnesLeftOutToo()
     {
         // Nothing resolved: the 2 settled take the 6 of the reason, which stay alone among the ones left out and are enough by themselves.
@@ -116,6 +126,19 @@ public sealed class ReadinessDisclosureTests
         Assert.Equal([("neither", 28)], Rows(Shown(counts)));
         Assert.Equal([("neither", null)], Rows(Shown(counts with { PendingToldAlike = pending, ItemsToldAlike = items })));
     }
+
+    [Fact]
+    public void PendingHiddenAreNotWhatStaysHiddenOfTheDecided()
+    {
+        // The progress told another count of decided: with the 70 and the 28 told, what changed since comes back, whatever is hidden of the pending.
+        var shown = Shown(Whole with { Settled = 0, Unread = 20, Open = 20, PendingToldAlike = false, Excluded = Out(("neither", 28)) });
+
+        Assert.Equal((null, null), Pending(shown));
+        Assert.Equal((70, null), (shown.Resolved, Assert.Single(Rows(shown)).Items));
+    }
+
+    [Fact]
+    public void OpinionsNotGivenAreRefused() => Assert.Throws<ArgumentNullException>("given", () => ReadinessDisclosure.Of(null!, Limit));
 
     [Fact]
     public void MissingInAllIsWeighedBetweenOpinions()

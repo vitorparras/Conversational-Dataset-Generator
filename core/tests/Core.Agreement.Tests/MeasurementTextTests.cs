@@ -77,7 +77,19 @@ public sealed class MeasurementTextTests
     }
 
     [Fact]
-    public void TextOfNoMeasurementIsRefused() => Assert.Throws<JsonException>(() => MeasurementText.Parse("null"));
+    public void TextOfNoMeasurementIsRefused()
+    {
+        var refused = Assert.Throws<JsonException>(() => MeasurementText.Parse("null"));
+
+        Assert.Equal("The text is of no measurement.", refused.Message);
+    }
+
+    [Fact]
+    public void DigestKeptBeforeIsStillTheOneOfTheSameReadings()
+    {
+        // Worked out apart from the code: the SHA-256 of the readings in JSON, by item, person and text. Another would make every measurement kept look like one of another base.
+        Assert.Equal("14b2630b0aa5328d862bc2e624cb508567f0315344ced7ed19ad2f149e5fa547", ReadingsDigest.Of(Campaign));
+    }
 
     [Fact]
     public void AnyReadingThatDiffersGivesAnotherDigest()

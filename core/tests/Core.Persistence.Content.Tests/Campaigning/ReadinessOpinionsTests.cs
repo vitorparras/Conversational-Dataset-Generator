@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using Core.Agreement;
 using Core.Host.Campaigning;
+using Core.Persistence.Content.Arbitrating;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Measuring;
 using Core.Persistence.Content.Opinions;
@@ -150,6 +151,31 @@ public sealed class ReadinessOpinionsTests
         Assert.Equal(10L, await ready.World.Content.ScalarAsync(ReversalReveals.AttemptsInTheChain));
         Assert.Equal(0L, await ReversalReveals.CountOfStepAsync(ready.World.Content, "opinion_issued"));
         Assert.Equal(0L, await ready.World.Content.AsSuperuserInDomainAsync(1, "SELECT (SELECT count(*) FROM content.readiness_opinion) + (SELECT count(*) FROM content.published_count)"));
+    }
+
+    [DatabaseFact]
+    public async Task DivergenceResolvedCountsByWhetherAReadingWasChosen()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = (await ready.OpenAsync()).Id;
+        foreach (var item in new[] { 0, 1 })
+        {
+            _ = await ready.ReadAsync(item, ready.World.First);
+            _ = await ready.ReadAsync(item, ready.World.Second, MeasurementCase.CategoryB);
+        }
+
+        var divergences = new Divergences(ready.World.Content.DataSource, TimeProvider.System);
+        var waiting = (await divergences.QueueAsync(1, ready.World.Arbiter, new DivergenceRequest(1, 50), Token)).Open;
+        Assert.Equal(2, waiting.Count);
+        var chosen = await divergences.ResolveAsync(new DivergenceResolution(1, ready.World.Arbiter, waiting[0].Id, ResolutionMotive.Other) { ChosenReading = 1 }, Token);
+        var neither = await divergences.ResolveAsync(new DivergenceResolution(1, ready.World.Arbiter, waiting[1].Id, ResolutionMotive.NeitherFits), Token);
+        Assert.Equal((ResolutionOutcome.Resolved, ResolutionOutcome.Resolved), (chosen.Outcome, neither.Outcome));
+
+        Assert.Equal(OpinionOutcome.Done, await ready.IssueAsync(campaign));
+
+        var counts = Readiness.Parse(Assert.Single((await ready.OpinionsAsync(ready.Evaluator)).Kept).Text).Counts;
+        Assert.Equal((1, 0, 2), (counts.Resolved, counts.Open, counts.Unread));
+        Assert.Equal([(ReadinessItem.Neither, 1)], counts.Excluded.Select(left => (left.Key, left.Value)));
     }
 
     [DatabaseFact]

@@ -12,4 +12,11 @@
   104). Decide pelo estado do lote o que a revisão por amostra recusa, uma só vez, para o banco e
   para o domínio, sem leitura nem escrita (decisão 0055); um erro aqui deixaria a recusa do banco
   e a do domínio diferirem. Decide se uma contagem nova pode dar lugar à publicada sem mostrar,
-  pela diferença, o que o recorte pequeno esconde (decisão 0088)
+  pela diferença, o que o recorte pequeno esconde (decisão 0088).
+  Mutantes equivalentes: em `DateShift.Draw`, o sinal trocado, porque os dois sentidos saem com a
+  mesma chance; em `CampaignScreen.Of`, `Repeated` sem a negação, porque o item repetido e o não
+  repetido só trocam de nome; em `SmallGroups`, não guardar os caminhos já montados e a ordem das
+  linhas em `Groups`, que só mudam o tempo, e a comparação com ou sem o igual em `IsZero`,
+  `IsSmall` e `Take`, porque a conta não cai na margem exata. Em `SmallGroups.Weigh`, a volta com
+  nenhum caminho aberto e a negação ao listar os caminhos de cada grupo não mudaram a resposta em
+  196.888 sorteios de contagens possíveis

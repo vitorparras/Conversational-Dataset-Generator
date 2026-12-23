@@ -68,14 +68,15 @@ public sealed class BatchProvenanceTests
     }
 
     [Fact]
-    public void DomainsThatAreMissingAndAnItemThatIsNotAnItemAreRefusedByName()
+    public void WhoAsksAndDomainsThatAreMissingAndAnItemThatIsNotAnItemAreRefusedByName()
     {
         using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
         var register = new BatchRegister(dataSource);
 
         Assert.Equal(
-            ["domains", "itemId", "itemId"],
+            ["actor", "domains", "itemId", "itemId"],
             [
+                Param(() => register.ProvenanceAsync(null!, [1], 1, CancellationToken.None)),
                 Param(() => register.ProvenanceAsync(ContentActor.Of(SystemWork.GuaranteeCheck), null!, 1, CancellationToken.None)),
                 Param(() => register.ProvenanceAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [1], 0, CancellationToken.None)),
                 Param(() => register.ProvenanceAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [1], -1, CancellationToken.None)),

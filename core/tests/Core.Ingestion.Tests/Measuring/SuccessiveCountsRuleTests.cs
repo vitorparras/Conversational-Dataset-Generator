@@ -48,7 +48,19 @@ public sealed class SuccessiveCountsRuleTests
     public void LimitOfOneLetsAnyChangeThrough() => Assert.True(SuccessiveCountsRule.Replaces([20], [21], 1));
 
     [Fact]
-    public void ReadingsOfOtherPartsAreRefused() => Assert.Throws<ArgumentException>(() => SuccessiveCountsRule.Replaces([20], [20, 5], Limit));
+    public void ReadingsOfOtherPartsAreRefused()
+    {
+        var refusal = Assert.Throws<ArgumentException>("current", () => SuccessiveCountsRule.Replaces([20], [20, 5], Limit));
+
+        Assert.StartsWith("The two readings have the same parts.", refusal.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void ReadingsNotGivenAreRefused()
+    {
+        Assert.Throws<ArgumentNullException>("published", () => SuccessiveCountsRule.Replaces(null!, [20], Limit));
+        Assert.Throws<ArgumentNullException>("current", () => SuccessiveCountsRule.Replaces([20], null!, Limit));
+    }
 
     [Fact]
     public void FirstReadingPublishes() => Assert.True(SuccessiveCountsRule.Publishes(null, [0, 1, 2], Limit));

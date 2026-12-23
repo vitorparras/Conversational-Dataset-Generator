@@ -46,6 +46,12 @@ public sealed class ContentArgumentGuardTests
             ]);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void PersonThatIsNotOfTheRegistryIsNoActor(long person) =>
+        Assert.Equal("personId", Assert.Throws<ArgumentOutOfRangeException>(() => ContentActor.Person(person)).ParamName);
+
     [Fact]
     public void LifetimeOfADraftThatIsNotPositiveIsRefused()
     {
@@ -183,6 +189,28 @@ public sealed class ContentArgumentGuardTests
             () => new WorkList(dataSource, TimeSpan.FromDays(1)).PageAsync(1, 1, new WorkRequest(Drafted: null, 1, take), Token));
 
         Assert.Equal(("request.Take", take), (refused.ParamName, refused.ActualValue));
+    }
+
+    [Fact]
+    public async Task PageOfTheDivergencesThatIsMissingOrTakesNothingIsRefused()
+    {
+        using var dataSource = Unreachable();
+        var divergences = new Divergences(dataSource, TimeProvider.System);
+
+        Assert.Equal(
+            ["asked", "asked.Take"],
+            [
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => divergences.QueueAsync(1, 1, null!, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => divergences.QueueAsync(1, 1, new DivergenceRequest(1, 0), Token))).ParamName,
+            ]);
+    }
+
+    [Fact]
+    public async Task RecordingNoVersionOfTheTaxonomyFindsNoDefectAndOpensNoConnection()
+    {
+        using var dataSource = Unreachable();
+
+        Assert.Null(await new TaxonomyVersions(dataSource).RecordAsync([], (_, _) => ["zqx-defect"], Token));
     }
 
     [Fact]

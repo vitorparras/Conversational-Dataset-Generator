@@ -52,8 +52,12 @@ public sealed class DimensionAgreementTests
     [Theory]
     [InlineData("tone", "yes")]
     [InlineData("other", "low")]
-    public void ValueTheDomainDidNotDeclareIsRefused(string axis, string value) =>
-        Assert.Throws<ArgumentException>(() => Measure([Tone, Threat], Valued(1, "P1", (axis, value))));
+    public void ValueTheDomainDidNotDeclareIsRefused(string axis, string value)
+    {
+        var refused = Assert.Throws<ArgumentException>(() => Measure([Tone, Threat], Valued(1, "P1", (axis, value))));
+
+        Assert.Contains("no dimension of the domain admits", refused.Message, StringComparison.Ordinal);
+    }
 
     private static DimensionsAgreement Measure(MeasuredAxis[] axes, params ItemReading[] readings) => DimensionMeasure.Of(readings, ReplicatedCounting.Once, axes);
 

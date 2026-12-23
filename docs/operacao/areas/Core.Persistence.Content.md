@@ -48,4 +48,6 @@
   `CustodyAuthor.Person` faz a mesma, com o mesmo nome; em `Annotations.RefusalOf`, a chave
   estrangeira da corrigida, porque o gatilho de inserção da anotação recusa antes dela;
   em `NewTextTurn.TakeAsync`, o valor lido de cada linha, `true` por `false`, porque quem espera a
-  vez ignora o resultado
+  vez ignora o resultado;
+  em `Divergences.OnceAsync` e `CampaignWriting.OnceAsync`, o valor inicial da permissão, porque
+  toda leitura dele vem depois de o banco responder

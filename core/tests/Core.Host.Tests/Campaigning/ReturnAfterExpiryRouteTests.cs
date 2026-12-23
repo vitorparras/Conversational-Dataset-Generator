@@ -14,7 +14,7 @@ namespace Core.Host.Tests.Campaigning;
 public sealed class ReturnAfterExpiryRouteTests
 {
     private const string GivenToTwo =
-        "SELECT count(*)::text FROM (SELECT a.item_id FROM content.assignment a WHERE a.removed_at IS NULL GROUP BY a.item_id HAVING count(*) > 1) d";
+        "SELECT count(*)::text FROM (SELECT a.item_id FROM content.assignment a WHERE a.removed_at IS NULL GROUP BY a.item_id HAVING count(DISTINCT a.person_id) > 1) d";
 
     [DatabaseFact]
     public async Task WhoIsGrantedAgainAfterTheDrawAnnotatesAndHoldsNothingThatWentToAnother()

@@ -400,7 +400,7 @@ public sealed class AnnotationDraftsTests
             _ = held.Parameters.AddWithValue("id", item);
             _ = await held.ExecuteNonQueryAsync(Token);
             writing = write();
-            await Contention.UntilSomeoneWaitsAsync(world.Content);
+            await Contention.UntilSomeoneWaitsAsync(world.Content, writing: writing);
             kept = await Lasting(world).KeepAsync(1, world.First, item, Decided, Token);
         }
 

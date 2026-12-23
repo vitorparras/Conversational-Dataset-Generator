@@ -54,7 +54,7 @@ public sealed class SecondPassTests
         await ExecuteAsync(first, PassOnSpan, ("author", author), ("item", item));
         await ExecuteAsync(first, ItsEvent, ("author", author));
         var later = OnSpanAsync(world, author, item, (0, 3));
-        await Contention.UntilSomeoneWaitsAsync(world);
+        await Contention.UntilSomeoneWaitsAsync(world, writing: later);
         await first.CommitAsync(Token);
         await later;
 
@@ -71,7 +71,7 @@ public sealed class SecondPassTests
         await ExecuteAsync(first, Pass, ("author", author), ("item", item));
         await ExecuteAsync(first, ItsEvent, ("author", author));
         var later = SeededAnnotations.TryRecordAsync(world.DataSource, SeededAnnotations.Row(1, author, item));
-        await Contention.UntilSomeoneWaitsAsync(world);
+        await Contention.UntilSomeoneWaitsAsync(world, writing: later);
         await first.CommitAsync(Token);
 
         Assert.Equal(AnnotationOutcome.ItemNotFound, (await later).Outcome);

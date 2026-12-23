@@ -22,7 +22,7 @@ from .mutation_members import slices
 from .mutation_parts import Part, Slice, module_name, parts_of, portion, share, split_module
 from .mutation_policy import MutationPolicy
 from .mutation_scope import Round
-from .stryker_config import configuration
+from .stryker_config import configuration, excluded
 from .stryker_report import read_stryker
 
 SIDE = "núcleo (.NET)"
@@ -167,7 +167,9 @@ def mutate(ctx: Context, core: CoreTarget, seconds: float, policy: MutationPolic
     output = ctx.out_dir / RESULTS / module_name(core.area.prefix, core.part).replace("/", "-")
     reset_directory(output)
     config = output / CONFIG
-    config.write_text(configuration(core.project, core.patterns, tests), encoding="utf-8")
+    skipped = excluded(ctx.root / SOURCES / core.project, core.patterns, policy.skipped_argument_of)
+    text = configuration(core.project, core.patterns, tests, skipped)
+    config.write_text(text, encoding="utf-8")
     command = [*STRYKER, "--config-file", str(config), "--output", str(output)]
     # Without the docker CLI the step could not remove what the run leaves, so nothing is reused.
     reuse = (

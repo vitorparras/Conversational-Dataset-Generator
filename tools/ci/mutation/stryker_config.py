@@ -7,7 +7,7 @@ import re
 from pathlib import Path
 
 from .mutation_cost import SUITE_WIDE
-from .mutation_members import UNBOUNDED, slices
+from .mutation_members import UNBOUNDED, slices, units
 from .mutation_parts import Slice, bare
 
 CONCURRENCY = 1
@@ -16,16 +16,22 @@ SPAN = re.compile(r"\{(\d+)\.\.(\d+)\}")
 TEST_DEPTH = 2
 
 
-def configuration(project: str, patterns: tuple[str, ...], tests: tuple[Path, ...]) -> str:
+def configuration(
+    project: str,
+    patterns: tuple[str, ...],
+    tests: tuple[Path, ...],
+    skipped: tuple[str, ...] = (),
+) -> str:
     """The Stryker configuration of one module; Stryker never reproves, the step judges. It sets
-    no method filter: that one hides the whole call chain, so what the 017 leaves out is filtered
-    from the report (`read_stryker`). One worker in every module keeps the verdicts the same from
-    one run to the next. A part whose every slice is inert or of a method every test runs skips the
-    coverage of each test: Stryker runs the whole suite for each of those mutants anyway (#935)."""
+    no method filter: that one hides the whole call chain, so what the 017 leaves out is taken out
+    by its span (``skipped``, from `excluded`). One worker in every module keeps the verdicts the
+    same from one run to the next. A part whose every slice is inert or of a method every test runs
+    skips the coverage of each test: Stryker runs the whole suite for each of those mutants anyway
+    (#935)."""
     options = {
         "project": f"{project}.csproj",
         "test-projects": [str(path) for path in tests],
-        "mutate": list(patterns),
+        "mutate": [*patterns, *skipped],
         "test-runner": "mtp",
         "concurrency": CONCURRENCY,
         "reporters": ["json"],
@@ -34,6 +40,22 @@ def configuration(project: str, patterns: tuple[str, ...], tests: tuple[Path, ..
     if tests and suite_only(tests[0].parents[TEST_DEPTH] / "src" / project, patterns):
         options["coverage-analysis"] = "off"
     return json.dumps({"stryker-config": options}, indent=2) + "\n"
+
+
+def excluded(project: Path, patterns: tuple[str, ...], method: str) -> tuple[str, ...]:
+    """The patterns that take out of the files ``patterns`` name the `false` argument of ``method``,
+    a span each: ``!File.cs{120..125}``. Stryker leaves out only the mutant whose node lies whole
+    inside a span, so any other mutant of the line, whose node is larger, still runs."""
+    argument = re.compile(rf"{re.escape(method)}\([^\S\r\n]*(false)\b")
+    globs = (p.partition("{")[0] for p in patterns if not p.startswith("!"))
+    found: list[str] = []
+    for path in sorted({path for glob in globs for path in project.glob(glob)}):
+        text = path.read_bytes().decode("utf-8-sig")
+        spans = [(units(text, m.start(1)), units(text, m.end(1))) for m in argument.finditer(text)]
+        if spans:
+            ranges = "".join(f"{{{start}..{end}}}" for start, end in spans)
+            found.append(f"!{path.relative_to(project).as_posix()}{ranges}")
+    return tuple(found)
 
 
 def suite_only(project: Path, patterns: tuple[str, ...]) -> bool:

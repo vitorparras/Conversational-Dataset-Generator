@@ -198,8 +198,8 @@ public sealed class OtherDomainRouteTests
                 .AddSingleton<DomainGrants>(new RegisteredDomainGrants(source)).AddSingleton(new DomainListing(source)).AddSingleton(world.Submissions.Taxonomies)
                 .AddSingleton(provider => new MarkingDesk(provider.GetRequiredService<TaxonomiesInForce>(), SuggestionMechanism.Exercise, new MarkingForms(TimeProvider.System)))
                 .AddSingleton(new Campaigns(source, TimeProvider.System, CampaignDraws.Drawing)).AddSingleton(new ProgressDesk(source, limits))
-                .AddSingleton(new Measurements(source, TimeProvider.System, CampaignReadingsMeasure.Measure, ReadTwiceCut.Told))
-                .AddSingleton(new ReadinessOpinions(source, TimeProvider.System, CampaignOpinion.Judge, CampaignReadingsMeasure.Measure, ReadTwiceCut.Told))
+                .AddSingleton(new Measurements(source, TimeProvider.System, CampaignReadingsMeasure.Measure, ToldMeasurement.Telling))
+                .AddSingleton(new ReadinessOpinions(source, TimeProvider.System, CampaignOpinion.Judge, CampaignReadingsMeasure.Measure, ToldMeasurement.Telling))
                 .AddSingleton(new MeasurementLimits(limits, new Dictionary<string, int>())).AddSingleton(DivergenceDesk.Of),
             routes =>
             {

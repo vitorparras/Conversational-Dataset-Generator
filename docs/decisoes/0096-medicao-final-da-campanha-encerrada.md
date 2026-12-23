@@ -1,4 +1,4 @@
-# 0096 — A medição final da campanha encerrada aparece, e o alfa se esconde se ela mudou pouco
+# 0096 — A medição final da campanha encerrada é aceita, e o alfa se esconde se ela mudou pouco
 
 > Decisão vigente. 2026-12-23. Substitui a 0088 e a 0093 só quanto à medição final da campanha
 > encerrada.
@@ -11,8 +11,9 @@ a da base inteira seria recusada para sempre, e o parecer da campanha encerrada 
 
 ## Decisão
 
-**Na campanha encerrada, guarde e mostre a medição da base inteira, por menor que seja a diferença
-para a anterior.** A que já é das leituras atuais não se repete. Na aberta, a recusa segue igual.
+**Na campanha encerrada, guarde a medição da base inteira, por menor que seja a diferença para a
+anterior, e mostre o que as regras abaixo não escondem.** A que já é das leituras atuais não se
+repete. Na aberta, a recusa segue igual.
 
 **Esconda o alfa quando a base mudou menos que o limite** desde uma medição anterior, em toda tela
 que o mostra. Escondem-se também a principal, as dimensões, os pares, os valores sem as sugestões e
@@ -35,9 +36,8 @@ aceita: às vezes sobra a categoria de um deles. A parte dos sorteios em que sob
 
 São 1.000 sorteios por linha, com duas pessoas, três categorias, uma por leitura, e de 1 a 4 itens
 novos. Com duas categorias em 30% das leituras e a tabela anterior inteira conhecida, o maior valor
-sem o alfa foi 0,1% de todos e 5,4% de algum. **Não é dado real**, e a frequência pode ser outra. O
-sorteio não tem repetidas nem pesa o andamento e o parecer junto. Esses dois contam itens por
-situação e por motivo, nunca por categoria ou pessoa, e quantos divergiram a total já diz.
+sem o alfa foi 0,1% de todos e 5,4% de algum. **Não é dado real.** O sorteio não tem repetidas nem
+pesa o andamento e o parecer, que contam por situação e motivo, nunca por categoria ou pessoa.
 
 ## Alternativas recusadas
 

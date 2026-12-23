@@ -109,7 +109,7 @@ deliberada e justificada.
 | [0092](0092-parecer-para-duas-funcoes.md) | A Avaliação recebe o parecer em números, e a Curadoria, também os itens | Decisão vigente |
 | [0093](0093-medicoes-seguidas-podem-devolver-contagem.md) | Uma medição pode devolver, em poucos casos, o que a anterior escondeu | Substituída por 0096 na medição final da campanha encerrada |
 | [0094](0094-resposta-do-parecer-pode-devolver-contagem.md) | A resposta do parecer pode devolver, em poucos casos, uma contagem pequena | Decisão vigente |
-| [0096](0096-medicao-final-da-campanha-encerrada.md) | A medição final da campanha encerrada aparece, e o alfa se esconde se ela mudou pouco | Decisão vigente |
+| [0096](0096-medicao-final-da-campanha-encerrada.md) | A medição final da campanha encerrada é aceita, e o alfa se esconde se ela mudou pouco | Decisão vigente |
 | [0097](0097-core-host-com-banco-em-perna-propria.md) | Os testes de `Core.Host` com banco rodam numa perna própria | Decisão vigente |
 
 ## Formato

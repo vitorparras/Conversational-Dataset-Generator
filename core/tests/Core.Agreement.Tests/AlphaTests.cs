@@ -32,6 +32,7 @@ public sealed class AlphaTests
             Readings.Of(4, "P1", "b"));
 
         Assert.Equal([new ItemsOfReadings(2, 2), new ItemsOfReadings(3, 1)], alpha.Items);
+        Assert.Equal(7, alpha.Readings);
     }
 
     [Fact]

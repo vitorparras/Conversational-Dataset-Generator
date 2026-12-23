@@ -97,6 +97,14 @@ public sealed class BoundaryAgreementTests
     public void DecisionWithoutASpanIsRefused() => Assert.Throws<ArgumentException>(() => Measure(Readings.Of(1, "P1", "a")));
 
     [Fact]
+    public void OneDecisionWithoutASpanIsEnoughToRefuse()
+    {
+        var refused = Assert.Throws<ArgumentException>(() => Measure(Marked(1, "P1", 10, 20), Readings.Of(1, "P2", "a")));
+
+        Assert.Contains("no span that holds text", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void OnlyTheDecisionOnAnItemNeedsASpan()
     {
         var undecided = Readings.Of(1, "P2", "a") with { Categories = [], Principal = null };

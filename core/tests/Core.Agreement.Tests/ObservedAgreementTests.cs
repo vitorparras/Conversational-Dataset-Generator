@@ -110,22 +110,38 @@ public sealed class ObservedAgreementTests
     }
 
     [Fact]
-    public void SamePersonTwiceOnAnItemIsRefused() =>
-        Assert.Throws<ArgumentException>(() => Measure(Reading(1, "P1", "a"), Reading(1, "P1", "b")));
+    public void SamePersonTwiceOnAnItemIsRefused()
+    {
+        var refused = Assert.Throws<ArgumentException>(() => Measure(Reading(1, "P1", "a"), Reading(1, "P1", "b")));
+
+        Assert.Contains("two readings of the same person", refused.Message, StringComparison.Ordinal);
+    }
 
     [Fact]
-    public void ReadingsThatDisagreeOnTheFirstOccurrenceAreRefused() =>
-        Assert.Throws<ArgumentException>(() => Measure(Reading(2, "P1", "a"), Reading(2, "P2", "a") with { FirstOccurrence = 1 }));
+    public void ReadingsThatDisagreeOnTheFirstOccurrenceAreRefused()
+    {
+        var refused = Assert.Throws<ArgumentException>(() => Measure(Reading(2, "P1", "a"), Reading(2, "P2", "a") with { FirstOccurrence = 1 }));
+
+        Assert.Contains("more than one first occurrence", refused.Message, StringComparison.Ordinal);
+    }
 
     [Theory]
     [InlineData(null, "a")]
     [InlineData("a")]
-    public void PrincipalWithoutADecisionOrADecisionWithoutItIsRefused(string? principal, params string[] categories) =>
-        Assert.Throws<ArgumentException>(() => Measure(new ItemReading(1, "P1", categories, principal, PrincipalDerived: false, FirstOccurrence: null)));
+    public void PrincipalWithoutADecisionOrADecisionWithoutItIsRefused(string? principal, params string[] categories)
+    {
+        var refused = Assert.Throws<ArgumentException>(() => Measure(new ItemReading(1, "P1", categories, principal, PrincipalDerived: false, FirstOccurrence: null)));
+
+        Assert.Contains("exactly when it is decided", refused.Message, StringComparison.Ordinal);
+    }
 
     [Fact]
-    public void PrincipalOutsideItsCategoriesIsRefused() =>
-        Assert.Throws<ArgumentException>(() => Measure(Reading(1, "P1", "a", "b") with { Principal = "c" }));
+    public void PrincipalOutsideItsCategoriesIsRefused()
+    {
+        var refused = Assert.Throws<ArgumentException>(() => Measure(Reading(1, "P1", "a", "b") with { Principal = "c" }));
+
+        Assert.Contains("not among its categories", refused.Message, StringComparison.Ordinal);
+    }
 
     private static CampaignAgreement Measure(params ItemReading[] readings) => ObservedAgreementMeasure.Of(readings, ReplicatedCounting.Once);
 

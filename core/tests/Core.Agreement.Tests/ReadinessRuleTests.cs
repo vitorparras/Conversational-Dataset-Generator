@@ -32,6 +32,23 @@ public sealed class ReadinessRuleTests
     }
 
     [Fact]
+    public void ItemsWithNoReadingAndWithTooFewAddUp()
+    {
+        // One of each: they are two items below what was asked, and neither makes up for the other.
+        var opinion = Opinion(Settled, new(2, 2), new(3, 2) { Readers = 1, Decided = true });
+
+        Assert.Equal((1, 1), (opinion.Counts.Unread, opinion.Counts.Partial));
+        Assert.Equal((true, false, true, true, true), Checks(opinion));
+    }
+
+    [Fact]
+    public void ItemOfTheSetHasNoReasonToBeOut() =>
+        Assert.Equal((ItemReadiness.Resolved, null), ((Open with { Chosen = true }).State, (Open with { Chosen = true, Reasons = ["falta-contexto"] }).Reason));
+
+    [Fact]
+    public void FactsNotGivenAreRefused() => Assert.Throws<ArgumentNullException>("facts", () => ReadinessRule.Of(null!));
+
+    [Fact]
     public void EverythingCheckedIsAYes()
     {
         var opinion = Opinion(
@@ -137,7 +154,7 @@ public sealed class ReadinessRuleTests
         Assert.Equal(Checks(given), Checks(back));
         Assert.Equal(given.Counts.Excluded, back.Counts.Excluded);
         Assert.Equal(given.Counts with { Excluded = back.Counts.Excluded }, back.Counts);
-        Assert.Throws<System.Text.Json.JsonException>(() => Readiness.Parse("null"));
+        Assert.Equal("The text is of no opinion.", Assert.Throws<System.Text.Json.JsonException>(() => Readiness.Parse("null")).Message);
     }
 
     private static Readiness Opinion(params ReadinessItem[] items) => ReadinessRule.Of(new ReadinessFacts(true, items, true));

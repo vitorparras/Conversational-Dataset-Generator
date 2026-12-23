@@ -123,6 +123,22 @@ public sealed class CampaignDrawTests
         Assert.Equal((5, 5), (drawn[1].Count, drawn[2].Count));
     }
 
+    [Fact]
+    public void ItemThatCouldGoToAnyoneGoesToTheFirstCode()
+    {
+        // The two have nothing yet, and "BBB-222" comes before "CCC-333", whatever the number of the person.
+        var drawn = CampaignDraw.Of(Seed, People(2), Unread(1), 0);
+
+        Assert.Equal((0, 1), (drawn[1].Count, drawn[2].Count));
+    }
+
+    [Fact]
+    public void DrawOfNothingGivenIsRefused()
+    {
+        Assert.Throws<ArgumentNullException>("drawn", () => CampaignDraw.Returning(Seed, "BBB-222", null!, 25));
+        Assert.Throws<ArgumentNullException>("readers", () => CampaignDraw.Pairable(3, null!));
+    }
+
     [Theory]
     [InlineData(3, 7, 42)]
     [InlineData(2, 3, 66)]

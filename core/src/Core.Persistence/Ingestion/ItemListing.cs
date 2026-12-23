@@ -47,7 +47,7 @@ public sealed class ItemListing
     /// <summary>
     /// The totals of the filter and the page asked of it, both read by one statement over the stock as it was when the reader was judged: an item that comes in or leaves meanwhile
     /// is in both or in neither. A page past the last is the last. Each item of the page comes with how far its annotation is: the curation that reads the list does not reach the
-    /// annotations, so once the reader is known to hold the curation of the domain the reading goes on as the work of the system that counts them, and takes out only the counts.
+    /// annotations, so once the reader is known to hold the curation of the domain the reading goes on as the work of the system that counts them, and takes out only how far each item is.
     /// Who holds another function in the domain, or none, reads an empty page.
     /// </summary>
     /// <param name="actor">Who reads the list.</param>
@@ -122,6 +122,9 @@ public sealed class ItemListing
     {
         CollectionAnnotation.Closed => "closed",
         CollectionAnnotation.Waiting => "waiting",
+        CollectionAnnotation.InDivergence => "divergence",
+        CollectionAnnotation.Resolved => "resolved",
+        CollectionAnnotation.Undecidable => "undecidable",
         _ => "none",
     };
 
@@ -136,6 +139,9 @@ public sealed class ItemListing
     {
         "closed" => CollectionAnnotation.Closed,
         "waiting" => CollectionAnnotation.Waiting,
+        "divergence" => CollectionAnnotation.InDivergence,
+        "resolved" => CollectionAnnotation.Resolved,
+        "undecidable" => CollectionAnnotation.Undecidable,
         _ => CollectionAnnotation.None,
     };
 

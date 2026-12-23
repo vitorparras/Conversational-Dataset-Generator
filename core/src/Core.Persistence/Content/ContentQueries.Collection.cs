@@ -45,7 +45,7 @@ public static partial class ContentQueries
         + "AND (@standing::text IS NULL OR @standing = " + StandingOfItem + ")";
 
     // A subquery of its own and not a join, for which the database would count the progress of the whole stock for each item of the page.
-    private const string StandingOfItem = "(SELECT " + Standing + " FROM (" + ReadItemsProgress + ") p WHERE p.item_id = c.item_id)";
+    private const string StandingOfItem = "(SELECT p.standing FROM (" + ReadItemsStanding + ") p WHERE p.item_id = c.item_id)";
 
     /// <summary>The domain the transaction declared, when who it declared is the system or holds the function of the curation in it; no row otherwise.</summary>
     internal const string ReadCuratedDomain =

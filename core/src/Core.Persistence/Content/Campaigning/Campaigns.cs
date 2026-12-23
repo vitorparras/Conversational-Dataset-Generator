@@ -161,8 +161,12 @@ public sealed class Campaigns
     };
 
     private static async Task<CampaignProgress> ProgressAsync(CustodyScope scope, Bound campaign, CancellationToken cancellationToken) =>
-        (await RowsAsync(scope, ContentQueries.ReadCampaignProgress, [campaign, Annotation], row => new CampaignProgress(row.GetInt32(0), row.GetInt32(1), row.GetInt32(2)), cancellationToken)
-            .ConfigureAwait(false)).SingleOrDefault() ?? new CampaignProgress(0, 0);
+        (await RowsAsync(
+            scope,
+            ContentQueries.ReadCampaignProgress,
+            [campaign, Annotation],
+            row => new CampaignProgress(row.GetInt32(0), row.GetInt32(1), row.GetInt32(2)) { Lacking = row.GetInt32(3) },
+            cancellationToken).ConfigureAwait(false)).SingleOrDefault() ?? new CampaignProgress(0, 0);
 
     private static Campaign CampaignOf(NpgsqlDataReader row)
     {

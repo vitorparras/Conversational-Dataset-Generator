@@ -97,6 +97,18 @@ public sealed class DivergenceTests
     }
 
     [DatabaseFact]
+    public async Task DivergenceOfAnItemAThirdPersonHasYetToReadIsCountedAsOpen()
+    {
+        await using var ready = await DivergenceCase.CreateAsync();
+        await ready.GiveToAThirdPersonAsync();
+        _ = await ready.DivergeAsync();
+
+        var progress = (await ready.LatestAsync()).Progress;
+
+        Assert.Equal((2, 0, 1, 2), (progress.Items, progress.Decided, progress.InDivergence, progress.Lacking));
+    }
+
+    [DatabaseFact]
     public async Task TwoReadingsAtOnceOpenOneDivergence()
     {
         await using var ready = await DivergenceCase.CreateAsync();

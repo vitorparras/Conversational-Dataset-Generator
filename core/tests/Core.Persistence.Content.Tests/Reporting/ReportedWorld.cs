@@ -132,7 +132,7 @@ internal sealed class ReportedWorld : IAsyncDisposable
         foreach (var writing in writings)
         {
             started.Add(writing());
-            await Contention.UntilSomeoneWaitsAsync(People.Content, started.Count);
+            await Contention.UntilSomeoneWaitsAsync(People.Content, started.Count, [.. started]);
         }
 
         await using (var last = new NpgsqlCommand(beforeLetGo, holder, held))

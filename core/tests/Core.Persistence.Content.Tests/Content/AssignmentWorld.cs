@@ -129,7 +129,7 @@ internal sealed class AssignmentWorld : IAsyncDisposable
         _ = removal.Parameters.AddWithValue("person", person);
         _ = await removal.ExecuteNonQueryAsync(Token);
         var writing = write();
-        await Contention.UntilSomeoneWaitsAsync(Content);
+        await Contention.UntilSomeoneWaitsAsync(Content, writing: writing);
         await removing.CommitAsync(Token);
         return await writing.WaitAsync(TimeSpan.FromSeconds(30), Token);
     }

@@ -33,7 +33,7 @@ public sealed class SecondGrantTests
 
         _ = await command.ExecuteNonQueryAsync(Token);
         var later = world.ScalarAsync(Grant);
-        await Contention.UntilSomeoneWaitsAsync(world);
+        await Contention.UntilSomeoneWaitsAsync(world, writing: later);
         await first.CommitAsync(Token);
         var refused = await Assert.ThrowsAsync<PostgresException>(() => later);
 

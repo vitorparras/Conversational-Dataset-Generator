@@ -299,7 +299,7 @@ public sealed class CriterionDecisionsTests
         }
 
         var recording = drafts.Select(draft => world.Criteria.RecordAsync(1, Curator, draft, Token)).ToList();
-        await Contention.UntilSomeoneWaitsAsync(world, drafts.Length);
+        await Contention.UntilSomeoneWaitsAsync(world, drafts.Length, [.. recording]);
         await using (var last = new NpgsqlCommand(beforeLetGo, holder, held))
         {
             _ = await last.ExecuteNonQueryAsync(Token);

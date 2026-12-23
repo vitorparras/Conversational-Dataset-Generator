@@ -26,7 +26,7 @@ public sealed class CampaignOpeningRaceTests
             await using var held = holding.CreateCommand(HeldEvent);
             _ = await held.ExecuteNonQueryAsync(Token);
             opening = ready.OpenAsync(ready.Declared);
-            await Contention.UntilSomeoneWaitsAsync(ready.World.Content);
+            await Contention.UntilSomeoneWaitsAsync(ready.World.Content, writing: opening);
             await SeededGrants.RevokeAsync(ready.World.Content.Database, ready.World.Second, "zqx-domain-a");
             await holding.CommitAsync(Token);
         }

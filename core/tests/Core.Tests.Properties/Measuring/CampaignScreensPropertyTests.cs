@@ -1,4 +1,6 @@
+using Core.Agreement;
 using Core.Tests.Support.Harness;
+using CsCheck;
 
 namespace Core.Tests.Properties.Measuring;
 
@@ -22,6 +24,72 @@ public sealed class CampaignScreensPropertyTests
     [InlineData(5)]
     [InlineData(10)]
     public void OnlyTheAnswersOfTheOpinionGiveASmallGroupBack(int limit) => PropertyRunner.FromProcess().Check(DrawnCampaign.Judged, campaign => _ = GivenBackByAnswers(campaign, limit, terms: 4, byAYes: false));
+
+    /// <summary>The last measurement of a closed campaign is told however few items it has more: the difference to the one before it is the only group it gives back, and the progress and the opinion weigh it.</summary>
+    [Theory]
+    [Trait("Kind", "Property")]
+    [InlineData(3)]
+    [InlineData(5)]
+    [InlineData(10)]
+    public void LastMeasurementOfAClosedCampaignGivesNoOtherSmallGroupBack(int limit)
+    {
+        var close = 0;
+        PropertyRunner.FromProcess().Check(DrawnCampaign.Closing, campaign =>
+        {
+            _ = GivenBackByAnswers(campaign, limit, terms: 4, byAYes: false);
+            long[] measured = [.. new WatchedCampaign(campaign, limit).Visits().Last().Where(number => number.Name == "measured").Select(number => number.Told)];
+            _ = measured is [var before, var last] && last > before && last - before < limit ? Interlocked.Increment(ref close) : 0;
+        });
+
+        Assert.True(close > 0, "No campaign drawn told a last measurement a few items after the one before it.");
+    }
+
+    /// <summary>Told the few items the last measurement has more, no category and no person says which they are.</summary>
+    [Fact]
+    [Trait("Kind", "Property")]
+    public void LastMeasurementOfAClosedCampaignHidesTheCategoryAndThePersonThatChangedLittle()
+    {
+        const int limit = 5;
+        string[] categories = ["a", "b", "c"], people = ["P1", "P2", "P3"];
+        var conventions = new CampaignConventions(ReplicatedCounting.Once, [], SuggestionOffered: false) { Categories = categories };
+        var drawn =
+            from before in Gen.Int[20, 60]
+            from more in Gen.Int[1, limit - 1]
+            from three in Gen.Bool
+            from items in Gen.Select(Gen.Int[0, 2], Gen.OneOf(0, 0, 0, 1, 1, 2), Gen.OneOf(0, 0, 0, 1, 1, 2)).Array[before + more]
+            select (Before: before, Items: items.Select(item => (Left: three ? item.Item1 : 2, One: categories[item.Item2], Other: categories[item.Item3])).ToArray());
+
+        PropertyRunner.FromProcess().Check(drawn, campaign =>
+        {
+            ItemReading[] ReadingsOf(int count) =>
+            [
+                .. campaign.Items.Take(count).SelectMany((item, at) => people.Where((_, person) => person != item.Left).Zip([item.One, item.Other], (person, category) => new ItemReading(at, person, [category], category, false, null))),
+            ];
+            var (before, last) = (ReadingsOf(campaign.Before), ReadingsOf(campaign.Items.Length));
+
+            var shown = MeasurementDisclosure.Of([CampaignMeasure.Of(before, conventions), CampaignMeasure.Of(last, conventions)], limit)!;
+
+            Assert.Equal(campaign.Items.Length, shown.Total.Items);
+            Assert.Null(shown.Principal.Items);
+            Assert.All(shown.Pairs, pair => Assert.Null(pair.Result.Items));
+            KeepsTheFew(shown.Categories, category => reading => reading.Categories[0] == category[0]);
+            foreach (var person in shown.Uses.GroupBy(use => use.Codes[0]))
+            {
+                KeepsTheFew([.. person], use => reading => reading.Person == use[0] && reading.Categories[0] == use[1]);
+            }
+
+            // No row told changed by a few, and neither did the ones hidden, all together, unless no row is told.
+            void KeepsTheFew(IReadOnlyList<ShownRow> rows, Func<IReadOnlyList<string>, Func<ItemReading, bool>> of)
+            {
+                int Changed(ShownRow row) => ItemsOf(last, of(row.Codes)) - ItemsOf(before, of(row.Codes));
+                ShownRow[] told = [.. rows.Where(row => row.Result.Items > 0)];
+                Assert.All(told, row => Assert.True(Changed(row) is 0 or >= limit));
+                Assert.True(told is [] || rows.Except(told).Sum(Changed) is 0 or >= limit);
+            }
+        });
+
+        static int ItemsOf(ItemReading[] readings, Func<ItemReading, bool> counts) => readings.Where(counts).DistinctBy(reading => reading.Item).Count();
+    }
 
     // Of 327 read or half read by two, 6 divergences open and 1 resolved; and of 305, 5 nobody read and no divergence open: the sums of the three screens gave the 6 with the 1, and the 5.
     [Theory]

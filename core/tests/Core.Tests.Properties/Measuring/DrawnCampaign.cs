@@ -19,7 +19,35 @@ internal sealed record DrawnCampaign(IReadOnlyList<DrawnItem> Items, bool Everyo
     /// <summary>With opinions among them, up to when nothing is left to read or to resolve.</summary>
     internal static readonly Gen<DrawnCampaign> Judged = Of([Visited.Progress, Visited.Progress, Visited.Agreement, Visited.Agreement, Visited.Opinion, Visited.Opinion], 2.2);
 
+    /// <summary>Closed when a few items more than the ones first measured were read, fewer than ten, and visited again after that, with the last measurement among them.</summary>
+    internal static readonly Gen<DrawnCampaign> Closing =
+        from campaign in Of([Visited.Progress, Visited.Agreement, Visited.Progress, Visited.Opinion], 1.2)
+        from more in Gen.Int[1, 9]
+        from last in Gen.Double[0, 0.3]
+        from judged in Gen.Double[0, 0.3]
+        select campaign.ClosedAfter(more, last, judged);
+
+    /// <summary>When it is closed: from then on nothing more is read, a divergence may still be resolved and a measurement is never too close to the last.</summary>
+    internal double Closed { get; init; } = double.PositiveInfinity;
+
     internal IReadOnlyList<Standing> At(double moment) => [.. Items.Select(item => item.At(moment))];
+
+    private DrawnCampaign ClosedAfter(int more, double last, double judged)
+    {
+        var measured = Visits.First(visit => visit.Screen is Visited.Agreement).Moment;
+        var closed = Items.Select(item => item.Kind.OfTwo ? item.Second : item.First).Where(read => read > measured).Order().Take(more).Append(measured).Max();
+        return this with
+        {
+            Closed = closed,
+            Items = [.. Items.Select(item => item with
+            {
+                First = item.First > closed ? double.PositiveInfinity : item.First,
+                Second = item.Second > closed ? double.PositiveInfinity : item.Second,
+                Resolved = item.Second > closed ? double.PositiveInfinity : item.Resolved,
+            })],
+            Visits = [.. Visits.Append((closed + last, Visited.Agreement)).Append((closed + last + judged, Visited.Opinion)).OrderBy(visit => visit.Item1)],
+        };
+    }
 
     private static Gen<DrawnCampaign> Of(Visited[] screens, double until) =>
         from count in Gen.Int[40, 400]

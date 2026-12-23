@@ -67,8 +67,8 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   O aviso do que houve com a medição pedida, mesmo recusada, vem acima do resumo, na mesma página.
   Por poucos itens novos, só a campanha aberta recusa; a que já é das leituras atuais não se repete.
   Na final com poucos itens novos, o alfa sai escondido no resumo, em "Medições anteriores" e no
-  parecer, e a parcial fica. Se, com o que o andamento e o parecer já mostraram, ela devolveria poucos
-  itens, nenhum número dela aparece, e a tela diz por quê.
+  parecer, e a parcial fica. Se, com o que o andamento e o parecer já mostraram, ela
+  devolveria poucos itens, nenhum número dela aparece, e a tela diz por quê.
 - Todo resultado da concordância traz a sua base. Abaixo de 30 itens, ou do número que o domínio
   declara ([060](../operacao/060-configuracao-do-nucleo.md)), sai com a marca "Base pequena". O que
   a tela esconde está no [009](009-modulo-validacao.md), e o número escondido leva a mesma marca do

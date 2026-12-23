@@ -7,7 +7,7 @@
 
 A [0088](0088-contagem-escondida-entre-leituras.md) recusa a medição pedida cedo demais, e a
 [0093](0093-medicoes-seguidas-podem-devolver-contagem.md) mantém a recusa. Se faltavam poucos itens,
-a da base inteira seria recusada para sempre, e o parecer da campanha encerrada nunca ficaria pronto.
+a da base inteira seria recusada para sempre, e o parecer da encerrada nunca ficaria pronto.
 
 ## Decisão
 

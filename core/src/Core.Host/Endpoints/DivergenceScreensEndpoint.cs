@@ -186,7 +186,7 @@ internal static class DivergenceScreensEndpoint
             [nameof(DivergenceScreen.Term)] = page.Term,
             [nameof(DivergenceScreen.Repeated)] = page.Repeated,
             [nameof(DivergenceScreen.Sent)] = page.Given,
-            [nameof(DivergenceScreen.Concurrent)] = status == StatusCodes.Status409Conflict && reached.Read.Resolved,
+            [nameof(DivergenceScreen.Meanwhile)] = status == StatusCodes.Status409Conflict && reached.Read.Resolved,
         };
         var answer = ScreenResult.Of(context, typeof(DivergenceScreen), DivergenceTexts.ItemOf(reached.Read.Open.ItemId), screen);
         answer.StatusCode = status;

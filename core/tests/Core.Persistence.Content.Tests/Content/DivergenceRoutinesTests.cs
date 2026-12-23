@@ -24,11 +24,23 @@ public sealed partial class DivergenceRoutinesTests
         Assert.Equal(GiveNoDivergence, naming.Distinct().Order(StringComparer.Ordinal));
     }
 
+    [Fact]
+    public void FunctionIsReadToItsEndWhateverStartsItsLines()
+    {
+        const string Sql = "CREATE FUNCTION public.zqx_a(one text) RETURNS bigint\nLANGUAGE sql -- one; whole\nAS $zqx$\nSELECT count(*)\nFROM public.person;\n"
+            + "UPDATE content.divergence SET id = id;\n$zqx$;\nCREATE FUNCTION public.zqx_b() RETURNS text\nLANGUAGE sql\nRETURN 'a;b';\nCREATE VIEW public.zqx_c AS\nSELECT id\nFROM content.divergence;\n"
+            + "DROP TABLE content.divergence;\n";
+
+        var read = Routine().Matches(Sql).Select(routine => (routine.Groups["name"].Value, Divergence().IsMatch(routine.Value)));
+
+        Assert.Equal([("public.zqx_a", true), ("public.zqx_b", false), ("public.zqx_c", true)], read);
+    }
+
     [GeneratedRegex(@"\bcontent\.divergence\b", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
     private static partial Regex Divergence();
 
-    // A function or a view, up to the statement that comes after it.
-    [GeneratedRegex(@"^ *CREATE (OR REPLACE )?(FUNCTION|(MATERIALIZED )?VIEW) (?<name>[\w.]+).*?(?=^(CREATE|ALTER|DROP|GRANT|REVOKE|INSERT|UPDATE|DELETE|SELECT|DO|COMMENT) |\z)",
+    // A function or a view, up to its semicolon: the ones in a comment, in a text or in the body between two equal marks do not end it.
+    [GeneratedRegex(@"^ *CREATE (OR REPLACE )?(FUNCTION|(MATERIALIZED )?VIEW) (?<name>[\w.]+)(?>--[^\n]*|'[^']*'|(?<quote>\$\w*\$).*?\k<quote>|[^;])*;",
         RegexOptions.Multiline | RegexOptions.Singleline | RegexOptions.ExplicitCapture, matchTimeoutMilliseconds: 5000)]
     private static partial Regex Routine();
 }

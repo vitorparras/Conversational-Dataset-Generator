@@ -66,7 +66,8 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   O aviso do que houve com a medição pedida, mesmo recusada, vem acima do resumo, na mesma página.
 - Todo resultado da concordância traz a sua base. Abaixo de 30 itens, ou do número que o domínio
   declara ([060](../operacao/060-configuracao-do-nucleo.md)), sai com a marca "Base pequena". O que
-  a tela esconde está no [009](009-modulo-validacao.md). A fronteira não aparece, porque a medição
+  a tela esconde está no [009](009-modulo-validacao.md), e o número escondido leva a mesma marca do
+  andamento, também em "O que ficou fora da conta". A fronteira não aparece, porque a medição
   guardada não a tem.
 - Quando a concordância publica por último, esconde primeiro "De uma leitura só", ou "Alguém não
   decidiu" com "Repetidas", e só esconde N, mesmo acima do limite, se a conta ainda devolver poucos

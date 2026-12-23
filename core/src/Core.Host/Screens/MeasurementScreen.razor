@@ -134,7 +134,7 @@ else
         .. shown.Dimensions.Select(row => ($"{DivergenceTexts.AxisOf(row.Codes[0], View?.InForce)}, coincidência", row.Result)),
     ];
 
-    private static string CountOf(ShownResult result) => result.Items is { } items ? CampaignFacts.ItemsOf(items) : ProgressScreen.Hidden;
+    private static RenderFragment CountOf(ShownResult result) => result.Items is { } items ? @<text>@CampaignFacts.ItemsOf(items)</text> : ResultRow.Hidden;
 
     private static string ViewOf(long campaign, string view) => $"{ScreenPaths.MeasurementOf(campaign)}?{ViewKey}={view}";
 

@@ -6,6 +6,9 @@ public enum CriterionOutcome
     /// <summary>The decision was recorded and is in force.</summary>
     Recorded,
 
+    /// <summary>The person has the same decision in force already, and nothing was written.</summary>
+    AlreadyRecorded,
+
     /// <summary>The question, the decision or the reason is missing, and nothing was written.</summary>
     Incomplete,
 

@@ -7,6 +7,10 @@
 {
     <Notice Kind="Notice.Tone.Success">Verbete registrado; vale a partir de agora. Ele está na <a href="@ScreenPaths.Codebook">Taxonomia</a>, na seção Glossário.</Notice>
 }
+@if (AlreadyRecorded)
+{
+    <Notice Kind="Notice.Tone.Info">@AlreadyInForce Ele está na <a href="@ScreenPaths.Codebook">Taxonomia</a>, na seção Glossário.</Notice>
+}
 @if (Doubts.IsClosed && Refused != Problem.DoubtNotOpen)
 {
     <Notice Kind="Notice.Tone.Info">@DoubtClosed</Notice>
@@ -76,6 +80,9 @@
 }
 
 @code {
+    /// <summary>What is said of an entry sent again with the same text.</summary>
+    internal const string AlreadyInForce = "Você já tinha registrado este verbete com o mesmo texto; nada foi gravado de novo.";
+
     /// <summary>Why the form came back with nothing recorded.</summary>
     public enum Problem
     {
@@ -162,6 +169,10 @@
     /// <summary>Whether the address says an entry has just been recorded.</summary>
     [Parameter]
     public bool Recorded { get; set; }
+
+    /// <summary>Whether the address says the entry sent was already in force, and nothing was written.</summary>
+    [Parameter]
+    public bool AlreadyRecorded { get; set; }
 
     private string UnopenedSaid => Unopened == 1 ? "1 item do material não pôde ser aberto" : $"{Unopened} itens do material não puderam ser abertos";
 

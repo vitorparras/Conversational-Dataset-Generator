@@ -389,7 +389,7 @@ public sealed class GlossaryExampleCheckTests
         "block" => (await new MaterialReader(world.DataSource, world.Content).OpenAsync(world.Actor, 1, [item], Token)).Outcome.ToString(),
         "annotation" => (await new Annotations(world.DataSource, TimeProvider.System, SeededAnnotations.Alike).RecordAsync(row, Token)).Outcome.ToString(),
         "batch" => (await IngestionWorld.BatchesOf(world).OpenAsync(new BatchOpening(1, 1), Token)).Outcome.ToString(),
-        _ => (await RecordAsync(world, "ausente zqx")).Outcome.ToString(),
+        _ => (await RecordAsync(world, "outro ausente zqx")).Outcome.ToString(),
     };
 
     private static Task<long> ItemAsync(ContentWorld world, int domainId) =>

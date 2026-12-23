@@ -5,6 +5,7 @@ using Core.Annotation;
 using Core.Annotation.Suggesting;
 using Core.Boundary.Contracts;
 using Core.Host.Campaigning;
+using Core.Host.Domains;
 using Core.Host.Endpoints;
 using Core.Host.Marking;
 using Core.Host.Operators;
@@ -128,6 +129,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
                 .AddSingleton(provider => new OperatorAdministration(
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
                 .AddSingleton<DomainGrants>(new GrantedTo((SubmissionWorld.Domain, [people.Curator, people.Second, Annotator]), (SubmissionWorld.OtherDomain, [people.Other, people.Curator])))
+                .AddSingleton(provider => new GrantDesk(source, provider.GetRequiredService<SessionStore>(), new GrantLimits(MaximumDays: 90, NoticeLeadDays: 15), clock))
                 .AddSingleton(new DomainListing(source)).AddSingleton(new TaxonomyVersions(source)).AddSingleton(submissions.Taxonomies)
                 .AddSingleton(new Campaigns(source, clock, CampaignDraws.Drawing))
                 .AddSingleton(new CampaignAssignments(source, clock, CampaignDraws.Drawing)).AddSingleton(new WorkList(source, TimeSpan.FromDays(7)))
@@ -145,6 +147,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
                 EventsScreensEndpoint.Map(routes);
                 CampaignScreensEndpoint.Map(routes);
                 AssignmentScreensEndpoint.Map(routes);
+                GrantScreensEndpoint.Map(routes);
             },
             Token);
         return new ReversalScreensWorld(submissions, host, people, clock, key);

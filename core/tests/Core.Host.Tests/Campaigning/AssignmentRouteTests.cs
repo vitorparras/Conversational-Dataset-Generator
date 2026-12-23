@@ -5,6 +5,7 @@ using Core.Host.Endpoints;
 using Core.Host.Screens;
 using Core.Host.Tests.Submissions;
 using Core.Persistence.Tests.Fixtures;
+using static Core.Host.Tests.Campaigning.AssignmentCase;
 
 namespace Core.Host.Tests.Campaigning;
 
@@ -16,8 +17,6 @@ namespace Core.Host.Tests.Campaigning;
 public sealed class AssignmentRouteTests
 {
     private const string Missing = "/zqx-nao-existe-1360";
-    private const string First = "zqx-active";
-    private const string Second = "zqx-anotadora-b";
     private const string Lookups =
         "SELECT coalesce(string_agg(concat_ws('|', e.actor_person_id, e.item_id, m.label, e.occurred_at > now() - interval '1 minute'), ',' ORDER BY e.sequence), '') "
         + "FROM public.custody_event e JOIN content.campaign_person m ON m.campaign_id = e.item_id AND 'pessoa/' || m.person_id = e.reference WHERE e.step = 'campaign_label_read'";
@@ -235,46 +234,12 @@ public sealed class AssignmentRouteTests
         }
     }
 
-    // Three comments between two people, drawn with the percentage of pairs given.
-    private static async Task<ReversalScreensWorld> OpenAsync(string pairs)
-    {
-        var world = await ReversalScreensWorld.StartAsync();
-        var typed = await CampaignReady.OfAsync(world);
-        typed.RemoveAll(field => field.Key == CampaignTyped.PairField);
-        typed.Add(new(CampaignTyped.PairField, pairs));
-        Assert.Equal(HttpStatusCode.SeeOther, (await world.PostAsync(ScreenPaths.Campaign, typed)).Status);
-        return world;
-    }
-
     // Whoever was drawn fewer or as many: the first person, who leaves, always has at least one of three.
     private static Task LeaveAsync(ReversalScreensWorld world) =>
         SeededGrants.RevokeAsync(world.Submissions.Database, ReversalScreensWorld.Annotator, SubmissionWorld.NameOf(SubmissionWorld.Domain));
 
-    // The fields as the page of the confirmation gives them, the division it shows among them.
-    private static async Task<List<KeyValuePair<string, string>>> ConfirmationAsync(ReversalScreensWorld world)
-    {
-        var page = (await world.GetAsync(ScreenPaths.CampaignRedistribution)).Page;
-        return
-        [
-            new(RedistributionScreen.CampaignField, await CampaignAsync(world)),
-            new(RedistributionScreen.DivisionField, HiddenOf(RedistributionScreen.DivisionField, page)),
-            new(RedistributionScreen.DrawsField, HiddenOf(RedistributionScreen.DrawsField, page)),
-        ];
-    }
-
-    private static string HiddenOf(string field, string page) =>
-        System.Text.RegularExpressions.Regex.Match(page, $"name=\"{field}\" value=\"([^\"]*)\"", System.Text.RegularExpressions.RegexOptions.None, TimeSpan.FromSeconds(1)).Groups[1].Value;
-
     // The fields the page of a code sends: the campaign it showed and how many times whoever asks had looked the code up.
     private static KeyValuePair<string, string>[] Asked(string campaign, string seen = "0") => [new(RedistributionScreen.CampaignField, campaign), new(CodeScreen.SeenField, seen)];
-
-    private static Task<string> CampaignAsync(ReversalScreensWorld world) => world.ScalarAsync("SELECT max(id)::text FROM content.campaign");
-
-    private static Task<string> LabelAsync(ReversalScreensWorld world, string name) =>
-        world.ScalarAsync($"SELECT m.label FROM content.campaign_person m JOIN public.person p ON p.id = m.person_id WHERE p.name = '{name}'");
-
-    private static void AssertRow(string label, string[] cells, string page) =>
-        Assert.Matches($">{label}</th>\\s*{string.Join("\\s*", cells.Select(cell => $"<td[^>]*>(<span[^>]*>)*[^<]*(</span>)?{cell}(</span>)?</td>"))}", page);
 
     private static void AssertFact(string term, string said, string page) =>
         Assert.Matches($"<dt>{term}</dt>\\s*<dd>{System.Text.RegularExpressions.Regex.Escape(said)}</dd>", page);

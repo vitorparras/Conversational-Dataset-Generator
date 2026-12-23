@@ -1,6 +1,6 @@
 """How long the mutants of the dearest members of a file took to test, for an area whose parts the
 number of tokens does not balance: Stryker runs for each mutant the tests that reach it, and nothing
-in the text says how many those are (#1414)."""
+in the text says how many those are."""
 
 from __future__ import annotations
 
@@ -12,7 +12,8 @@ TOKEN_SECONDS = 0.6
 #: The seconds the mutants of a member take, those of the `ConfigureAwait` argument aside, worked
 #: out from the logs and reports of run 51320623106: by the project and path of its file and by a
 #: stretch of its declaration that no other member of the file holds, with every run of blanks as
-#: one space. A member that changes its declaration weighs its tokens again.
+#: one space. A member that changes its declaration weighs its tokens, and the
+#: test of the table fails until its entry is mended.
 MEASURED: dict[str, dict[str, int]] = {
     "Core.Persistence/Content/Annotations.cs": {
         "Bound[] Values(AnnotationRow": 269,

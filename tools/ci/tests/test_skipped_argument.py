@@ -1,4 +1,4 @@
-"""Tests for the argument the 017 leaves out of the mutation (#1414): its span goes to Stryker as
+"""Tests for the argument the 017 leaves out of the mutation: its span goes to Stryker as
 excluded and takes out no other mutant of the line, and the removal of a block left with no other
 mutant stays out of the count, as Stryker leaves it when the argument runs."""
 

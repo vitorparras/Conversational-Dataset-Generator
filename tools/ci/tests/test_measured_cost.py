@@ -1,4 +1,4 @@
-"""Tests for the weight a member takes from the time its mutants took (#1414)."""
+"""Tests for the weight a member takes from the time its mutants took."""
 
 from __future__ import annotations
 

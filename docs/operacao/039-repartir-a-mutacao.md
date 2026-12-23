@@ -27,9 +27,10 @@ mutante de suíte, e ele fica sozinho numa parte. O tempo de uma parte segue os 
 
 Os tokens não dizem quantos testes alcançam um método. Os membros mais caros de Content pesam pelo
 **tempo medido** dos seus mutantes, em `tools/ci/mutation/measured_cost.py`: segundos por trecho da
-declaração, divididos pelo que um token pesa (0,6 s). Membro fora da tabela, novo ou de declaração
-mudada pesa pelos tokens. Para refazer a tabela, some por membro os tempos do log do Stryker, que
-o job guarda quando reprova. A tabela só muda o corte, nunca o que conta.
+declaração, divididos pelo que um token pesa (0,6 s). Membro fora da tabela pesa pelos tokens.
+Quando a declaração de um membro medido muda, o teste da tabela reprova até a entrada ser acertada
+ou retirada. Para refazer a tabela, some por membro os tempos do log do Stryker, que o job
+guarda quando reprova. A tabela só muda o corte, nunca o que conta.
 
 ## O corte dentro da lista
 

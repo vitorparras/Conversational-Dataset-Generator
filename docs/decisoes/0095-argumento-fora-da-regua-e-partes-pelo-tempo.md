@@ -37,15 +37,16 @@ Stryker.
 
 | Opção | Por quê |
 |---|---|
-| Só aumentar as partes de Content | Com 126, o que cabe na matriz, a pior ainda daria uns 24 minutos |
+| Só aumentar as partes de Content | Com 126, mais do que cabe na matriz, a pior ainda daria uns 24 minutos |
 | Contar os blocos que sobram | Muda a nota de cada área sem que o código ou o teste mude |
 | Menos de 48 partes | Pela simulação, a pior parte fica entre 19 e 21 minutos com 44 ou 46, e entre 18,5 e 20,3 com 48 |
 | Subir o teto de 20 minutos | Muda a régua, e a causa é o que ela roda à toa |
 
 ## Consequências
 
-O tempo por membro envelhece com o código. Membro novo ou de declaração mudada volta a pesar pelos
-tokens, e a parte que passar do teto pede medição nova na tabela.
+O tempo por membro envelhece com o código. Membro novo pesa pelos tokens. Quem muda a declaração de
+um membro medido acerta a entrada dele na tabela, e o teste acusa a que sobrou. A parte que passar
+do teto pede medição nova.
 
 O maior membro de Content, sozinho, leva uns 18,5 minutos com o preparo: a folga é pequena, e só
 dividir o método a aumenta.

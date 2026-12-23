@@ -161,7 +161,8 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   volta. O rascunho do outro nível fica como está, e o atrasado dele se soma a ele. Gravada a
   mensagem ou a seção, só o do material inteiro ainda recebe envios, e só se já existia.
 - O formulário abre com o rascunho salvo por último. Se o do outro nível também tem marcas, um aviso
-  diz isso e um link abre o item nele ([0091](../decisoes/0091-aviso-das-marcas-no-outro-nivel.md)).
+  diz isso e um link abre o item nele ([0091](../decisoes/0091-aviso-das-marcas-no-outro-nivel.md)),
+  também no formulário que volta de uma recusa.
   No item já gravado, que só recebe o material inteiro, as marcas da mensagem não são avisadas.
 - O rascunho do material inteiro começado antes de vencer o intervalo segura a volta do item até ser
   gravado ou vencer, mesmo se for mudado: ao reabrir com ele, a pessoa saberia que já passou ali.

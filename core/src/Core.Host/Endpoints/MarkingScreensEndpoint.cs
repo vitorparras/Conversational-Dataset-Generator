@@ -239,7 +239,8 @@ internal static class MarkingScreensEndpoint
         var joined = await opened.KeepingAsync(target.Reader, target.Item, () => DraftJoin.JoinedAsync(sources, target, sending, context.RequestAborted));
         var read = refused.Read.Of(joined.Given.Whole);
         read.Showed = joined.Given;
-        return posted with { Refused = await MarkingSupport.CheckedAsync(sources, target, refused with { Given = joined.Given, Unkept = read.Unkept }, context.RequestAborted) };
+        refused = refused with { Given = joined.Given, Unkept = read.Unkept, Apart = MarkingDraftEndpoint.ApartOf(joined.Drafts, joined.Given.Whole, refused.InForce) };
+        return posted with { Refused = await MarkingSupport.CheckedAsync(sources, target, refused, context.RequestAborted) };
     }
 
     private static RazorComponentResult<ScreenFrame> Repeated(HttpContext context, Page shown)

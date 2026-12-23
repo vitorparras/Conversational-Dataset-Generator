@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using AngleSharp.Dom;
 using Core.Host.Screens;
 using Core.Persistence.Content.Emptying;
 using Core.Persistence.Content.Reading;
@@ -47,35 +48,36 @@ public sealed class ItemScreenTests
     }
 
     [Theory]
-    [InlineData(CollectionAnnotation.InDivergence, "Em divergência")]
-    [InlineData(CollectionAnnotation.Resolved, "Resolvido")]
-    [InlineData(CollectionAnnotation.Undecidable, "Não decidível")]
-    public async Task FactsSayTheStateOfTheAnnotation(CollectionAnnotation state, string said)
+    [InlineData(CollectionAnnotation.InDivergence, "Em divergência", "waiting")]
+    [InlineData(CollectionAnnotation.Resolved, "Resolvido", "good")]
+    [InlineData(CollectionAnnotation.Undecidable, "Não decidível", "bad")]
+    public async Task FactsSayTheStateOfTheAnnotation(CollectionAnnotation state, string said, string tone)
     {
         var facts = await FactsAsync(state, emptied: null);
 
-        Assert.Contains("Anotação", facts, StringComparison.Ordinal);
-        Assert.Contains(said, facts, StringComparison.Ordinal);
+        var mark = facts.QuerySelectorAll("dt").Single(term => term.TextContent == "Anotação").NextElementSibling?.QuerySelector(".mark");
+        Assert.EndsWith(said, mark?.TextContent, StringComparison.Ordinal);
+        Assert.Contains($"mark--{tone}", mark?.ClassName, StringComparison.Ordinal);
     }
 
     [Fact]
     public async Task FactsOfAnEmptiedItemSayNoStateOfTheAnnotation()
     {
-        var facts = await FactsAsync(CollectionAnnotation.Closed, new EmptiedItem(DateTimeOffset.UnixEpoch, "zqx-curadora", EmptyingMotive.ContractRequirement, "PROT-2026/0611"));
+        var facts = (await FactsAsync(CollectionAnnotation.Closed, new EmptiedItem(DateTimeOffset.UnixEpoch, "zqx-curadora", EmptyingMotive.ContractRequirement, "PROT-2026/0611"))).TextContent;
 
         Assert.Contains("Esvaziado em", facts, StringComparison.Ordinal);
         Assert.DoesNotContain("Anotação", facts, StringComparison.Ordinal);
         Assert.DoesNotContain("Fechado", facts, StringComparison.Ordinal);
     }
 
-    private static async Task<string> FactsAsync(CollectionAnnotation state, EmptiedItem? emptied)
+    private static async Task<IElement> FactsAsync(CollectionAnnotation state, EmptiedItem? emptied)
     {
         var page = await ScreenPattern.DocumentAsync(typeof(ItemScreen), new Dictionary<string, object?>
         {
             [nameof(ItemScreen.Entry)] = new CollectionEntry(11, 3, DateTimeOffset.UnixEpoch, Form: null, CollectionCondition.Held) { Annotation = state },
             [nameof(ItemScreen.Emptied)] = emptied,
         });
-        return page.QuerySelector("section[aria-labelledby='item-fatos-titulo']")!.TextContent;
+        return page.QuerySelector("section[aria-labelledby='item-fatos-titulo']")!;
     }
 
     private static Task<string> ReadAsync(string? term) =>

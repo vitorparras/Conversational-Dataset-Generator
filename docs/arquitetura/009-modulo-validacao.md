@@ -121,10 +121,11 @@ senão o sistema nomeia cada ponto que impede. Dentro de um domínio, a versão 
 impede. Entre domínios ela não se compara, porque cada um tem a sua, e o tamanho da base não impede,
 porque a série existe para vê-lo crescer.
 
-Uma medição nova só é guardada quando a base mudou o bastante desde a última da mesma campanha
+Com a campanha aberta, uma medição nova só é guardada quando a base mudou o bastante desde a última
 ([0088](../decisoes/0088-contagem-escondida-entre-leituras.md)); senão a subtração das duas mostraria
-o que o limite do recorte pequeno esconde. Sobre as mesmas leituras, só se guarda outra para contar
-os replicados do outro modo.
+o que o limite do recorte pequeno esconde. Encerrada a campanha, a da base inteira é sempre guardada
+([0096](../decisoes/0096-medicao-final-da-campanha-encerrada.md)). Sobre as mesmas leituras, só se
+guarda outra para contar os replicados do outro modo.
 
 As partes pesadas são, em cada modo de contar o replicado, os itens medidos, os medidos sem as
 sugestões aceitas e a diferença entre os dois, e também os itens que cada pessoa leu duas vezes e os
@@ -138,11 +139,16 @@ valor calculado sobre ela. Onde a soma é conhecida, somem também as menores se
 soma das escondidas nem a mudança dela entregue poucos itens
 ([0080](../decisoes/0080-supressao-complementar-do-recorte-pequeno.md)), e a tela não diz qual das
 escondidas é a pequena, porque isso poderia deixar uma só resposta. Os itens medidos aparecem
-quando chegam ao limite, porque a medição guardada já é pesada por eles, salvo se, somados ou
-subtraídos com o que o andamento e o parecer já mostraram, devolverem poucos itens. "De uma leitura
-só", "Alguém não decidiu" e "Repetidas" se escondem antes deles pela mesma conta, que está na
-[019](019-telas-campanha-avaliacao-e-parecer.md). Quando os itens medidos se escondem, nenhum número
-da medição aparece.
+quando chegam ao limite, porque a medição guardada já é pesada por eles, ou é a final, salvo se,
+somados ou subtraídos com o que o andamento e o parecer já mostraram, devolverem poucos itens. "De
+uma leitura só", "Alguém não decidiu" e "Repetidas" se escondem antes deles pela mesma conta, que
+está na [019](019-telas-campanha-avaliacao-e-parecer.md). Quando os itens medidos se escondem,
+nenhum número da medição aparece.
+
+O alfa se esconde quando os itens medidos mudaram, por menos que o limite, desde uma medição
+anterior, também quando a mudança vem só do modo de contar os replicados. A total e a parcial ficam.
+Quando poucas ocorrências repetidas tomam o lugar das que estavam medidas, com os itens quase
+iguais, só as duas aparecem.
 
 Uma tabela também não devolve o que a outra esconde. Quando a contagem de um par de pessoas some,
 some o que as pessoas dele usaram, porque o total de cada uma, menos os pares à vista, seria a
@@ -176,7 +182,9 @@ taxas dos pares às vezes o devolvem. Com três pessoas em 40 itens, se P2 e P3 
 
 **Entre medições seguidas**, em poucos casos, uma contagem que cresceu além do limite devolve a que
 a medição anterior escondeu. É um limite aceito, com o exemplo e a medida na
-[decisão 0093](../decisoes/0093-medicoes-seguidas-podem-devolver-contagem.md).
+[decisão 0093](../decisoes/0093-medicoes-seguidas-podem-devolver-contagem.md). A final da campanha
+encerrada pode ter poucos itens a mais que a anterior, e as duas dizem quantos são e quantos
+divergiram: a [decisão 0096](../decisoes/0096-medicao-final-da-campanha-encerrada.md) traz a medida.
 
 **Com o parecer já emitido**, em poucos casos, a resposta "sim" dele devolve poucos itens a quem
 guarda o que o andamento e a concordância mostraram. É outro limite aceito, com o exemplo e a medida

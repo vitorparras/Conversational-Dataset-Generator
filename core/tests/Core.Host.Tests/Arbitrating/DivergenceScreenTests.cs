@@ -101,10 +101,10 @@ public sealed class DivergenceScreenTests
 
     [Theory]
     [InlineData(false, DivergenceScreen.AlreadyDecided)]
-    [InlineData(true, DivergenceScreen.DecidedByAnother)]
-    public async Task DecidedOneShowsNoReadingAndNoForm(bool concurrent, string told)
+    [InlineData(true, DivergenceScreen.DecidedMeanwhile)]
+    public async Task DecidedOneShowsNoReadingAndNoForm(bool meanwhile, string told)
     {
-        var page = await PageAsync(new() { [nameof(DivergenceScreen.Read)] = new BlindDivergence(Open(1), [], []), [nameof(DivergenceScreen.Concurrent)] = concurrent });
+        var page = await PageAsync(new() { [nameof(DivergenceScreen.Read)] = new BlindDivergence(Open(1), [], []), [nameof(DivergenceScreen.Meanwhile)] = meanwhile });
 
         Assert.Contains(told, page.QuerySelector(".notice")?.TextContent, StringComparison.Ordinal);
         Assert.Null(page.QuerySelector("form"));

@@ -35,7 +35,8 @@ public sealed class CriteriaRouteTests
         Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound), (missing.Status, asked.Status, sent.Status));
         Assert.Equal("0", before);
         Assert.Equal(HttpStatusCode.OK, form.Status);
-        Assert.Equal((HttpStatusCode.SeeOther, $"{ScreenPaths.Criteria}?registrada"), (recorded.Status, recorded.Location));
+        Assert.Equal(HttpStatusCode.SeeOther, recorded.Status);
+        Assert.Matches($"^{ScreenPaths.Criteria}\\?registrada=[0-9a-f]{{64}}$", recorded.Location);
         Assert.Equal("1", await world.ScalarAsync(Count));
         Assert.DoesNotContain("Decisão registrada", form.Page, StringComparison.Ordinal);
         Assert.Contains("Decisão registrada", after.Page, StringComparison.Ordinal);

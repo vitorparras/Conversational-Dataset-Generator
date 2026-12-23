@@ -115,6 +115,37 @@ public sealed class CampaignDrawTests
         Assert.Equal(20, Paired(drawn).Count());
     }
 
+    /// <summary>
+    /// Who has annotated the item has read it, and the first annotation of who has not is independent (docs/arquitetura/008-modulo-anotacao.md, docs/requisitos/011-anotacoes-independentes.md):
+    /// the opinion, the stock and the progress say the same of an item only while no draw gives it to one of each.
+    /// </summary>
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    [InlineData(4)]
+    [InlineData(5)]
+    public void NoItemGoesToOneWhoHasReadItAndOneWhoHasNot(int people)
+    {
+        // Three items for each group of people who may have read one, from nobody to everybody.
+        var groups = 1 << people;
+        var readers = Enumerable.Range(0, 3 * groups).ToDictionary(
+            item => (long)item, IReadOnlySet<long> (item) => Enumerable.Range(0, people).Where(person => ((item % groups) >> person & 1) == 1).Select(person => person + 1L).ToHashSet());
+        var largest = CampaignDraw.LargestShare(CampaignDraw.Pairable(people, readers), readers.Count);
+
+        foreach (var percent in new[] { 0, largest / 2, largest })
+        {
+            var drawn = CampaignDraw.Of(Seed, People(people), readers, percent);
+
+            Assert.All(readers, item =>
+            {
+                var given = drawn.Where(person => person.Value.Contains(item.Key)).Select(person => person.Key).ToList();
+                Assert.NotEmpty(given);
+                Assert.True(!given.Exists(item.Value.Contains) || (given.Count == 1 && item.Value.Count == people), $"{percent}%: {item.Key}");
+            });
+        }
+    }
+
     [Fact]
     public void FreeItemsEvenOutTheLoadsOfTheOnesAlreadyRead()
     {

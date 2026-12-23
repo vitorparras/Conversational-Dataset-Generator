@@ -21,7 +21,7 @@ public sealed class ManualSealHostTests
     private const string Installation = "11111111-1111-4111-8111-111111111111";
     private const string Issue = "/custodia/selo/emitir";
     private const string Confirm = "/custodia/selo/confirmar";
-    private const string ConfirmedPage = "/custodia/selo?registrado";
+    private const string ConfirmedPage = "^/custodia/selo\\?registrado=[0-9a-f]{64}$";
     private const string Verify = "/custody/verification";
     private const string Count = "SELECT count(*) FROM public.custody_event";
     private const string Recorded = "SELECT count(*) FROM public.custody_event WHERE step = 'seal_recorded'";
@@ -276,8 +276,11 @@ public sealed class ManualSealHostTests
         return await host.PostContentAsync(Confirm, form, cancellationToken);
     }
 
-    private static void AssertConfirmed(HttpResponseMessage confirmed) =>
-        Assert.Equal((HttpStatusCode.OK, ConfirmedPage), (confirmed.StatusCode, confirmed.RequestMessage!.RequestUri!.PathAndQuery));
+    private static void AssertConfirmed(HttpResponseMessage confirmed)
+    {
+        Assert.Equal(HttpStatusCode.OK, confirmed.StatusCode);
+        Assert.Matches(ConfirmedPage, confirmed.RequestMessage!.RequestUri!.PathAndQuery);
+    }
 
     /// <summary>The reason the screen writes beside the field of the seal kept, on the page that refused it and did not leave the screen.</summary>
     private static async Task<string> RefusalAsync(HttpResponseMessage refused, CancellationToken cancellationToken)

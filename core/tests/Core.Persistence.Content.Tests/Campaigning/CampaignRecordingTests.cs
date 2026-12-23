@@ -51,16 +51,17 @@ public sealed class CampaignRecordingTests
     }
 
     [DatabaseTheory]
-    [InlineData(null)]
-    [InlineData(366)]
-    public async Task CampaignWhereNothingGoesBackKeepsNoDays(int? typed)
+    [InlineData(null, 0)]
+    [InlineData(0, 0)]
+    [InlineData(365, 365)]
+    public async Task CampaignWhereNothingGoesBackKeepsTheDaysAsTyped(int? typed, int kept)
     {
         await using var ready = await CampaignCase.CreateAsync();
 
         var opened = await ready.OpenAsync(ready.Declared with { RepeatPercent = 0, RepeatDays = typed });
 
         Assert.Equal(CampaignOutcome.Done, opened.Outcome);
-        Assert.Equal(0, (await ready.LatestAsync()).Declared.RepeatDays);
+        Assert.Equal(kept, (await ready.LatestAsync()).Declared.RepeatDays);
     }
 
     [DatabaseFact]

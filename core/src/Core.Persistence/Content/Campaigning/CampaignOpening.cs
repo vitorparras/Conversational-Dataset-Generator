@@ -104,7 +104,7 @@ internal sealed record CampaignOpening(CustodyScope Scope, CampaignDrawing Drawi
     private Bound[] Values(CampaignDeclaration declared, CampaignGround ground) =>
     [
         Domain, new("version", NpgsqlDbType.Text, ground.Setting.TaxonomyVersion), FormOf(declared.Form), new("pair", NpgsqlDbType.Integer, declared.PairPercent),
-        new("repeat", NpgsqlDbType.Integer, declared.RepeatPercent), new("days", NpgsqlDbType.Integer, declared.RepeatPercent is 0 ? 0 : declared.RepeatDays),
+        new("repeat", NpgsqlDbType.Integer, declared.RepeatPercent), new("days", NpgsqlDbType.Integer, declared.RepeatDays ?? 0),
         new("categories", NpgsqlDbType.Boolean, declared.CountsCategories), new("principal", NpgsqlDbType.Boolean, declared.CountsPrincipal),
         new("axes", NpgsqlDbType.Boolean, declared.CountsAxes), new("suggestion", NpgsqlDbType.Boolean, declared.Suggestion),
         new("until", NpgsqlDbType.Date, declared.Stop is CampaignStop.OnDate ? declared.StopOn : null), new("floor", NpgsqlDbType.Integer, declared.FloorPercent),

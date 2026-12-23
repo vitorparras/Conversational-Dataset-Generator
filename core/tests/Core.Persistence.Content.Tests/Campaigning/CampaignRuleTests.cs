@@ -106,12 +106,20 @@ public sealed class CampaignRuleTests
     [Theory]
     [InlineData(null)]
     [InlineData(0)]
-    [InlineData(366)]
     public void DaysAreAskedForOnlyWhenAnItemGoesBack(int? typed)
     {
         Assert.Empty(CampaignRule.DefectsOf(Whole with { RepeatPercent = 0, RepeatDays = typed }, Ground));
         Assert.Equal([CampaignDefect.RepeatDays], CampaignRule.DefectsOf(Whole with { RepeatPercent = 1, RepeatDays = typed }, Ground));
+        Assert.Equal([CampaignDefect.RepeatPercent, CampaignDefect.RepeatDays], CampaignRule.DefectsOf(Whole with { RepeatPercent = null, RepeatDays = typed }, Ground));
     }
+
+    [Theory]
+    [InlineData(-1, false)]
+    [InlineData(1, true)]
+    [InlineData(365, true)]
+    [InlineData(366, false)]
+    public void DaysTypedWhereNothingGoesBackAreHeldToTheYear(int typed, bool fit) =>
+        Assert.Equal(fit ? [] : [CampaignDefect.RepeatDays], CampaignRule.DefectsOf(Whole with { RepeatPercent = 0, RepeatDays = typed }, Ground));
 
     [Fact]
     public void OnePersonOpensOnlyWithNothingReadByTwo()

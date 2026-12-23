@@ -135,7 +135,7 @@ public sealed class DivergenceGuardsTests
         var result = await CampaignCase.RecordAsync(ready.World, SeededAnnotations.Row(1, ready.World.Second, ready.Item, DivergenceCase.CategoryB));
 
         Assert.Equal((AnnotationOutcome.NotRecorded, CustodyOutcome.Conflict), (result.Outcome, result.Refusal?.Outcome));
-        Assert.Equal(1L, await ready.World.Content.AsSuperuserAsync("SELECT count(*) FROM content.annotation"));
+        Assert.Equal(1L, await ready.World.Content.AsSuperuserInDomainAsync(1, "SELECT count(*) FROM content.annotation"));
     }
 
     [DatabaseFact]

@@ -18,5 +18,5 @@
   repetido só trocam de nome; em `SmallGroups`, não guardar os caminhos já montados e a ordem das
   linhas em `Groups`, que só mudam o tempo, e a comparação com ou sem o igual em `IsZero`,
   `IsSmall` e `Take`, porque a conta não cai na margem exata. Em `SmallGroups.Weigh`, a volta com
-  nenhum caminho aberto e o teste da coluna do grupo vazio só mudaram a resposta com contagens
-  impossíveis, em 196.888 sorteios
+  nenhum caminho aberto e a negação ao listar os caminhos de cada grupo não mudaram a resposta em
+  196.888 sorteios de contagens possíveis

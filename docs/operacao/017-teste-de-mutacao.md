@@ -28,8 +28,12 @@ abre um job por parte, com o mesmo teto, projeto de teste e limite. A soma das p
 
 No núcleo, em todos os módulos, a verificação não conta **o mutante `false`→`true` do argumento de
 `ConfigureAwait`**: o host não tem contexto de sincronização, então esse mutante é equivalente por
-construção e não entra como gerado nem como sobrevivente. A regra vale só para ele; as demais
-mutações da linha, como a remoção da instrução ou do bloco que a contém, contam como as outras.
+construção e não entra como gerado nem como sobrevivente. Ele nem roda: a sua faixa vai ao Stryker
+como excluída ([0095](../decisoes/0095-argumento-fora-da-regua-e-partes-pelo-tempo.md)). As demais
+mutações da linha, como a remoção da instrução, contam como as outras, e a remoção do bloco também,
+com uma exceção: o bloco que contém esse argumento e nenhum outro mutante que tenha rodado fica
+fora da conta. O Stryker ignora a remoção do bloco que tem outro mutante ativo dentro, e por isso
+esse bloco nunca contou; a exceção só mantém isso agora que o argumento não roda.
 
 O mutante equivalente que não é esse fica na conta, como sobrevivente, e é registrado no Motivo do
 arquivo da área: o membro em que ele está, a mutação e por que nenhum teste a distingue.

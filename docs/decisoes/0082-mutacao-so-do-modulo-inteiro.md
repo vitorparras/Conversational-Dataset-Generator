@@ -2,7 +2,8 @@
 
 > Decisão vigente. 2026-12-14. Substitui a [0059](0059-mutacao-do-diff-e-noturna.md) quanto à
 > mutação no Build remoto e a [0062](0062-partes-da-mutacao-de-content.md) quanto ao número de
-> partes de Content e da escrita.
+> partes de Content e da escrita. Substituída pela
+> [0095](0095-argumento-fora-da-regua-e-partes-pelo-tempo.md) quanto ao corte das partes de Content.
 
 ## Contexto
 

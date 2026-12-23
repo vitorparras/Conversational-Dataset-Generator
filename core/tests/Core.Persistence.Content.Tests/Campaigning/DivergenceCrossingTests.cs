@@ -31,7 +31,7 @@ public sealed class DivergenceCrossingTests
             _ = await held.ExecuteNonQueryAsync(Token);
             resolving = ready.ResolveAsync(divergence, ResolutionMotive.Other, first);
             emptying = ready.EmptyAsync();
-            await Contention.UntilSomeoneWaitsAsync(ready.World.Content, sessions: 2);
+            await Contention.UntilSomeoneWaitsAsync(ready.World.Content, sessions: 2, resolving, emptying);
             await holding.CommitAsync(Token);
         }
 

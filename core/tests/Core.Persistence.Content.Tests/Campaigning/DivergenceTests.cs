@@ -120,7 +120,7 @@ public sealed class DivergenceTests
             _ = await held.ExecuteNonQueryAsync(Token);
             first = ready.ReadAsync(ready.Item, ready.World.First);
             second = ready.ReadAsync(ready.Item, ready.World.Second, DivergenceCase.CategoryB);
-            await Contention.UntilSomeoneWaitsAsync(ready.World.Content, sessions: 2);
+            await Contention.UntilSomeoneWaitsAsync(ready.World.Content, sessions: 2, first, second);
             await holding.CommitAsync(Token);
         }
 
@@ -309,7 +309,7 @@ public sealed class DivergenceTests
             _ = await held.ExecuteNonQueryAsync(Token);
             one = ready.ResolveAsync(divergence, ResolutionMotive.Other, first);
             other = ready.ResolveAsync(divergence, ResolutionMotive.Other, second);
-            await Contention.UntilSomeoneWaitsAsync(ready.World.Content, sessions: 2);
+            await Contention.UntilSomeoneWaitsAsync(ready.World.Content, sessions: 2, one, other);
             await holding.CommitAsync(Token);
         }
 

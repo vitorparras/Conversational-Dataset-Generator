@@ -88,9 +88,9 @@ public sealed class CampaignRecordingTests
             await using var held = holding.CreateCommand(HeldEvent);
             _ = await held.ExecuteNonQueryAsync(Token);
             recording = new Annotations(ready.World.Content.DataSource, TimeProvider.System, SeededAnnotations.Alike).RecordAsync(marked, Token);
-            await Contention.UntilSomeoneWaitsAsync(ready.World.Content);
+            await Contention.UntilSomeoneWaitsAsync(ready.World.Content, writing: recording);
             closing = ready.CloseAsync(opened.Id);
-            await Contention.UntilSomeoneWaitsAsync(ready.World.Content, sessions: 2);
+            await Contention.UntilSomeoneWaitsAsync(ready.World.Content, sessions: 2, recording, closing);
             await holding.CommitAsync(Token);
         }
 

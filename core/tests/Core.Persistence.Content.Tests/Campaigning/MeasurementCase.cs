@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Core.Host.Campaigning;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Arbitrating;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Emptying;
 using Core.Persistence.Content.Measuring;
@@ -11,21 +12,22 @@ using Core.Persistence.Tests.Fixtures;
 
 namespace Core.Persistence.Tests.Campaigning;
 
-/// <summary>A campaign open over four comments, each drawn for the same two people, a person who evaluates the domain, and the piece of production that measures.</summary>
+/// <summary>A campaign open over four comments, or as many as the test asks for, each drawn for the same two people, a person who evaluates the domain, and the piece of production that measures.</summary>
 internal sealed class MeasurementCase : IAsyncDisposable
 {
     internal const string CategoryA = "zqx-cat-a";
     internal const string CategoryB = "zqx-cat-b";
 
-    /// <summary>The limit of the small slice in the case.</summary>
+    /// <summary>The limit of the small slice in the case, unless the test gives another.</summary>
     internal const int Limit = 2;
 
     private readonly CampaignCase opened;
+    private readonly int limit;
     private readonly ReadinessOpinions opinions;
 
-    private MeasurementCase(CampaignCase opened, long evaluator, IReadOnlyList<long> items)
+    private MeasurementCase(CampaignCase opened, long evaluator, IReadOnlyList<long> items, int limit)
     {
-        (this.opened, Evaluator, Items) = (opened, evaluator, items);
+        (this.opened, Evaluator, Items, this.limit) = (opened, evaluator, items, limit);
         Measurements = new Measurements(World.Content.DataSource, TimeProvider.System, CampaignReadingsMeasure.Measure, ToldMeasurement.Telling);
         opinions = new ReadinessOpinions(World.Content.DataSource, TimeProvider.System, CampaignOpinion.Judge, CampaignReadingsMeasure.Measure, ToldMeasurement.Telling);
     }
@@ -41,15 +43,15 @@ internal sealed class MeasurementCase : IAsyncDisposable
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [SuppressMessage("Reliability", "CA2000", Justification = "The case of the campaign goes to the one that is returned, which disposes it.")]
-    internal static async Task<MeasurementCase> CreateAsync()
+    internal static async Task<MeasurementCase> CreateAsync(int items = 4, int limit = Limit)
     {
         var opened = await CampaignCase.CreateAsync();
         await opened.World.Content.Database.RunAsOwnerAsync(["INSERT INTO public.person (name, function_name) VALUES ('zqx-avaliadora', 'Avaliação')", .. SeededGrants.FollowingTheRegistry]);
-        var (_, more) = await opened.World.MaterialAsync("comment", 2, covered: false);
-        return new MeasurementCase(opened, await opened.World.Content.PersonAsync("zqx-avaliadora"), [.. opened.Comments, .. more]);
+        var (_, more) = await opened.World.MaterialAsync("comment", items - opened.Comments.Count, covered: false);
+        return new MeasurementCase(opened, await opened.World.Content.PersonAsync("zqx-avaliadora"), [.. opened.Comments, .. more], limit);
     }
 
-    /// <summary>Opens a campaign over the four comments, after closing the one that is open; the first gives every item to the pair, a later one half, since a pair only comes from what neither read.</summary>
+    /// <summary>Opens a campaign over the comments, after closing the one that is open; the first gives every item to the pair, a later one half, since a pair only comes from what neither read.</summary>
     internal async Task<Campaign> OpenAsync(bool suggestion = false, int repeatPercent = 0)
     {
         var declared = opened.Declared with { Suggestion = suggestion, RepeatPercent = repeatPercent };
@@ -81,8 +83,31 @@ internal sealed class MeasurementCase : IAsyncDisposable
         }
     }
 
+    /// <summary>Records the readings of each item apart, by the two people.</summary>
+    internal async Task DivergeAsync(params int[] items)
+    {
+        foreach (var item in items)
+        {
+            _ = await ReadAsync(item, World.First);
+            _ = await ReadAsync(item, World.Second, CategoryB);
+        }
+    }
+
+    /// <summary>Resolves the divergences open, as many as expected, each by the first reading.</summary>
+    internal async Task ResolveAsync(int expected)
+    {
+        var divergences = new Divergences(World.Content.DataSource, TimeProvider.System);
+        var open = (await divergences.QueueAsync(1, World.Arbiter, new DivergenceRequest(1, 50), Token)).Open;
+        Assert.Equal(expected, open.Count);
+        foreach (var divergence in open)
+        {
+            var resolved = await divergences.ResolveAsync(new DivergenceResolution(1, World.Arbiter, divergence.Id, ResolutionMotive.Other) { ChosenReading = 1 }, Token);
+            Assert.Equal(ResolutionOutcome.Resolved, resolved.Outcome);
+        }
+    }
+
     internal async Task<MeasurementOutcome> MeasureAsync(long campaign, bool everyReplicated = false, long? person = null) =>
-        (await Measurements.MeasureAsync(new CampaignAct(1, person ?? Evaluator), new MeasurementRequest([campaign], everyReplicated, Limit), Token)).Outcome;
+        (await Measurements.MeasureAsync(new CampaignAct(1, person ?? Evaluator), new MeasurementRequest([campaign], everyReplicated, limit), Token)).Outcome;
 
     /// <summary>The measurements kept of the campaign, the last first, read by who evaluates.</summary>
     internal async Task<IReadOnlyList<Measurement>> KeptAsync(long campaign)
@@ -103,7 +128,7 @@ internal sealed class MeasurementCase : IAsyncDisposable
         Assert.Equal(EmptyingOutcome.Emptied, emptied.Outcome);
     }
 
-    internal Task<OpinionOutcome> IssueAsync(long campaign, long? person = null) => opinions.IssueAsync(new CampaignAct(1, person ?? Evaluator), campaign, Limit, Token);
+    internal Task<OpinionOutcome> IssueAsync(long campaign, long? person = null) => opinions.IssueAsync(new CampaignAct(1, person ?? Evaluator), campaign, limit, Token);
 
     internal Task<OpinionReading> OpinionsAsync(long person) => opinions.LatestAsync(new CampaignAct(1, person), Token);
 

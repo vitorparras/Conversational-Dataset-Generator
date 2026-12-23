@@ -63,6 +63,60 @@ public sealed class ReadinessOpinionsTests
         Assert.Equal(4, opinion.Counts.Settled);
     }
 
+    // Of 26, 24 measured before the last two are read: too close while the campaign is open, and the one of the whole base once it is closed.
+    [DatabaseFact]
+    public async Task ClosedCampaignMeasuredAFewItemsAfterTheLastIsReady()
+    {
+        await using var ready = await MeasurementCase.CreateAsync(items: 26, limit: 5);
+        var campaign = (await ready.OpenAsync()).Id;
+        await ready.AgreeAsync([.. Enumerable.Range(0, 20)]);
+        await ready.DivergeAsync(20, 21, 22, 23);
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign));
+        await ready.AgreeAsync(24);
+        await ready.DivergeAsync(25);
+        await ready.ResolveAsync(5);
+        Assert.Equal(MeasurementOutcome.TooCloseToTheLast, await ready.MeasureAsync(campaign));
+        await ready.CloseAsync(campaign);
+
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign));
+        Assert.Equal(OpinionOutcome.Done, await ready.IssueAsync(campaign));
+
+        var opinion = Readiness.Parse(Assert.Single((await ready.OpinionsAsync(ready.Evaluator)).Kept).Text);
+        Assert.True(opinion.IsReady);
+        Assert.Equal((21, 5), (opinion.Counts.Settled, opinion.Counts.Resolved));
+        Assert.Equal([26, 24], ToldMeasurement.Of(await ready.KeptAsync(campaign), limit: 5).Select(told => told.Shown?.Total.Items));
+        Assert.Equal(MeasurementOutcome.TooCloseToTheLast, await ready.MeasureAsync(campaign));
+    }
+
+    [DatabaseFact]
+    public async Task WhatChangesAfterTheClosingNeverKeepsTheOpinionFromBeingReady()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = (await ready.OpenAsync()).Id;
+        await ready.AgreeAsync(0, 1, 2);
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign));
+        await ready.DivergeAsync(3);
+        await ready.CloseAsync(campaign);
+        async Task<(bool Measured, bool Ready)> IssuedAsync()
+        {
+            Assert.Equal(OpinionOutcome.Done, await ready.IssueAsync(campaign));
+            var opinion = Readiness.Parse((await ready.OpinionsAsync(ready.Evaluator)).Kept[^1].Text);
+            return (opinion.Measured, opinion.IsReady);
+        }
+
+        Assert.Equal((false, false), await IssuedAsync());
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign));
+        Assert.Equal((true, false), await IssuedAsync());
+
+        // Neither a resolution nor an emptying changes the readings: the measurement still holds, and only the opinion is given again.
+        await ready.ResolveAsync(1);
+        Assert.Equal((true, true), await IssuedAsync());
+        await ready.EmptyAsync(0);
+        Assert.False((await ready.OpinionsAsync(ready.Evaluator)).IsCurrent);
+        Assert.Equal((true, true), await IssuedAsync());
+        Assert.Equal(MeasurementOutcome.TooCloseToTheLast, await ready.MeasureAsync(campaign));
+    }
+
     [DatabaseFact]
     public async Task OpinionThatLosesTheLinkNineTimesIsKeptInTheTenth()
     {

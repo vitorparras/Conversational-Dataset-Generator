@@ -5,13 +5,13 @@ public static partial class ContentQueries
 {
     /// <summary>
     /// What the numbers of a campaign depend on: whether it showed a suggestion, the values of the dimensions and the categories in the version it froze, and the annotations left out, the corrections and second
-    /// readings and then the stretches, and what counts in a divergence; no row when the domain declared has no such campaign.
+    /// readings and then the stretches, what counts in a divergence, and whether it is closed; no row when the domain declared has no such campaign.
     /// </summary>
     internal const string ReadMeasuredCampaign =
         "SELECT c.suggestion, v.axis_values, (pg_catalog.count(n.id) FILTER (WHERE n.target_kind <> 'span' AND n.not_independent))::integer, "
-        + "(pg_catalog.count(n.id) FILTER (WHERE n.target_kind = 'span'))::integer, v.categories, c.counts_categories, c.counts_principal, c.counts_axes FROM content.campaign c "
+        + "(pg_catalog.count(n.id) FILTER (WHERE n.target_kind = 'span'))::integer, v.categories, c.counts_categories, c.counts_principal, c.counts_axes, c.closed_at IS NOT NULL FROM content.campaign c "
         + "JOIN content.taxonomy_version v ON v.domain_id = c.domain_id AND v.version = c.taxonomy_version LEFT JOIN content.annotation n ON n.campaign_id = c.id "
-        + "WHERE c.id = @campaign GROUP BY c.id, c.suggestion, v.axis_values, v.categories, c.counts_categories, c.counts_principal, c.counts_axes";
+        + "WHERE c.id = @campaign GROUP BY c.id, c.suggestion, v.axis_values, v.categories, c.counts_categories, c.counts_principal, c.counts_axes, c.closed_at";
 
     /// <summary>
     /// The original independent readings of the campaign and the second ones of the items that came back, told apart, each under the code of who read; a correction is neither. The first occurrence is of the item whose every message repeats one

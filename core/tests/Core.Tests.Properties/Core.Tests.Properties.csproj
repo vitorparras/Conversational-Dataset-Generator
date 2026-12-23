@@ -5,8 +5,13 @@
     <ProjectReference Include="..\..\src\Core.Boundary\Core.Boundary.csproj" />
     <ProjectReference Include="..\..\src\Core.Ingestion\Core.Ingestion.csproj" />
     <ProjectReference Include="..\..\src\Core.Ingestion.Contracts\Core.Ingestion.Contracts.csproj" />
+    <ProjectReference Include="..\..\src\Core.Persistence\Core.Persistence.csproj" />
     <ProjectReference Include="..\..\src\Core.Platform\Core.Platform.csproj" />
     <ProjectReference Include="..\Core.Tests.Support\Core.Tests.Support.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Compile Include="..\..\src\Core.Host\Campaigning\CampaignOpinion.cs" Link="Measuring\CampaignOpinion.cs" />
   </ItemGroup>
 
   <ItemGroup>

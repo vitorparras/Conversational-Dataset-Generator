@@ -18,8 +18,11 @@ public sealed record ProgressRead
     /// <summary>How many batches hold each state; empty when the reading is of one batch.</summary>
     public IReadOnlyDictionary<BatchState, long> Batches { get; init; } = new Dictionary<BatchState, long>();
 
-    /// <summary>When the latest of the counts given was published; none when no item was counted.</summary>
+    /// <summary>When the latest of the counts by condition was published; none when no item was counted.</summary>
     public DateTimeOffset? PublishedAt { get; init; }
+
+    /// <summary>When the oldest of them was: the batches publish apart, and the domain adds them up.</summary>
+    public DateTimeOffset? PublishedSince { get; init; }
 
     /// <summary>The campaign open in the domain or, with none open, the last one closed; none when no campaign was opened, or when the reading is of one batch.</summary>
     public ProgressCampaign? Campaign { get; init; }

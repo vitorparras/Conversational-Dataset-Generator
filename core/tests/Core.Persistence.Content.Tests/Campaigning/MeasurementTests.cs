@@ -106,7 +106,7 @@ public sealed class MeasurementTests
             }
 
             return CampaignReadingsMeasure.Measure(readings);
-        }, ReadTwiceCut.Told);
+        }, ToldMeasurement.Telling);
         Task<MeasurementResult> MeasuringAsync() => Task.Run(
             () => meeting.MeasureAsync(new CampaignAct(1, ready.Evaluator), new MeasurementRequest([campaign.Id], false, MeasurementCase.Limit), TestContext.Current.CancellationToken),
             TestContext.Current.CancellationToken);

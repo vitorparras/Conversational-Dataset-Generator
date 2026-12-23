@@ -1,12 +1,14 @@
 using System.Net;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
+using Core.Ingestion.Contracts.Measuring;
 using Core.Ingestion.Measuring;
 using Core.Persistence.Ingestion;
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using CampaignScreen = Core.Ingestion.Contracts.Measuring.CampaignScreen;
 
 namespace Core.Host.Tests;
 
@@ -87,31 +89,39 @@ public sealed class ProgressScreenTests
         Assert.Contains("<summary>Por que a data não é a de hoje</summary>", page, StringComparison.Ordinal);
     }
 
-    // Twenty read twice beside the items measured, with the limit of five: the same, or apart by the limit, on both sides; or the measured hidden on the agreement screen; or every count
-    // measured, of every measurement and way of counting, so; or none measured.
+    // Each batch and the campaign publish on their own: the line says from when to when the counts by condition are, and the day of the campaign when it is another.
     [Theory]
-    [InlineData(20L)]
-    [InlineData(25L)]
-    [InlineData(15L)]
-    [InlineData(4L)]
-    [InlineData(20L, 25L)]
+    [InlineData(10, 16, 16, "Itens por condição: números de 10/12/2026 a 16/12/2026 · campanha 1 aberta: números de 16/12/2026")]
+    [InlineData(16, 16, 10, "Itens por condição: números de 16/12/2026 · campanha 1 aberta: números de 10/12/2026")]
+    [InlineData(16, 16, 16, "Números de 16/12/2026 · campanha 1 aberta")]
+    public async Task EachNumberSaysOfWhenItIs(int since, int at, int ofTheCampaign, string said)
+    {
+        var campaign = CampaignOf(new ToldCampaign(512, 20, 214, 1240)) with { PublishedAt = Day(ofTheCampaign) };
+
+        var page = await RenderAsync(new SlicedCounts([1240, 0, 0], 1240), null, batch: null, campaign: campaign, publishedAt: Day(at), publishedSince: Day(since));
+
+        Assert.Contains($"<p class=\"status\">{said}</p>", page, StringComparison.Ordinal);
+    }
+
+    // Twenty read twice beside the items measured, with the limit of five: the same, or apart by the limit; or none measured.
+    [Theory]
+    [InlineData(20)]
+    [InlineData(15)]
     [InlineData]
-    public async Task ReadTwiceShowsBesideTheMeasuredApartByTheLimit(params long[] measured)
+    public async Task ReadTwiceShowsBesideTheMeasuredApartByTheLimit(params int[] measured)
     {
         var page = await RenderAsync(new SlicedCounts([100, 0, 0], 100), null, batch: null, campaign: TwentyReadTwiceBeside(measured));
 
         Assert.Contains("<td data-header=\"Itens\" role=\"cell\">20 de 100 (20%); declarado: 20%</td>", page, StringComparison.Ordinal);
     }
 
-    // Apart by one, or by the limit less one, on both sides, from any count measured: subtracting the agreement screen from this one would give back the few between, so the count hides
-    // along, with its percent, and the total and the share declared stay.
+    // Apart by one, or by the limit less one, from any count measured: subtracting the agreement screen from this one would give back the few between, so the count hides along, with its
+    // percent, and the total and the share declared stay.
     [Theory]
-    [InlineData(21L)]
-    [InlineData(19L)]
-    [InlineData(24L)]
-    [InlineData(16L)]
-    [InlineData(25L, 21L)]
-    public async Task ReadTwiceCloserThanTheLimitToTheMeasuredHidesAlong(params long[] measured)
+    [InlineData(19)]
+    [InlineData(16)]
+    [InlineData(10, 16)]
+    public async Task ReadTwiceCloserThanTheLimitToTheMeasuredHidesAlong(params int[] measured)
     {
         var page = await RenderAsync(new SlicedCounts([100, 0, 0], 100), null, batch: null, campaign: TwentyReadTwiceBeside(measured));
 
@@ -121,7 +131,7 @@ public sealed class ProgressScreenTests
     [Fact]
     public async Task CampaignTotalBelowTheLimitHides()
     {
-        var campaign = ProgressDesk.CampaignOf(new ProgressCampaign(1, true, 20, Decided: 0, Waiting: 0, Twice: 0, Items: 3), 5);
+        var campaign = CampaignOf(new ToldCampaign(0, 0, 0, 3));
 
         var page = await RenderAsync(new SlicedCounts([3, 0, 0], 3), null, batch: null, campaign: campaign);
 
@@ -134,7 +144,7 @@ public sealed class ProgressScreenTests
     [Fact]
     public async Task CampaignIsCutWithItsTotalKnown()
     {
-        var campaign = ProgressDesk.CampaignOf(new ProgressCampaign(1, true, 20, Decided: 2, Waiting: 30, Twice: 3, Items: 100), 5);
+        var campaign = CampaignOf(new ToldCampaign(2, 30, 3, 100));
 
         var page = await RenderAsync(new SlicedCounts([100, 0, 0], 100), null, batch: null, campaign: campaign);
 
@@ -145,10 +155,16 @@ public sealed class ProgressScreenTests
         Assert.Matches($"""Esperando outra leitura</th>\s*<td data-header="Itens" role="cell"><span class="mark mark--hidden"><span class="mark__shape" aria-hidden="true">•••</span>{ProgressScreen.Hidden}</span></td>""", page);
     }
 
-    private static ProgressScreen.CampaignView TwentyReadTwiceBeside(params long[] measured) =>
-        ProgressDesk.CampaignOf(new ProgressCampaign(1, true, 20, Decided: 50, Waiting: 0, Twice: 20, Items: 100, Measured: measured is [] ? null : measured), 5);
+    private static DateTimeOffset Day(int day) => new(2026, 12, day, 9, 30, 0, TimeSpan.Zero);
 
-    private static async Task<string> RenderAsync(SlicedCounts items, SlicedCounts? batches, long? batch, ProgressScreen.CampaignView? campaign = null, DateTimeOffset? publishedAt = null)
+    // Measured when that many had been read twice, with nobody undecided told and no reading apart.
+    private static ProgressScreen.CampaignView TwentyReadTwiceBeside(params int[] measured) =>
+        CampaignOf(new ToldCampaign(50, 0, 20, 100), [.. measured.Select(items => new CampaignScreen(new ToldCampaign(30 + items, 0, items, 100), new MeasuredCounts(items, 0, null, null, null, EveryReplicated: false)))]);
+
+    private static ProgressScreen.CampaignView CampaignOf(ToldCampaign counts, params CampaignScreen[] measured) =>
+        ProgressDesk.CampaignOf(new ProgressCampaign(1, true, 20, counts with { Told = ProgressCut.Of(counts, null, measured, new SmallGroups(everyoneTwice: false, 5)) }, Day(16)));
+
+    private static async Task<string> RenderAsync(SlicedCounts items, SlicedCounts? batches, long? batch, ProgressScreen.CampaignView? campaign = null, DateTimeOffset? publishedAt = null, DateTimeOffset? publishedSince = null)
     {
         await using var services = new ServiceCollection().BuildServiceProvider();
         await using var renderer = new HtmlRenderer(services, NullLoggerFactory.Instance);
@@ -160,6 +176,7 @@ public sealed class ProgressScreenTests
             [nameof(ProgressScreen.Batches)] = batches,
             [nameof(ProgressScreen.Campaign)] = campaign,
             [nameof(ProgressScreen.PublishedAt)] = publishedAt,
+            [nameof(ProgressScreen.PublishedSince)] = publishedSince,
         };
         var html = await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<ProgressScreen>(ParameterView.FromDictionary(given))).ToHtmlString());
         return WebUtility.HtmlDecode(html);

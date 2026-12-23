@@ -14,4 +14,7 @@ public sealed record CampaignReadings(IReadOnlyList<CampaignReading> Readings, I
 
     /// <summary>The identifiers of the categories the version of the taxonomy has, each without its parent.</summary>
     public IReadOnlyList<string> Categories { get; init; } = [];
+
+    /// <summary>What counts when two readings are compared.</summary>
+    public CountedInDivergence Counted { get; init; } = new(Categories: true, Principal: true, Axes: true);
 }

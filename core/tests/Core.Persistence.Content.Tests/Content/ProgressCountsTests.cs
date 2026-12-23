@@ -48,7 +48,7 @@ public sealed class ProgressCountsTests
             Assert.DoesNotContain("content.item_text", statement, StringComparison.Ordinal);
             Assert.Empty(SealedColumnUse.Named(statement, sealedColumns));
         });
-        Assert.Equal(["Outcome", "Conditions", "ConditionsByBatch", "Batches", "PublishedAt", "Campaign"], typeof(ProgressRead).GetProperties().Select(property => property.Name));
+        Assert.Equal(["Outcome", "Conditions", "ConditionsByBatch", "Batches", "PublishedAt", "PublishedSince", "Campaign"], typeof(ProgressRead).GetProperties().Select(property => property.Name));
         Assert.Equal(0L, await world.ScalarAsync(ReadingEvents));
     }
 

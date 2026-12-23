@@ -1,3 +1,4 @@
+using Core.Ingestion.Contracts.Measuring;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Arbitrating;
 using Core.Persistence.Content.Assigning;
@@ -162,11 +163,10 @@ public sealed class ContentArgumentGuardTests
             [
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => measurements.MeasureAsync(null!, new MeasurementRequest([1], EveryReplicated: false, 1), Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => measurements.MeasureAsync(new CampaignAct(1, 1), null!, Token))).ParamName,
-                (await Assert.ThrowsAsync<ArgumentNullException>(() => measurements.OfCampaignAsync(null!, 1, 1, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => measurements.OfCampaignAsync(null!, 1, Token))).ParamName,
                 Assert.Throws<ArgumentNullException>(() => MeasurementComparison.PreventedBy(null!, kept)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => MeasurementComparison.PreventedBy(kept, null!)).ParamName,
             ]);
-        Assert.Equal("limit", (await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => measurements.OfCampaignAsync(new CampaignAct(1, 1), 1, 0, Token))).ParamName);
         Assert.Equal(
             "request.Limit",
             (await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => measurements.MeasureAsync(new CampaignAct(1, 1), new MeasurementRequest([1], EveryReplicated: false, 0), Token))).ParamName);
@@ -201,7 +201,7 @@ public sealed class ContentArgumentGuardTests
 
     private static string NothingJudged(CampaignStanding standing) => throw new NotSupportedException("Nothing is judged here.");
 
-    private static long? NothingTold(long twice, long items, IReadOnlyList<long> measured, int limit) => throw new NotSupportedException("Nothing is told here.");
+    private static IReadOnlyList<CampaignScreen> NothingTold(IReadOnlyList<Measurement> kept, IReadOnlyList<KeptOpinion> given, ToldCampaign now, int limit) => throw new NotSupportedException("Nothing is told here.");
 
     private static MeasuredCampaign Nothing(CampaignReadings campaign) => throw new NotSupportedException("Nothing is measured here.");
 }

@@ -146,7 +146,7 @@ public sealed class MeasurementRouteTests
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
                 .AddSingleton<DomainGrants>(new RegisteredDomainGrants(source)).AddSingleton(new DomainListing(source))
                 .AddSingleton(new Campaigns(source, TimeProvider.System, CampaignDraws.Drawing))
-                .AddSingleton(new Measurements(source, TimeProvider.System, CampaignReadingsMeasure.Measure, ReadTwiceCut.Told))
+                .AddSingleton(new Measurements(source, TimeProvider.System, CampaignReadingsMeasure.Measure, ToldMeasurement.Telling))
                 .AddSingleton(new MeasurementLimits(limits ?? new Dictionary<string, int> { [SubmissionWorld.NameOf(SubmissionWorld.Domain)] = 1 }, new Dictionary<string, int>())),
             routes =>
             {

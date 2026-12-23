@@ -31,7 +31,7 @@ internal static class MeasurementScreensEndpoint
     {
         // With no campaign the reading is asked for all the same, since it is what says whether the person evaluates the domain.
         var campaign = id ?? (await acting.Campaigns.LatestAsync(acting.Act.DomainId, context.RequestAborted))?.Id ?? 0;
-        var series = await acting.Measurements.OfCampaignAsync(acting.Act, campaign, acting.Limit, context.RequestAborted);
+        var series = await acting.Measurements.OfCampaignAsync(acting.Act, campaign, context.RequestAborted);
         return series switch
         {
             { Outcome: SeriesOutcome.Read, Campaign: { } measured } => Drawn(

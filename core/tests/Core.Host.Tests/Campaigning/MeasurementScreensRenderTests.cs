@@ -5,9 +5,11 @@ using Core.Agreement;
 using Core.Host.Campaigning;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
+using Core.Ingestion.Contracts.Measuring;
 using Core.Persistence.Content.Measuring;
 using Core.Persistence.Ingestion;
 using static Core.Host.Tests.Campaigning.MeasurementCase;
+using CampaignScreen = Core.Ingestion.Contracts.Measuring.CampaignScreen;
 
 namespace Core.Host.Tests.Campaigning;
 
@@ -210,11 +212,14 @@ public sealed partial class MeasurementScreensRenderTests
     [InlineData(60, 60, true)]
     [InlineData(65, 65, true)]
     [InlineData(97, null, true)]
-    [InlineData(62, null, true, 64L)]
-    public async Task MeasurementAfterTheProgressHidesByWhatTheProgressTold(int twice, int? told, bool shows, params long[] measured)
+    [InlineData(62, null, true, 59)]
+    public async Task MeasurementAfterTheProgressHidesByWhatTheProgressTold(int twice, int? told, bool shows, params int[] measured)
     {
-        var kept = View(Items(1, 60, A, A)).Told[0].Kept with { ReadTwice = (int?)ReadTwiceCut.Told(twice, 100, measured, Limit) };
-        var progress = ProgressDesk.CampaignOf(new ProgressCampaign(2, true, 60, Decided: 50, Waiting: 0, Twice: twice, Items: 100, Measured: measured), Limit);
+        var counts = new ToldCampaign(twice, 0, twice, 100);
+        CampaignScreen[] agreement = [.. measured.Select(items => new CampaignScreen(new ToldCampaign(items, 0, items, 100), new MeasuredCounts(items, 0, null, null, null, EveryReplicated: false)))];
+        counts = counts with { Told = ProgressCut.Of(counts, null, agreement, new SmallGroups(everyoneTwice: false, Limit)) };
+        var progress = ProgressDesk.CampaignOf(new ProgressCampaign(2, true, 60, counts, DateTimeOffset.UnixEpoch));
+        var kept = View(Items(1, 60, A, A)).Told[0].Kept with { ReadTwice = (int?)counts.Shown(CampaignNumbers.Twice, twice) };
 
         var page = await PageAsync(typeof(MeasurementScreen), View() with { Told = ToldMeasurement.Of([kept], Limit) });
 

@@ -10,6 +10,8 @@ namespace Core.Host.Screens;
 /// </summary>
 internal static class ScreenResult
 {
+    private static readonly object Again = new();
+
     /// <summary>
     /// The screen of the type given, a component, with the title of its page and what it takes. No cache keeps it: a page carries what one person may see.
     /// A route not marked open stands behind the session gate, so its page has a session to end; the menu and the domains are what the screen gate read.
@@ -52,10 +54,13 @@ internal static class ScreenResult
         return new(parameters) { StatusCode = StatusCodes.Status404NotFound };
     }
 
+    /// <summary>Says where trying again leads if the request fails, for a form whose own address opens no page.</summary>
+    internal static void TryAgainAt(HttpContext context, string address) => context.Items[Again] = address;
+
     /// <summary>The page of a failure no route handled, with 500: what happened and what to do, and nothing of the failure.</summary>
     internal static RazorComponentResult<ScreenFrame> Failure(HttpContext context, string? reference = null)
     {
-        var shown = new Dictionary<string, object?>(StringComparer.Ordinal) { [nameof(FailureScreen.Reference)] = reference };
+        var shown = new Dictionary<string, object?>(StringComparer.Ordinal) { [nameof(FailureScreen.Reference)] = reference, [nameof(FailureScreen.Again)] = context.Items[Again] ?? "" };
         var page = Of(context, typeof(FailureScreen), FailureScreen.Title, shown);
         page.StatusCode = StatusCodes.Status500InternalServerError;
         return page;

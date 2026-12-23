@@ -58,6 +58,25 @@ public sealed class MeasurementRouteTests
     }
 
     [DatabaseFact]
+    public async Task MeasurementWithNoAttemptLeftKeepsNothingAndTryingAgainLeadsToTheCampaign()
+    {
+        await using var world = await ReadAlikeAsync();
+        await using var host = await StartAsync(world);
+        var evaluator = await EvaluatorAsync(world);
+        var campaign = await CampaignAsync(world);
+        await world.LoseEveryLinkAsync("measurement_recorded");
+
+        var failed = await AnswerAsync(host, HttpMethod.Post, ScreenPaths.MeasurementNew, evaluator, new Dictionary<string, string> { [MeasurementScreen.CampaignField] = campaign });
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, failed.Status);
+        Assert.Contains($"<h1>{FailureScreen.Title}</h1>", failed.Page, StringComparison.Ordinal);
+        var again = FailurePage.AgainOf(failed.Page);
+        Assert.Equal($"{ScreenPaths.Measurement}/{campaign}", again);
+        Assert.Equal("0", await world.ScalarAsync(Kept));
+        Assert.Equal(HttpStatusCode.OK, (await AnswerAsync(host, HttpMethod.Get, again, evaluator)).Status);
+    }
+
+    [DatabaseFact]
     public async Task OnlyEvaluationReachesTheAgreement()
     {
         await using var world = await ReadAlikeAsync();

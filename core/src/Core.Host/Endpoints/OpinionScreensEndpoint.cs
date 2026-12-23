@@ -51,18 +51,22 @@ internal static class OpinionScreensEndpoint
         return ScreenResult.Of(context, typeof(OpinionScreen), OpinionScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal) { [nameof(OpinionScreen.View)] = view });
     });
 
-    private static Task<IResult> IssueAsync(HttpContext context, [AsParameters] OpinionSources sources) => ActingAsync(context, sources, async acting =>
+    private static Task<IResult> IssueAsync(HttpContext context, [AsParameters] OpinionSources sources)
     {
-        var typed = (await RequestReader.FormAsync(context))?[OpinionScreen.CampaignField].ToString();
-        return !long.TryParse(typed, NumberStyles.None, CultureInfo.InvariantCulture, out var campaign)
-            ? ScreenResult.NotFound(context)
-            : await acting.Opinions.IssueAsync(acting.Act, campaign, acting.Limit, context.RequestAborted) switch
-            {
-                OpinionOutcome.Done => PageRedirect.Of(context, ScreenPaths.Opinion),
-                OpinionOutcome.NotRecorded => ScreenResult.Unavailable(context),
-                _ => ScreenResult.NotFound(context),
-            };
-    });
+        ScreenResult.TryAgainAt(context, ScreenPaths.Opinion);
+        return ActingAsync(context, sources, async acting =>
+        {
+            var typed = (await RequestReader.FormAsync(context))?[OpinionScreen.CampaignField].ToString();
+            return !long.TryParse(typed, NumberStyles.None, CultureInfo.InvariantCulture, out var campaign)
+                ? ScreenResult.NotFound(context)
+                : await acting.Opinions.IssueAsync(acting.Act, campaign, acting.Limit, context.RequestAborted) switch
+                {
+                    OpinionOutcome.Done => PageRedirect.Of(context, ScreenPaths.Opinion),
+                    OpinionOutcome.NotRecorded => ScreenResult.Unavailable(context),
+                    _ => ScreenResult.NotFound(context),
+                };
+        });
+    }
 
     /// <summary>The act of who entered in the domain of work; unavailable without a database and in a domain with no limit declared, where nothing can be shown.</summary>
     private static async Task<IResult> ActingAsync(HttpContext context, OpinionSources sources, Func<Acting, Task<IResult>> step)

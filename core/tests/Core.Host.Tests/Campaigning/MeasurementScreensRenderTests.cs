@@ -129,6 +129,9 @@ public sealed partial class MeasurementScreensRenderTests
     [InlineData(4, 5, "0,80")]
     [InlineData(1, 1, "1,00")]
     [InlineData(-1, 2, "-0,50")]
+    [InlineData(-199, 200, "-0,99")]
+    [InlineData(-9999, 10000, "-0,99")]
+    [InlineData(-1, 1, "-1,00")]
     public void OnlyTheWholeIsShownAsOne(int numerator, int denominator, string shown) => Assert.Equal(shown, MeasurementTexts.ValueOf(Fraction.Of(numerator, denominator)));
 
     [Fact]

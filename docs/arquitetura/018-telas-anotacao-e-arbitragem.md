@@ -50,7 +50,8 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - `/anotar/itens/{id}`, só da Anotação do domínio de trabalho; outra função, item não atribuído a
   quem abre e item fora do acervo aceito do domínio recebem o endereço que não existe. A conversa
   abre inteira a quem tem ao menos um item dela; os itens de outra pessoa são só leitura, e cada um
-  traz essa marca, sem dizer de quem é.
+  traz essa marca, sem dizer de quem é. A exceção é o relato de dado pessoal, que alcança também
+  esses itens.
 - O item que a pessoa já gravou também recebe o endereço que não existe, na tela, nos critérios, no
   glossário, no rascunho e na rota JSON, que responde 404 também à correção dele. Assim, a decisão
   anterior não volta a ela por nenhum caminho, volte o item ou não. Só o envio de uma aba que ainda

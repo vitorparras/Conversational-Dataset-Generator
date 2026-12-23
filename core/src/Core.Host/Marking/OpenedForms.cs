@@ -28,6 +28,20 @@ internal sealed class OpenedForms
     /// <summary>Whether an annotation was recorded from the opening, which is of the person; not of one unknown, expired or of anybody else.</summary>
     internal bool HasRecorded(string? opening, long reader) => openings.OfReader(opening, reader) is { Recorded: true };
 
+    /// <summary>The opening the person recorded from, the one sent first and then any other that recorded the same item, the recordings under way included; none when none did.</summary>
+    internal async Task<string?> RecordedAsync(string? sent, ServedForm asked)
+    {
+        foreach (var opening in openings.TokensOf(asked).OrderByDescending(opening => opening == sent))
+        {
+            if (openings.Of(opening, asked) is { } opened && await opened.HasRecordedAsync() && (opening == sent || opened.RecordedWhole is false))
+            {
+                return opening;
+            }
+        }
+
+        return null;
+    }
+
     /// <summary>Keeps a draft after the ones of the person on the same item that came before it, since each is added to the last; a page reloaded meanwhile waits for it, with
     /// <see cref="KeptAsync"/>.</summary>
     internal Task<T> KeepingAsync<T>(long reader, long? item, Func<Task<T>> keep) => InTurnAsync((reader, item, null), keep);

@@ -305,6 +305,50 @@ public sealed class OpenedFormsTests
     }
 
     [Fact]
+    public async Task ItemRecordedFromAnotherOpeningIsKnownToItsPersonAlone()
+    {
+        var forms = new OpenedForms(clock);
+        var (sent, unsent) = (forms.Open(Target, "zqx-ficha"), forms.Open(Target, "zqx-outra"));
+        var before = await forms.RecordedAsync(unsent, Target);
+        var recorded = new TaskCompletionSource<MarkingAnswer>();
+        _ = Assert.IsType<OpenedForm>(forms.Of(sent, Target)).RecordOnceAsync("zqx-um", () => recorded.Task);
+
+        var asked = forms.RecordedAsync(unsent, Target);
+        recorded.SetResult(Recorded);
+
+        Assert.Null(before);
+        Assert.Equal(sent, await asked);
+        Assert.Equal(sent, await forms.RecordedAsync("zqx-forjada", Target));
+        Assert.Null(await forms.RecordedAsync(sent, Target with { Reader = 9 }));
+        Assert.Null(await forms.RecordedAsync(sent, Target with { Item = 9 }));
+    }
+
+    [Fact]
+    public async Task OpeningSentAgainIsTheOneThatRecordedThoughAnotherDidBefore()
+    {
+        var forms = new OpenedForms(clock);
+        string[] openings = [forms.Open(Target, "zqx-ficha"), forms.Open(Target, "zqx-outra")];
+        foreach (var opening in openings)
+        {
+            _ = await Assert.IsType<OpenedForm>(forms.Of(opening, Target)).RecordOnceAsync("zqx-um", () => Task.FromResult(Recorded));
+        }
+
+        Assert.Equal(openings[1], await forms.RecordedAsync(openings[1], Target));
+    }
+
+    [Fact]
+    public async Task WholeMaterialRecordedFromAnotherOpeningIsNoRecordingOfTheItem()
+    {
+        var forms = new OpenedForms(clock);
+        var (sent, unsent) = (forms.Open(Target, "zqx-ficha"), forms.Open(Target, "zqx-outra"));
+        var row = new AnnotationRow(2, 1, "zqx-versao", null) { Scope = new(3, 3, false, 0), BatchId = 4 };
+        _ = await Assert.IsType<OpenedForm>(forms.Of(sent, Target)).RecordOnceAsync("zqx-um", () => Task.FromResult(Recorded with { Row = row }));
+
+        Assert.Null(await forms.RecordedAsync(unsent, Target));
+        Assert.Equal(sent, await forms.RecordedAsync(sent, Target));
+    }
+
+    [Fact]
     public async Task OpeningThatRecordedSaysSoUntilItExpires()
     {
         var forms = new OpenedForms(clock);

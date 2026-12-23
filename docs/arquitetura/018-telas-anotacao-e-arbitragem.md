@@ -53,7 +53,8 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   traz essa marca, sem dizer de quem é.
 - O item que a pessoa já gravou também recebe o endereço que não existe, na tela, nos critérios, no
   glossário, no rascunho e na rota JSON, que responde 404 também à correção dele. Assim, a decisão
-  anterior não volta a ela por nenhum caminho, volte o item ou não.
+  anterior não volta a ela por nenhum caminho, volte o item ou não. Só o envio de uma aba que ainda
+  estava aberta leva à lista, que diz que o item já estava gravado e não diz qual foi a decisão.
 - A exceção é o item com rascunho vivo do material inteiro. Ele reabre só para gravar o material
   inteiro: o "Alvo" não oferece a mensagem ou a seção, e a tela não diz o que foi gravado. Sem esse
   rascunho, o material inteiro se marca por outro item aberto da conversa ou do documento; depois do
@@ -120,6 +121,9 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   inteiro, ela recebe um aviso, a lista do que foi gravado e as próprias marcas, e só grava se a
   pessoa enviar de novo. Dos trechos de apoio voltam os do bloco que ela mostra; os outros saem com
   o rascunho da gravação.
+- Aberto o item em duas abas, cada uma com a sua abertura, grava a que chega primeiro, e a outra
+  leva à lista com o mesmo aviso, enquanto valer a abertura que gravou. O item que a pessoa não
+  gravou segue como endereço que não existe.
 - A N2 lê e grava na mesma tela, exceção declarada à regra de um propósito por tela
   ([0058](../decisoes/0058-padrao-de-usabilidade-e-visual.md)): quem anota precisa do texto
   à vista enquanto marca.

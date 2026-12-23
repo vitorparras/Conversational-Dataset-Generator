@@ -90,6 +90,16 @@ public sealed class DivergenceScreenTests
     }
 
     [Fact]
+    public async Task OnlyTheItemInDecisionStandsOutInTheText()
+    {
+        var parts = new MaterialPart[] { new(1, null, null, Emptied: false), new(2, null, null, Emptied: false) };
+
+        var page = await PageAsync(new() { [nameof(DivergenceScreen.Read)] = new BlindDivergence(Open(1), [Decided, Undecided], []), [nameof(DivergenceScreen.Parts)] = parts });
+
+        Assert.Equal([true, false], page.QuerySelectorAll(".paged-list > li").Select(item => item.ClassList.Contains("paged-list__alvo")));
+    }
+
+    [Fact]
     public async Task CategoriesOfAReadingAreSeparatedAsTheOtherListsAre()
     {
         var several = Decided with { Categories = ["zqx-cat-a", "zqx-cat-b"] };

@@ -54,6 +54,14 @@ public sealed class MarkingScreenTests
     }
 
     [Fact]
+    public async Task OnlyTheItemToAnnotateStandsOutInTheText()
+    {
+        var page = await ScreenAsync(new(6, null, null, Emptied: false), new(7, null, null, Emptied: false), new(8, null, null, Emptied: false));
+
+        Assert.Equal([false, true, false], page.QuerySelectorAll(".paged-list > li").Select(item => item.ClassList.Contains("paged-list__alvo")));
+    }
+
+    [Fact]
     public async Task ScopeIsAnnouncedWhenItChanges()
     {
         var page = await ScreenPattern.DocumentAsync(

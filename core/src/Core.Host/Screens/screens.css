@@ -268,6 +268,7 @@ code { font-family: var(--font-mono); }
 .paged-list { margin: 0; padding: 0; list-style: none; }
 .paged-list > li { padding: var(--space-3) 0; border-bottom: var(--line) solid var(--edge-soft); }
 .paged-list > li > .button--quiet { padding-inline: 0; border-inline-width: 0; }
+.paged-list > .paged-list__alvo { padding-inline: var(--space-3); border-left: calc(var(--line-strong) * 2) solid var(--accent); background: var(--surface); }
 
 .pager { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-4); margin-top: var(--space-4); color: var(--ink-muted); font-variant-numeric: tabular-nums; }
 
@@ -421,6 +422,10 @@ mark { color: inherit; background: var(--pending-surface); text-decoration: unde
 .anotar__acoes > .wait { margin: 0; }
 .anotar__acoes > .wait:not(:empty) { margin-bottom: var(--space-2); }
 /* The two readings of a divergence side by side, one under the other where there is no room. */
+@media (max-width: 40rem) {
+    .anotar__acoes > .actions { display: grid; grid-template-columns: auto auto; justify-content: start; gap: var(--space-2); }
+    .anotar__acoes .button { padding-inline: var(--space-3); }
+}
 .leituras { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4) var(--space-5); margin-bottom: var(--space-4); }
 .leitura { padding-top: var(--space-2); border-top: var(--line-strong) solid var(--edge); }
 .leitura > h2 { margin: 0 0 var(--space-2); }

@@ -206,12 +206,13 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
 
     // Below 30rem of height, as on a phone on its side or with the keyboard open, the bar stays in the form instead of at the foot of the window.
     [Theory]
-    [InlineData(EmptyingPages.PhoneHeight)]
-    [InlineData(440)]
-    public async Task BarNeverCoversWhatHasTheFocusOnThePhone(int height)
+    [InlineData(EmptyingPages.PhoneWidth, EmptyingPages.PhoneHeight)]
+    [InlineData(EmptyingPages.PhoneWidth, 440)]
+    [InlineData(320, EmptyingPages.PhoneHeight)]
+    public async Task BarNeverCoversWhatHasTheFocusOnThePhone(int width, int height)
     {
         await using var tab = await OpenAsync();
-        await tab.Page.SetViewportSizeAsync(EmptyingPages.PhoneWidth, height);
+        await tab.Page.SetViewportSizeAsync(width, height);
         await tab.Page.GetByRole(AriaRole.Searchbox, new() { Name = "Buscar no material" }).FocusAsync();
 
         var reached = await FocusedAsync(tab.Page, "Tab");
@@ -227,6 +228,35 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
 
         await Expect(tab.Page.Locator($"input[name={MarkingForm.PrincipalField}][value=zqx-cat-a]")).ToBeFocusedAsync();
         Assert.StartsWith("in sight", await tab.Page.EvaluateAsync<string?>(FocusInSight), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(EmptyingPages.PhoneWidth)]
+    [InlineData(320)]
+    public async Task BarOfTheActionsTakesTwoLinesOnThePhone(int width)
+    {
+        await using var tab = await OpenAsync();
+        await tab.Page.SetViewportSizeAsync(width, EmptyingPages.PhoneHeight);
+
+        var lines = await tab.Page.Locator(".anotar__acoes .button").EvaluateAllAsync<double[]>("found => [...new Set(found.map(one => one.getBoundingClientRect().top))]");
+
+        Assert.Equal(2, lines.Length);
+        var heights = await tab.Page.Locator(".anotar__acoes .button").EvaluateAllAsync<double[]>("found => found.map(one => one.getBoundingClientRect().height)");
+        Assert.All(heights, height => Assert.True(height >= 44, $"A button is {height} px tall."));
+        Assert.Equal(0, await tab.Page.EvaluateAsync<int>(EmptyingPages.Overflow));
+    }
+
+    [Theory]
+    [InlineData(1366)]
+    [InlineData(EmptyingPages.PhoneWidth)]
+    public async Task ItemToAnnotateHasABackgroundOfItsOwn(int width)
+    {
+        await using var tab = await OpenAsync();
+        await tab.Page.SetViewportSizeAsync(width, EmptyingPages.PhoneHeight);
+
+        var painted = await tab.Page.Locator(".paged-list > li").EvaluateAllAsync<bool[]>("found => found.map(one => getComputedStyle(one).backgroundColor !== 'rgba(0, 0, 0, 0)')");
+
+        Assert.Single(painted, own => own);
     }
 
     [Fact]

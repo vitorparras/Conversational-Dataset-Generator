@@ -19,6 +19,9 @@
 </p>
 
 @code {
+    /// <summary>The class of the line of the item the screen is about, which stands out from the others besides the mark of its head.</summary>
+    internal const string TargetClass = "paged-list__alvo";
+
     /// <summary>An item of the material, whose place in it the head says.</summary>
     [Parameter, EditorRequired]
     public MaterialPart Part { get; set; } = null!;

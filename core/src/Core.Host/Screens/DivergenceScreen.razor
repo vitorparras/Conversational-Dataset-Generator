@@ -45,7 +45,7 @@ else
             <ol class="paged-list">
                 @foreach (var part in Shown)
                 {
-                    <li>
+                    <li class="@(part.ItemId == Read.Open.ItemId ? PartHead.TargetClass : null)">
                         <PartHead Part="part" Total="Parts.Count" Target="Read.Open.ItemId" TargetWords="Item em decisão" />
                         @if (TextOf(part.ItemId) is { } text)
                         {

@@ -55,8 +55,8 @@ public static partial class ContentQueries
         + "VALUES (@domain, @divergence, @chosen, @refused, @motive, @reason, @person) RETURNING id";
 
     /// <summary>
-    /// For each item of the campaign that still has its text: its divergence, whether the resolution chose a reading, whether it was read at least once and by everyone it is assigned to who still annotates, and whether any of its independent
-    /// readings decided. Read by the system.
+    /// For each item of the campaign that still has its text: its divergence, whether the resolution chose a reading, whether it was read at least once and by everyone it is assigned to who still annotates, and whether anybody decided
+    /// in it, who knew it from another campaign included, as the list of the stock says; a correction and the second reading of an item that came back do not count. Read by the system.
     /// </summary>
     internal const string ReadCampaignStandings =
         "WITH reader AS MATERIALIZED (SELECT m.person_id FROM content.campaign_person m WHERE m.campaign_id = @campaign "
@@ -66,7 +66,7 @@ public static partial class ContentQueries
         + "(i.item_id IN (SELECT g.item_id FROM reading g) AND i.item_id NOT IN ("
         + "SELECT a.item_id FROM content.assignment a WHERE a.campaign_id = @campaign AND " + InForce + "AND a.person_id IN (SELECT p.person_id FROM reader p) "
         + "AND (a.item_id, a.person_id) NOT IN (SELECT g.item_id, g.author_id FROM reading g))) AS read, "
-        + "i.item_id IN (SELECT n.item_id FROM content.annotation n WHERE n.campaign_id = @campaign AND n.target_kind = 'item' AND n.corrects IS NULL AND NOT n.not_independent "
+        + "i.item_id IN (SELECT n.item_id FROM content.annotation n WHERE n.campaign_id = @campaign AND n.target_kind = 'item' AND n.corrects IS NULL AND NOT " + IsSecondPass
         + "AND n.outcome = 'decided') AS decided "
         + "FROM content.campaign_item i LEFT JOIN content.divergence d ON d.campaign_id = i.campaign_id AND d.item_id = i.item_id LEFT JOIN content.resolution r ON r.divergence_id = d.id "
         + "WHERE i.campaign_id = @campaign AND NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = i.item_id) ORDER BY i.item_id";

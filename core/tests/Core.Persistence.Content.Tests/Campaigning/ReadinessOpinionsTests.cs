@@ -1,6 +1,9 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using Core.Agreement;
+using Core.Host.Campaigning;
 using Core.Persistence.Content.Arbitrating;
+using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Measuring;
 using Core.Persistence.Content.Opinions;
 using Core.Persistence.Tests.Content;
@@ -92,6 +95,62 @@ public sealed class ReadinessOpinionsTests
         Assert.Equal((false, false, false, true, false), (opinion.Closed, opinion.EveryReading, opinion.NoneOpen, opinion.EveryReason, opinion.Measured));
         Assert.Equal((2, 1, 1), (opinion.Counts.Settled, opinion.Counts.Unread, opinion.Counts.Open));
         Assert.Equal([(ready.Items[0], 2, false), (ready.Items[1], 2, true), (ready.Items[2], 2, false), (ready.Items[3], 0, false)], read.Items.Select(item => (item.Id, item.Readers, item.Diverged)));
+    }
+
+    // Each one asks whether the campaign was measured before it waits for its turn to publish: the first two meet there, so that neither sees the opinion of the other. The third time is of the one
+    // that lost, made again.
+    [DatabaseFact]
+    public async Task TwoOpinionsAtOnceAreBothKeptAndTheSecondIsGivenOverTheFirst()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = (await ready.OpenAsync()).Id;
+        await ready.AgreeAsync(0);
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign));
+        using var both = new Barrier(2);
+        var asked = 0;
+        var before = new ConcurrentBag<int>();
+        var meeting = new ReadinessOpinions(
+            ready.World.Content.DataSource,
+            TimeProvider.System,
+            standing =>
+            {
+                before.Add(standing.Given.Count);
+                return CampaignOpinion.Judge(standing);
+            },
+            readings =>
+            {
+                if (Interlocked.Increment(ref asked) <= 2)
+                {
+                    Assert.True(both.SignalAndWait(TimeSpan.FromSeconds(30), Token), "The two opinions never met.");
+                }
+
+                return CampaignReadingsMeasure.Measure(readings);
+            },
+            ToldMeasurement.Telling);
+        Task<OpinionOutcome> IssuingAsync() => Task.Run(() => meeting.IssueAsync(new CampaignAct(1, ready.Evaluator), campaign, MeasurementCase.Limit, Token), Token);
+
+        var outcomes = await Task.WhenAll(IssuingAsync(), IssuingAsync());
+
+        Assert.Equal([OpinionOutcome.Done, OpinionOutcome.Done], outcomes);
+        Assert.Equal((3, 1), (asked, before.Max()));
+        Assert.Equal(2L, await ReversalReveals.CountOfStepAsync(ready.World.Content, "opinion_issued"));
+        var read = await ready.OpinionsAsync(ready.Evaluator);
+        Assert.Equal((2, true), (read.Kept.Count, read.IsCurrent));
+    }
+
+    [DatabaseFact]
+    public async Task OpinionThatLosesTheLinkInEveryAttemptKeepsNothing()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = (await ready.OpenAsync()).Id;
+        await ReversalReveals.RefuseTheFirstInTheChainAsync(ready.World.Content, "opinion_issued", int.MaxValue, "40001");
+
+        var outcome = await ready.IssueAsync(campaign);
+
+        Assert.Equal(OpinionOutcome.NotRecorded, outcome);
+        Assert.Equal(10L, await ready.World.Content.ScalarAsync(ReversalReveals.AttemptsInTheChain));
+        Assert.Equal(0L, await ReversalReveals.CountOfStepAsync(ready.World.Content, "opinion_issued"));
+        Assert.Equal(0L, await ready.World.Content.AsSuperuserInDomainAsync(1, "SELECT (SELECT count(*) FROM content.readiness_opinion) + (SELECT count(*) FROM content.published_count)"));
     }
 
     [DatabaseFact]

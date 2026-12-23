@@ -131,6 +131,35 @@ public sealed class ItemListingDivergenceTests
         Assert.Equal([CollectionAnnotation.Undecidable, CollectionAnnotation.Closed], await stock.StatesAsync());
     }
 
+    // The first two read every item before and the third did not, so that only the reading of the third is independent. In the last item who decided did it in a correction.
+    [DatabaseFact]
+    public async Task StockAndProgressSayTheSameOfAnItemOnlyWhoKnewItDecided()
+    {
+        await using var stock = await DivergentStock.CreateAsync(4);
+        var items = stock.Items;
+        foreach (var item in items)
+        {
+            await stock.BothReadAsync(item, null, null);
+        }
+
+        await stock.NextCampaignAsync(otherPeople: false);
+        await stock.ThirdPersonAsync();
+        await stock.BothReadAsync(items[0], A, null);
+        await stock.BothReadAsync(items[1], null, null);
+        await stock.BothReadAsync(items[2], null, null);
+        var first = await stock.FirstReadsAsync(items[3], null);
+        _ = await stock.SecondReadsAsync(items[3], null);
+        _ = await stock.FirstReadsAsync(items[3], A, corrects: first);
+        foreach (var (item, category) in items.Zip([null, null, A, null]))
+        {
+            _ = await stock.ThirdReadsAsync(item, category);
+        }
+
+        Assert.Equal([CollectionAnnotation.Closed, CollectionAnnotation.Undecidable, CollectionAnnotation.Closed, CollectionAnnotation.Undecidable], await stock.StatesAsync());
+        Assert.Equal([true, false, true, false], await stock.DecidedAsync());
+        Assert.Equal(items.Order(), await stock.MeasuredAsync());
+    }
+
     [DatabaseFact]
     public async Task SecondReadingOfAnItemThatCameBackDoesNotTakeItOutOfUndecidable()
     {
@@ -142,6 +171,7 @@ public sealed class ItemListingDivergenceTests
         _ = await stock.FirstReadsAsync(item, A);
 
         Assert.Equal([CollectionAnnotation.Undecidable], await stock.StatesAsync());
+        Assert.Equal([false], await stock.DecidedAsync());
     }
 
     [DatabaseTheory]

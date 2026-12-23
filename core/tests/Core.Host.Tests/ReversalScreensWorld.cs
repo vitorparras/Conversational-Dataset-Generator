@@ -274,10 +274,15 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
     }
 
     /// <summary>Makes the chain refuse, as broken, every event of the steps given from now on.</summary>
-    internal Task RefuseInTheChainAsync(params string[] steps) =>
+    internal Task RefuseInTheChainAsync(params string[] steps) => RefuseAsync("CE002", steps);
+
+    /// <summary>Makes every event of the step given lose its link to another writer from now on, whatever the attempts.</summary>
+    internal Task LoseEveryLinkAsync(string step) => RefuseAsync("40001", step);
+
+    private Task RefuseAsync(string sqlState, params string[] steps) =>
         Submissions.Database.ExecuteAsSuperuserAsync(
             "CREATE FUNCTION public.zqx_chain_refuses() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
-            + "BEGIN RAISE EXCEPTION 'broken' USING ERRCODE = 'CE002'; END $f$; "
+            + $"BEGIN RAISE EXCEPTION 'refused' USING ERRCODE = '{sqlState}'; END $f$; "
             + $"CREATE TRIGGER zqx_chain_refuses BEFORE INSERT ON public.custody_event FOR EACH ROW WHEN (NEW.step IN ('{string.Join("', '", steps)}')) "
             + "EXECUTE FUNCTION public.zqx_chain_refuses()");
 

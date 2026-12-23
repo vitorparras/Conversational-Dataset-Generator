@@ -8,7 +8,7 @@
         <p>Se avisar, diga este código, que quem administra encontra no registro do sistema: <code>@Reference</code>.</p>
     }
     <div class="actions">
-        <Button Href="" Kind="Button.Look.Primary">Tentar de novo</Button>
+        <Button Href="@Again" Kind="Button.Look.Primary">Tentar de novo</Button>
         <Button Href="@ScreenPaths.Home" Kind="Button.Look.Secondary">Ir para o início</Button>
     </div>
 </div>
@@ -20,4 +20,8 @@
     /// <summary>The short code the log wrote with the failure, which ties the page a person saw to the line whoever administers reads; none when the host could not serve the screen.</summary>
     [Parameter]
     public string? Reference { get; set; }
+
+    /// <summary>Where trying again leads; the address of the page itself when empty.</summary>
+    [Parameter]
+    public string Again { get; set; } = "";
 }

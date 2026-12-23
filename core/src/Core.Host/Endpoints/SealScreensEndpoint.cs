@@ -29,7 +29,7 @@ internal static class SealScreensEndpoint
     }
 
     private static Task<RazorComponentResult<ScreenFrame>> ShowAsync(HttpContext context, [AsParameters] ChainSources sources) =>
-        PageAsync(context, sources, new SealShown { Recorded = context.Request.Query.ContainsKey(RecordedMark) });
+        PageAsync(context, sources, new SealShown { Recorded = ProvenNotice.IsShown(context, ScreenPaths.Seal, RecordedMark) });
 
     /// <summary>The seal of the chain as it stands, written on the page and nowhere else; nothing is recorded, and the page is not kept.</summary>
     private static async Task<RazorComponentResult<ScreenFrame>> IssueAsync(HttpContext context, [AsParameters] ChainSources sources)
@@ -56,7 +56,7 @@ internal static class SealScreensEndpoint
         var confirmation = await SealState.ConfirmAsync(sources, SessionCookie.Read(context.Request), typed, context.RequestAborted);
         return confirmation.Outcome switch
         {
-            SealConfirmationOutcome.Recorded => PageRedirect.Of(context, $"{ScreenPaths.Seal}?{RecordedMark}"),
+            SealConfirmationOutcome.Recorded => ProvenNotice.Redirect(context, ScreenPaths.Seal, RecordedMark),
             SealConfirmationOutcome.NoSession => ScreenResult.Unavailable(context),
             SealConfirmationOutcome.Unreadable => await PageAsync(context, sources, new SealShown { Unreadable = true, Typed = typed }),
             SealConfirmationOutcome.NotASeal or SealConfirmationOutcome.NotRecorded => await PageAsync(context, sources, new SealShown { Typed = typed, Refusal = confirmation.Reason }),

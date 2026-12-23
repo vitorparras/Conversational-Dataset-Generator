@@ -305,19 +305,21 @@ public sealed class OpenedFormsTests
     }
 
     [Fact]
-    public void DivergenceResolvedIsToldOnlyToItsPersonAndUntilItExpires()
+    public void NoticeIsToldOnlyToItsPersonOnlyAsItselfAndUntilItExpires()
     {
         var forms = new OpenedForms(clock);
-        var proof = forms.Resolved(Target.Reader, Target.Domain);
+        var proof = forms.Told("zqx-aviso", Target.Reader);
         var opening = forms.Open(Target, "zqx-ficha");
 
-        var told = forms.HasResolved(proof, Target.Reader);
-        var others = new[] { opening, "zqx-forjada", "", null }.Select(one => forms.HasResolved(one, Target.Reader)).Append(forms.HasResolved(proof, reader: 9)).ToArray();
+        var told = forms.Tells("zqx-aviso", proof, Target.Reader);
+        var others = new[] { opening, "zqx-forjada", "", null }.Select(one => forms.Tells("zqx-aviso", one, Target.Reader)).ToArray();
+        var (ofAnother, another) = (forms.Tells("zqx-aviso", proof, reader: 9), forms.Tells("zqx-outro", proof, Target.Reader));
         clock.Advance(TimeSpan.FromHours(8));
 
         Assert.True(told);
         Assert.DoesNotContain(true, others);
-        Assert.False(forms.HasResolved(proof, Target.Reader));
+        Assert.Equal((false, false), (ofAnother, another));
+        Assert.False(forms.Tells("zqx-aviso", proof, Target.Reader));
     }
 
     [Fact]

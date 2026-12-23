@@ -7,7 +7,10 @@ using Core.Persistence.Tests.Fixtures;
 
 namespace Core.Host.Tests.Annotating;
 
-/// <summary>The same new text of the curation sent a second time by the same person, by the real routes: nothing is written, and the notice says so instead of announcing a new record.</summary>
+/// <summary>
+/// The same new text of the curation sent a second time by the same person, by the real routes: nothing is written, and the notice says so instead of announcing a new record, to
+/// that person alone.
+/// </summary>
 [Trait("Category", "Database")]
 public sealed class CurationTextSentAgainRouteTests
 {
@@ -27,10 +30,25 @@ public sealed class CurationTextSentAgainRouteTests
         var again = await world.PostAsync(ScreenPaths.Criteria, typed);
         var page = (await world.GetAsync(again.Location!)).Page;
 
+        Reply[] unproven =
+        [
+            await world.GetAsync($"{ScreenPaths.Criteria}?{CriteriaScreensEndpoint.RecordedMark}"),
+            await world.GetAsync($"{ScreenPaths.Criteria}?{CriteriaScreensEndpoint.AlreadyRecordedMark}=zqx-forjada"),
+            await world.GetAsync(sent.Location!, world.Second),
+            await world.GetAsync(again.Location!, world.Second),
+            await world.GetAsync(sent.Location!.Replace(CriteriaScreensEndpoint.RecordedMark, CriteriaScreensEndpoint.AlreadyRecordedMark, StringComparison.Ordinal)),
+        ];
+
         Assert.Equal((HttpStatusCode.SeeOther, "1"), (again.Status, await world.ScalarAsync("SELECT count(*)::text FROM content.criterion_decision")));
         Assert.DoesNotContain(CriterionScreen.AlreadyInForce, before, StringComparison.Ordinal);
         Assert.Contains(CriterionScreen.AlreadyInForce, page, StringComparison.Ordinal);
         Assert.DoesNotContain("Decisão registrada", page, StringComparison.Ordinal);
+        Assert.All(unproven, answer =>
+        {
+            Assert.Equal(HttpStatusCode.OK, answer.Status);
+            Assert.DoesNotContain("Decisão registrada", answer.Page, StringComparison.Ordinal);
+            Assert.DoesNotContain(CriterionScreen.AlreadyInForce, answer.Page, StringComparison.Ordinal);
+        });
     }
 
     [DatabaseFact]
@@ -50,9 +68,24 @@ public sealed class CurationTextSentAgainRouteTests
         var again = await world.PostAsync(ScreenPaths.Glossary, typed);
         var page = (await world.GetAsync(again.Location!)).Page;
 
+        Reply[] unproven =
+        [
+            await world.GetAsync($"{ScreenPaths.Glossary}?{GlossaryScreensEndpoint.RecordedMark}"),
+            await world.GetAsync($"{ScreenPaths.Glossary}?{GlossaryScreensEndpoint.AlreadyRecordedMark}=zqx-forjada"),
+            await world.GetAsync(sent.Location!, world.Second),
+            await world.GetAsync(again.Location!, world.Second),
+            await world.GetAsync(sent.Location!.Replace(GlossaryScreensEndpoint.RecordedMark, GlossaryScreensEndpoint.AlreadyRecordedMark, StringComparison.Ordinal)),
+        ];
+
         Assert.Equal((HttpStatusCode.SeeOther, "1"), (again.Status, await world.ScalarAsync("SELECT count(*)::text FROM content.glossary_entry")));
         Assert.DoesNotContain(GlossaryEntryScreen.AlreadyInForce, before, StringComparison.Ordinal);
         Assert.Contains(GlossaryEntryScreen.AlreadyInForce, page, StringComparison.Ordinal);
         Assert.DoesNotContain("Verbete registrado", page, StringComparison.Ordinal);
+        Assert.All(unproven, answer =>
+        {
+            Assert.Equal(HttpStatusCode.OK, answer.Status);
+            Assert.DoesNotContain("Verbete registrado", answer.Page, StringComparison.Ordinal);
+            Assert.DoesNotContain(GlossaryEntryScreen.AlreadyInForce, answer.Page, StringComparison.Ordinal);
+        });
     }
 }

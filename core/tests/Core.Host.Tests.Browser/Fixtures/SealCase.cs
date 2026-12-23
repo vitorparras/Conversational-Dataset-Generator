@@ -1,4 +1,5 @@
 using Core.Host.Endpoints;
+using Core.Host.Marking;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Npgsql;
@@ -40,6 +41,7 @@ internal sealed class SealCase : IAsyncDisposable
                         .AddSingleton(new VerificationSchedule(TimeSpan.FromHours(1)))
                         .AddSingleton(situation)
                         .AddSingleton<SealWarningState>()
+                        .AddSingleton(new OpenedForms(TimeProvider.System))
                         .AddSingleton(provider => new ChainAlerts(null, (_, _) => Task.CompletedTask, provider.GetRequiredService<ILogger<ChainAlerts>>()))
                         .AddSingleton(provider => new ChainVerificationService(provider));
                 },

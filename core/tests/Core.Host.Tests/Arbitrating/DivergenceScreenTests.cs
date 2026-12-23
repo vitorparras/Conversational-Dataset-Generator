@@ -88,6 +88,16 @@ public sealed class DivergenceScreenTests
         Assert.Null(closed.QuerySelector(".sample__text"));
     }
 
+    [Fact]
+    public async Task CategoriesOfAReadingAreSeparatedAsTheOtherListsAre()
+    {
+        var several = Decided with { Categories = ["zqx-cat-a", "zqx-cat-b"] };
+
+        var page = await PageAsync(new() { [nameof(DivergenceScreen.Read)] = new BlindDivergence(Open(1), [several, Decided], []) });
+
+        Assert.Equal(("Categorias", "Categoria ZQX A, Categoria ZQX B"), Facts(page.QuerySelectorAll(".leitura")[0])[0]);
+    }
+
     [Theory]
     [InlineData(false, DivergenceScreen.AlreadyDecided)]
     [InlineData(true, DivergenceScreen.DecidedByAnother)]

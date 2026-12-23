@@ -21,12 +21,14 @@ public sealed class CurationTextSentAgainRouteTests
             [CriterionScreen.DecisionField] = "zqx-decisao",
             [CriterionScreen.ReasonField] = "zqx-razao",
         };
-        _ = await world.PostAsync(ScreenPaths.Criteria, typed);
+        var sent = await world.PostAsync(ScreenPaths.Criteria, typed);
+        var before = (await world.GetAsync(sent.Location!)).Page;
 
         var again = await world.PostAsync(ScreenPaths.Criteria, typed);
         var page = (await world.GetAsync(again.Location!)).Page;
 
         Assert.Equal((HttpStatusCode.SeeOther, "1"), (again.Status, await world.ScalarAsync("SELECT count(*)::text FROM content.criterion_decision")));
+        Assert.DoesNotContain(CriterionScreen.AlreadyInForce, before, StringComparison.Ordinal);
         Assert.Contains(CriterionScreen.AlreadyInForce, page, StringComparison.Ordinal);
         Assert.DoesNotContain("Decisão registrada", page, StringComparison.Ordinal);
     }
@@ -42,12 +44,14 @@ public sealed class CurationTextSentAgainRouteTests
             [GlossaryEntryScreen.ContextField] = "zqx-contexto",
             [GlossaryEntryScreen.ExampleField] = "zqx-exemplo",
         };
-        _ = await world.PostAsync(ScreenPaths.Glossary, typed);
+        var sent = await world.PostAsync(ScreenPaths.Glossary, typed);
+        var before = (await world.GetAsync(sent.Location!)).Page;
 
         var again = await world.PostAsync(ScreenPaths.Glossary, typed);
         var page = (await world.GetAsync(again.Location!)).Page;
 
         Assert.Equal((HttpStatusCode.SeeOther, "1"), (again.Status, await world.ScalarAsync("SELECT count(*)::text FROM content.glossary_entry")));
+        Assert.DoesNotContain(GlossaryEntryScreen.AlreadyInForce, before, StringComparison.Ordinal);
         Assert.Contains(GlossaryEntryScreen.AlreadyInForce, page, StringComparison.Ordinal);
         Assert.DoesNotContain("Verbete registrado", page, StringComparison.Ordinal);
     }

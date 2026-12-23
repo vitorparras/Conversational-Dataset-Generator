@@ -5,9 +5,12 @@ using Core.Persistence.Content;
 using Core.Persistence.Content.Arbitrating;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Emptying;
+using Core.Persistence.Content.Rerun;
 using Core.Persistence.Custody.Chain;
+using Core.Persistence.People;
 using Core.Persistence.Tests.Content;
 using Core.Persistence.Tests.Fixtures;
+using NpgsqlTypes;
 
 namespace Core.Persistence.Tests.Campaigning;
 
@@ -74,9 +77,19 @@ internal sealed class DivergenceCase : IAsyncDisposable
         Assert.NotEqual(0, await SeededAssignments.GiveAsync(World.Content.DataSource, 1, World.Curator, await World.Content.PersonAsync(Name), Item));
     }
 
-    internal Task<IReadOnlyList<CampaignItemStanding>> StandingsAsync() => Divergences.StandingsAsync(1, Campaign.Id, World.Arbiter, Token);
+    /// <summary>Where each item of the campaign stands, as the counts of the campaign are made over it.</summary>
+    internal async Task<IReadOnlyList<Standing>> StandingsAsync()
+    {
+        await using var transaction = await ContentTransaction.BeginAsync(World.Content.DataSource, Assigning, 1, Token);
+        return await RerunRows.RowsAsync(
+            transaction.AsCustodyScope(),
+            ContentQueries.ReadCampaignStandings,
+            [new("campaign", NpgsqlDbType.Bigint, Campaign.Id), new("annotation", NpgsqlDbType.Text, PersonFunctions.Annotation)],
+            row => new Standing(row.GetInt64(0), row.IsDBNull(1) ? null : row.GetInt64(1), row.IsDBNull(2) ? null : row.GetBoolean(2), row.GetBoolean(3), row.GetBoolean(4)),
+            Token);
+    }
 
-    internal async Task<CampaignItemStanding> StandingOfAsync(long item) => Assert.Single(await StandingsAsync(), standing => standing.ItemId == item);
+    internal async Task<Standing> StandingOfAsync(long item) => Assert.Single(await StandingsAsync(), standing => standing.ItemId == item);
 
     /// <summary>What waits for the person in the domain, in the page asked, of as many as given.</summary>
     internal Task<WaitingDivergences> QueueAsync(long person, int domain = 1, int page = 1, int size = 50) => Divergences.QueueAsync(domain, person, new DivergenceRequest(page, size), Token);
@@ -131,4 +144,7 @@ internal sealed class DivergenceCase : IAsyncDisposable
     }
 
     public ValueTask DisposeAsync() => opened.DisposeAsync();
+
+    /// <summary>An item of the campaign: its divergence, whether the resolution chose a reading, whether everyone it is with read it and whether any independent reading decided.</summary>
+    internal sealed record Standing(long ItemId, long? DivergenceId, bool? Chose, bool Read, bool Decided);
 }

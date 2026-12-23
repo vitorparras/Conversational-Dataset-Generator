@@ -213,8 +213,6 @@ public sealed class BlindArbitrationTests
         Assert.Empty(queued.Open);
         Assert.Empty(elsewhere.Open);
         Assert.Null(await ready.Divergences.ReadAsync(1, divergence, ready.World.Curator, Token));
-        Assert.Empty(await ready.Divergences.StandingsAsync(1, ready.Campaign.Id, ready.World.Curator, Token));
-        Assert.Empty(await ready.Divergences.StandingsAsync(2, ready.Campaign.Id, ready.World.Arbiter, Token));
     }
 
     private static async Task<(long First, long Second, long Divergence)> DivergeWithSupportAsync(DivergenceCase ready)

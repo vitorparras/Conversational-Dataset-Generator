@@ -17,7 +17,6 @@ from ci.shared.areas_doc import Area
 from ci.shared.csharp_tokens import tokens
 
 from . import fakes
-from .test_measured_cost import AREAS
 
 FILE = "A.cs"
 BODY = "\n".join(f"        if (n > {n} && Run(n)) {{ total += {n}; }}" for n in range(12))
@@ -148,7 +147,7 @@ class RepositoryCutTests(unittest.TestCase):
     def setUp(self) -> None:
         self.root = fakes.CI.parents[1]
         self.table = areas_doc.read_areas(self.root).areas
-        self.every = {a: self.pieces(a) for a in self.table if a.prefix in AREAS}
+        self.every = {a: self.pieces(a) for a in self.table if a.prefix in measured_cost.MEASURED}
         self.long = [p for every in self.every.values() for p in every if p.pieces]
 
     def pieces(self, area: Area) -> list[Slice]:
@@ -156,7 +155,7 @@ class RepositoryCutTests(unittest.TestCase):
         return [] if core is None else mutation_core.pieces(self.root, core)
 
     def test_every_node_of_each_member_is_in_exactly_one_part(self) -> None:
-        self.assertEqual({a.prefix for a in self.every}, set(AREAS))
+        self.assertEqual({a.prefix for a in self.every}, set(measured_cost.MEASURED))
         self.assertGreater(len(self.long), 0)
 
         for area, every in self.every.items():
@@ -175,7 +174,8 @@ class RepositoryCutTests(unittest.TestCase):
         return sorted(at for at in near if member.start <= at <= member.end)
 
     def test_the_table_cuts_every_member_above_the_longest_and_no_other(self) -> None:
-        held = [s for seconds in measured_cost.MEASURED.values() for s in seconds.values()]
+        files = [held for area in measured_cost.MEASURED.values() for held in area.values()]
+        held = [seconds for file in files for seconds in file.values()]
         timed = [s for s in held if isinstance(s, tuple)]
 
         self.assertEqual([s for s in held if isinstance(s, int) and s > LONGEST], [])

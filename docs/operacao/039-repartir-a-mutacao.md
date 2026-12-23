@@ -29,9 +29,9 @@ Os tokens não dizem quantos testes alcançam um método. Em três áreas, `Core
 `Core.Persistence.Ingestion` e `Core.Persistence.People`, os membros pesam pelo **tempo medido**
 dos seus mutantes: segundos por trecho da declaração, num arquivo `seconds_<área>.py` por área em
 `tools/ci/mutation/`, divididos pelo que um token pesa (0,6 s). Estão neles os que levaram 10 s ou
-mais. O outro membro de um arquivo da tabela, medido abaixo disso ou novo, pesa pelos tokens, até
-10 s (`UNLISTED`), e o de arquivo sem entrada, só pelos tokens. A tabela só muda o corte, nunca o
-que conta.
+mais. O outro membro da área, medido abaixo disso ou novo, também o de arquivo sem entrada, pesa
+pelos tokens, até 10 s (`UNLISTED`), salvo o que roda a suíte inteira, que não tem esse limite. A
+tabela só muda o corte, nunca o que conta.
 
 ## Quando e como refazer a tabela
 

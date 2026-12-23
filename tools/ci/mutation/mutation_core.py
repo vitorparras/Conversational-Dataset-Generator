@@ -98,7 +98,9 @@ def pieces(root: Path, core: CoreTarget) -> list[Slice]:
         piece
         for name, cut in found.items()
         for (a, b, _), weights in zip(
-            cut, measured(texts[name], cut, f"{core.project}/{name}"), strict=True
+            cut,
+            measured(texts[name], cut, f"{core.project}/{name}", core.area.prefix),
+            strict=True,
         )
         for piece in inside(name, texts[name], (a, b), weights)
     ]

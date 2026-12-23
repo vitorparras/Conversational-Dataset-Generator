@@ -29,11 +29,11 @@ internal static class ScreensAttack
         [
             .. ways.Select(way => numbers.Select(number => number.Counts(way[Array.IndexOf(moments, number.Moment)]) ? 1 : 0).ToArray()).DistinctBy(string.Concat),
         ];
-        List<int[]> sums = [];
+        List<(int Index, int Item)[]> sums = [];
         Try(new int[numbers.Count], 0, terms, 0);
         int[] weighed = [.. numbers.Index().Where(number => number.Item.Weighed).Select(number => number.Index)];
         var open = Open(sums);
-        var alone = Open([.. sums.Where(sum => sum.Index().All(term => term.Item == 0 || numbers[term.Index].Weighed))]);
+        var alone = Open([.. sums.Where(sum => sum.All(term => numbers[term.Index].Weighed))]);
         int[] agreed = [.. alone.Order()];
         var known = AgreementAlone.GroupsOf([.. weighed.Select(number => agreed.Select(way => counted[way][number]).ToArray())], agreed.Length)
             .Select(group => Key(agreed.Where((way, column) => group[column] == 1 && open.Contains(way))))
@@ -43,13 +43,13 @@ internal static class ScreensAttack
 
         IEnumerable<string> Settled()
         {
-            int[][] settled = [.. sums.Where(sum => sum.Index().All(term => term.Item == 0 || numbers[term.Index].Settled))];
+            (int Index, int Item)[][] settled = [.. sums.Where(sum => sum.All(term => numbers[term.Index].Settled))];
             var left = Open(settled);
             return settled.Where(sum => IsGroup(sum, left)).Select(sum => Key(Members(sum, left).Where(open.Contains)));
         }
 
         // A group of none leaves its ways out, and with fewer ways other sums become groups.
-        HashSet<int> Open(IReadOnlyList<int[]> told)
+        HashSet<int> Open(IReadOnlyList<(int Index, int Item)[]> told)
         {
             var left = Enumerable.Range(0, counted.Length).ToHashSet();
             while (told.Where(sum => Told(sum) == 0 && IsGroup(sum, left)).SelectMany(sum => Members(sum, left)).ToArray() is { Length: > 0 } nobody)
@@ -64,7 +64,7 @@ internal static class ScreensAttack
         {
             if (left < terms && told >= 0 && told < limit)
             {
-                sums.Add([.. signs]);
+                sums.Add([.. signs.Index().Where(term => term.Item != 0)]);
             }
 
             for (var next = from; left > 0 && next < numbers.Count; next++)
@@ -79,11 +79,11 @@ internal static class ScreensAttack
             }
         }
 
-        long Told(int[] sum) => sum.Index().Sum(term => term.Item * numbers[term.Index].Told);
-        int Times(int[] sum, int way) => sum.Index().Sum(term => term.Item * counted[way][term.Index]);
-        bool IsGroup(int[] sum, HashSet<int> among) => among.All(way => Times(sum, way) is 0 or 1);
-        int[] Members(int[] sum, HashSet<int> among) => [.. among.Where(way => Times(sum, way) == 1)];
+        long Told((int Index, int Item)[] sum) => sum.Sum(term => term.Item * numbers[term.Index].Told);
+        int Times((int Index, int Item)[] sum, int way) => sum.Sum(term => term.Item * counted[way][term.Index]);
+        bool IsGroup((int Index, int Item)[] sum, HashSet<int> among) => among.All(way => Times(sum, way) is 0 or 1);
+        int[] Members((int Index, int Item)[] sum, HashSet<int> among) => [.. among.Where(way => Times(sum, way) == 1)];
         string Key(IEnumerable<int> group) => string.Join(',', group.Order());
-        string Said(int[] sum) => string.Join(' ', sum.Index().Where(term => term.Item != 0).Select(term => $"{(term.Item > 0 ? '+' : '-')} {numbers[term.Index].Told} {numbers[term.Index].Name} at {numbers[term.Index].Moment:F3}")) + $" = {Told(sum)}";
+        string Said((int Index, int Item)[] sum) => string.Join(' ', sum.Select(term => $"{(term.Item > 0 ? '+' : '-')} {numbers[term.Index].Told} {numbers[term.Index].Name} at {numbers[term.Index].Moment:F3}")) + $" = {Told(sum)}";
     }
 }

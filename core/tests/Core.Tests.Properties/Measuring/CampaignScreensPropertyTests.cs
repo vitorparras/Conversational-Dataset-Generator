@@ -21,7 +21,7 @@ public sealed class CampaignScreensPropertyTests
     [InlineData(3)]
     [InlineData(5)]
     [InlineData(10)]
-    public void OnlyTheAnswersOfTheOpinionGiveASmallGroupBack(int limit) => PropertyRunner.FromProcess().Check(DrawnCampaign.Judged, campaign => _ = GivenBackByAnswers(campaign, limit, terms: 4));
+    public void OnlyTheAnswersOfTheOpinionGiveASmallGroupBack(int limit) => PropertyRunner.FromProcess().Check(DrawnCampaign.Judged, campaign => _ = GivenBackByAnswers(campaign, limit, terms: 4, byAYes: false));
 
     // Of 327 read or half read by two, 6 divergences open and 1 resolved; and of 305, 5 nobody read and no divergence open: the sums of the three screens gave the 6 with the 1, and the 5.
     [Theory]
@@ -111,8 +111,9 @@ public sealed class CampaignScreensPropertyTests
     }
 
     /// <summary>Fails when the screens give a small group back, save one that a yes of the opinion gives back with what was told before it: the opinion never hides an answer.</summary>
-    /// <returns>Whether a yes gave one back.</returns>
-    private static bool GivenBackByAnswers(DrawnCampaign campaign, int limit, int terms)
+    /// <param name="byAYes">Whether to look also for what a yes gives back, which fails nothing by itself.</param>
+    /// <returns>Whether a yes gave one back, when looked for.</returns>
+    private static bool GivenBackByAnswers(DrawnCampaign campaign, int limit, int terms, bool byAYes = true)
     {
         HashSet<(string, double)> told = [];
         var byAnswers = false;
@@ -128,7 +129,7 @@ public sealed class CampaignScreensPropertyTests
 
             var givenBack = GivenBack(withTheYes: true);
             Assert.True(givenBack is [], string.Join('\n', givenBack));
-            byAnswers |= numbers.Any(number => number.IsYes) && GivenBack(withTheYes: false) is not [];
+            byAnswers |= byAYes && numbers.Any(number => number.IsYes) && GivenBack(withTheYes: false) is not [];
             told.UnionWith(numbers.Select(number => (number.Name, number.Moment)));
         }
 

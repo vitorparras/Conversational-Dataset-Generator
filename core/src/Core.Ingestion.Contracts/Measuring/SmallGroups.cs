@@ -31,7 +31,7 @@ public sealed class SmallGroups
     /// Whether a screen, put together with the others, gives back the count of a small group. What the agreement and the total of the campaign give back by themselves is weighed elsewhere, and what the
     /// others already give back no longer depends on the screen: neither is of it.
     /// </summary>
-    /// <param name="others">What each screen before it told, the last published last.</param>
+    /// <param name="others">What each screen before it told; the ones of the same counts are taken in the order given.</param>
     /// <param name="screen">What the screen would tell.</param>
     public bool GivenBackBy(IReadOnlyCollection<CampaignScreen> others, CampaignScreen screen)
     {
@@ -50,7 +50,7 @@ public sealed class SmallGroups
     private bool GivenBackBy(CampaignScreen[] screens, int[] moments, CampaignScreen last)
     {
         var numbers = screens.SelectMany((screen, at) => screen.Numbers().Select(number => (Moment: moments[at], number.Counts, number.Told, number.Weighed, Before: !ReferenceEquals(screen, last)))).ToArray();
-        var ways = ItemStanding.Paths(screens.Length, everyoneTwice, OfOneReason).Select(path => numbers.Select(number => number.Counts(path[number.Moment]) ? 1d : 0d).ToArray()).DistinctBy(string.Concat).ToArray();
+        var ways = ItemStanding.Paths(screens.Length, everyoneTwice, OfOneReason).Select(path => numbers.Select(number => number.Counts(path[number.Moment]) ? 1d : 0d).ToArray()).DistinctBy(way => new string([.. way.Select(counted => counted > 0 ? '1' : '0')])).ToArray();
 
         // One row for each count told: one or zero for each way an item may go, by whether it is counted, and at the end the count. Ways no count tells apart are one.
         double[][] rows = [.. numbers.Select((number, row) => (double[])[.. ways.Select(way => way[row]), number.Told])];

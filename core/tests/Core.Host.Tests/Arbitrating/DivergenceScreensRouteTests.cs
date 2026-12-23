@@ -214,6 +214,7 @@ public sealed class DivergenceScreensRouteTests
         Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
         Assert.Contains(DivergenceScreen.MotiveOfTheOther, refused.Page, StringComparison.Ordinal);
         Assert.NotNull(MainOf(refused.Page).QuerySelector($"input[name='{DivergenceScreen.DecisionField}'][value='{DivergenceTexts.First}'][checked]"));
+        Assert.Null(MainOf(refused.Page).QuerySelector(".sample__text"));
         Assert.Equal(["0"], await world.Marking.ReadAsync("SELECT count(*)::text FROM content.resolution"));
     }
 

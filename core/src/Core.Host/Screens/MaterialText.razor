@@ -63,7 +63,7 @@
             <ol class="paged-list">
                 @foreach (var part in Block)
                 {
-                    <li>
+                    <li class="@(part.ItemId == Shown.Target ? PartHead.TargetClass : null)">
                         <PartHead Part="part" Total="Shown.Total" Target="Shown.Target" ReadOnly="@Shown.ReadOnly.Contains(part.ItemId)" />
                         @if (Texts?.GetValueOrDefault(part.ItemId) is { Outcome: ContentReadOutcome.Read, Text: { } text })
                         {

@@ -44,4 +44,17 @@ public sealed class MeasurementScreenTests(BrowserFixture browser, MeasurementHo
         await RealBackgroundContrast.AssertAaAsync(tab.Page);
         await ModeCapture.SaveAsync(tab.Page, size, $"concordancia-{slug}");
     }
+
+    [Fact]
+    public async Task ActionsOfTheMeasurementStandOnOneLineOnTheDesk()
+    {
+        await using var tab = await ScreenSession.SignedInAsync(browser, fixture.Host, fixture.Host.Auditor);
+        await tab.Page.SetViewportSizeAsync(1366, 768);
+        _ = await tab.Page.GotoAsync(MeasurementPieceCase.AddressOf("resumo"));
+        await Expect(tab.Page.GetByRole(AriaRole.Link, new() { Name = "Anteriores", Exact = true })).ToBeVisibleAsync();
+
+        var lines = await tab.Page.Locator(".actions .button").EvaluateAllAsync<double[]>("found => [...new Set(found.map(one => one.getBoundingClientRect().top))]");
+
+        Assert.Single(lines);
+    }
 }

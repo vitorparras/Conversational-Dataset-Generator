@@ -64,6 +64,42 @@ public sealed class CampaignScreenTests(BrowserFixture browser, ReversalHostFixt
     }
 
     [Theory]
+    [InlineData(EmptyingPages.PhoneWidth)]
+    [InlineData(320)]
+    public async Task ActionsOfTheCampaignStayInSightOnThePhoneAndCoverNoFocus(int width)
+    {
+        await using var tab = await DeclaringAsync();
+        var page = tab.Page;
+        await FillAsync(page);
+        await page.Locator("#conferir").ClickAsync();
+        await page.Locator("#abrir").ClickAsync();
+        await Expect(page.GetByText("Aberta em")).ToBeVisibleAsync();
+        await page.SetViewportSizeAsync(width, EmptyingPages.PhoneHeight);
+        await AssertInSightAsync(page, "Ver atribuição");
+
+        _ = await page.GotoAsync(ScreenPaths.CampaignClose);
+        await page.Locator("#encerrar").ClickAsync();
+        await Expect(page.GetByText("Encerrada em")).ToBeVisibleAsync();
+        await AssertInSightAsync(page, "Declarar outra campanha");
+    }
+
+    [Fact]
+    public async Task EveryValueOfTheReviewStandsBesideItsTermOnTheDesk()
+    {
+        await using var tab = await DeclaringAsync();
+        var page = tab.Page;
+        await page.SetViewportSizeAsync(1366, 768);
+        await FillAsync(page);
+        await page.Locator("#conferir").ClickAsync();
+        await Expect(page.Locator("#abrir")).ToBeInViewportAsync(new() { Ratio = 1 });
+
+        var beside = await page.Locator(".facts__item").EvaluateAllAsync<bool[]>("found => found.map(one => one.children[0].getBoundingClientRect().right <= one.children[1].getBoundingClientRect().left)");
+
+        Assert.NotEmpty(beside);
+        Assert.DoesNotContain(false, beside);
+    }
+
+    [Theory]
     [InlineData("Light")]
     [InlineData("Dark")]
     public async Task EveryScreenOfTheCampaignIsAccessible(string named)
@@ -151,6 +187,15 @@ public sealed class CampaignScreenTests(BrowserFixture browser, ReversalHostFixt
         await Expect(page.GetByRole(AriaRole.Link, new() { Name = action, Exact = true })).ToBeInViewportAsync(new() { Ratio = 1 });
         Assert.Equal(0, await page.EvaluateAsync<int>(EmptyingPages.Overflow));
         Assert.InRange(await page.EvaluateAsync<int>("() => document.documentElement.scrollHeight"), 1, 768);
+    }
+
+    /// <summary>The main action is whole on the screen before anything scrolls, and what takes the focus above the bar is not under it.</summary>
+    private static async Task AssertInSightAsync(IPage page, string action)
+    {
+        await Expect(page.GetByRole(AriaRole.Link, new() { Name = action, Exact = true })).ToBeInViewportAsync(new() { Ratio = 1 });
+        await page.Locator(".more > summary").FocusAsync();
+        Assert.True(await page.EvaluateAsync<bool>("() => document.activeElement.getBoundingClientRect().bottom <= document.querySelector('.actions--foot').getBoundingClientRect().top"));
+        Assert.Equal(0, await page.EvaluateAsync<int>(EmptyingPages.Overflow));
     }
 
     private static async Task AssertAccessibleAsync(IPage page, MediaMode mode, string capture)

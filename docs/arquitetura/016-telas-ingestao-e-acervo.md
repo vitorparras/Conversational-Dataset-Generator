@@ -38,7 +38,8 @@ na versão que a função alcança ([006](../privacidade/006-acesso.md)).
   abre o formulário já com o termo, e o endereço leva só o número dela. O verbete gravado assim
   encerra os registros daquela palavra, e os dois valem juntos ou nenhum vale; nada se encerra
   sozinho. Se a dúvida deixou de estar aberta até o envio, nada é gravado: a tela avisa e mantém o
-  digitado, e enviar de novo grava o verbete sem ela. A lista não abre texto de item.
+  digitado, e enviar de novo grava o verbete sem ela. A lista não abre texto de item. Gravado o
+  verbete, o aviso leva à K3, e o formulário volta vazio, com as dúvidas que restam abaixo.
 - Antes de gravar o verbete ou a decisão de critério, o sistema procura dado pessoal no texto, com o
   reconhecimento do material que entra. Se acha, nada é gravado: cada campo diz o tipo, como "parece
   ter nome de pessoa", e o digitado volta. A Curadoria reescreve ou marca que conferiu e que não é

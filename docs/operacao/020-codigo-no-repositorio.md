@@ -41,7 +41,7 @@ Da raiz do repositório. Cada script de `tools/ci` é o mesmo que a verificaçã
 | `python tools/ci/changes.py --base origin/main` | Se o diff pede os jobs pesados da CI |
 | `python tools/ci/mutate.py --modules` | Os jobs de mutação, um por módulo crítico ou parte dele; `--module <job>` muta um deles |
 | `python tools/verify-docs/verify.py` | A verificação de texto |
-| `dotnet test core/Core.slnx` | Os testes do núcleo, inclusive o `Core.Tests.Architecture`; na CI, as pernas sem banco, com banco e da arquitetura rodam em paralelo |
+| `dotnet test core/Core.slnx` | Os testes do núcleo, inclusive o `Core.Tests.Architecture`; na CI, as pernas sem banco, com banco (duas) e da arquitetura rodam em paralelo |
 | `uv run --directory language-service pytest` | Os testes do serviço |
 | `python -m ruff check --config ruff.toml tools language-service` e `python -m pyright tools language-service` | O lint e os tipos das ferramentas e do serviço; o formato, com `python -m ruff format --check --config ruff.toml` |
 | `docker compose up -d --wait` | A instalação inteira pelo `compose.yml` da raiz, com o `.env` copiado do `.env.example`; `database` no fim sobe só o banco, como no [README](../../README_PT-BR.md) |

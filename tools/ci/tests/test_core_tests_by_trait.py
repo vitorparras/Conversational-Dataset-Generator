@@ -20,6 +20,10 @@ def marked(category: str) -> str:
     return f'[Trait("Category", "{category}")]\npublic class ZqxTests\n{{\n{FACT}}}\n'
 
 
+def tested(call: str) -> str:
+    return re.findall(r"--project core/tests/([^/]+)/", call)[0]
+
+
 class CoreTestsByTraitTests(unittest.TestCase):
     def setUp(self) -> None:
         self._tmp = tempfile.TemporaryDirectory()
@@ -189,6 +193,49 @@ class CoreTestsByTraitTests(unittest.TestCase):
 
         self.assertEqual(code, 1)
         self.assertTrue(any("Zqx.B.Tests" in line for line in output))
+
+    def test_the_two_legs_together_run_every_project_once_a_new_one_too(self) -> None:
+        names = ["Zqx.A.Tests", "Zqx.Host.Tests", "Zqx.Host.Tests.New", "Zqx.New.Tests"]
+        for name in names:
+            self.project(name, marked("Database"))
+
+        first, _, own = self.run_script("Database", "out", "apenas", "Zqx.Host.Tests")
+        # the file of calls keeps those of the first leg
+        second, _, both = self.run_script("Database", "out", "exceto", "Zqx.Host.Tests")
+
+        self.assertEqual((first, second), (0, 0))
+        self.assertEqual([tested(call) for call in own], ["Zqx.Host.Tests"])
+        self.assertEqual(sorted(tested(call) for call in both), names)
+
+    def test_a_leg_fails_when_a_project_of_it_ran_no_test(self) -> None:
+        self.project("Zqx.A.Tests", marked("Database"))
+        self.project("Zqx.B.Tests", marked("Database"))
+        self.project("Zqx.Host.Tests", marked("Database"))
+        self.exits(Zqx_B_Tests=8, Zqx_Host_Tests=8)
+
+        for pick in ("apenas", "exceto"):
+            with self.subTest(pick=pick):
+                code, _, _ = self.run_script("Database", "out", pick, "Zqx.Host.Tests")
+
+                self.assertEqual(code, 1)
+
+    def test_a_leg_of_a_project_with_no_marked_test_fails(self) -> None:
+        self.project("Zqx.A.Tests", marked("Database"))
+
+        for pick in ("apenas", "exceto"):
+            with self.subTest(pick=pick):
+                code, output, calls = self.run_script("Database", "out", pick, "Zqx.Gone.Tests")
+
+                self.assertEqual((code, calls), (1, []))
+                self.assertIn("Zqx.Gone.Tests não tem teste marcado Category=Database", output)
+
+    def test_a_leg_with_no_project_named_fails_before_any_run(self) -> None:
+        self.project("Zqx.A.Tests", marked("Database"))
+
+        code, _, calls = self.run_script("Database", "out", "exceto")
+
+        self.assertNotEqual(code, 0)
+        self.assertEqual(calls, [])
 
     def test_with_algum_a_project_without_tests_run_is_tolerated_if_another_ran(self) -> None:
         self.project("Zqx.A.Tests", marked("RealService"))

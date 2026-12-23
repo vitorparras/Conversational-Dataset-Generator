@@ -21,8 +21,9 @@ a contagem de categoria ou de pessoa que mudou pouco. Quando uma repetida entra 
 estava medida, a base não muda, e só a total e a parcial aparecem.
 
 **O que se descobre.** De 24 itens, com 20 iguais, para 26, com 21: são 2 novos, e um divergiu. Só
-quem avalia o domínio vê, sem texto nem número de item. A parte dos sorteios em que deu para saber a
-categoria dos novos, com limite 5:
+quem avalia o domínio vê, sem texto nem número de item, e quem leu os novos não aparece. Às vezes
+sobra a categoria de um deles, e isso é exceção aceita. A parte dos sorteios em que deu para
+sabê-la, com limite 5:
 
 | Itens antes | Sem o alfa: de todos | Sem o alfa: de algum | Com o alfa: de todos | Com o alfa: de algum |
 |---|---|---|---|---|

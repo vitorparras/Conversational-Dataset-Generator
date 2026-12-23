@@ -192,6 +192,28 @@ public sealed class ContentArgumentGuardTests
     }
 
     [Fact]
+    public async Task PageOfTheDivergencesThatIsMissingOrTakesNothingIsRefused()
+    {
+        using var dataSource = Unreachable();
+        var divergences = new Divergences(dataSource, TimeProvider.System);
+
+        Assert.Equal(
+            ["asked", "asked.Take"],
+            [
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => divergences.QueueAsync(1, 1, null!, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => divergences.QueueAsync(1, 1, new DivergenceRequest(1, 0), Token))).ParamName,
+            ]);
+    }
+
+    [Fact]
+    public async Task RecordingNoVersionOfTheTaxonomyFindsNoDefectAndOpensNoConnection()
+    {
+        using var dataSource = Unreachable();
+
+        Assert.Null(await new TaxonomyVersions(dataSource).RecordAsync([], (_, _) => ["zqx-defect"], Token));
+    }
+
+    [Fact]
     public void SpansOfTheSupportThatAreMissingAreRefused() =>
         Assert.Equal("spans", Assert.Throws<ArgumentNullException>(() => AnnotationSupport.LinesOf(null!)).ParamName);
 

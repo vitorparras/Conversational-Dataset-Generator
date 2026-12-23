@@ -179,6 +179,7 @@ public sealed class BlindArbitrationTests
 
         var queued = await ready.QueueAsync(ready.World.Arbiter, page: asked, size: 1);
 
+        Assert.Equal((1, 1), (whole.Page, whole.PageCount));
         Assert.Equal((page, 2), (queued.Page, queued.PageCount));
         Assert.Equal(whole.Open[page - 1].Id, Assert.Single(queued.Open).Id);
         Assert.Equal([new CampaignDivergences(1, 2, whole.Open[0].OpenedAt)], queued.ByCampaign);

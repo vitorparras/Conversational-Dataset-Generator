@@ -27,7 +27,8 @@ contém ao menos um desses argumentos e nenhum outro mutante que o Stryker tenha
 blocos já ficam fora da conta hoje: a regra só mantém isso.
 
 **Content continua em 48 partes, cortadas pelo tempo medido** nos 58 membros mais caros, e
-**Agreement passa de 1 para 4**. Migrations fica em 4. As outras áreas mantêm o corte que têm.
+**Agreement passa de 1 para 5**, com folga para o que a fase ainda acrescenta: 4 dariam uns 16
+minutos. Migrations fica em 4. As outras áreas mantêm o corte que têm.
 
 Não mudam os 20 minutos por parte, os 20 % de sobreviventes, os jobs obrigatórios nem a versão do
 Stryker.

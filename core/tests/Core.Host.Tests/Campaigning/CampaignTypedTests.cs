@@ -57,12 +57,25 @@ public sealed class CampaignTypedTests
     [InlineData("-1", null)]
     [InlineData("zqx", null)]
     [InlineData("99999999999", null)]
-    public void SharesAndDaysAreWholeNumbers(string typed, int? expected)
+    public void SharesAreWholeNumbers(string typed, int? expected)
     {
-        var declared = Typed(("dupla", typed), ("volta", typed), ("dias", typed)).Declared();
+        var declared = Typed(("dupla", typed), ("volta", typed)).Declared();
 
-        Assert.Equal((expected, expected, expected), (declared.PairPercent, declared.RepeatPercent, declared.RepeatDays));
+        Assert.Equal((expected, expected), (declared.PairPercent, declared.RepeatPercent));
     }
+
+    [Theory]
+    [InlineData("12", 12)]
+    [InlineData(" 0 ", 0)]
+    [InlineData("366", 366)]
+    [InlineData("", null)]
+    [InlineData("  ", null)]
+    [InlineData("1,5", -1)]
+    [InlineData("-1", -1)]
+    [InlineData("zqx", -1)]
+    [InlineData("99999999999", -1)]
+    public void DaysThatAreNotAWholeNumberAreNotTakenAsLeftBlank(string typed, int? expected) =>
+        Assert.Equal(expected, Typed(("volta", "0"), ("dias", typed)).Declared().RepeatDays);
 
     [Fact]
     public void WhoIsNotANumberIsNobodyOfTheDomain() => Assert.Equal([0L, 4L], Typed(("quem", new StringValues(["zqx", "4"]))).Declared().People);

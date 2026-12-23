@@ -70,19 +70,10 @@ public sealed class CampaignDrawRedoneTests
 
         foreach (var item in pairs)
         {
-            (string First, string Second)? chosen = null;
-            foreach (var first in Unread(item))
-            {
-                foreach (var second in Unread(item).Where(code => string.CompareOrdinal(code, first) > 0))
-                {
-                    if (chosen is not { } best || Weight(first, second).CompareTo(Weight(best.First, best.Second)) < 0)
-                    {
-                        chosen = (first, second);
-                    }
-                }
-            }
-
-            var (one, other) = chosen!.Value;
+            // On a tie, the first of them in the order of the codes, which is the order they are listed in.
+            var able = Unread(item);
+            var (one, other) = able.SelectMany(first => able.Where(code => string.CompareOrdinal(code, first) > 0), (first, second) => (First: first, Second: second))
+                .MinBy(pair => Weight(pair.First, pair.Second));
             together[one + other] = together.GetValueOrDefault(one + other) + 1;
             lists[one].Add(item);
             lists[other].Add(item);

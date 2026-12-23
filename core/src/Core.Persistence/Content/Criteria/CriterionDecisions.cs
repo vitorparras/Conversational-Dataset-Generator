@@ -79,7 +79,7 @@ public sealed class CriterionDecisions
 
             if (draft.Replaces is null && await IsRecordedAsync(transaction.AsCustodyScope(), (domainId, personId), draft, cancellationToken).ConfigureAwait(false))
             {
-                return CriterionOutcome.Recorded;
+                return CriterionOutcome.AlreadyRecorded;
             }
 
             try

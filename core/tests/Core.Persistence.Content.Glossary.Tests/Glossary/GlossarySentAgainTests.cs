@@ -31,7 +31,7 @@ public sealed class GlossarySentAgainTests
             "SELECT 1",
             sessions: 2);
 
-        Assert.Equal([GlossaryOutcome.Recorded, GlossaryOutcome.Recorded], recordings.Select(recording => recording.Outcome));
+        Assert.Equal([GlossaryOutcome.Recorded, GlossaryOutcome.AlreadyRecorded], recordings.Select(recording => recording.Outcome).Order());
         Assert.Equal((1L, confirmations), (await world.InDomainAsync(1, Count), await world.ScalarAsync(Confirmations)));
     }
 
@@ -60,9 +60,9 @@ public sealed class GlossarySentAgainTests
         var entry = Entry with { CommonMeaning = null, Distinction = null };
         await RecordedAsync(world, entry);
 
-        await RecordedAsync(world, entry with { Term = " zqx-termo ", CommonMeaning = " " });
+        var again = await world.Glossary.RecordAsync(1, Curator, entry with { Term = " zqx-termo ", CommonMeaning = " " }, Token);
 
-        Assert.Equal(1L, await world.InDomainAsync(1, Count));
+        Assert.Equal((GlossaryOutcome.AlreadyRecorded, 1L), (again.Outcome, await world.InDomainAsync(1, Count)));
     }
 
     [DatabaseTheory]

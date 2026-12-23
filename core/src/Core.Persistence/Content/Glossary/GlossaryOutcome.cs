@@ -6,6 +6,9 @@ public enum GlossaryOutcome
     /// <summary>The entry was recorded and is in force.</summary>
     Recorded,
 
+    /// <summary>The person has the same entry in force already, and nothing was written.</summary>
+    AlreadyRecorded,
+
     /// <summary>The term, its meaning, its context or the example is missing, or one of the common meaning and the distinction came without the other, and nothing was written.</summary>
     Incomplete,
 

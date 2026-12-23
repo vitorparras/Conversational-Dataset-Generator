@@ -69,7 +69,7 @@ public sealed class CampaignTyped
             Suggestion = this[SuggestionField] switch { Yes => true, No => false, _ => null },
             Stop = stop,
             StopOn = stop is CampaignStop.OnDate && DateOnly.TryParseExact(this[StopOnField], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null,
-            Reviewed = this[VersionField] is { } version && long.TryParse(this[ItemsField], NumberStyles.None, CultureInfo.InvariantCulture, out var items) ? new CampaignReviewed(version, items) : null,
+            Reviewed = this[VersionField] is { } version && this[ItemsField] is { } items ? new CampaignReviewed(version, items) : null,
         };
     }
 

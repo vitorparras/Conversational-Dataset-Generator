@@ -81,15 +81,15 @@ public sealed class CampaignTypedTests
     [Fact]
     public void WhatTheReviewShowedIsDeclaredAndNotCarriedAgain()
     {
-        var typed = Typed(("dupla", "20"), ("versao-conferida", "zqx-1"), ("itens-conferidos", "3"));
+        var typed = Typed(("dupla", "20"), ("versao-conferida", "zqx-1"), ("itens-conferidos", "zqx-resumo"));
 
-        Assert.Equal(new CampaignReviewed("zqx-1", 3), typed.Declared().Reviewed);
+        Assert.Equal(new CampaignReviewed("zqx-1", "zqx-resumo"), typed.Declared().Reviewed);
         Assert.Equal([new("dupla", "20")], typed.Kept);
     }
 
     [Theory]
     [InlineData("versao-conferida", "zqx-1")]
-    [InlineData("itens-conferidos", "3")]
+    [InlineData("itens-conferidos", "zqx-resumo")]
     public void HalfOfWhatTheReviewShowedIsNoReview(string field, string value) => Assert.Null(Typed((field, value)).Declared().Reviewed);
 
     [Fact]

@@ -44,7 +44,7 @@ public static class CampaignRule
             (sequence, CampaignDefect.LabeledSequence),
             (!sequence && !known, CampaignDefect.FormMissing),
             (known && ground.Items == 0, CampaignDefect.NoItems),
-            (known && ground.Items > 0 && declared.Reviewed is { } reviewed && reviewed.Items != ground.Items, CampaignDefect.ItemsChanged),
+            (known && ground.Items > 0 && declared.Reviewed is { } reviewed && reviewed.Items != ground.ItemsDigest, CampaignDefect.ItemsChanged),
         ];
     }
 

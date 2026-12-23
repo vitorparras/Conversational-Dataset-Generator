@@ -50,9 +50,9 @@ A Curadoria declara tudo antes e confere numa tela o que congela: a forma do mat
 que se lê em dupla, a reapresentação, o que conta como divergência, a sugestão, o critério de parada
 e o piso, que só informa. Entram os itens aceitos, com texto e da forma escolhida no momento da
 abertura, e vale a versão da taxonomia em vigor. Ponto que falta é recusado pelo nome. Se entre a
-conferência e a abertura muda a versão da taxonomia, o número de itens ou quem anota, nada abre: a
-tela diz o que mudou e devolve o declarado. Declarar quem anota é afirmar que a pessoa foi treinada
-e qualificada.
+conferência e a abertura muda a versão da taxonomia, algum dos itens ou quem anota, nada abre: a
+tela diz o que mudou e devolve o declarado. O envio sem o que a conferência mostrou também não abre:
+volta à conferência. Declarar quem anota é afirmar que a pessoa foi treinada e qualificada.
 
 Cada domínio tem uma campanha aberta por vez. Aberta, ela não muda: o banco recusa por gatilho a
 alteração, a remoção e a entrada de pessoa ou item, e a única mudança é encerrar, uma vez. Abrir e

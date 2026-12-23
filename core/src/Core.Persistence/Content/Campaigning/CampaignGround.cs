@@ -13,6 +13,9 @@ public sealed record CampaignGround(CampaignSetting Setting, IReadOnlyList<Campa
     /// <summary>The largest percentage of the items two people can read.</summary>
     public int LargestShare { get; init; } = 100;
 
+    /// <summary>The digest of which items they are, whatever their number.</summary>
+    public string ItemsDigest { get; init; } = "";
+
     /// <summary>The items, each with who of the people declared read it before.</summary>
     internal IReadOnlyDictionary<long, IReadOnlySet<long>> Readers { get; init; } = new Dictionary<long, IReadOnlySet<long>>();
 }

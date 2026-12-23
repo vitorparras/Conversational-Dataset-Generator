@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text.Json;
 using Core.Persistence.Content.Assigning;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
@@ -39,6 +40,7 @@ internal sealed record CampaignOpening(CustodyScope Scope, CampaignDrawing Drawi
         var open = await ScalarAsync(Scope, (ContentQueries.ReadOpenCampaign, []), cancellationToken).ConfigureAwait(false);
         return new CampaignGround(Setting, annotators, readers.Count, open is not null)
         {
+            ItemsDigest = Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(readers.Keys.Order()))),
             Readers = readers,
             Pairable = pairable,
             LargestShare = Drawing.LargestShare(pairable, readers.Count),

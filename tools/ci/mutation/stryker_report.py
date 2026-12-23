@@ -21,6 +21,8 @@ BOOLEAN = "Boolean mutation"
 BLOCK = "Block removal mutation"
 #: What Stryker takes for a mutant that never ran when it decides whether a block is covered.
 OFF = frozenset({"Ignored", "CompileError"})
+#: Why Stryker ignored a mutant outside the spans of the part: another part runs it.
+ELSEWHERE = "Removed by mutate filter"
 
 
 def relative(file: str, root: Path) -> str:
@@ -48,14 +50,18 @@ def span(entry: dict[str, Any]) -> tuple[tuple[int, int], tuple[int, int]]:
 
 def hollow(entry: dict[str, Any], every: list[dict[str, Any]], skipped: list[bool]) -> bool:
     """Whether the mutant removes a block Stryker would have ignored had it run the ``skipped``
-    ones: it ignores the removal of a block that holds another mutant, and with those out the only
-    one inside this block may be gone. Such a removal never counted, so it still does not."""
+    ones and those of the pieces of its member that other parts run (`mutation_inside`): it ignores
+    the removal of a block that holds another mutant, and with those out the only one inside this
+    block may be gone. Such a removal never counted, so it still does not."""
     if entry["mutatorName"] != BLOCK or entry["status"] in OFF:
         return False
     first, last = span(entry)
+    away = [
+        out or e.get("statusReason") == ELSEWHERE for e, out in zip(every, skipped, strict=True)
+    ]
     held = [
         out
-        for other, out in zip(every, skipped, strict=True)
+        for other, out in zip(every, away, strict=True)
         if other is not entry
         and other["status"] != "CompileError"
         and (out or other["status"] != "Ignored")

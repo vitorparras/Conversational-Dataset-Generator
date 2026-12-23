@@ -26,8 +26,14 @@ passaria a contar, e a nota mudaria. O leitor do relatório tira da conta a remo
 contém ao menos um desses argumentos e nenhum outro mutante que o Stryker tenha rodado. Esses
 blocos já ficam fora da conta hoje: a regra só mantém isso.
 
-**Content continua em 48 partes, cortadas pelo tempo medido** nos 58 membros mais caros, e
-**Agreement passa de 1 para 4**. Migrations fica em 4. As outras áreas mantêm o corte que têm.
+**Content continua em 48 partes, cortadas pelo tempo medido** dos membros que levam 30 segundos ou
+mais, e **Agreement passa de 1 para 4**. Migrations fica em 4. As outras áreas mantêm o corte que
+têm.
+
+**O membro de mais de 450 segundos se corta por dentro**, em pedaços que rodam em partes
+diferentes. Cada mutante dele continua em exatamente uma parte: o que atravessa o corte fica com o
+membro. A remoção do bloco cujos mutantes ficaram em outra parte continua fora da conta, como hoje.
+A [039](../operacao/039-repartir-a-mutacao.md) diz a regra e o teste que a prova.
 
 Não mudam os 20 minutos por parte, os 20 % de sobreviventes, os jobs obrigatórios nem a versão do
 Stryker.
@@ -38,17 +44,19 @@ Stryker.
 |---|---|
 | Só aumentar as partes de Content | Com 126, mais do que cabe na matriz, a pior ainda daria uns 24 minutos |
 | Contar os blocos que sobram | Muda a nota de cada área sem que o código ou o teste mude |
-| Menos de 48 partes | Pela simulação, a pior parte fica entre 19 e 21 minutos com 44 ou 46, e entre 18,5 e 20,3 com 48 |
+| Menos de 48 partes | Com os membros inteiros, a pior parte simulada já fica entre 19 e 21 minutos com 44 ou 46 |
+| Só repartir pelo tempo, com os membros inteiros | O maior membro de Content leva 18 minutos de teste, mais os 9 do preparo |
 | Subir o teto de 20 minutos | Muda a régua, e a causa é o que ela roda à toa |
 
 ## Consequências
 
-O tempo por membro envelhece com o código. Membro novo pesa pelos tokens. Quem muda a declaração de
-um membro medido acerta a entrada dele na tabela, e o teste acusa a que sobrou. A parte que passar
-do teto pede medição nova.
+O tempo por membro envelhece com o código. Membro novo pesa pouco até ser medido. Quem muda a
+declaração de um membro medido acerta a entrada dele na tabela, e o teste acusa a que sobrou. A
+parte que passar do teto pede medição nova.
 
-O maior membro de Content, sozinho, leva uns 18,5 minutos com o preparo: a folga é pequena, e só
-dividir o método a aumenta.
+As máquinas da CI variam. O preparo de uma parte de Content levou de 6,7 a 10,4 minutos na mesma
+execução, e uma parte com os mesmos mutantes foi de 15,8 a mais de 20 minutos. A folga da pior
+parte tem de cobrir essa diferença.
 
 ## O que reabre
 

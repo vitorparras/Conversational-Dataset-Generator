@@ -146,6 +146,25 @@ class HollowBlockTests(unittest.TestCase):
     def test_the_block_without_the_argument_counts(self) -> None:
         self.assertEqual(self.read(block("Killed")), [MutantStatus.KILLED])
 
+    def test_the_block_whose_other_mutants_are_of_a_piece_another_part_runs_is_not_counted(
+        self,
+    ) -> None:
+        for reason, expected in (
+            ("Removed by mutate filter", MutantStatus.IGNORED),
+            ("Removed by block already covered filter", MutantStatus.KILLED),
+        ):
+            with self.subTest(reason):
+                away = {**statement("Ignored"), "statusReason": reason}
+
+                self.assertEqual(self.read(block("Killed"), away)[0], expected)
+
+    def test_the_block_with_a_mutant_of_another_part_and_one_that_ran_counts(self) -> None:
+        away = {**argument(), "statusReason": "Removed by mutate filter"}
+
+        found = self.read(block("Survived"), statement("Killed"), away)
+
+        self.assertEqual(found[0], MutantStatus.SURVIVED)
+
     def test_the_block_whose_argument_does_not_compile_counts(self) -> None:
         found = self.read(block("Killed"), argument("CompileError"))
 

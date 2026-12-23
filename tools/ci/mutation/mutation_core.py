@@ -18,6 +18,7 @@ from .mutant import Mutant
 from .mutation_cost import SUITE_WIDE
 from .mutation_database import DOCKER, discard_database, reusing, starts_database
 from .mutation_initial import explain, summary
+from .mutation_inside import inside
 from .mutation_judge import LanguageRun, ModuleResult, each
 from .mutation_members import slices
 from .mutation_parts import Part, Slice, module_name, parts_of, portion, share, split_module
@@ -84,8 +85,9 @@ def sources(root: Path, core: CoreTarget) -> list[str]:
 
 
 def pieces(root: Path, core: CoreTarget) -> list[Slice]:
-    """Every file of the area cut between the members of its types: what the parts deal out. The
-    spans count the characters of the text Stryker reads, byte order mark aside."""
+    """Every file of the area cut between the members of its types, and inside the ones too long
+    for a part (`inside`): what the parts deal out. The spans count the characters of the text
+    Stryker reads, byte order mark aside."""
     project = root / SOURCES / core.project
     texts = {
         name: (project / name).read_bytes().decode("utf-8-sig") for name in sources(root, core)
@@ -93,11 +95,12 @@ def pieces(root: Path, core: CoreTarget) -> list[Slice]:
     named = {name: SUITE_WIDE.get(f"{core.project}/{name}", frozenset()) for name in texts}
     found = {name: slices(text, named[name]) for name, text in texts.items()}
     return [
-        Slice(name, a, b, weight)
+        piece
         for name, cut in found.items()
-        for (a, b, _), weight in zip(
+        for (a, b, _), weights in zip(
             cut, measured(texts[name], cut, f"{core.project}/{name}"), strict=True
         )
+        for piece in inside(name, texts[name], (a, b), weights)
     ]
 
 

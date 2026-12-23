@@ -4,11 +4,12 @@ from __future__ import annotations
 
 import json
 import re
+from itertools import chain
 from pathlib import Path
 
 from .mutation_cost import SUITE_WIDE
 from .mutation_members import UNBOUNDED, slices, units
-from .mutation_parts import Slice, bare
+from .mutation_parts import Slice, bare, ranges
 
 CONCURRENCY = 1
 SPAN = re.compile(r"\{(\d+)\.\.(\d+)\}")
@@ -53,15 +54,14 @@ def excluded(project: Path, patterns: tuple[str, ...], method: str) -> tuple[str
         text = path.read_bytes().decode("utf-8-sig")
         spans = [(units(text, m.start(1)), units(text, m.end(1))) for m in argument.finditer(text)]
         if spans:
-            ranges = "".join(f"{{{start}..{end}}}" for start, end in spans)
-            found.append(f"!{path.relative_to(project).as_posix()}{ranges}")
+            found.append(f"!{path.relative_to(project).as_posix()}{ranges(spans)}")
     return tuple(found)
 
 
 def suite_only(project: Path, patterns: tuple[str, ...]) -> bool:
     """Whether the slices of files of ``project`` the patterns name all skip the coverage (`bare`):
-    a file whole or the spans of a part; never for a glob, which names a whole area, nor for a
-    file that is not there."""
+    a file whole or the spans of a part; never for a glob, which names a whole area, for a file
+    that is not there, nor for a piece of a member, which holds no slice whole."""
     held: list[Slice] = []
     for pattern in patterns:
         name = pattern.partition("{")[0]
@@ -71,7 +71,8 @@ def suite_only(project: Path, patterns: tuple[str, ...]) -> bool:
         spans = [(int(a), int(b)) for a, b in SPAN.findall(pattern)] or [(0, UNBOUNDED)]
         named = SUITE_WIDE.get(f"{project.name}/{name}", frozenset())
         cut = slices(path.read_bytes().decode("utf-8-sig"), named)
-        held += [
-            Slice(name, a, b, w) for a, b, w in cut if any(s <= a and b <= e for s, e in spans)
-        ]
+        whole = [[Slice(name, a, b, w) for a, b, w in cut if s <= a and b <= e] for s, e in spans]
+        if not all(whole):
+            return False
+        held += chain.from_iterable(whole)
     return bool(held) and bare(held)

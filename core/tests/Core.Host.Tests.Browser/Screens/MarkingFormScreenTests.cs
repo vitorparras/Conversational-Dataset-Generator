@@ -536,6 +536,29 @@ public sealed class MarkingFormScreenTests(BrowserFixture browser, ReversalHostF
         await Expect(tab.Page.Locator(Second)).Not.ToBeCheckedAsync();
     }
 
+    [Fact]
+    public async Task ItemRecordedReopensOnlyForTheWholeAndIsAccessible()
+    {
+        await using var tab = await OpenAsync();
+        var address = tab.Page.Url;
+        await CheckAsync(tab.Page, "#" + MarkingForm.UndecidedField);
+        await CheckAsync(tab.Page, $"input[name={MarkingForm.ReasonField}] >> nth=0");
+        await CheckAsync(tab.Page, $"input[name={MarkingForm.LevelField}][value={MarkingForm.WholeLevel}]");
+        _ = await tab.Page.ReloadAsync();
+        await tab.Page.GetByRole(AriaRole.Link, new() { Name = "Ver essas marcas" }).ClickAsync();
+        await Expect(Levels(tab.Page).First).ToBeCheckedAsync();
+        await tab.Page.Locator("#gravar").ClickAsync();
+        await Expect(tab.Page.GetByText(WorkListScreen.RecordedNow)).ToBeVisibleAsync();
+
+        _ = await tab.Page.GotoAsync(address);
+
+        await Expect(Levels(tab.Page)).ToHaveCountAsync(1);
+        await Expect(Levels(tab.Page)).ToHaveValueAsync(MarkingForm.WholeLevel);
+        await Expect(Levels(tab.Page)).ToBeCheckedAsync();
+        await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Light, "anotacao-so-o-conjunto");
+        await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Dark, "anotacao-so-o-conjunto");
+    }
+
     /// <summary>Checks the field given and waits for the server to have kept the draft it sends.</summary>
     private static async Task CheckAsync(IPage page, string field)
     {

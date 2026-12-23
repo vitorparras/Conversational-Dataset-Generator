@@ -138,7 +138,7 @@ else
 
     private static string ViewOf(long campaign, string view) => $"{ScreenPaths.MeasurementOf(campaign)}?{ViewKey}={view}";
 
-    private RenderFragment Asking(ShownMeasurement? shown) => @<form class="form" method="post" action="@ScreenPaths.MeasurementNew" data-wait="medir-espera">
+    private RenderFragment Asking(ShownMeasurement? shown) => @<form method="post" action="@ScreenPaths.MeasurementNew" data-wait="medir-espera">
         <PageDomain />
         <input type="hidden" name="@CampaignField" value="@View!.Campaign.Id.ToString(CultureInfo.InvariantCulture)" />
         <WaitNotice Id="medir-espera" Text="Medindo a concordância; a resposta pode levar alguns segundos." />

@@ -178,6 +178,10 @@ taxas dos pares às vezes o devolvem. Com três pessoas em 40 itens, se P2 e P3 
 a medição anterior escondeu. É um limite aceito, com o exemplo e a medida na
 [decisão 0093](../decisoes/0093-medicoes-seguidas-podem-devolver-contagem.md).
 
+**Com o parecer já emitido**, em poucos casos, a resposta "sim" dele devolve poucos itens a quem
+guarda o que o andamento e a concordância mostraram. É outro limite aceito, com o exemplo e a medida
+na [decisão 0094](../decisoes/0094-resposta-do-parecer-pode-devolver-contagem.md).
+
 Guardar não basta. Toda métrica que acompanha um dataset precisa ser refazível por quem o recebe, a
 partir do que está no artefato ([requisito 016](../requisitos/016-metricas-recalculaveis.md)).
 Métrica que o artefato não permita recalcular não é publicada — é afirmação, e quem recebe só

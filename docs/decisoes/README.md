@@ -102,12 +102,13 @@ deliberada e justificada.
 | [0085](0085-a-curadoria-decide-o-relato.md) | A Curadoria decide o relato de dado pessoal | Decisão vigente |
 | [0086](0086-cookie-do-ultimo-envio-do-rascunho.md) | O que a camada de cliente faz, com o cookie do último envio do rascunho | Substituída por 0087 quanto ao rascunho único da pessoa no item |
 | [0087](0087-rascunho-por-nivel.md) | O rascunho da anotação é um por pessoa, item e nível | Substituída por 0091 quanto ao que a tela diz do rascunho do outro nível |
-| [0088](0088-contagem-escondida-entre-leituras.md) | A contagem escondida segue escondida entre leituras em momentos diferentes | Substituída por 0093 entre medições seguidas da mesma campanha |
+| [0088](0088-contagem-escondida-entre-leituras.md) | A contagem escondida segue escondida entre leituras em momentos diferentes | Substituída por 0093 entre medições seguidas da mesma campanha, e por 0094 nas respostas do parecer |
 | [0089](0089-primeira-dobra-em-formulario-longo.md) | Em formulário longo, a ação principal pode ficar depois da primeira dobra | Decisão vigente |
 | [0090](0090-conferencia-dos-exemplos-le-lote-em-revisao.md) | A conferência dos exemplos lê também o lote em revisão | Decisão vigente |
 | [0091](0091-aviso-das-marcas-no-outro-nivel.md) | O formulário avisa que há marcas no outro nível e leva até elas | Decisão vigente |
 | [0092](0092-parecer-para-duas-funcoes.md) | A Avaliação recebe o parecer em números, e a Curadoria, também os itens | Decisão vigente |
 | [0093](0093-medicoes-seguidas-podem-devolver-contagem.md) | Uma medição pode devolver, em poucos casos, o que a anterior escondeu | Decisão vigente |
+| [0094](0094-resposta-do-parecer-pode-devolver-contagem.md) | A resposta do parecer pode devolver, em poucos casos, uma contagem pequena | Decisão vigente |
 
 ## Formato
 

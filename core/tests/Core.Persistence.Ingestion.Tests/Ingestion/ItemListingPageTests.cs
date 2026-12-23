@@ -84,6 +84,20 @@ public sealed class ItemListingPageTests
         Assert.Equal(new CollectionTotals(0, 0), await TotalsAsync(new CollectionFilter { Condition = CollectionCondition.Emptied }));
     }
 
+    [DatabaseFact]
+    public async Task SubmittersAreNamedToTheCurationAndToTheSystemAndToNobodyElse()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        _ = await StockAsync(world);
+        var listing = new ItemListing(world.DataSource);
+
+        async Task<IReadOnlyList<long>> ToAsync(string person) => await listing.SubmittersAsync(ContentActor.Person(await world.PersonAsync(person)), IngestionWorld.Domain, Token);
+
+        Assert.Equal([IngestionWorld.Person], await listing.SubmittersAsync(Actor, IngestionWorld.Domain, Token));
+        Assert.Equal([IngestionWorld.Person], await ToAsync("zqx-curator"));
+        Assert.Empty(await ToAsync("zqx-active"));
+    }
+
     [Fact]
     public async Task CountedPageWithoutActorDomainFilterSizeOrCountOfPagesIsRefusedAtTheCallItself()
     {

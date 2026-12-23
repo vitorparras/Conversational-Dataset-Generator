@@ -48,5 +48,6 @@
     [Parameter]
     public int Reliable { get; set; }
 
-    private static RenderFragment Hidden => @<StateMark Kind="StateMark.Tone.Hidden">@ProgressScreen.Hidden</StateMark>;
+    /// <summary>What stands in the place of a number that is not told.</summary>
+    internal static RenderFragment Hidden => @<StateMark Kind="StateMark.Tone.Hidden">@ProgressScreen.Hidden</StateMark>;
 }

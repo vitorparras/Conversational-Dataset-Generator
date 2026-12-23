@@ -77,7 +77,7 @@ public sealed class AssignmentScreenTests(BrowserFixture browser, ReversalHostFi
         await page.Locator($"input[name={CampaignTyped.FormField}]").First.CheckAsync();
         await page.GetByRole(AriaRole.Checkbox, new() { Name = reversal.Case.Annotator }).CheckAsync();
         await page.GetByRole(AriaRole.Checkbox, new() { Name = leaving }).CheckAsync();
-        foreach (var (field, value) in new[] { (CampaignTyped.PairField, "0"), (CampaignTyped.FloorField, "0,70"), (CampaignTyped.RepeatField, "0"), (CampaignTyped.DaysField, "0") })
+        foreach (var (field, value) in new[] { (CampaignTyped.PairField, "0"), (CampaignTyped.FloorField, "0,70"), (CampaignTyped.RepeatField, "0"), (CampaignTyped.DaysField, "1") })
         {
             await page.Locator($"input[name={field}]").FillAsync(value);
         }

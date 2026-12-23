@@ -86,7 +86,7 @@ else
                         }
                         else
                         {
-                            <Fact Term="Categorias">@string.Join("; ", reading.Categories.Select(NamedBy))</Fact>
+                            <Fact Term="Categorias">@string.Join(", ", reading.Categories.Select(NamedBy))</Fact>
                             <Fact Term="Principal">@(reading.PrincipalDerived ? $"Empate entre as marcadas, com {NamedBy(reading.Principal)} como principal" : NamedBy(reading.Principal))</Fact>
                         }
                         @foreach (var axis in AxesOfBoth())

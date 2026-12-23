@@ -43,6 +43,14 @@ public sealed class CampaignScreensRenderTests
     }
 
     [Fact]
+    public async Task IntervalOfNoDaySaysAtItsFieldWhatToCorrect()
+    {
+        var page = await FormAsync([CampaignDefect.RepeatDays], reviewing: true);
+
+        Assert.Equal("Diga os dias, de 1 a 365.", page.QuerySelector($"#{CampaignTyped.DaysField}-erro")?.TextContent);
+    }
+
+    [Fact]
     public async Task GroupOfBoxesIsAnnouncedAsRequiredAndSaysWhatWasRefusedBeforeTheChoices()
     {
         var group = GroupOf(await FormAsync([CampaignDefect.PeopleMissing], reviewing: true, new CampaignPerson(3, "zqx-pessoa")));

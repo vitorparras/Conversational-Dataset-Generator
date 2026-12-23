@@ -96,12 +96,14 @@ internal static class DivergenceTexts
         return $"As leituras diferem {(places.Count == 1 ? places[0] : $"{string.Join(", ", places.SkipLast(1))} e {places[^1]}")}";
     }
 
-    /// <summary>How many wait and since when the oldest does; the ones given, at least one, come the oldest first.</summary>
-    internal static string Counted(IReadOnlyList<OpenDivergence> open, DateTimeOffset at) => open.Count == 1
-        ? $"1 aberta, há {AgeOf(open[0], at)}"
-        : $"{CampaignFacts.Number(open.Count)} abertas, a mais antiga há {AgeOf(open[0], at)}";
+    /// <summary>How many wait in the campaigns given, at least one, and since when the oldest does.</summary>
+    internal static string Counted(IReadOnlyList<CampaignDivergences> campaigns, DateTimeOffset at)
+    {
+        var (open, age) = (campaigns.Sum(campaign => campaign.Items), AgeOf(campaigns.Min(campaign => campaign.Oldest), at));
+        return open == 1 ? $"1 aberta, há {age}" : $"{CampaignFacts.Number(open)} abertas, a mais antiga há {age}";
+    }
 
-    internal static string AgeOf(OpenDivergence one, DateTimeOffset at) => (int)(at - one.OpenedAt).TotalDays switch
+    internal static string AgeOf(DateTimeOffset opened, DateTimeOffset at) => (int)(at - opened).TotalDays switch
     {
         <= 0 => "menos de 1 dia",
         1 => "1 dia",

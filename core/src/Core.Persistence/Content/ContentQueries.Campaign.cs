@@ -40,11 +40,12 @@ public static partial class ContentQueries
         "SELECT m.person_id, p.name FROM content.campaign_person m JOIN public.person p ON p.id = m.person_id WHERE m.campaign_id = @campaign ORDER BY p.name";
 
     /// <summary>
-    /// The items of the campaign that still have their text, how many of them are decided, wholly read and with no divergence left to resolve, and how many are wholly read and in divergence. Read
-    /// by the system, since an annotation of another is hidden from a person; no row when none is left.
+    /// The items of the campaign that still have their text, how many of them are decided, wholly read and with no divergence left to resolve, how many are in divergence, wholly read or not, and
+    /// how many still lack a reading. Read by the system, since an annotation of another is hidden from a person; no row when none is left.
     /// </summary>
     internal const string ReadCampaignProgress =
-        "SELECT pg_catalog.count(*)::integer, (pg_catalog.count(*) FILTER (WHERE s.read AND NOT s.diverges))::integer, (pg_catalog.count(*) FILTER (WHERE s.read AND s.diverges))::integer "
+        "SELECT pg_catalog.count(*)::integer, (pg_catalog.count(*) FILTER (WHERE s.read AND NOT s.diverges))::integer, (pg_catalog.count(*) FILTER (WHERE s.diverges))::integer, "
+        + "(pg_catalog.count(*) FILTER (WHERE NOT s.read))::integer "
         + "FROM (SELECT t.read, t.divergence IS NOT NULL AND t.chose IS NULL AS diverges FROM (" + ReadCampaignStandings + ") t) s HAVING pg_catalog.count(*) > 0";
 
     /// <summary>The version of the taxonomy the campaign open in the domain declared froze; no row with none open.</summary>

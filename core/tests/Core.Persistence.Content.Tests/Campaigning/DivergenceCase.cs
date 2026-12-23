@@ -65,9 +65,21 @@ internal sealed class DivergenceCase : IAsyncDisposable
         return (first, second, Assert.IsType<long>((await StandingOfAsync(Item)).DivergenceId));
     }
 
+    /// <summary>Gives the item the two people read to one more person who annotates, who has yet to read it; the campaign also gets the document, so it has three items.</summary>
+    internal async Task GiveToAThirdPersonAsync()
+    {
+        const string Name = "zqx-anotadora-c";
+        await World.Content.Database.RunAsOwnerAsync([$"INSERT INTO public.person (name, function_name) VALUES ('{Name}', 'Anotação')", .. SeededGrants.FollowingTheRegistry]);
+        await SeededCampaigns.CoverAsync(World.Content.Database.AppConnectionString, 1);
+        Assert.NotEqual(0, await SeededAssignments.GiveAsync(World.Content.DataSource, 1, World.Curator, await World.Content.PersonAsync(Name), Item));
+    }
+
     internal Task<IReadOnlyList<CampaignItemStanding>> StandingsAsync() => Divergences.StandingsAsync(1, Campaign.Id, World.Arbiter, Token);
 
     internal async Task<CampaignItemStanding> StandingOfAsync(long item) => Assert.Single(await StandingsAsync(), standing => standing.ItemId == item);
+
+    /// <summary>What waits for the person in the domain, in the page asked, of as many as given.</summary>
+    internal Task<WaitingDivergences> QueueAsync(long person, int domain = 1, int page = 1, int size = 50) => Divergences.QueueAsync(domain, person, new DivergenceRequest(page, size), Token);
 
     /// <summary>Resolves the divergence by the person who arbitrates in the world, or by the one given, with the reading chosen by the number of its annotation.</summary>
     internal async Task<ResolutionOutcome> ResolveAsync(long divergence, ResolutionMotive motive, long? chosen = null, string? reason = null, long? person = null)

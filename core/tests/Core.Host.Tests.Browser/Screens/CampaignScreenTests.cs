@@ -111,7 +111,7 @@ public sealed class CampaignScreenTests(BrowserFixture browser, ReversalHostFixt
         await TypeAsync(page, CampaignTyped.PairField, "0");
         await TypeAsync(page, CampaignTyped.FloorField, "0,70");
         await TypeAsync(page, CampaignTyped.RepeatField, "0");
-        await TypeAsync(page, CampaignTyped.DaysField, "0");
+        await TypeAsync(page, CampaignTyped.DaysField, "1");
         await CheckAsync(page, CampaignTyped.CountsField);
         await CheckAsync(page, CampaignTyped.SuggestionField);
         await CheckAsync(page, CampaignTyped.StopField);

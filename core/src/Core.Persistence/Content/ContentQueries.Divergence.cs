@@ -20,10 +20,17 @@ public static partial class ContentQueries
         "SELECT CASE WHEN o.lower_first THEN d.first_annotation_id ELSE d.second_annotation_id END, CASE WHEN o.lower_first THEN d.second_annotation_id ELSE d.first_annotation_id END "
         + "FROM content.divergence d CROSS JOIN LATERAL (SELECT public.divergence_lower_first(d.id) AS lower_first) o WHERE d.id = @divergence AND " + DivergenceKeepsItsText;
 
-    /// <summary>The divergences nobody resolved, the oldest first, without those of an item the person annotated. Read by the system.</summary>
-    internal const string ReadOpenDivergences =
-        "SELECT " + DivergenceTold + " FROM content.divergence d WHERE NOT EXISTS (SELECT 1 FROM content.resolution r WHERE r.divergence_id = d.id) "
-        + "AND " + DivergenceKeepsItsText + " AND " + DivergenceOfAnItemNotAnnotated + " ORDER BY d.opened_at, d.id";
+    /// <summary>The divergences nobody resolved, without those of an item the person annotated. Read by the system.</summary>
+    internal const string ReadEveryOpenDivergence =
+        "SELECT " + DivergenceTold + " FROM content.divergence d WHERE NOT EXISTS (SELECT 1 FROM content.resolution r WHERE r.divergence_id = d.id) AND " + DivergenceKeepsItsText
+        + " AND " + DivergenceOfAnItemNotAnnotated;
+
+    /// <summary>A page of <see cref="ReadEveryOpenDivergence"/>, the oldest first.</summary>
+    internal const string ReadOpenDivergences = ReadEveryOpenDivergence + " ORDER BY d.opened_at, d.id LIMIT @take OFFSET @skip";
+
+    /// <summary>How many of <see cref="ReadEveryOpenDivergence"/> each campaign has, and when the oldest was opened.</summary>
+    internal const string ReadOpenDivergenceTotals =
+        "SELECT t.campaign, pg_catalog.count(*)::integer, pg_catalog.min(t.opened_at) FROM (" + ReadEveryOpenDivergence + ") t GROUP BY t.campaign ORDER BY t.campaign";
 
     /// <summary>One divergence, resolved or not, with the reasons for not deciding of the version of its campaign; no row for who annotated its item. Read by the system.</summary>
     internal const string ReadOneDivergence =
@@ -75,7 +82,7 @@ public static partial class ContentQueries
 
     private const string CampaignOfDivergence = "(SELECT o.number FROM (" + ReadCampaignNumbers + ") o WHERE o.id = d.campaign_id)";
 
-    private const string DivergenceTold = "d.id, d.item_id, " + CampaignOfDivergence + ", d.differs, d.opened_at";
+    private const string DivergenceTold = "d.id, d.item_id, " + CampaignOfDivergence + " AS campaign, d.differs, d.opened_at";
 
     private const string DivergenceKeepsItsText = "d.item_id NOT IN (" + ReadEmptiedItems + ")";
 

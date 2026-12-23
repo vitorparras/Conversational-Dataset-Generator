@@ -2,7 +2,11 @@ using Core.Persistence.Content;
 using Core.Persistence.Content.Arbitrating;
 using Core.Persistence.Content.Emptying;
 using Core.Persistence.Ingestion;
+using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
+using Npgsql;
+using NpgsqlTypes;
+using static Core.Persistence.Content.Rerun.RerunRows;
 
 namespace Core.Persistence.Tests.Ingestion;
 
@@ -93,6 +97,15 @@ internal sealed class DivergentStock : IAsyncDisposable
         await SeededAssignments.EveryoneAsync(world.Database, IngestionWorld.Domain);
     }
 
+    /// <summary>Records what the third person says of the item, as <see cref="FirstReadsAsync"/> does of the first.</summary>
+    internal async Task<long> ThirdReadsAsync(long item, string? category) => await ReadAsync(await world.PersonAsync("zqx-anotadora-e"), item, category);
+
+    /// <summary>Whether anybody decided in each item of the last campaign, as the progress of the campaign reads it.</summary>
+    internal Task<List<bool>> DecidedAsync() => OfTheLastCampaignAsync(ContentQueries.ReadCampaignStandings, row => row.GetBoolean(4), new Bound("annotation", NpgsqlDbType.Text, PersonFunctions.Annotation));
+
+    /// <summary>The items of the readings of the last campaign the agreement is measured over, one for each reading, in order.</summary>
+    internal async Task<long[]> MeasuredAsync() => [.. (await OfTheLastCampaignAsync(ContentQueries.ReadCampaignReadings, row => row.GetInt64(0))).Order()];
+
     /// <summary>Takes the item from the two people of the open campaign, which still holds it.</summary>
     internal async Task TakeFromBothAsync(long item)
     {
@@ -149,6 +162,13 @@ internal sealed class DivergentStock : IAsyncDisposable
     }
 
     public ValueTask DisposeAsync() => world.DisposeAsync();
+
+    private async Task<List<T>> OfTheLastCampaignAsync<T>(string query, Func<NpgsqlDataReader, T> read, params Bound[] more)
+    {
+        var campaign = (long)(await world.InDomainAsync(IngestionWorld.Domain, "SELECT max(id) FROM content.campaign"))!;
+        await using var transaction = await ContentTransaction.BeginAsync(world.DataSource, ContentActor.Of(SystemWork.Assignment), IngestionWorld.Domain, Token);
+        return await RowsAsync(transaction.AsCustodyScope(), query, [new("campaign", NpgsqlDbType.Bigint, campaign), .. more], read, Token);
+    }
 
     private Task<CollectionPage> PageAsync(CollectionAnnotation? annotation) => new ItemListing(world.DataSource).CountedPageAsync(
         ContentActor.Person(people.Curator), IngestionWorld.Domain, new CollectionFilter { Annotation = annotation }, 1, _ => 1, Token);

@@ -21,9 +21,9 @@ internal static class MeasurementTexts
             return NoValue;
         }
 
-        // Only what is whole is shown as one: what rounding would take there stays below.
+        // Only what is whole is shown as one, on either side of zero: what rounding would take there stays short of it.
         var exact = (decimal)value.Numerator / (decimal)value.Denominator;
-        return (exact < 1 ? Math.Min(exact, 0.99m) : exact).ToString("0.00", Format);
+        return (exact is > -1 and < 1 ? Math.Clamp(exact, -0.99m, 0.99m) : exact).ToString("0.00", Format);
     }
 
     /// <summary>Why no number of a measurement is shown, in a sentence.</summary>

@@ -184,6 +184,11 @@ com o limiar, na [0060](../decisoes/0060-correferencia-na-resposta-da-fronteira.
 - **Separação da custódia.** A declaração dos guardiões torna visível que a chave e a credencial
   do banco estão com pessoas diferentes, mas não a impõe: quem tem a chave decifra fora da
   aplicação.
+- **Contagem escondida em campanha muito pequena.** O número some quando mostrá-lo revelaria poucos
+  itens, e o sumiço também informa. Com poucos itens na campanha, quem conhece a regra pode testar
+  os valores possíveis e concluir qual deles faria o número sumir. O teste
+  `NoSumOrDifferenceOfTheScreensGivesASmallGroupBack` confere a conta com os números que aparecem,
+  e não essa dedução.
 - **Classificação da quebra.** Com a cadeia quebrada a gravação é recusada, mas separar acidente
   de adulteração, como manda a [verificação](../privacidade/005-verificacao-da-custodia.md),
   ainda não existe no código.

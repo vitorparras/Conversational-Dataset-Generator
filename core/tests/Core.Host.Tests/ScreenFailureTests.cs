@@ -50,6 +50,38 @@ public sealed class ScreenFailureTests
         Assert.DoesNotContain(log.Lines, line => line.Contains(InternalDetail, StringComparison.Ordinal));
     }
 
+    // The address of a form sent opens no page, so trying again leads to the page that has the form; any other page is tried again at its own address.
+    [Theory]
+    [InlineData("GET", Failing, HttpStatusCode.InternalServerError, "")]
+    [InlineData("POST", Failing, HttpStatusCode.InternalServerError, ScreenPaths.Home)]
+    [InlineData("POST", ScreenPaths.OpinionNew, HttpStatusCode.ServiceUnavailable, ScreenPaths.Opinion)]
+    [InlineData("POST", ScreenPaths.MeasurementNew, HttpStatusCode.ServiceUnavailable, ScreenPaths.Measurement)]
+    public async Task TryingAgainLeadsToAPageThatOpens(string method, string route, HttpStatusCode status, string again)
+    {
+        var cancellationToken = TestContext.Current.CancellationToken;
+        await using var host = await SessionedHost.StartAsync(
+            services => services,
+            routes =>
+            {
+                ScreenFailure.Use((IApplicationBuilder)routes);
+                _ = routes.MapGet(Failing, Fail);
+                _ = routes.MapPost(Failing, context =>
+                {
+                    ScreenResult.TryAgainAt(context, ScreenPaths.Home);
+                    throw new InvalidOperationException(InternalDetail);
+                });
+                OpinionScreensEndpoint.Map(routes);
+                MeasurementScreensEndpoint.Map(routes);
+            },
+            cancellationToken);
+        using var request = new HttpRequestMessage(new HttpMethod(method), new Uri(route, UriKind.Relative)) { Content = method == "POST" ? new FormUrlEncodedContent([]) : null };
+        request.Headers.Accept.ParseAdd(BrowserAccept);
+
+        using var response = await host.SendAsync(request, host.SeedSession(), encrypted: true, cancellationToken);
+
+        Assert.Equal((status, again), (response.StatusCode, FailurePage.AgainOf(await response.Content.ReadAsStringAsync(cancellationToken))));
+    }
+
     [Fact]
     public async Task ARequestThatDoesNotAskForAPageIsA500WithNoBodyAndEveryHeader()
     {

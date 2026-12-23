@@ -43,23 +43,28 @@ internal static class MeasurementScreensEndpoint
         };
     });
 
-    private static Task<IResult> MeasureAsync(HttpContext context, [AsParameters] MeasurementSources sources) => ActingAsync(context, sources, async acting =>
+    private static Task<IResult> MeasureAsync(HttpContext context, [AsParameters] MeasurementSources sources)
     {
-        var typed = (await RequestReader.FormAsync(context))?[MeasurementScreen.CampaignField].ToString();
-        if (!long.TryParse(typed, NumberStyles.None, CultureInfo.InvariantCulture, out var campaign))
+        ScreenResult.TryAgainAt(context, ScreenPaths.Measurement);
+        return ActingAsync(context, sources, async acting =>
         {
-            return ScreenResult.NotFound(context);
-        }
+            var typed = (await RequestReader.FormAsync(context))?[MeasurementScreen.CampaignField].ToString();
+            if (!long.TryParse(typed, NumberStyles.None, CultureInfo.InvariantCulture, out var campaign))
+            {
+                return ScreenResult.NotFound(context);
+            }
 
-        var measured = await acting.Measurements.MeasureAsync(acting.Act, new MeasurementRequest([campaign], EveryReplicated: false, acting.Limit), context.RequestAborted);
-        return measured.Outcome switch
-        {
-            MeasurementOutcome.Kept => PageRedirect.Of(context, $"{ScreenPaths.MeasurementOf(campaign)}?{MeasurementScreen.ResultKey}={MeasurementScreen.Measured}"),
-            MeasurementOutcome.TooCloseToTheLast => PageRedirect.Of(context, $"{ScreenPaths.MeasurementOf(campaign)}?{MeasurementScreen.ResultKey}={MeasurementScreen.TooSoon}"),
-            MeasurementOutcome.NotRecorded => ScreenResult.Unavailable(context),
-            _ => ScreenResult.NotFound(context),
-        };
-    });
+            ScreenResult.TryAgainAt(context, ScreenPaths.MeasurementOf(campaign));
+            var measured = await acting.Measurements.MeasureAsync(acting.Act, new MeasurementRequest([campaign], EveryReplicated: false, acting.Limit), context.RequestAborted);
+            return measured.Outcome switch
+            {
+                MeasurementOutcome.Kept => PageRedirect.Of(context, $"{ScreenPaths.MeasurementOf(campaign)}?{MeasurementScreen.ResultKey}={MeasurementScreen.Measured}"),
+                MeasurementOutcome.TooCloseToTheLast => PageRedirect.Of(context, $"{ScreenPaths.MeasurementOf(campaign)}?{MeasurementScreen.ResultKey}={MeasurementScreen.TooSoon}"),
+                MeasurementOutcome.NotRecorded => ScreenResult.Unavailable(context),
+                _ => ScreenResult.NotFound(context),
+            };
+        });
+    }
 
     /// <summary>The view the address asks for; the summary, which says why, while there is no result to draw another from.</summary>
     private static RazorComponentResult<ScreenFrame> Drawn(HttpContext context, MeasurementView view)

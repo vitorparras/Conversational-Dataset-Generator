@@ -101,8 +101,7 @@ internal static class MarkingDraftEndpoint
         }
 
         var (draft, read) = (held.FirstOrDefault(one => one.Whole == whole), form.Read.Of(whole));
-        var apart = held.FirstOrDefault(one => one.Whole != whole);
-        form = form with { Unkept = read.Unkept, Apart = apart is not null && IsMarked(Fitting(MarkedOf(apart), form.InForce)) ? apart.Whole : null };
+        form = form with { Unkept = read.Unkept, Apart = ApartOf(held, whole, form.InForce) };
         var marked = Fitting(draft is null ? MarkingForm.Marked.Nothing : MarkedOf(draft), form.InForce) with { Support = read.Support };
         if (read.Unkept)
         {
@@ -113,6 +112,10 @@ internal static class MarkingDraftEndpoint
             ? await MarkingSupport.CheckedAsync(sources, target, form with { Given = marked, ResumedFrom = draft?.SavedAt }, cancellationToken)
             : form;
     }
+
+    /// <summary>The other level than the one shown, when its draft has something marked the taxonomy in force still has; otherwise none.</summary>
+    internal static bool? ApartOf(IEnumerable<AnnotationDraft> held, bool whole, Taxonomy inForce) =>
+        held.FirstOrDefault(one => one.Whole != whole) is { } apart && IsMarked(Fitting(MarkedOf(apart), inForce)) ? apart.Whole : null;
 
     // The level alone marks nothing.
     private static bool IsMarked(MarkingForm.Marked marked) =>

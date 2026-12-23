@@ -56,7 +56,7 @@ internal static class DraftJoin
         read.Showed = (taken.Late && read.Showed is { } later ? later : given) with { Support = MarkingSupport.Merged(read.Showed?.Support, sending.Cut, sent) };
         if (taken.Recorded || (taken is { Late: true, Seen.Count: 0 } && !unkept))
         {
-            return new(taken.Given, DraftOutcome.Kept);
+            return new(taken.Given, DraftOutcome.Kept) { Drafts = asked.IsCompletedSuccessfully ? (await asked).Drafts : [] };
         }
 
         // Remembered before the database is waited for, which may not answer: the page counts this sending as delivered.
@@ -66,7 +66,7 @@ internal static class DraftJoin
         var kept = MarkingSupport.Carried(held.Of(given.Whole) is { } draft ? draft.Support : sending.Undrafted, was, now);
         support = unkept ? taken.Read.Support : MarkingSupport.Merged(kept, sending.Cut, sent);
         var marked = taken.Given with { Support = support };
-        return new(marked, await MarkingDraftEndpoint.KeepAsync(sources, target, taken.Read, marked, held.Recordings.Of(given.Whole), cancellationToken));
+        return new(marked, await MarkingDraftEndpoint.KeepAsync(sources, target, taken.Read, marked, held.Recordings.Of(given.Whole), cancellationToken)) { Drafts = held.Drafts };
     }
 
     /// <summary>What the database has of the person on the item.</summary>
@@ -95,5 +95,9 @@ internal static class DraftJoin
     /// <summary>What came of a sending.</summary>
     /// <param name="Given">What stands marked, the support with it.</param>
     /// <param name="Outcome">What became of the draft; none when there is nowhere to keep one.</param>
-    internal sealed record Joined(MarkingForm.Marked Given, DraftOutcome? Outcome);
+    internal sealed record Joined(MarkingForm.Marked Given, DraftOutcome? Outcome)
+    {
+        /// <summary>The drafts the database had before the sending, which leaves the one of the other level as it is; none when it did not answer.</summary>
+        public IReadOnlyList<AnnotationDraft> Drafts { get; init; } = [];
+    }
 }

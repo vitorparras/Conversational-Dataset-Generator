@@ -6,6 +6,7 @@ namespace Core.Host.Tests;
 /// The serving host does not start without the folder of the database server's log, refuses one that is not an absolute path, and ends
 /// with the check code when the folder is not one it can read the log from (issue #60, part 2).
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class AuditServerLogRefusalTests
 {
     [Fact]

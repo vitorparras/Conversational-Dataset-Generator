@@ -3,7 +3,6 @@ using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Domains;
-using Core.Persistence.People;
 using Npgsql;
 using NpgsqlTypes;
 using static Core.Persistence.Content.Rerun.RerunRows;
@@ -28,18 +27,6 @@ public sealed class Divergences
         ArgumentNullException.ThrowIfNull(time);
         this.dataSource = dataSource;
         plan = RetryPlan.OfTheChain(time);
-    }
-
-    /// <summary>Where each item of the campaign that still has its text stands; none to who does not arbitrate in the domain.</summary>
-    /// <param name="domainId">The domain of the campaign.</param>
-    /// <param name="campaign">The campaign, open or closed.</param>
-    /// <param name="personId">Who asks.</param>
-    /// <param name="cancellationToken">Cancels the reading.</param>
-    public async Task<IReadOnlyList<CampaignItemStanding>> StandingsAsync(int domainId, long campaign, long personId, CancellationToken cancellationToken)
-    {
-        Bound[] values = [new("campaign", NpgsqlDbType.Bigint, campaign), new("annotation", NpgsqlDbType.Text, PersonFunctions.Annotation)];
-        return await AsTheSystemAsync(
-            (domainId, personId), async scope => await RowsAsync(scope, ContentQueries.ReadCampaignStandings, values, StandingOf, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false) ?? [];
     }
 
     /// <summary>What waits for the person in the domain, over every campaign and a page at a time, and what was found undecidable there; empty to who does not arbitrate in it.</summary>
@@ -227,11 +214,4 @@ public sealed class Divergences
     }
 
     private static string[] LinesOf(NpgsqlDataReader row, int column) => row.IsDBNull(column) ? [] : row.GetString(column).Split('\n');
-
-    private static CampaignItemStanding StandingOf(NpgsqlDataReader row)
-    {
-        long? divergence = row.IsDBNull(1) ? null : row.GetInt64(1);
-        bool? chosen = row.IsDBNull(2) ? null : row.GetBoolean(2);
-        return new CampaignItemStanding(row.GetInt64(0), CampaignItemStanding.StateOf(divergence is not null, chosen, row.GetBoolean(3), row.GetBoolean(4)), divergence);
-    }
 }

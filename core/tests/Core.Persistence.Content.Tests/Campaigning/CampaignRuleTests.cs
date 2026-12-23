@@ -5,7 +5,7 @@ namespace Core.Persistence.Tests.Campaigning;
 /// <summary>What keeps a declaration from opening a campaign: each point by itself, each limit on both sides, and all of them together in the order the form asks.</summary>
 public sealed class CampaignRuleTests
 {
-    private static readonly CampaignGround Ground = new(new CampaignSetting("zqx-1", Suggests: true), [new(1, "zqx-pessoa-1"), new(2, "zqx-pessoa-2")], 3, AnotherOpen: false);
+    private static readonly CampaignGround Ground = new(new CampaignSetting("zqx-1", Suggests: true), [new(1, "zqx-pessoa-1"), new(2, "zqx-pessoa-2")], 3, AnotherOpen: false) { ItemsDigest = "zqx-resumo" };
 
     private static readonly CampaignDeclaration Whole = new()
     {
@@ -52,21 +52,20 @@ public sealed class CampaignRuleTests
     [Fact]
     public void WhatChangedSinceTheReviewIsNamed()
     {
-        var reviewed = Whole with { Reviewed = new CampaignReviewed("zqx-1", 3) };
+        var reviewed = Whole with { Reviewed = new CampaignReviewed("zqx-1", "zqx-resumo") };
 
         Assert.Empty(CampaignRule.DefectsOf(reviewed, Ground));
         Assert.Equal([CampaignDefect.TaxonomyChanged], CampaignRule.DefectsOf(reviewed, Ground with { Setting = new CampaignSetting("zqx-2", Suggests: true) }));
-        Assert.Equal([CampaignDefect.ItemsChanged], CampaignRule.DefectsOf(reviewed, Ground with { Items = 2 }));
-        Assert.Equal([CampaignDefect.ItemsChanged], CampaignRule.DefectsOf(reviewed, Ground with { Items = 4 }));
+        Assert.Equal([CampaignDefect.ItemsChanged], CampaignRule.DefectsOf(reviewed, Ground with { ItemsDigest = "zqx-outro" }));
     }
 
     [Fact]
     public void WhatIsGoneSinceTheReviewIsNamedAsMissingAndNotAsChanged()
     {
-        var reviewed = Whole with { Reviewed = new CampaignReviewed("zqx-1", 3) };
+        var reviewed = Whole with { Reviewed = new CampaignReviewed("zqx-1", "zqx-resumo") };
 
         Assert.Equal([CampaignDefect.TaxonomyMissing], CampaignRule.DefectsOf(reviewed, Ground with { Setting = new CampaignSetting(TaxonomyVersion: null, Suggests: true) }));
-        Assert.Equal([CampaignDefect.NoItems], CampaignRule.DefectsOf(reviewed, Ground with { Items = 0 }));
+        Assert.Equal([CampaignDefect.NoItems], CampaignRule.DefectsOf(reviewed, Ground with { Items = 0, ItemsDigest = "zqx-outro" }));
     }
 
     [Theory]
@@ -103,6 +102,24 @@ public sealed class CampaignRuleTests
     [InlineData(366)]
     public void AnItemDoesNotGoBackOutsideTheYear(int typed) =>
         Assert.Equal([CampaignDefect.RepeatDays], CampaignRule.DefectsOf(Whole with { RepeatDays = typed }, Ground));
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    public void DaysAreAskedForOnlyWhenAnItemGoesBack(int? typed)
+    {
+        Assert.Empty(CampaignRule.DefectsOf(Whole with { RepeatPercent = 0, RepeatDays = typed }, Ground));
+        Assert.Equal([CampaignDefect.RepeatDays], CampaignRule.DefectsOf(Whole with { RepeatPercent = 1, RepeatDays = typed }, Ground));
+        Assert.Equal([CampaignDefect.RepeatPercent, CampaignDefect.RepeatDays], CampaignRule.DefectsOf(Whole with { RepeatPercent = null, RepeatDays = typed }, Ground));
+    }
+
+    [Theory]
+    [InlineData(-1, false)]
+    [InlineData(1, true)]
+    [InlineData(365, true)]
+    [InlineData(366, false)]
+    public void DaysTypedWhereNothingGoesBackAreHeldToTheYear(int typed, bool fit) =>
+        Assert.Equal(fit ? [] : [CampaignDefect.RepeatDays], CampaignRule.DefectsOf(Whole with { RepeatPercent = 0, RepeatDays = typed }, Ground));
 
     [Fact]
     public void OnePersonOpensOnlyWithNothingReadByTwo()

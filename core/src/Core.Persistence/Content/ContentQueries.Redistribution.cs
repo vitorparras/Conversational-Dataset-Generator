@@ -11,14 +11,14 @@ public static partial class ContentQueries
         "WITH member AS MATERIALIZED (SELECT m.person_id, public.function_in(m.person_id, m.domain_id) IS NOT DISTINCT FROM @annotation AS annotates "
         + "FROM content.campaign_person m WHERE m.campaign_id = @campaign), "
         + "reading AS MATERIALIZED (SELECT DISTINCT n.item_id, n.author_id FROM content.annotation n WHERE n.campaign_id = @campaign AND n.target_kind = 'item'), "
-        + "held AS MATERIALIZED (SELECT a.item_id, a.person_id, pg_catalog.bool_or(a.seed = c.seed) AS drawn, pg_catalog.bool_or(a.removed_at IS NULL) AS in_force, pg_catalog.max(a.id) AS latest "
+        + "held AS MATERIALIZED (SELECT a.item_id, a.person_id, pg_catalog.bool_or(a.seed = c.seed) AS drawn, pg_catalog.bool_or(a.removed_at IS NULL) AS in_force, pg_catalog.max(COALESCE(a.removed_at, 'infinity')) AS left_at "
         + "FROM content.assignment a JOIN content.campaign c ON c.id = a.campaign_id WHERE a.campaign_id = @campaign AND a.passage = 1 "
         + "AND NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = a.item_id) GROUP BY a.item_id, a.person_id), "
-        + "holder AS (SELECT h.item_id, h.person_id, h.drawn, h.in_force, h.latest, r.author_id IS NOT NULL AS decided, r.author_id IS NOT NULL OR (h.in_force AND m.annotates) AS covers "
+        + "holder AS (SELECT h.item_id, h.person_id, h.drawn, h.in_force, h.left_at, r.author_id IS NOT NULL AS decided, r.author_id IS NOT NULL OR (h.in_force AND m.annotates) AS covers "
         + "FROM held h JOIN member m ON m.person_id = h.person_id LEFT JOIN reading r ON r.item_id = h.item_id AND r.author_id = h.person_id), "
         + "lack AS MATERIALIZED (SELECT o.item_id, pg_catalog.count(*) FILTER (WHERE o.drawn) AS drawn, "
         + "GREATEST(pg_catalog.count(*) FILTER (WHERE o.drawn) - pg_catalog.count(*) FILTER (WHERE o.covers), 0) AS lacking FROM holder o GROUP BY o.item_id) "
-        + "SELECT o.item_id, o.person_id, o.in_force, o.latest, o.decided, o.covers, l.drawn, l.lacking FROM holder o JOIN lack l ON l.item_id = o.item_id";
+        + "SELECT o.item_id, o.person_id, o.in_force, o.left_at, o.decided, o.covers, l.drawn, l.lacking FROM holder o JOIN lack l ON l.item_id = o.item_id";
 
     /// <summary>Who of the people of the campaign still annotates in the domain, with the code of each.</summary>
     internal const string ReadCampaignReaders =
@@ -31,11 +31,12 @@ public static partial class ContentQueries
 
     /// <summary>
     /// Under each code of the campaign, by code: whether the person still annotates, the items they cover or left, the ones of these drawn for two people, the ones they annotated and the ones
-    /// they left. Of the people who no longer cover an item, the last to have it are the ones who left what it lacks, so that the sum over the codes is what the campaign lacks.
+    /// they left. Of the people who no longer cover an item, the last to leave are the ones who left what it lacks, so that the sum over the codes is what the campaign lacks; whoever the daily
+    /// round has yet to remove left after the ones it removed.
     /// </summary>
     internal const string ReadAssignmentShares =
         "WITH holder AS (" + ReadAssignmentHolders + "), reader AS MATERIALIZED (" + ReadCampaignReaders + "), "
-        + "standing AS (SELECT o.person_id, o.decided, o.covers, NOT o.covers AND pg_catalog.row_number() OVER (PARTITION BY o.item_id, o.covers ORDER BY o.latest DESC) <= o.lacking AS abandoned, "
+        + "standing AS (SELECT o.person_id, o.decided, o.covers, NOT o.covers AND pg_catalog.row_number() OVER (PARTITION BY o.item_id, o.covers ORDER BY o.left_at DESC, o.person_id) <= o.lacking AS abandoned, "
         + "o.drawn > 1 AS paired FROM holder o) "
         + "SELECT m.label, EXISTS (SELECT 1 FROM reader r WHERE r.person_id = m.person_id), "
         + "(pg_catalog.count(*) FILTER (WHERE s.covers OR s.abandoned))::integer, (pg_catalog.count(*) FILTER (WHERE s.paired AND (s.covers OR s.abandoned)))::integer, "

@@ -7,6 +7,7 @@ namespace Core.Host.Tests;
 /// a duration above zero is refused too, and so is one above its ceiling: an hour idle, a day from the entrance (issue #1136). The limits are the same in the file,
 /// the environment and the arguments, since they all go through the closed configuration.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class SessionLimitsRefusalTests
 {
     private const string Idle = "--Session:IdleTimeout=00:30:00";

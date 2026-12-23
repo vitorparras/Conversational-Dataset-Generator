@@ -10,7 +10,7 @@
     {
         <Notice Kind="Notice.Tone.Error">@Refusal</Notice>
     }
-    <p class="field__hint">Todos os campos são obrigatórios.</p>
+    <p class="field__hint">@WhatIsRequired</p>
     <ChoiceGroup Name="@CampaignTyped.FormField" Legend="Forma do material" Options="FormOptions" Value="@Typed[CampaignTyped.FormField]" Required="true" Inline="true"
                  Error="@ErrorIn(CampaignDefect.FormMissing, CampaignDefect.LabeledSequence, CampaignDefect.NoItems, CampaignDefect.ItemsChanged)" Autofocus="@(Defects.Count == 0 || Leads(CampaignTyped.FormField))" />
     <CheckGroup Name="@CampaignTyped.WhoField" Legend="Quem anota, com treino e qualificação" Options="WhoOptions()" Chosen="Has(CampaignTyped.WhoField)"
@@ -42,6 +42,9 @@
 @code {
     internal const string Title = "Declarar campanha";
 
+    /// <summary>The days are asked for only when an item goes back to who read it.</summary>
+    internal const string WhatIsRequired = "Todos os campos são obrigatórios; os dias, só quando algum item volta.";
+
     /// <summary>What a refusal is about: the declaration at the review, the campaign at the opening.</summary>
     internal const string NotReviewed = "a declaração não passou na conferência";
 
@@ -50,7 +53,7 @@
     /// <summary>What changed in the domain between the review and the opening.</summary>
     internal const string VersionChanged = "a versão da taxonomia mudou depois da conferência; confira de novo.";
 
-    internal const string ItemsChanged = "Os itens desta forma mudaram depois da conferência; confira de novo quantos são.";
+    internal const string ItemsChanged = "Os itens desta forma mudaram depois da conferência; confira de novo.";
 
     internal const string OneLeft = "Uma das pessoas já não anota neste domínio; confira a escolha.";
 
@@ -106,7 +109,7 @@
     private Func<string, bool> Has(string field) => choice => Typed.Has(field, choice);
 
     private RenderFragment Number(string field, string caption, params CampaignDefect[] defects) =>
-        @<Field Id="@field" Caption="@caption" InputMode="@(defects.Contains(CampaignDefect.Floor) ? "decimal" : "numeric")" Autocomplete="off" Value="@Typed[field]" Required="true"
+        @<Field Id="@field" Caption="@caption" InputMode="@(defects.Contains(CampaignDefect.Floor) ? "decimal" : "numeric")" Autocomplete="off" Value="@Typed[field]" Required="@(field != CampaignTyped.DaysField)"
                 Error="@ErrorIn(defects)" Autofocus="@Leads(field)" />;
 
     private bool Leads(string field) => Defects.Select(FieldOf).FirstOrDefault(refused => refused is not null) == field;

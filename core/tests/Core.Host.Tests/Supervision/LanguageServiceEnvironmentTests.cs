@@ -6,6 +6,7 @@ using Core.Platform.Startup;
 namespace Core.Host.Tests.Supervision;
 
 /// <summary>The executable key is accepted only in the Development environment; outside it the start is refused naming the key, and the manifest is never skipped by configuration.</summary>
+[Trait("Category", "Database")]
 public sealed class LanguageServiceEnvironmentTests
 {
     private const string Given = "zqx-given-7731";

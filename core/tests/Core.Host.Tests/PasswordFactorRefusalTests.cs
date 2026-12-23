@@ -6,6 +6,7 @@ namespace Core.Host.Tests;
 /// The serving host does not start without a work factor it can use (#69, CA-2): the process ends with the refusal code, and the refusal names Passwords:WorkFactor,
 /// whether the key is missing, empty, not a number or outside the limits (a demonstration takes from 1 to 10000000; the floor of a real installation is in PasswordConfigurationTests).
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class PasswordFactorRefusalTests
 {
     private const string Key = "'Passwords:WorkFactor'";

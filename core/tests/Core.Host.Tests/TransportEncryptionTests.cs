@@ -13,6 +13,7 @@ namespace Core.Host.Tests;
 /// Every exchange with the host is encrypted, also on the loopback: a request in clear gets no content, the traffic on the wire holds no
 /// material and no session identifier, and a host without the material of the channel does not start (issue #72, CA-1 to CA-3).
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class TransportEncryptionTests
 {
     private const string Material = "ZQX-MATERIAL-7731-NO-CANAL";

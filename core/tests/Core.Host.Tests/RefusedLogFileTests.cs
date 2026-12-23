@@ -3,6 +3,7 @@ using Core.Platform.Startup;
 namespace Core.Host.Tests;
 
 /// <summary>A log file that opens and then refuses every write neither stops the host nor its console, and the host says so once.</summary>
+[Trait("Category", "Database")]
 public sealed class RefusedLogFileTests
 {
     /// <summary>The device that opens for writing and refuses every write with "no space left on device", as a full disk does.</summary>

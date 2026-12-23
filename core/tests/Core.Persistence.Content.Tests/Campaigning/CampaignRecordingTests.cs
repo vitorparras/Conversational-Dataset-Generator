@@ -50,6 +50,20 @@ public sealed class CampaignRecordingTests
                 + "FROM content.annotation n JOIN content.campaign c ON c.id = n.campaign_id AND c.taxonomy_version = n.taxonomy_version"));
     }
 
+    [DatabaseTheory]
+    [InlineData(null, 0)]
+    [InlineData(0, 0)]
+    [InlineData(365, 365)]
+    public async Task CampaignWhereNothingGoesBackKeepsTheDaysAsTyped(int? typed, int kept)
+    {
+        await using var ready = await CampaignCase.CreateAsync();
+
+        var opened = await ready.OpenAsync(ready.Declared with { RepeatPercent = 0, RepeatDays = typed });
+
+        Assert.Equal(CampaignOutcome.Done, opened.Outcome);
+        Assert.Equal(kept, (await ready.LatestAsync()).Declared.RepeatDays);
+    }
+
     [DatabaseFact]
     public async Task RecordingOutsideTheCampaignIsRefused()
     {

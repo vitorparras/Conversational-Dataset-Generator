@@ -57,12 +57,25 @@ public sealed class CampaignTypedTests
     [InlineData("-1", null)]
     [InlineData("zqx", null)]
     [InlineData("99999999999", null)]
-    public void SharesAndDaysAreWholeNumbers(string typed, int? expected)
+    public void SharesAreWholeNumbers(string typed, int? expected)
     {
-        var declared = Typed(("dupla", typed), ("volta", typed), ("dias", typed)).Declared();
+        var declared = Typed(("dupla", typed), ("volta", typed)).Declared();
 
-        Assert.Equal((expected, expected, expected), (declared.PairPercent, declared.RepeatPercent, declared.RepeatDays));
+        Assert.Equal((expected, expected), (declared.PairPercent, declared.RepeatPercent));
     }
+
+    [Theory]
+    [InlineData("12", 12)]
+    [InlineData(" 0 ", 0)]
+    [InlineData("366", 366)]
+    [InlineData("", null)]
+    [InlineData("  ", null)]
+    [InlineData("1,5", -1)]
+    [InlineData("-1", -1)]
+    [InlineData("zqx", -1)]
+    [InlineData("99999999999", -1)]
+    public void DaysThatAreNotAWholeNumberAreNotTakenAsLeftBlank(string typed, int? expected) =>
+        Assert.Equal(expected, Typed(("volta", "0"), ("dias", typed)).Declared().RepeatDays);
 
     [Fact]
     public void WhoIsNotANumberIsNobodyOfTheDomain() => Assert.Equal([0L, 4L], Typed(("quem", new StringValues(["zqx", "4"]))).Declared().People);
@@ -81,15 +94,15 @@ public sealed class CampaignTypedTests
     [Fact]
     public void WhatTheReviewShowedIsDeclaredAndNotCarriedAgain()
     {
-        var typed = Typed(("dupla", "20"), ("versao-conferida", "zqx-1"), ("itens-conferidos", "3"));
+        var typed = Typed(("dupla", "20"), ("versao-conferida", "zqx-1"), ("itens-conferidos", "zqx-resumo"));
 
-        Assert.Equal(new CampaignReviewed("zqx-1", 3), typed.Declared().Reviewed);
+        Assert.Equal(new CampaignReviewed("zqx-1", "zqx-resumo"), typed.Declared().Reviewed);
         Assert.Equal([new("dupla", "20")], typed.Kept);
     }
 
     [Theory]
     [InlineData("versao-conferida", "zqx-1")]
-    [InlineData("itens-conferidos", "3")]
+    [InlineData("itens-conferidos", "zqx-resumo")]
     public void HalfOfWhatTheReviewShowedIsNoReview(string field, string value) => Assert.Null(Typed((field, value)).Declared().Reviewed);
 
     [Fact]

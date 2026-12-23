@@ -3,6 +3,7 @@ using System.Net;
 namespace Core.Host.Tests;
 
 /// <summary>The host reads the settings file beside its binary, not one in the directory it was started from.</summary>
+[Trait("Category", "Database")]
 public sealed class SettingsBesideTheBinaryTests
 {
     [Fact]

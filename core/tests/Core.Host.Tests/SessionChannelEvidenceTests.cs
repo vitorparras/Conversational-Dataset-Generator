@@ -10,6 +10,7 @@ namespace Core.Host.Tests;
 /// What the session leaves of the evidence the issue on the encrypted channel asks for (#72, CA-4): the cookie carries the attributes that keep it on the channel
 /// and out of scripts, the port speaks only TLS, and an attempt in clear that presents the cookie dies at the negotiation without an answer.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class SessionChannelEvidenceTests
 {
     private const string Identifier = "ZQX0123456789ABCDEF";

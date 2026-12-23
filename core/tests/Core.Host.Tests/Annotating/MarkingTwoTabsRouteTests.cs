@@ -41,6 +41,64 @@ public sealed partial class MarkingTwoTabsRouteTests
     }
 
     [DatabaseFact]
+    public async Task ItemRecordedInOneTabIsToldToTheOtherWhichRecordsNothing()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var one = OpeningOf(await world.ScreenAsync(world.Item, leaving: Token));
+        var other = OpeningOf(await world.ScreenAsync(world.Item, leaving: Token));
+        _ = await world.ScreenAsync(world.Item, Marked(one, "zqx-cat-a"), leaving: Token);
+
+        var told = await world.ScreenAsync(world.Item, Marked(other, "zqx-cat-b"), leaving: Token);
+
+        Assert.Equal((HttpStatusCode.SeeOther, WorkListScreen.AddressAfter(WorkListScreen.Outcome.Before, one)), (told.Status, told.Location));
+        Assert.Equal(["item|zqx-cat-a|-"], await world.ReadAsync(Rows));
+    }
+
+    // The draft of the whole material keeps the item open to the person after its recording.
+    [DatabaseFact]
+    public async Task ItemRecordedWithTheWholeStillToRecordIsToldToTheOtherTab()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", parts: 2);
+        var page = await world.ScreenAsync(items[0], leaving: Token);
+        var other = OpeningOf(await world.ScreenAsync(items[0], leaving: Token));
+        _ = await world.KeepDraftAsync(items[0], AnnotationSupportRouteTests.Draft(page, MarkingForm.WholeLevel, []));
+        _ = await world.ScreenAsync(items[0], Marked(OpeningOf(page), "zqx-cat-a"), leaving: Token);
+
+        var told = await world.ScreenAsync(items[0], Marked(other, "zqx-cat-b"), leaving: Token);
+
+        Assert.Equal((HttpStatusCode.SeeOther, WorkListScreen.AddressAfter(WorkListScreen.Outcome.Before, OpeningOf(page))), (told.Status, told.Location));
+        Assert.Equal(["item|zqx-cat-a|-"], await world.ReadAsync(Rows));
+    }
+
+    [DatabaseFact]
+    public async Task ItemSentAtOnceFromTwoTabsIsRecordedByOneAndToldToTheOther()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var one = Marked(OpeningOf(await world.ScreenAsync(world.Item, leaving: Token)), "zqx-cat-a");
+        var other = Marked(OpeningOf(await world.ScreenAsync(world.Item, leaving: Token)), "zqx-cat-a");
+
+        var together = await Task.WhenAll(world.ScreenAsync(world.Item, one, leaving: Token), world.ScreenAsync(world.Item, other, leaving: Token));
+
+        var now = Assert.Single(together, reply => reply.Location?.EndsWith("&antes", StringComparison.Ordinal) is false);
+        Assert.Equal([now.Location, $"{now.Location}&antes"], together.Select(reply => reply.Location).Order(StringComparer.Ordinal));
+        Assert.Equal(["item|zqx-cat-a|-"], await world.ReadAsync(Rows));
+    }
+
+    [DatabaseFact]
+    public async Task ItemThePersonDidNotRecordStaysAnAddressThatDoesNotExist()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var other = await world.ItemNotAssignedAsync();
+        var opening = OpeningOf(await world.ScreenAsync(world.Item, leaving: Token));
+        _ = await world.ScreenAsync(world.Item, Marked(opening, "zqx-cat-a"), leaving: Token);
+
+        var sent = await world.ScreenAsync(other, Marked(opening, "zqx-cat-b"), leaving: Token);
+
+        Assert.Equal(HttpStatusCode.NotFound, sent.Status);
+    }
+
+    [DatabaseFact]
     public async Task WholeMaterialSentTwiceFromTheSamePageIsRecordedOnce()
     {
         await using var world = await MarkingWorld.CreateAsync();

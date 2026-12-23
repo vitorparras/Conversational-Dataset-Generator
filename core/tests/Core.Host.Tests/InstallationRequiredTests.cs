@@ -3,6 +3,7 @@ using Core.Platform.Startup;
 namespace Core.Host.Tests;
 
 /// <summary>The process does not start without declaring what kind of installation it is, and a demonstration that starts says so in its log (the detail of /status needs a session, #632).</summary>
+[Trait("Category", "Database")]
 public sealed class InstallationRequiredTests
 {
     [Fact]

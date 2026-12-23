@@ -42,8 +42,10 @@ internal static class CampaignScreensEndpoint
             : PageRedirect.Of(context, ScreenPaths.Campaign));
 
     private static Task<IResult> ReviewAsync(HttpContext context, [AsParameters] CampaignSources sources) => ActingAsync(context, sources, async acting =>
+        await ReviewedAsync(context, acting, CampaignTyped.Of(await RequestReader.FormAsync(context) ?? FormCollection.Empty)));
+
+    private static async Task<IResult> ReviewedAsync(HttpContext context, Acting acting, CampaignTyped typed)
     {
-        var typed = CampaignTyped.Of(await RequestReader.FormAsync(context) ?? FormCollection.Empty);
         var declared = typed.Declared();
         var ground = await acting.GroundAsync(declared, context.RequestAborted);
         var defects = CampaignRule.DefectsOf(declared, ground);
@@ -55,9 +57,10 @@ internal static class CampaignScreensEndpoint
                 [nameof(CampaignReviewScreen.Declared)] = declared,
                 [nameof(CampaignReviewScreen.Version)] = ground.Setting.TaxonomyVersion,
                 [nameof(CampaignReviewScreen.Items)] = ground.Items,
+                [nameof(CampaignReviewScreen.ItemsDigest)] = ground.ItemsDigest,
                 [nameof(CampaignReviewScreen.Who)] = ground.Annotators.Where(person => declared.People.Contains(person.Id)).Select(person => person.Name).ToList(),
             });
-    });
+    }
 
     private static Task<IResult> OpenAsync(HttpContext context, [AsParameters] CampaignSources sources) => ActingAsync(context, sources, async acting =>
     {
@@ -65,6 +68,13 @@ internal static class CampaignScreensEndpoint
         var typed = CampaignTyped.Of(form);
         var declared = typed.Declared();
         var changing = form.ContainsKey(CampaignReviewScreen.ChangeField);
+
+        // Nothing opens before the page that shows what freezes was seen.
+        if (!changing && declared.Reviewed is null)
+        {
+            return await ReviewedAsync(context, acting, typed);
+        }
+
         var result = changing ? null : await acting.Campaigns.OpenAsync(acting.Act, declared, acting.Setting, context.RequestAborted);
         if (result?.Outcome is CampaignOutcome.Done)
         {

@@ -38,7 +38,8 @@ public sealed class CampaignOpeningRaceTests
     public async Task ItemEmptiedAfterTheReviewIsNamed()
     {
         await using var ready = await CampaignCase.CreateAsync();
-        var reviewed = ready.Declared with { Reviewed = new CampaignReviewed(SeededAnnotations.Version, ready.Comments.Count) };
+        var shown = await ready.Campaigns.GroundAsync(ready.Curator, ready.Declared, CampaignCase.Setting, Token);
+        var reviewed = ready.Declared with { Reviewed = new CampaignReviewed(SeededAnnotations.Version, shown.ItemsDigest) };
         var emptied = await ready.World.Content.Emptier.EmptyAsync(
             new ItemEmptying(ContentActor.Person(ready.World.Curator), 1, ready.Comments[0], EmptyingMotive.ContractRequirement, "PROT-2026/0042"), Token);
 
@@ -46,6 +47,17 @@ public sealed class CampaignOpeningRaceTests
 
         Assert.Equal(EmptyingOutcome.Emptied, emptied.Outcome);
         await AssertNamedAsync(ready, CampaignDefect.ItemsChanged, refused);
+    }
+
+    [DatabaseFact]
+    public async Task ItemsShownInTheReviewAndUnchangedOpen()
+    {
+        await using var ready = await CampaignCase.CreateAsync();
+        var shown = await ready.Campaigns.GroundAsync(ready.Curator, ready.Declared, CampaignCase.Setting, Token);
+
+        var opened = await ready.OpenAsync(ready.Declared with { Reviewed = new CampaignReviewed(SeededAnnotations.Version, shown.ItemsDigest) });
+
+        Assert.Equal(CampaignOutcome.Done, opened.Outcome);
     }
 
     [DatabaseFact]

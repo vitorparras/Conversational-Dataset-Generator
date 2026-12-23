@@ -4,6 +4,7 @@ using Core.Boundary.Contracts;
 namespace Core.Host.Tests;
 
 /// <summary>The built host writes its own startup lines through the platform's console, one line per event in the fixed format.</summary>
+[Trait("Category", "Database")]
 public sealed class StartupLineTests
 {
     private static readonly Regex ListeningLine = new(

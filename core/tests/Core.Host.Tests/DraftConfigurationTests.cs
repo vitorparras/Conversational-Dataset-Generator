@@ -4,6 +4,7 @@ using Core.Platform.Startup;
 namespace Core.Host.Tests;
 
 /// <summary>The serving host does not start without how long a draft lasts, which has no default, and refuses a term that is not a duration above zero and within the ceiling.</summary>
+[Trait("Category", "Database")]
 public sealed class DraftConfigurationTests
 {
     [Fact]

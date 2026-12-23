@@ -6,6 +6,7 @@ namespace Core.Host.Tests;
 /// <summary>
 /// Every route but the entry and the status refuses a request with no session, with 401 and the route of the entry, whatever the cause (issues #70 and #495).
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class SessionGateTests
 {
     private const string Cookie = "__Host-sessao";

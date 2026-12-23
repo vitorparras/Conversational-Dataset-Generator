@@ -8,6 +8,7 @@ namespace Core.Host.Tests;
 /// The serving host does not start without the period of the comparison of the server's log with the chain, and refuses one that is not a
 /// duration of a minute to 49 days; the status route says how the last comparison ended (issue #60, part 2).
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class AuditCompareIntervalTests
 {
     [Theory]

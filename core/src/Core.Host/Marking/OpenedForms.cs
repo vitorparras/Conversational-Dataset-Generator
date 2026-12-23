@@ -11,9 +11,11 @@ internal sealed class OpenedForms
 {
     private readonly FormTokens<OpenedForm> openings;
 
+    private readonly FormTokens<string> resolutions;
+
     private readonly ConcurrentDictionary<(long Reader, long? Item, long? Batch), Task> turns = new();
 
-    internal OpenedForms(TimeProvider time) => openings = new FormTokens<OpenedForm>(time);
+    internal OpenedForms(TimeProvider time) => (openings, resolutions) = (new FormTokens<OpenedForm>(time), new FormTokens<string>(time));
 
     /// <summary>What names the cookies of the drafts, drawn when the server starts as the sendings awaited live only until it stops, so a page loaded after a restart waits for none from before.</summary>
     // Reading the key of the installation for it would cost each page one reading.
@@ -27,6 +29,26 @@ internal sealed class OpenedForms
 
     /// <summary>Whether an annotation was recorded from the opening, which is of the person; not of one unknown, expired or of anybody else.</summary>
     internal bool HasRecorded(string? opening, long reader) => openings.OfReader(opening, reader) is { Recorded: true };
+
+    /// <summary>The opening the person recorded from, the one sent first and then any other that recorded the same item, the recordings under way included; none when none did.</summary>
+    internal async Task<string?> RecordedAsync(string? sent, ServedForm asked)
+    {
+        foreach (var opening in openings.TokensOf(asked).OrderByDescending(opening => opening == sent))
+        {
+            if (openings.Of(opening, asked) is { } opened && await opened.HasRecordedAsync() && (opening == sent || opened.RecordedWhole is false))
+            {
+                return opening;
+            }
+        }
+
+        return null;
+    }
+
+    /// <summary>Keeps that the person resolved a divergence of the domain, not which one, and gives what proves it in the address of the list.</summary>
+    internal string Resolved(long reader, int domain) => resolutions.Keep(new ServedForm(reader, domain, Item: null), "");
+
+    /// <summary>Whether the proof is of a divergence the person resolved; not when it is unknown, expired or of anybody else.</summary>
+    internal bool HasResolved(string? proof, long reader) => resolutions.OfReader(proof, reader) is not null;
 
     /// <summary>Keeps a draft after the ones of the person on the same item that came before it, since each is added to the last; a page reloaded meanwhile waits for it, with
     /// <see cref="KeptAsync"/>.</summary>

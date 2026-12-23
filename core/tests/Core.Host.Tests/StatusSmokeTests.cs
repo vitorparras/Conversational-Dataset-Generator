@@ -8,6 +8,7 @@ namespace Core.Host.Tests;
 /// The built host starts and answers the status route, whose readiness follows the language service it supervises; with no session the route says alive and ready alone (#632),
 /// so the ready of the http recognizer stands for the service available.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class StatusSmokeTests
 {
     [Fact]

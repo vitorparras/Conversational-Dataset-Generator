@@ -50,9 +50,9 @@ A Curadoria declara tudo antes e confere numa tela o que congela: a forma do mat
 que se lê em dupla, a reapresentação, o que conta como divergência, a sugestão, o critério de parada
 e o piso, que só informa. Entram os itens aceitos, com texto e da forma escolhida no momento da
 abertura, e vale a versão da taxonomia em vigor. Ponto que falta é recusado pelo nome. Se entre a
-conferência e a abertura muda a versão da taxonomia, o número de itens ou quem anota, nada abre: a
-tela diz o que mudou e devolve o declarado. Declarar quem anota é afirmar que a pessoa foi treinada
-e qualificada.
+conferência e a abertura muda a versão da taxonomia, algum dos itens ou quem anota, nada abre: a
+tela diz o que mudou e devolve o declarado. O envio sem o que a conferência mostrou também não abre:
+volta à conferência. Declarar quem anota é afirmar que a pessoa foi treinada e qualificada.
 
 Cada domínio tem uma campanha aberta por vez. Aberta, ela não muda: o banco recusa por gatilho a
 alteração, a remoção e a entrada de pessoa ou item, e a única mudança é encerrar, uma vez. Abrir e
@@ -91,8 +91,10 @@ O mesmo ato sorteia os itens que voltam a cada pessoa para medir se ela concorda
 porcentagem declarada, sobre tudo o que saiu para ela, tirada só do que ela nunca leu e do que não é
 replicado. Faltando desses, voltam menos. O item sorteado volta à lista quando passa o intervalo da
 campanha, de 1 a 365 dias, desde a primeira gravação dela; não há tarefa agendada, a lista compara
-as datas. A segunda gravação é uma anotação nova, marcada como não independente: não corrige a
-primeira nem abre divergência. O item repartido por alguém ter saído não volta.
+as datas. Com 0% de itens que voltam, os dias podem ficar em branco e são guardados como 0;
+escritos, são guardados como foram escritos. A segunda gravação é uma anotação nova, marcada como
+não independente: não corrige a primeira nem abre divergência. O item repartido por alguém ter saído
+não volta.
 
 A revogação, ou a concessão de outra função, remove as atribuições da pessoa. No vencimento o
 domínio se fecha à pessoa na hora, e a rodada diária das concessões remove as atribuições dela,

@@ -6,6 +6,7 @@ namespace Core.Host.Tests;
 /// The serving host does not start without the declaration of where the seal of the chain is kept, and names the key (issue #62, part B1, CA-1); a situation outside the three, a destination
 /// the situation needs and does not have, and one the host recognises as under the control of the database are refused too (CA-2), and the migration mode, which seals nothing, does not ask for it.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class SealDeclarationRefusalTests
 {
     [Fact]

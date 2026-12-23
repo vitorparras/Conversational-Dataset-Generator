@@ -51,6 +51,16 @@ public sealed class CampaignScreensRenderTests
     }
 
     [Fact]
+    public async Task DaysAreNotAnnouncedAsRequiredAndTheFormSaysWhenTheyAre()
+    {
+        var page = await FormAsync([], reviewing: true);
+
+        Assert.Equal("true", page.GetElementById(CampaignTyped.RepeatField)!.GetAttribute("aria-required"));
+        Assert.False(page.GetElementById(CampaignTyped.DaysField)!.HasAttribute("aria-required"));
+        Assert.Contains(page.QuerySelectorAll("p.field__hint"), hint => hint.TextContent == CampaignFormScreen.WhatIsRequired);
+    }
+
+    [Fact]
     public async Task GroupOfBoxesIsAnnouncedAsRequiredAndSaysWhatWasRefusedBeforeTheChoices()
     {
         var group = GroupOf(await FormAsync([CampaignDefect.PeopleMissing], reviewing: true, new CampaignPerson(3, "zqx-pessoa")));

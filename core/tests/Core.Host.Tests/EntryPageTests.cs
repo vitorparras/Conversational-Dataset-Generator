@@ -10,6 +10,7 @@ namespace Core.Host.Tests;
 /// A session that expired leads to the entry and back to the page asked for (#493): only to a path of this host, a form posted after the expiry is never done, and what was recorded
 /// before it stays as it was. The entry says that a session expired only of one that did, promises the way back only when it has one, and uses no session by being shown.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class EntryPageTests
 {
     private const string Refusal = "Nome ou senha não conferem";

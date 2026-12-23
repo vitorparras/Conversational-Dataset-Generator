@@ -3,6 +3,7 @@ using Core.Platform.Startup;
 namespace Core.Host.Tests;
 
 /// <summary>A settings file the host does not recognise keeps it from starting, and the refusal names the key.</summary>
+[Trait("Category", "Database")]
 public sealed class ConfigurationRefusalTests
 {
     [Fact]

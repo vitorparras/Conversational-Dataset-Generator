@@ -1,4 +1,3 @@
-@using System.Globalization
 @using Core.Host.Campaigning
 @using Core.Host.Endpoints
 @using Core.Persistence.Content.Campaigning
@@ -13,7 +12,7 @@
         <input type="hidden" name="@field" value="@value" />
     }
     <input type="hidden" name="@CampaignTyped.VersionField" value="@Version" />
-    <input type="hidden" name="@CampaignTyped.ItemsField" value="@Items.ToString(CultureInfo.InvariantCulture)" />
+    <input type="hidden" name="@CampaignTyped.ItemsField" value="@ItemsDigest" />
     <WaitNotice Id="abrir-espera" Text="Abrindo a campanha; a resposta pode levar alguns segundos." />
     <div class="actions actions--foot">
         <Button Id="abrir" Kind="Button.Look.Primary">Abrir campanha</Button>
@@ -39,6 +38,10 @@
 
     [Parameter, EditorRequired]
     public long Items { get; set; }
+
+    /// <summary>Which items they are, which the opening compares with the ones it finds.</summary>
+    [Parameter, EditorRequired]
+    public string ItemsDigest { get; set; } = "";
 
     [Parameter, EditorRequired]
     public IReadOnlyList<string> Who { get; set; } = [];

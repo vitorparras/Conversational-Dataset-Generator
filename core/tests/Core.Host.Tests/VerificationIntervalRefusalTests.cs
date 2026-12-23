@@ -6,6 +6,7 @@ namespace Core.Host.Tests;
 /// The serving host does not start without the interval of the verification of the chain, and names the key (issue #61, part 2, CA-1); an interval declared that is not a duration
 /// above zero is refused too, and the migration mode, which verifies nothing, does not ask for it.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class VerificationIntervalRefusalTests
 {
     [Fact]

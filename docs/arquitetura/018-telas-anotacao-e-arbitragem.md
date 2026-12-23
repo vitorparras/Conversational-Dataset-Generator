@@ -50,10 +50,12 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - `/anotar/itens/{id}`, só da Anotação do domínio de trabalho; outra função, item não atribuído a
   quem abre e item fora do acervo aceito do domínio recebem o endereço que não existe. A conversa
   abre inteira a quem tem ao menos um item dela; os itens de outra pessoa são só leitura, e cada um
-  traz essa marca, sem dizer de quem é.
+  traz essa marca, sem dizer de quem é. A exceção é o relato de dado pessoal, que alcança também
+  esses itens.
 - O item que a pessoa já gravou também recebe o endereço que não existe, na tela, nos critérios, no
   glossário, no rascunho e na rota JSON, que responde 404 também à correção dele. Assim, a decisão
-  anterior não volta a ela por nenhum caminho, volte o item ou não.
+  anterior não volta a ela por nenhum caminho, volte o item ou não. Só o envio de uma aba que ainda
+  estava aberta leva à lista, que diz que o item já estava gravado e não diz qual foi a decisão.
 - A exceção é o item com rascunho vivo do material inteiro. Ele reabre só para gravar o material
   inteiro: o "Alvo" não oferece a mensagem ou a seção, e a tela não diz o que foi gravado. Sem esse
   rascunho, o material inteiro se marca por outro item aberto da conversa ou do documento; depois do
@@ -120,6 +122,9 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   inteiro, ela recebe um aviso, a lista do que foi gravado e as próprias marcas, e só grava se a
   pessoa enviar de novo. Dos trechos de apoio voltam os do bloco que ela mostra; os outros saem com
   o rascunho da gravação.
+- Aberto o item em duas abas, cada uma com a sua abertura, grava a que chega primeiro, e a outra
+  leva à lista com o mesmo aviso, enquanto valer a abertura que gravou. O item que a pessoa não
+  gravou segue como endereço que não existe.
 - A N2 lê e grava na mesma tela, exceção declarada à regra de um propósito por tela
   ([0058](../decisoes/0058-padrao-de-usabilidade-e-visual.md)): quem anota precisa do texto
   à vista enquanto marca.
@@ -156,7 +161,8 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   volta. O rascunho do outro nível fica como está, e o atrasado dele se soma a ele. Gravada a
   mensagem ou a seção, só o do material inteiro ainda recebe envios, e só se já existia.
 - O formulário abre com o rascunho salvo por último. Se o do outro nível também tem marcas, um aviso
-  diz isso e um link abre o item nele ([0091](../decisoes/0091-aviso-das-marcas-no-outro-nivel.md)).
+  diz isso e um link abre o item nele ([0091](../decisoes/0091-aviso-das-marcas-no-outro-nivel.md)),
+  também no formulário que volta de uma recusa.
   No item já gravado, que só recebe o material inteiro, as marcas da mensagem não são avisadas.
 - O rascunho do material inteiro começado antes de vencer o intervalo segura a volta do item até ser
   gravado ou vencer, mesmo se for mudado: ao reabrir com ele, a pessoa saberia que já passou ali.
@@ -239,6 +245,8 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   de não decidir são os da versão da taxonomia da campanha, mais "Nenhuma das duas serve". O que
   falta volta escrito no campo, com o resto preenchido.
 - O não decidível fica fora do dataset, contado com o motivo na própria fila; nada dele é apagado.
+- Gravada a decisão, a fila diz "Decisão gravada" só a quem a gravou, por oito horas no máximo:
+  endereço digitado ou de outra pessoa não diz nada.
 - Vale a primeira decisão: a segunda recebe o aviso e nada muda. O item esvaziado sai da fila, e o
   banco recusa decidir sobre ele.
 - Resolver não apaga as leituras originais (requisito 012,

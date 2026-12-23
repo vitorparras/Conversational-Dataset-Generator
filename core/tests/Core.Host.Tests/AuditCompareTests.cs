@@ -9,6 +9,7 @@ namespace Core.Host.Tests;
 /// The comparison mode of the executable: the interval is two instants with a zone in order, its refusal is the host's usual one, and the
 /// report says each difference with its counts and steps, tells the known one from a new one, and ends with the code that is the verdict.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class AuditCompareTests
 {
     private static readonly string Database = "--Database:Host=127.0.0.1:5432 --Database:Name=zqx --Database:Username=zqx_app --Database:Password=" + SyntheticPassword.New();

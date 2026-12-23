@@ -3,6 +3,7 @@ using Core.Tests.Support.Custody;
 namespace Core.Host.Tests.Privacy;
 
 /// <summary>After the host has started with a key of the custody files, no spelling of that key is in the repository nor in what the publish writes.</summary>
+[Trait("Category", "Database")]
 public sealed class KeyAtRestTests
 {
     private static readonly byte[] Key = CustodyFiles.SyntheticKey();

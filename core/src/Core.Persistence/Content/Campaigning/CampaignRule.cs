@@ -26,7 +26,7 @@ public static class CampaignRule
             (!IsPercent(declared.PairPercent), CampaignDefect.PairPercent),
             (!IsPercent(declared.FloorPercent), CampaignDefect.Floor),
             (!IsPercent(declared.RepeatPercent), CampaignDefect.RepeatPercent),
-            (declared.RepeatDays is not (>= 1 and <= MostDays), CampaignDefect.RepeatDays),
+            (!IsInterval(declared.RepeatDays, asked: declared.RepeatPercent is not 0), CampaignDefect.RepeatDays),
             (declared is { CountsCategories: false, CountsPrincipal: false, CountsAxes: false }, CampaignDefect.DivergenceMissing),
             (declared.Suggestion is null, CampaignDefect.SuggestionMissing),
             (declared.Suggestion is true && !ground.Setting.Suggests, CampaignDefect.SuggestionWithoutMechanism),
@@ -44,7 +44,7 @@ public static class CampaignRule
             (sequence, CampaignDefect.LabeledSequence),
             (!sequence && !known, CampaignDefect.FormMissing),
             (known && ground.Items == 0, CampaignDefect.NoItems),
-            (known && ground.Items > 0 && declared.Reviewed is { } reviewed && reviewed.Items != ground.Items, CampaignDefect.ItemsChanged),
+            (known && ground.Items > 0 && declared.Reviewed is { } reviewed && reviewed.Items != ground.ItemsDigest, CampaignDefect.ItemsChanged),
         ];
     }
 
@@ -61,4 +61,7 @@ public static class CampaignRule
     }
 
     private static bool IsPercent(int? typed) => typed is >= 0 and <= 100;
+
+    // Where nothing goes back the days may be left out or be zero; the ones typed are kept, so they are held to the year all the same.
+    private static bool IsInterval(int? typed, bool asked) => typed is >= 1 and <= MostDays || (!asked && typed is null or 0);
 }

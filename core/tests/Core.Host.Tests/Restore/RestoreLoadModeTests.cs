@@ -5,6 +5,7 @@ using Core.Platform.Startup;
 namespace Core.Host.Tests.Restore;
 
 /// <summary>The mode that puts a copy back (#64, CA-5): asked for by its word, followed by the copy and the tip noted outside it, and refused with the usual code when it lacks them.</summary>
+[Trait("Category", "Database")]
 public sealed class RestoreLoadModeTests
 {
     [Fact]

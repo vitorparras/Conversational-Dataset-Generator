@@ -32,8 +32,8 @@ internal static class Contention
         return await started;
     }
 
-    /// <summary>Returns once as many sessions of the database of the world as given wait for a lock, and fails if they do not, or as soon as the writing given ends without waiting.</summary>
-    internal static async Task UntilSomeoneWaitsAsync(ContentWorld world, int sessions = 1, Task? writing = null)
+    /// <summary>Returns once as many sessions of the database of the world as given wait for a lock, and fails if they do not, or as soon as one of the writings given ends without waiting.</summary>
+    internal static async Task UntilSomeoneWaitsAsync(ContentWorld world, int sessions = 1, params Task[] writing)
     {
         var token = TestContext.Current.CancellationToken;
         var server = await PostgresFixture.SharedAsync();
@@ -43,9 +43,9 @@ internal static class Contention
         var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
         while ((long)(await command.ExecuteScalarAsync(token))! < sessions)
         {
-            if (writing is { IsCompleted: true })
+            if (writing.FirstOrDefault(one => one.IsCompleted) is { } ended)
             {
-                Assert.Fail($"The writing ended without waiting for the first: {writing.Exception?.GetBaseException().ToString() ?? writing.Status.ToString()}");
+                Assert.Fail($"The writing ended without waiting for the first: {ended.Exception?.GetBaseException().ToString() ?? ended.Status.ToString()}");
             }
 
             Assert.True(DateTimeOffset.UtcNow < deadline, "The second writing did not wait for the first.");

@@ -6,6 +6,7 @@ using Core.Platform.Startup;
 namespace Core.Host.Tests.Supervision;
 
 /// <summary>The time one analysis may take is a whole number of seconds from 1 to 3600, ten unless configured; anything else refuses the configuration before the service starts.</summary>
+[Trait("Category", "Database")]
 public sealed class AnalyzeTimeoutConfigurationTests
 {
     private static IReadOnlyDictionary<string, string> Loaded(params string[] arguments) =>

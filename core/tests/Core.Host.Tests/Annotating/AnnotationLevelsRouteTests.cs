@@ -91,6 +91,24 @@ public sealed class AnnotationLevelsRouteTests
         Assert.Contains(LinkTo(items[0], wholeLast), led.Page, StringComparison.Ordinal);
     }
 
+    [DatabaseTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FormGivenBackSaysTheOtherLevelHasMarks(bool whole)
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", Parts(2));
+        var page = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
+        _ = await world.KeepDraftAsync(items[0], Draft(page, LevelOf(!whole), items, $"{items[0]}:1"));
+
+        var refused = await world.ScreenAsync(
+            items[0], [.. Marked(page, LevelOf(whole), items).Where(field => field.Key != MarkingForm.ChoiceField)], leaving: Token);
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
+        Assert.Contains($" value=\"{LevelOf(whole)}\" checked", refused.Page, StringComparison.Ordinal);
+        Assert.Contains(LinkTo(items[0], !whole), refused.Page, StringComparison.Ordinal);
+    }
+
     [DatabaseFact]
     public async Task OtherLevelWithEverythingUnmarkedIsNotSpokenOf()
     {

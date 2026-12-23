@@ -5,6 +5,7 @@ using Core.Platform.Startup;
 namespace Core.Host.Tests;
 
 /// <summary>A failure that ends the process after it had begun to serve is neither success nor an unhandled exception: it has a code of its own and names the kind of failure (#381).</summary>
+[Trait("Category", "Database")]
 public sealed class ServingFailureTests
 {
     private const string SecretInMessage = "ZQX-MATERIAL-7731";

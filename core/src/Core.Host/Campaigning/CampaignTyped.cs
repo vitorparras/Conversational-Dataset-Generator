@@ -51,7 +51,7 @@ public sealed class CampaignTyped
     /// <summary>Whether the choice was made in the field.</summary>
     internal bool Has(string field, string choice) => sent.TryGetValue(field, out var values) && values.Contains(choice, StringComparer.Ordinal);
 
-    /// <summary>What was declared; what was left out, or is not what the field asks, is null.</summary>
+    /// <summary>What was declared; what was left out, or is not what the field asks, is null, but for the days.</summary>
     internal CampaignDeclaration Declared()
     {
         CampaignStop? stop = this[StopField] switch { AllDecided => CampaignStop.AllDecided, OnDate => CampaignStop.OnDate, _ => null };
@@ -62,14 +62,14 @@ public sealed class CampaignTyped
             PairPercent = Whole(PairField),
             FloorPercent = Hundredths(this[FloorField]),
             RepeatPercent = Whole(RepeatField),
-            RepeatDays = Whole(DaysField),
+            RepeatDays = Days(),
             CountsCategories = Has(CountsField, Kinds),
             CountsPrincipal = Has(CountsField, Principal),
             CountsAxes = Has(CountsField, Axes),
             Suggestion = this[SuggestionField] switch { Yes => true, No => false, _ => null },
             Stop = stop,
             StopOn = stop is CampaignStop.OnDate && DateOnly.TryParseExact(this[StopOnField], "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var day) ? day : null,
-            Reviewed = this[VersionField] is { } version && long.TryParse(this[ItemsField], NumberStyles.None, CultureInfo.InvariantCulture, out var items) ? new CampaignReviewed(version, items) : null,
+            Reviewed = this[VersionField] is { } version && this[ItemsField] is { } items ? new CampaignReviewed(version, items) : null,
         };
     }
 
@@ -77,6 +77,9 @@ public sealed class CampaignTyped
     private IEnumerable<long> Who() => !sent.TryGetValue(WhoField, out var chosen)
         ? []
         : chosen.Select(person => long.TryParse(person, NumberStyles.None, CultureInfo.InvariantCulture, out var id) ? id : 0);
+
+    // The days may be left blank where nothing goes back: what is not a number is refused as days outside the year, and not taken as left blank.
+    private int? Days() => string.IsNullOrWhiteSpace(this[DaysField]) ? null : Whole(DaysField) ?? -1;
 
     private int? Whole(string field) => int.TryParse(this[field], NumberStyles.AllowLeadingWhite | NumberStyles.AllowTrailingWhite, CultureInfo.InvariantCulture, out var typed) ? typed : null;
 

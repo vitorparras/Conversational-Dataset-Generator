@@ -37,7 +37,7 @@ public sealed class DivergenceTests
         Assert.Equal(before, await ready.SeenAsync(Annotations));
         Assert.Equal(Text($"{ready.Item}|{first}|{second}|categories"), await ready.SeenAsync(Opened));
         Assert.Equal(Text($"{divergence}|{second}|{first}|other_does_not_fit|{ready.World.Arbiter}"), await ready.SeenAsync(Resolved));
-        Assert.Equal(new CampaignItemStanding(ready.Item, CampaignItemState.Resolved, divergence), await ready.StandingOfAsync(ready.Item));
+        Assert.Equal(new DivergenceCase.Standing(ready.Item, divergence, Chose: true, Read: true, Decided: true), await ready.StandingOfAsync(ready.Item));
         Assert.Equal(
             [Text($"{divergence}|divergence_opened|administrative_act|system"), Text($"{divergence}|divergence_resolved|administrative_act|{ready.World.Arbiter}")],
             await ready.World.Content.Database.FirstColumnAsOwnerAsync(Events));
@@ -59,7 +59,7 @@ public sealed class DivergenceTests
 
         Assert.Equal(["CE007:resolution_not_by_an_author", "CE007:resolution_not_by_an_author"], refusals);
         Assert.Equal(ResolutionOutcome.AuthorOfAReading, await ready.ResolveAsync(divergence, ResolutionMotive.Other, first, person: ready.World.First));
-        Assert.Equal(CampaignItemState.InDivergence, (await ready.StandingOfAsync(ready.Item)).State);
+        Assert.Null((await ready.StandingOfAsync(ready.Item)).Chose);
     }
 
     [DatabaseFact]
@@ -86,12 +86,12 @@ public sealed class DivergenceTests
         _ = await ready.ReadAsync(ready.Other, ready.World.First);
         _ = await ready.ReadAsync(ready.Other, ready.World.Second);
 
-        var states = (await ready.StandingsAsync()).Select(standing => standing.State);
+        var standings = await ready.StandingsAsync();
         var open = (await ready.LatestAsync()).Progress;
         Assert.Equal(ResolutionOutcome.Resolved, await ready.ResolveAsync(divergence, ResolutionMotive.Other, first));
         var closed = (await ready.LatestAsync()).Progress;
 
-        Assert.Equal([CampaignItemState.InDivergence, CampaignItemState.NoDivergence], states);
+        Assert.Equal([new(ready.Item, divergence, Chose: null, Read: true, Decided: true), new(ready.Other, null, Chose: null, Read: true, Decided: true)], standings);
         Assert.Equal((2, 1, 1, 0), (open.Items, open.Decided, open.InDivergence, open.Lacking));
         Assert.Equal((2, 2, 0, 0), (closed.Items, closed.Decided, closed.InDivergence, closed.Lacking));
     }
@@ -120,7 +120,7 @@ public sealed class DivergenceTests
             _ = await held.ExecuteNonQueryAsync(Token);
             first = ready.ReadAsync(ready.Item, ready.World.First);
             second = ready.ReadAsync(ready.Item, ready.World.Second, DivergenceCase.CategoryB);
-            await Contention.UntilSomeoneWaitsAsync(ready.World.Content, sessions: 2);
+            await Contention.UntilSomeoneWaitsAsync(ready.World.Content, sessions: 2, first, second);
             await holding.CommitAsync(Token);
         }
 
@@ -222,7 +222,7 @@ public sealed class DivergenceTests
         Assert.Equal(AnnotationOutcome.Recorded, (await CampaignCase.RecordAsync(ready.World, both)).Outcome);
         Assert.Equal(AnnotationOutcome.Recorded, (await CampaignCase.RecordAsync(ready.World, both with { AuthorId = ready.World.Second, Principal = DivergenceCase.CategoryB })).Outcome);
 
-        Assert.Equal(new CampaignItemStanding(ready.Item, CampaignItemState.NoDivergence, null), await ready.StandingOfAsync(ready.Item));
+        Assert.Equal(new DivergenceCase.Standing(ready.Item, null, Chose: null, Read: true, Decided: true), await ready.StandingOfAsync(ready.Item));
     }
 
     [DatabaseFact]
@@ -234,7 +234,7 @@ public sealed class DivergenceTests
         var corrected = await CampaignCase.RecordAsync(ready.World, SeededAnnotations.Row(1, ready.World.Second, ready.Item) with { Corrects = second });
 
         Assert.Equal(AnnotationOutcome.Recorded, corrected.Outcome);
-        Assert.Equal(new CampaignItemStanding(ready.Item, CampaignItemState.InDivergence, divergence), await ready.StandingOfAsync(ready.Item));
+        Assert.Equal(new DivergenceCase.Standing(ready.Item, divergence, Chose: null, Read: true, Decided: true), await ready.StandingOfAsync(ready.Item));
     }
 
     [DatabaseFact]
@@ -256,7 +256,7 @@ public sealed class DivergenceTests
         Assert.All(refused, outcome => Assert.Equal(ResolutionOutcome.MotiveNotListed, outcome));
         Assert.Equal(ResolutionOutcome.Resolved, resolved);
         Assert.Equal(Text($"{divergence}|taxonomy_reason|contexto-insuficiente|{ready.World.Arbiter}"), await ready.SeenAsync(Resolved));
-        Assert.Equal(CampaignItemState.Undecidable, (await ready.StandingOfAsync(ready.Item)).State);
+        Assert.False((await ready.StandingOfAsync(ready.Item)).Chose);
     }
 
     [DatabaseTheory]
@@ -309,7 +309,7 @@ public sealed class DivergenceTests
             _ = await held.ExecuteNonQueryAsync(Token);
             one = ready.ResolveAsync(divergence, ResolutionMotive.Other, first);
             other = ready.ResolveAsync(divergence, ResolutionMotive.Other, second);
-            await Contention.UntilSomeoneWaitsAsync(ready.World.Content, sessions: 2);
+            await Contention.UntilSomeoneWaitsAsync(ready.World.Content, sessions: 2, one, other);
             await holding.CommitAsync(Token);
         }
 

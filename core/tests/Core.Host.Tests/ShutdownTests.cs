@@ -4,6 +4,7 @@ using Core.Platform.Startup;
 namespace Core.Host.Tests;
 
 /// <summary>SIGTERM or CTRL+C ends the host as asked: no language service is left, its stop line reaches the log file, and the exit code is success.</summary>
+[Trait("Category", "Database")]
 public sealed class ShutdownTests
 {
     private const string LogFileName = "ZQX-LOG-7731.log";

@@ -6,6 +6,7 @@ namespace Core.Host.Tests;
 /// The serving host does not start without the conditions of origin, and names the key (#85); a list declared that repeats a name or holds what is not a name is refused saying what
 /// was found and what is accepted, and the migration mode, which takes no material in, does not ask for it.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class IngestionConditionsRefusalTests
 {
     [Fact]

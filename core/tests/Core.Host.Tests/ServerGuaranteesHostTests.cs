@@ -9,6 +9,7 @@ namespace Core.Host.Tests;
 /// The host with a database declared checks the server before the language service starts and refuses to start when it
 /// cannot; without one it does not start at all.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class ServerGuaranteesHostTests
 {
     private static readonly string Password = SyntheticPassword.New();

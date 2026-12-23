@@ -56,11 +56,10 @@ internal static class MarkingScreensEndpoint
             return await step(new Reached(desk, target, outline) { WholeAlone = reach == ItemReach.ForTheWhole });
         }
 
-        // The page that recorded the item, sent again, is answered as it was, though the item has left the queue.
         var form = await RequestReader.FormAsync(context);
-        if (form is not null && form[MaterialText.ActKey] == MarkingForm.RecordAct && sources.Opened?.Of(form[MarkingForm.OpeningField], target) is { } opened && await opened.HasRecordedAsync())
+        if (form is not null && form[MaterialText.ActKey] == MarkingForm.RecordAct && await RecordedBeforeAsync(context, sources, target, form) is { } before)
         {
-            return RecordedAs(context, form, WorkListScreen.Outcome.Before);
+            return before;
         }
 
         if (await GivenBackAsync(context, sources, target, form) is { } given)
@@ -169,7 +168,8 @@ internal static class MarkingScreensEndpoint
         var (target, shown) = await ClosedAsync(reached, form, context.RequestAborted);
         if (form is not null && string.Equals(form[MaterialText.ActKey], MarkingForm.RecordAct, StringComparison.Ordinal))
         {
-            return Answer(context, shown, form, await PostedAsync(context, sources, target, form));
+            var posted = await PostedAsync(context, sources, target, form);
+            return posted is { Recorded: null, Refused: null } && await RecordedBeforeAsync(context, sources, target, form) is { } before ? before : Answer(context, shown, form, posted);
         }
 
         // A piece of the support removed from its list shows the page again, as a load of it: what was marked is kept first, under the same opening, and no text is opened.
@@ -239,7 +239,8 @@ internal static class MarkingScreensEndpoint
         var joined = await opened.KeepingAsync(target.Reader, target.Item, () => DraftJoin.JoinedAsync(sources, target, sending, context.RequestAborted));
         var read = refused.Read.Of(joined.Given.Whole);
         read.Showed = joined.Given;
-        return posted with { Refused = await MarkingSupport.CheckedAsync(sources, target, refused with { Given = joined.Given, Unkept = read.Unkept }, context.RequestAborted) };
+        refused = refused with { Given = joined.Given, Unkept = read.Unkept, Apart = MarkingDraftEndpoint.ApartOf(joined.Drafts, joined.Given.Whole, refused.InForce) };
+        return posted with { Refused = await MarkingSupport.CheckedAsync(sources, target, refused, context.RequestAborted) };
     }
 
     private static RazorComponentResult<ScreenFrame> Repeated(HttpContext context, Page shown)
@@ -331,6 +332,12 @@ internal static class MarkingScreensEndpoint
             _ => throw new ArgumentOutOfRangeException(nameof(context), read.Outcome, "The reading of the block ended in a way the screen does not answer."),
         };
     }
+
+    // The item the person recorded has left the queue: its page sent again, or the one of another tab, leads to the list, which says so.
+    private static async Task<IResult?> RecordedBeforeAsync(HttpContext context, MarkingSources sources, ServedForm target, IFormCollection form) =>
+        sources.Opened is { } opened && await opened.RecordedAsync(form[MarkingForm.OpeningField], target) is { } opening
+            ? PageRedirect.Of(context, WorkListScreen.AddressAfter(WorkListScreen.Outcome.Before, opening))
+            : null;
 
     private static IResult RecordedAs(HttpContext context, IFormCollection form, WorkListScreen.Outcome outcome) =>
         PageRedirect.Of(context, WorkListScreen.AddressAfter(outcome, form[MarkingForm.OpeningField].ToString()));

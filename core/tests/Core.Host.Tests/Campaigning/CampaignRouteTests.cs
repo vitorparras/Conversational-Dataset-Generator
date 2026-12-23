@@ -16,7 +16,7 @@ namespace Core.Host.Tests.Campaigning;
 /// shows everything that freezes, what is open is shown as it was declared and is never edited, and the closing says what is lacking.
 /// </summary>
 [Trait("Category", "Database")]
-public sealed partial class CampaignRouteTests
+public sealed class CampaignRouteTests
 {
     private const string Missing = "/zqx-nao-existe-1360";
     private const string Count = "SELECT count(*)::text FROM content.campaign";
@@ -137,7 +137,7 @@ public sealed partial class CampaignRouteTests
     public async Task ItemEmptiedAfterTheReviewGivesTheDeclarationBackSayingSo()
     {
         await using var world = await ReversalScreensWorld.StartAsync();
-        var reviewed = await ReviewedAsync(world);
+        var reviewed = await CampaignReady.OfAsync(world);
         var item = long.Parse(await world.ScalarAsync("SELECT min(id)::text FROM content.item_text"), CultureInfo.InvariantCulture);
         var emptied = await new ContentEmptier(world.Submissions.DataSource).EmptyAsync(
             new ItemEmptying(ContentActor.Person(world.Curator), SubmissionWorld.Domain, item, EmptyingMotive.ContractRequirement, "PROT-2026/0042"), TestContext.Current.CancellationToken);
@@ -149,10 +149,39 @@ public sealed partial class CampaignRouteTests
     }
 
     [DatabaseFact]
+    public async Task AnotherItemInThePlaceOfOneEmptiedAfterTheReviewGivesTheDeclarationBackSayingSo()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        var reviewed = await CampaignReady.OfAsync(world);
+        var item = long.Parse(await world.ScalarAsync("SELECT min(id)::text FROM content.item_text"), CultureInfo.InvariantCulture);
+        _ = await new ContentEmptier(world.Submissions.DataSource).EmptyAsync(
+            new ItemEmptying(ContentActor.Person(world.Curator), SubmissionWorld.Domain, item, EmptyingMotive.ContractRequirement, "PROT-2026/0042"), TestContext.Current.CancellationToken);
+        _ = await world.UnassignedAsync("comment", ("zqx quatro", null));
+
+        await AssertGivenBackAsync(world, await world.PostAsync(ScreenPaths.Campaign, reviewed), CampaignFormScreen.ItemsChanged);
+    }
+
+    [DatabaseTheory]
+    [InlineData(CampaignTyped.VersionField)]
+    [InlineData(CampaignTyped.ItemsField)]
+    public async Task DeclarationSentWithoutWhatTheReviewShowedIsReviewedAndNotOpened(string left)
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        var typed = await CampaignReady.OfAsync(world);
+        _ = typed.RemoveAll(field => field.Key == left);
+
+        var answer = await world.PostAsync(ScreenPaths.Campaign, typed);
+
+        Assert.Equal((HttpStatusCode.OK, "0"), (answer.Status, await world.ScalarAsync(Count)));
+        Assert.Contains($"<h1>{CampaignReviewScreen.Title}</h1>", answer.Page, StringComparison.Ordinal);
+        Assert.Contains($"name=\"{left}\"", answer.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
     public async Task WhoStopsAnnotatingAfterTheReviewGivesTheDeclarationBackSayingSo()
     {
         await using var world = await ReversalScreensWorld.StartAsync();
-        var reviewed = await ReviewedAsync(world);
+        var reviewed = await CampaignReady.OfAsync(world);
         await SeededGrants.RevokeAsync(world.Submissions.Database, ReversalScreensWorld.Annotator, SubmissionWorld.NameOf(SubmissionWorld.Domain));
 
         await AssertGivenBackAsync(world, await world.PostAsync(ScreenPaths.Campaign, reviewed), CampaignFormScreen.OneLeft);
@@ -162,7 +191,7 @@ public sealed partial class CampaignRouteTests
     public async Task AnotherVersionOfTheTaxonomyAfterTheReviewGivesTheDeclarationBackSayingSo()
     {
         await using var world = await ReversalScreensWorld.StartAsync();
-        var reviewed = await ReviewedAsync(world);
+        var reviewed = await CampaignReady.OfAsync(world);
 
         // The page was shown by a server that ran with another version.
         reviewed = [.. reviewed.Where(field => field.Key != CampaignTyped.VersionField), new(CampaignTyped.VersionField, "zqx-outra-versao")];
@@ -257,13 +286,6 @@ public sealed partial class CampaignRouteTests
         List<KeyValuePair<string, string>> Sharing(string percent) => [.. typed.Where(field => field.Key != CampaignTyped.PairField), new(CampaignTyped.PairField, percent)];
     }
 
-    /// <summary>What the page of the review sends to the opening.</summary>
-    private static async Task<List<KeyValuePair<string, string>>> ReviewedAsync(ReversalScreensWorld world)
-    {
-        var review = await world.PostAsync(ScreenPaths.CampaignReview, await CampaignReady.OfAsync(world));
-        return [.. Hidden().Matches(review.Page).Select(found => KeyValuePair.Create(found.Groups[1].Value, WebUtility.HtmlDecode(found.Groups[2].Value)))];
-    }
-
     private static async Task AssertGivenBackAsync(ReversalScreensWorld world, Reply refused, string said)
     {
         Assert.Equal(HttpStatusCode.OK, refused.Status);
@@ -271,9 +293,6 @@ public sealed partial class CampaignRouteTests
         Assert.Contains("value=\"0,70\"", refused.Page, StringComparison.Ordinal);
         Assert.Equal("0", await world.ScalarAsync(Count));
     }
-
-    [GeneratedRegex("<input type=\"hidden\" name=\"([^\"]+)\" value=\"([^\"]*)\"", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
-    private static partial Regex Hidden();
 
     private static void AssertDeclared(string page)
     {

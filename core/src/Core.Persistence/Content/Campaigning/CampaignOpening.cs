@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text.Json;
 using Core.Persistence.Content.Assigning;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
@@ -39,6 +40,7 @@ internal sealed record CampaignOpening(CustodyScope Scope, CampaignDrawing Drawi
         var open = await ScalarAsync(Scope, (ContentQueries.ReadOpenCampaign, []), cancellationToken).ConfigureAwait(false);
         return new CampaignGround(Setting, annotators, readers.Count, open is not null)
         {
+            ItemsDigest = Convert.ToHexStringLower(SHA256.HashData(JsonSerializer.SerializeToUtf8Bytes(readers.Keys.Order()))),
             Readers = readers,
             Pairable = pairable,
             LargestShare = Drawing.LargestShare(pairable, readers.Count),
@@ -102,7 +104,7 @@ internal sealed record CampaignOpening(CustodyScope Scope, CampaignDrawing Drawi
     private Bound[] Values(CampaignDeclaration declared, CampaignGround ground) =>
     [
         Domain, new("version", NpgsqlDbType.Text, ground.Setting.TaxonomyVersion), FormOf(declared.Form), new("pair", NpgsqlDbType.Integer, declared.PairPercent),
-        new("repeat", NpgsqlDbType.Integer, declared.RepeatPercent), new("days", NpgsqlDbType.Integer, declared.RepeatDays),
+        new("repeat", NpgsqlDbType.Integer, declared.RepeatPercent), new("days", NpgsqlDbType.Integer, declared.RepeatDays ?? 0),
         new("categories", NpgsqlDbType.Boolean, declared.CountsCategories), new("principal", NpgsqlDbType.Boolean, declared.CountsPrincipal),
         new("axes", NpgsqlDbType.Boolean, declared.CountsAxes), new("suggestion", NpgsqlDbType.Boolean, declared.Suggestion),
         new("until", NpgsqlDbType.Date, declared.Stop is CampaignStop.OnDate ? declared.StopOn : null), new("floor", NpgsqlDbType.Integer, declared.FloorPercent),

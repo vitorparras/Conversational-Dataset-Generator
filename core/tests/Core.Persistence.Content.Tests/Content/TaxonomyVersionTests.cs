@@ -176,7 +176,7 @@ public sealed class TaxonomyVersionTests
         }
 
         var recording = new TaxonomyVersions(world.DataSource).RecordAsync([second], token);
-        await Contention.UntilSomeoneWaitsAsync(world);
+        await Contention.UntilSomeoneWaitsAsync(world, writing: recording);
         await writing.CommitAsync(token);
         return await recording;
     }

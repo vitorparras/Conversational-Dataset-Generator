@@ -67,7 +67,7 @@ public sealed class DateShiftStorageTests
         {
             await KeepUncommittedAsync(world, drawing, "-1234");
             var second = world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Token);
-            await WaitForTheSecondToBlockAsync(world);
+            await WaitForTheSecondToBlockAsync(world, second);
 
             await drawing.CommitAsync(Token);
 
@@ -177,7 +177,7 @@ public sealed class DateShiftStorageTests
         }
     }
 
-    private static async Task WaitForTheSecondToBlockAsync(ContentWorld world)
+    private static async Task WaitForTheSecondToBlockAsync(ContentWorld world, Task second)
     {
         var server = await PostgresFixture.SharedAsync();
         await using var connection = new NpgsqlConnection(server.SuperuserConnectionString);
@@ -189,6 +189,7 @@ public sealed class DateShiftStorageTests
             var deadline = DateTimeOffset.UtcNow.AddSeconds(30);
             while ((long)(await command.ExecuteScalarAsync(Token))! == 0)
             {
+                Assert.False(second.IsCompleted, $"The second draw ended without waiting for the first: {second.Exception?.GetBaseException().ToString() ?? second.Status.ToString()}");
                 Assert.True(DateTimeOffset.UtcNow < deadline, "The second draw did not wait for the first.");
                 await Task.Delay(50, Token);
             }

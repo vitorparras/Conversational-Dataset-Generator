@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Core.Agreement;
@@ -239,6 +240,43 @@ public sealed class RedistributionTests
         Assert.Empty(untouched);
     }
 
-    private static async Task LeaveAsync(RedistributionCase left) =>
-        Assert.Equal(DomainGrantOutcome.Revoked, await new DomainGrantRegistry(left.Ready.World.Content.DataSource).RevokeAsync("zqx-active", "zqx-domain-a", Token));
+    [DatabaseFact]
+    public async Task WhatAPairLacksIsLeftByTheLastToLeaveAndNotByWhoWasGivenItLast()
+    {
+        await using var left = await RedistributionCase.CreateAsync(morePeople: 2);
+        var (campaign, stayed) = await FirstOfAPairReplacedAsync(left);
+
+        await LeaveAsync(left, stayed);
+
+        Assert.Equal([await left.LabelAsync(campaign, stayed)], (await left.BoardAsync()).Shares.Where(share => share.Left > 0).Select(share => share.Label));
+    }
+
+    [DatabaseFact]
+    public async Task WhatAPairLacksIsLeftByWhoTheDailyRoundHasYetToRemove()
+    {
+        await using var left = await RedistributionCase.CreateAsync(morePeople: 2);
+        var (campaign, stayed) = await FirstOfAPairReplacedAsync(left);
+
+        _ = await left.ExpireAsync(stayed);
+
+        Assert.Equal([await left.LabelAsync(campaign, stayed)], (await left.BoardAsync()).Shares.Where(share => share.Left > 0).Select(share => share.Label));
+    }
+
+    /// <summary>Opens the campaign with every item read by two, and of the two of one item replaces the one who was given it last; answers the campaign and the one who stayed.</summary>
+    private static async Task<(long Campaign, long Stayed)> FirstOfAPairReplacedAsync(RedistributionCase left)
+    {
+        var campaign = await left.OpenAsync(100);
+        var pair = (await left.ReadAsync($"SELECT string_agg(person_id::text, ',' ORDER BY id DESC) FROM content.assignment WHERE item_id = {left.Items[0]}")).Split(',');
+        await LeaveAsync(left, long.Parse(pair[0], CultureInfo.InvariantCulture));
+        Assert.Equal(CampaignOutcome.Done, (await left.RedistributeAsync(campaign)).Outcome);
+        return (campaign, long.Parse(pair[1], CultureInfo.InvariantCulture));
+    }
+
+    private static Task LeaveAsync(RedistributionCase left) => LeaveAsync(left, left.First);
+
+    private static async Task LeaveAsync(RedistributionCase left, long person)
+    {
+        var name = Assert.Single(await left.Ready.World.Content.Database.FirstColumnAsOwnerAsync($"SELECT name FROM public.person WHERE id = {person}"));
+        Assert.Equal(DomainGrantOutcome.Revoked, await new DomainGrantRegistry(left.Ready.World.Content.DataSource).RevokeAsync(name, "zqx-domain-a", Token));
+    }
 }

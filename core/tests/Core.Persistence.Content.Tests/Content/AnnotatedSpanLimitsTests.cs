@@ -70,7 +70,7 @@ public sealed class AnnotatedSpanLimitsTests
         await ExecuteAsync(changing, ContentWorld.EmptiedEvent, ("id", item));
         await ExecuteAsync(changing, ContentQueries.EmptyItemText, ("id", item));
         var recording = SeededAnnotations.TryRecordAsync(world.DataSource, SeededAnnotations.Row(1, author, item) with { Span = new AnnotationSpan(0, 3, measured) });
-        await Contention.UntilSomeoneWaitsAsync(world);
+        await Contention.UntilSomeoneWaitsAsync(world, writing: recording);
         await changing.CommitAsync(Token);
 
         Assert.Equal(AnnotationOutcome.TextChanged, (await recording).Outcome);
@@ -89,7 +89,7 @@ public sealed class AnnotatedSpanLimitsTests
         await ExecuteAsync(recording, ItsEvent, ("author", author));
         var changing = ConflictRetry.RunAsync(
             () => world.Emptier.EmptyAsync(emptying, Token), result => result.Refusal?.Outcome == CustodyOutcome.Conflict, RetryPlan.Fixed(3, TimeSpan.FromMilliseconds(50)), Token);
-        await Contention.UntilSomeoneWaitsAsync(world);
+        await Contention.UntilSomeoneWaitsAsync(world, writing: changing);
         await recording.CommitAsync(Token);
 
         Assert.Equal(EmptyingOutcome.Emptied, (await changing).Outcome);

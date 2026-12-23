@@ -22,28 +22,6 @@ public sealed class ItemListing
         this.dataSource = dataSource;
     }
 
-    /// <summary>A page of the items of the domain, the newest first.</summary>
-    /// <param name="actor">Who reads the list.</param>
-    /// <param name="domainId">The domain of work.</param>
-    /// <param name="filter">The batch, the condition, the form, the origin, who submitted and the page.</param>
-    /// <param name="cancellationToken">Cancels the reading.</param>
-    public Task<IReadOnlyList<CollectionEntry>> PageAsync(ContentActor actor, int domainId, CollectionFilter filter, CancellationToken cancellationToken)
-    {
-        ArgumentNullException.ThrowIfNull(actor);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(domainId);
-        ArgumentNullException.ThrowIfNull(filter);
-        ArgumentOutOfRangeException.ThrowIfNegative(filter.Skip);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(filter.Skip, MostSkipped);
-        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(filter.Take);
-        ArgumentOutOfRangeException.ThrowIfGreaterThan(filter.Take, MostTaken);
-        if (filter.Annotation is not null)
-        {
-            throw new ArgumentException("A reader may not reach the annotations of others, so only the counted page filters by how far they are.", nameof(filter));
-        }
-
-        return ReadingAsync(actor, domainId, filter, cancellationToken);
-    }
-
     /// <summary>
     /// The totals of the filter and the page asked of it, both read by one statement over the stock as it was when the reader was judged: an item that comes in or leaves meanwhile
     /// is in both or in neither. A page past the last is the last. Each item of the page comes with how far its annotation is: the curation that reads the list does not reach the
@@ -52,7 +30,7 @@ public sealed class ItemListing
     /// </summary>
     /// <param name="actor">Who reads the list.</param>
     /// <param name="domainId">The domain of work.</param>
-    /// <param name="filter">The batch, the condition, the form, how far the annotation is and the size of the page; its skip is not looked at.</param>
+    /// <param name="filter">The batch, the condition, the form, the origin, who submitted, how far the annotation is and the size of the page.</param>
     /// <param name="asked">The page asked, from one.</param>
     /// <param name="pagesOf">How many pages a number of items takes on the screen, at least one.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
@@ -97,7 +75,7 @@ public sealed class ItemListing
         return await ScalarAsync(scope, (ContentQueries.ReadCuratedDomain, curation), cancellationToken).ConfigureAwait(false) is not null;
     }
 
-    private static Bound[] ValuesOf(CollectionFilter filter) =>
+    private static Bound[] ValuesOf(CollectionFilter filter, int skip) =>
     [
         new("item", NpgsqlDbType.Bigint, filter.Item),
         new("batch", NpgsqlDbType.Bigint, filter.Batch),
@@ -108,7 +86,7 @@ public sealed class ItemListing
         new("standing", NpgsqlDbType.Text, filter.Annotation is { } annotation ? CodeOf(annotation) : null),
         new("annotation", NpgsqlDbType.Text, PersonFunctions.Annotation),
         new("take", NpgsqlDbType.Integer, filter.Take),
-        new("skip", NpgsqlDbType.Integer, filter.Skip),
+        new("skip", NpgsqlDbType.Integer, skip),
     ];
 
     private static string CodeOf(CollectionCondition condition) => condition switch
@@ -158,7 +136,7 @@ public sealed class ItemListing
 
             await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Of(SystemWork.Assignment), domainId, cancellationToken).ConfigureAwait(false);
             var skip = Math.Min((long)(Math.Clamp(asked, 1, pagesOf(MostSkipped)) - 1) * filter.Take, MostSkipped);
-            var read = await RowsAsync(scope, ContentQueries.ReadCountedCollection, ValuesOf(filter with { Skip = (int)skip }), CountedOf, cancellationToken).ConfigureAwait(false);
+            var read = await RowsAsync(scope, ContentQueries.ReadCountedCollection, ValuesOf(filter, (int)skip), CountedOf, cancellationToken).ConfigureAwait(false);
             var totals = read is [var first, ..] ? first.Totals : new CollectionTotals(0, 0);
             return new(totals, Math.Clamp(asked, 1, pagesOf(totals.Items)), [.. read.Select(row => row.Entry)]);
         }
@@ -169,13 +147,4 @@ public sealed class ItemListing
 
     private static CollectionEntry EntryOf(NpgsqlDataReader row) =>
         new(row.GetInt64(0), row.GetInt64(1), row.GetFieldValue<DateTimeOffset>(2), row.IsDBNull(3) ? null : row.GetString(3), ConditionOf(row.GetString(4)));
-
-    private async Task<IReadOnlyList<CollectionEntry>> ReadingAsync(ContentActor actor, int domainId, CollectionFilter filter, CancellationToken cancellationToken)
-    {
-        var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, cancellationToken).ConfigureAwait(false);
-        await using (transaction.ConfigureAwait(false))
-        {
-            return await RowsAsync(transaction.AsCustodyScope(), ContentQueries.ReadCollection, ValuesOf(filter), EntryOf, cancellationToken).ConfigureAwait(false);
-        }
-    }
 }

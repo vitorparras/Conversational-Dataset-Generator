@@ -17,16 +17,9 @@ public static partial class ContentQueries
         + "WHERE b.state = 'accepted' AND (@batch::bigint IS NULL OR l.batch_id = @batch)";
 
     /// <summary>
-    /// A page of <see cref="ReadAcceptedItems"/>, the newest first, filtered by item, by condition, by form, by the state of the origin, by who submitted and by how far the
-    /// annotation is when any is given.
-    /// </summary>
-    internal const string ReadCollection =
-        "SELECT c.item_id, c.batch_id, c.recorded_at, c.form, c.condition FROM (" + ReadAcceptedItems + ") c WHERE " + CollectionFiltered
-        + " ORDER BY c.recorded_at DESC, c.item_id DESC LIMIT @take OFFSET @skip";
-
-    /// <summary>
-    /// The page of <see cref="ReadCollection"/> asked, or the last one when there are fewer, each item with how far its annotation is, and how many items and batches all the pages
-    /// list; no row when they list none.
+    /// The page asked of <see cref="ReadAcceptedItems"/>, or the last one when there are fewer, the newest first, filtered by item, by condition, by form, by the state of the origin, by
+    /// who submitted and by how far the annotation is when any is given: each item with how far its annotation is, and how many items and batches all the pages list; no row when they
+    /// list none.
     /// </summary>
     // The filter runs once, for the totals and for the page: how far the annotation is is counted once for each item a filter by it looks at, and only for the items of the page
     // without that filter, since with it every item is as far as the filter says.

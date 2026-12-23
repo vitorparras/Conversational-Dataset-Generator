@@ -434,6 +434,7 @@ mark { color: inherit; background: var(--pending-surface); text-decoration: unde
 /* The actions of a long form stay at the foot of the window, and what takes the focus is never left under them. */
 .form:has(> .actions--foot) :is(a, button, input, select, textarea, summary) { scroll-margin-bottom: 6rem; }
 .actions--foot { position: sticky; bottom: 0; z-index: 1; padding: var(--space-3) 0; border-top: var(--line) solid var(--edge-soft); background: var(--canvas); }
+.page:has(> .actions--foot) summary { scroll-margin-bottom: 13rem; }
 /* Support: each piece of the text is a box with its words, and the one marked is underlined besides the box, so it reads without colour. */
 .unidades { display: grid; gap: var(--space-1); list-style: none; }
 .unidade { display: flex; gap: var(--space-3); align-items: baseline; cursor: pointer; }

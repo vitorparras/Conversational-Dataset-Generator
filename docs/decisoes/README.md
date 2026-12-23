@@ -79,7 +79,7 @@ deliberada e justificada.
 | [0062](0062-partes-da-mutacao-de-content.md) | As partes da mutação de Content e da escrita | Substituída por 0082 |
 | [0063](0063-tipo-separa-pessoa-de-lugar.md) | O tipo dado pelo reconhecedor separa pessoa de lugar | Decisão vigente |
 | [0064](0064-ensaio-le-no-escopo-do-sistema.md) | O ensaio de recuperação lê as amostras no escopo do sistema | Substituída por 0090 quanto a o ensaio ser a única leitura no escopo do sistema |
-| [0065](0065-portao-rapido-e-regua-noturna.md) | Portão rápido no pull request e régua pesada à noite | Substituída por 0073 na prova da régua |
+| [0065](0065-portao-rapido-e-regua-noturna.md) | Portão rápido no pull request e régua pesada à noite | Substituída por 0073 na prova da régua e por 0097 na perna dos testes com banco |
 | [0066](0066-limites-viram-relatorio.md) | Limites de tamanho viram relatório | Substituída por 0070 no teto do pull request e por 0072 na classe pública por arquivo do serviço |
 | [0067](0067-readme-em-ingles.md) | README em inglês, com uma versão por idioma | Decisão vigente |
 | [0068](0068-referencia-externa-conferivel.md) | Referência externa entra quando se confere pela citação | Decisão vigente |
@@ -109,6 +109,7 @@ deliberada e justificada.
 | [0092](0092-parecer-para-duas-funcoes.md) | A Avaliação recebe o parecer em números, e a Curadoria, também os itens | Decisão vigente |
 | [0093](0093-medicoes-seguidas-podem-devolver-contagem.md) | Uma medição pode devolver, em poucos casos, o que a anterior escondeu | Decisão vigente |
 | [0094](0094-resposta-do-parecer-pode-devolver-contagem.md) | A resposta do parecer pode devolver, em poucos casos, uma contagem pequena | Decisão vigente |
+| [0097](0097-core-host-com-banco-em-perna-propria.md) | Os testes de `Core.Host` com banco rodam numa perna própria | Decisão vigente |
 
 ## Formato
 

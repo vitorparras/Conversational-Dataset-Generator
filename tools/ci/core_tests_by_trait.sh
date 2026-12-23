@@ -2,8 +2,9 @@
 # The core test projects with a test file marked `Category=<category>`, each by itself and side by
 # side, only the tests of that category, with Cobertura and TRX into <folder>. Under the strict
 # policy a project whose tests were all skipped (no database, no uv) exits 8 as one that ran none:
-# that fails, unless `algum` is given, when it is enough that one project ran a test.
-# Usage: bash tools/ci/core_tests_by_trait.sh <category> <folder> [algum]
+# that fails, unless `algum` is given, when it is enough that one project ran a test. `apenas` takes
+# one project and `exceto` all the others, so the two legs together run each project once.
+# Usage: bash tools/ci/core_tests_by_trait.sh <category> <folder> [algum | apenas|exceto <project>]
 set -uo pipefail
 
 category=$1 folder=$2 mode=${3:-}
@@ -26,6 +27,15 @@ done < <(grep -rlE --include='*.cs' '\[\w*(Fact|Theory)\b' core/tests \
 if [[ ${#projects[@]} -eq 0 ]]; then
   echo "nenhum projeto tem teste marcado Category=$category"
   exit 1
+fi
+if [[ "$mode" = apenas || "$mode" = exceto ]]; then
+  picked=${4:?"$mode pede o nome de um projeto"} others=()
+  for name in "${projects[@]}"; do [[ "$name" = "$picked" ]] || others+=("$name"); done
+  if [[ ${#others[@]} -eq ${#projects[@]} ]]; then
+    echo "$picked não tem teste marcado Category=$category"
+    exit 1
+  fi
+  if [[ "$mode" = apenas ]]; then projects=("$picked"); else projects=("${others[@]}"); fi
 fi
 
 declare -A running=()

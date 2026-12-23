@@ -139,8 +139,8 @@ soma das escondidas nem a mudança dela entregue poucos itens
 ([0080](../decisoes/0080-supressao-complementar-do-recorte-pequeno.md)), e a tela não diz qual das
 escondidas é a pequena, porque isso poderia deixar uma só resposta. Os itens medidos aparecem
 quando chegam ao limite, porque a medição guardada já é pesada por eles, salvo se, somados ou
-subtraídos com o que o andamento já mostrou, devolverem poucos itens. "De uma leitura só", "Alguém
-não decidiu" e "Repetidas" se escondem antes deles pela mesma conta, que está na
+subtraídos com o que o andamento e o parecer já mostraram, devolverem poucos itens. "De uma leitura
+só", "Alguém não decidiu" e "Repetidas" se escondem antes deles pela mesma conta, que está na
 [019](019-telas-campanha-avaliacao-e-parecer.md). Quando os itens medidos se escondem, nenhum número
 da medição aparece.
 

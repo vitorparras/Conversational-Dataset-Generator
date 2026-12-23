@@ -49,6 +49,23 @@ public sealed class CampaignScreensPropertyTests
         });
     }
 
+    // Of four, two read by two when the progress told, and three measured after it: the difference is one item read since, or two and one of the first undecided, and the screens tell the same of both.
+    [Fact]
+    [Trait("Kind", "Property")]
+    public void ThreeMeasuredAfterTwoToldDoNotSayHowManyWereReadSince()
+    {
+        var alike = new Standing(OfTwo: true, Stage: 0, Undecided: false, Diverged: false, Repeated: false);
+        DrawnItem first = new(alike, Start, Start, After), since = new(alike, Moment, Moment, After), unread = new(alike, After, After, After);
+        DrawnItem undecided = first with { Kind = alike with { Undecided = true, Reason = 1 } };
+        (double, Visited)[] visits = [(Before, Visited.Progress), (Moment, Visited.Agreement)];
+        DrawnCampaign[] campaigns = [new([first, first, since, unread], EveryoneTwice: true, visits), new([first, undecided, since, since], EveryoneTwice: true, visits)];
+
+        Assert.All(campaigns, campaign => Assert.False(GivenBackByAnswers(campaign, limit: 2, Terms)));
+        var told = campaigns.Select(campaign => new WatchedCampaign(campaign, limit: 2).Visits().Last().Select(number => (number.Name, number.Told)).ToArray()).ToArray();
+        Assert.Contains(("measured", 3), told[0]);
+        Assert.Equal(told[0], told[1]);
+    }
+
     // Of 230, 73 read by two, one of them undecided and so not measured: the progress told again with the opinion gave the 73, since the opinion would have given the one too, and only then the opinion held back.
     [Fact]
     [Trait("Kind", "Property")]

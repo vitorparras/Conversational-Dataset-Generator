@@ -94,7 +94,7 @@ public sealed class CampaignProgressTests
     }
 
     [DatabaseFact]
-    public async Task MeasurementAfterTheProgressKeepsWhatItToldAndHidesAFewAway()
+    public async Task MeasurementAfterTheProgressKeepsWhatItToldAndHidesTheOnesLeftOut()
     {
         await using var ready = await MeasurementCase.CreateAsync();
         var campaign = await ready.OpenAsync();
@@ -108,10 +108,10 @@ public sealed class CampaignProgressTests
         var kept = await ready.KeptAsync(campaign.Id);
         var after = await counts.ReadAsync(ready.Evaluator, 1, null, MeasurementCase.Limit, Token);
 
-        // Two of the four told, then three measured: one away, so both measurements hide. The progress goes on telling the two, since what it tells changes only when it publishes anew.
+        // Two of the four told, then three measured: one away, so both measurements hide the undecided and the repeated, and with them how many the one is. The progress goes on telling the two, since what it tells changes only when it publishes anew.
         Assert.Equal(2, ShownTwice(told));
         Assert.Equal([2, 2], kept.Select(one => one.ReadTwice));
-        Assert.All(ToldMeasurement.Of(kept, MeasurementCase.Limit), one => Assert.Equal((null, Concealment.Together), (one.Shown, one.Withheld)));
+        Assert.All(ToldMeasurement.Of(kept, MeasurementCase.Limit), one => Assert.Equal((3, null, null), (one.Shown?.Total.Items, one.Shown?.Undecided.Items, one.Shown?.Replicated.Items)));
         Assert.Equal(2, ShownTwice(after));
     }
 

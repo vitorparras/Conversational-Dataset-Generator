@@ -72,6 +72,17 @@ public sealed class SmallGroupsTests
         Assert.Equal(CampaignNumbers.Decided | CampaignNumbers.Twice | CampaignNumbers.Items, told);
     }
 
+    // Of four, two read twice when the progress told, and three measured after it: the one read since is given back only beside nobody undecided and nothing repeated.
+    [Fact]
+    public void MeasuredAFewAwayFromTheProgressBeforeHidesTheOnesLeftOut()
+    {
+        var whole = new MeasuredCounts(3, 0, 0, 0, 0, EveryReplicated: true);
+
+        var told = MeasurementCut.Of(new CampaignScreen(new ToldCampaign(3, 0, 3, 4), whole), [new CampaignScreen(new ToldCampaign(2, 0, 2, 4, Everything))], new SmallGroups(everyoneTwice: true, 2));
+
+        Assert.Equal(whole with { Undecided = null, Replicated = null }, told);
+    }
+
     [Fact]
     public void MeasurementMadeLastHidesTheSingleReadingAndKeepsTheMeasured()
     {

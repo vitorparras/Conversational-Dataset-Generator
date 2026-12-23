@@ -18,7 +18,7 @@ public sealed class BatchRegisterTieTests
         var newer = await OpenInAsync(world, Other, 'b');
         _ = await world.AsSuperuserAsync(
             "ALTER TABLE content.ingestion_batch DISABLE TRIGGER USER; "
-            + "UPDATE content.ingestion_batch SET opened_at = timestamptz '2026-01-02 03:04:05+00'; ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER USER");
+            + "UPDATE content.ingestion_batch SET opened_at = timestamptz '2026-01-02 03:04:05+00'; ALTER TABLE content.ingestion_batch ENABLE TRIGGER USER");
         var filter = new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = [IngestionWorld.Domain, Other] };
 
         var listed = await new BatchRegister(world.DataSource).ListAsync(filter, TestContext.Current.CancellationToken);

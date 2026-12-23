@@ -1,4 +1,5 @@
 using Core.Persistence.Content;
+using Core.Persistence.Content.Emptying;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Custody;
@@ -24,13 +25,24 @@ public sealed class ReadingTogetherTests
     public async Task EachTextIsToldWhatBecameOfItAndOnlyTheOnesReadAreRecorded()
     {
         await using var world = await ContentWorld.CreateAsync();
-        var (item, withheld) = (await RawOnlyAsync(world), await WithheldAsync(world));
+        var (item, withheld, emptied) = (await RawOnlyAsync(world), await WithheldAsync(world), await EmptiedAsync(world));
 
         var read = await TogetherAsync(
-            world, (item, ContentColumns.RawText), (item + 100, ContentColumns.RawText), (item, ContentColumns.SanitizedText), (withheld, ContentColumns.SanitizedText));
+            world,
+            (item, ContentColumns.RawText),
+            (item + 100, ContentColumns.RawText),
+            (item, ContentColumns.SanitizedText),
+            (withheld, ContentColumns.SanitizedText),
+            (emptied, ContentColumns.RawText));
 
         Assert.Equal(
-            [(item, ContentReadOutcome.Read, Raw), (item + 100, ContentReadOutcome.NotFound, null), (item, ContentReadOutcome.Empty, null), (withheld, ContentReadOutcome.Withheld, null)],
+            [
+                (item, ContentReadOutcome.Read, Raw),
+                (item + 100, ContentReadOutcome.NotFound, null),
+                (item, ContentReadOutcome.Empty, null),
+                (withheld, ContentReadOutcome.Withheld, null),
+                (emptied, ContentReadOutcome.Emptied, null),
+            ],
             Told(read));
         Assert.Equal($"item_text,{item},{Step},content_read,system", await world.ScalarAsync(Events));
     }
@@ -81,6 +93,14 @@ public sealed class ReadingTogetherTests
     {
         var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("bruto zqx", "sanitizado zqx"), Token);
         Assert.Equal(1, await world.AsSuperuserAsync("DELETE FROM content.item_cleared WHERE item_id = @id", ("id", item)));
+        return item;
+    }
+
+    private static async Task<long> EmptiedAsync(ContentWorld world)
+    {
+        var item = await RawOnlyAsync(world);
+        var emptying = new ItemEmptying(ContentActor.Person(await world.PersonAsync("zqx-curator")), 1, item, EmptyingMotive.ContractRequirement, "PROT-2026/0042");
+        Assert.Equal(EmptyingOutcome.Emptied, (await world.Emptier.EmptyAsync(emptying, Token)).Outcome);
         return item;
     }
 

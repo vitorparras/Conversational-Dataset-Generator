@@ -11,6 +11,9 @@ public sealed class SmallGroups
 
     private readonly bool everyoneTwice;
 
+    // Every candidate of a screen is weighed over the same ways.
+    private readonly Dictionary<int, IReadOnlyList<ItemStanding[]>> paths = [];
+
     /// <summary>The groups of a campaign.</summary>
     /// <param name="everyoneTwice">Whether every item of the campaign is of two people.</param>
     /// <param name="limit">The limit of the small slice of the domain, one at least.</param>
@@ -47,7 +50,13 @@ public sealed class SmallGroups
     private bool GivenBackBy(CampaignScreen[] screens, int[] moments, CampaignScreen last)
     {
         var numbers = screens.SelectMany((screen, at) => screen.Numbers().Select(number => (Moment: moments[at], number.Counts, number.Told, number.Weighed, Before: !ReferenceEquals(screen, last)))).ToArray();
-        var ways = ItemStanding.Paths(screens.Length, everyoneTwice).Select(path => numbers.Select(number => number.Counts(path[number.Moment]) ? 1d : 0d).ToArray()).DistinctBy(way => new string([.. way.Select(counted => counted > 0 ? '1' : '0')])).ToArray();
+        if (!paths.TryGetValue(screens.Length, out var every))
+        {
+            every = ItemStanding.Paths(screens.Length, everyoneTwice);
+            paths.Add(screens.Length, every);
+        }
+
+        var ways = every.Select(path => numbers.Select(number => number.Counts(path[number.Moment]) ? 1d : 0d).ToArray()).DistinctBy(way => new string([.. way.Select(counted => counted > 0 ? '1' : '0')])).ToArray();
 
         // One row for each count told: one or zero for each way an item may go, by whether it is counted, and at the end the count. Ways no count tells apart are one.
         double[][] rows = [.. numbers.Select((number, row) => (double[])[.. ways.Select(way => way[row]), number.Told])];

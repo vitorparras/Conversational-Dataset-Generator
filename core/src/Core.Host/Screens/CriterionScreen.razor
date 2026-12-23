@@ -8,6 +8,10 @@
 {
     <Notice Kind="Notice.Tone.Success">Decisão registrada; vale a partir de agora. Ela está na <a href="@ScreenPaths.Codebook">Taxonomia</a>, na seção Critérios.</Notice>
 }
+@if (AlreadyRecorded)
+{
+    <Notice Kind="Notice.Tone.Info">@AlreadyInForce Ela está na <a href="@ScreenPaths.Codebook">Taxonomia</a>, na seção Critérios.</Notice>
+}
 <form class="form" method="post" action="@ScreenPaths.Criteria" data-wait="criterio-espera" novalidate>
     <PageDomain />
     @if (Refused == Problem.NotRecorded)
@@ -46,6 +50,9 @@
 </details>
 
 @code {
+    /// <summary>What is said of a decision sent again with the same text.</summary>
+    internal const string AlreadyInForce = "Você já tinha registrado esta decisão com o mesmo texto; nada foi gravado de novo.";
+
     /// <summary>Why the form came back with nothing recorded.</summary>
     public enum Problem
     {
@@ -104,6 +111,10 @@
     /// <summary>Whether the address says a decision has just been recorded.</summary>
     [Parameter]
     public bool Recorded { get; set; }
+
+    /// <summary>Whether the address says the decision sent was already in force, and nothing was written.</summary>
+    [Parameter]
+    public bool AlreadyRecorded { get; set; }
 
     private string? FirstRefused => Refused switch
     {

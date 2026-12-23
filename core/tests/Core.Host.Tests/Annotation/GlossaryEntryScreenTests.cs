@@ -26,6 +26,23 @@ public sealed class GlossaryEntryScreenTests
         Assert.Equal(listsTheDoubts, page.QuerySelector("#duvidas-titulo") is not null);
     }
 
+    [Fact]
+    public async Task EntryAlreadyInForceSaysNothingWasWrittenAgain()
+    {
+        var page = await ScreenPattern.DocumentAsync(typeof(GlossaryEntryScreen), new Dictionary<string, object?>
+        {
+            [nameof(GlossaryEntryScreen.Draft)] = new GlossaryDraft(null, null, null, null),
+            [nameof(GlossaryEntryScreen.Refused)] = GlossaryEntryScreen.Problem.None,
+            [nameof(GlossaryEntryScreen.InForce)] = Array.Empty<GlossaryEntry>(),
+            [nameof(GlossaryEntryScreen.Doubts)] = new DoubtList.View([], Asked: null),
+            [nameof(GlossaryEntryScreen.AlreadyRecorded)] = true,
+        });
+
+        var notice = Assert.Single(page.QuerySelectorAll(".notice"));
+        Assert.Equal("status", notice.GetAttribute("role"));
+        Assert.Contains(GlossaryEntryScreen.AlreadyInForce, notice.TextContent, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(GlossaryEntryScreen.Problem.None, 4, "status", GlossaryEntryScreen.DoubtClosed, null)]
     [InlineData(GlossaryEntryScreen.Problem.DoubtNotOpen, 4, "alert", GlossaryEntryScreen.DoubtNotOpen, null)]

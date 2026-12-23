@@ -20,7 +20,7 @@ public sealed class ExampleCheck
     // Another writer of the chain is a passing conflict, and not an item that does not open.
     private static readonly RetryPlan Conflicts = RetryPlan.OfTheChain();
 
-    /// <summary>How many items have their readings recorded in one transaction: whoever else writes to the chain waits for its commit and tries again while the next ones are read, which must last longer than the wait between their attempts.</summary>
+    /// <summary>How many items have their readings recorded in one transaction: each commit costs whoever else writes to the chain one attempt at most, so the more items in one, the fewer attempts it takes from them.</summary>
     internal int ItemsTogether { get; init; } = 500;
 
     // The core runs with the invariant globalization, under which string.Normalize changes nothing, so the letters are joined here.

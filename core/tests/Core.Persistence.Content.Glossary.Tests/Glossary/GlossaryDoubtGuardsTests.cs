@@ -78,9 +78,9 @@ public sealed class GlossaryDoubtGuardsTests
     {
         await using var world = await ContentWorld.CreateAsync();
         var doubt = await world.RaiseDoubtAsync(Term);
-        foreach (var answers in new long[][] { [doubt], [] })
+        foreach (var (meaning, answers) in new (string, long[])[] { ("zqx-sentido", [doubt]), ("zqx-outro-sentido", []) })
         {
-            var draft = new GlossaryDraft(Term, "zqx-sentido", "zqx-contexto", "zqx-exemplo") { Answers = answers };
+            var draft = new GlossaryDraft(Term, meaning, "zqx-contexto", "zqx-exemplo") { Answers = answers };
             Assert.Equal(GlossaryOutcome.Recorded, (await world.Glossary.RecordAsync(1, Curator, draft, Token)).Outcome);
         }
 

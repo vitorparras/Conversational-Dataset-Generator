@@ -86,6 +86,22 @@ internal sealed class DivergentStock : IAsyncDisposable
         await SeededAssignments.EveryoneAsync(world.Database, IngestionWorld.Domain);
     }
 
+    /// <summary>Gives every item of the open campaign to a third person, who has read none of them.</summary>
+    internal async Task ThirdPersonAsync()
+    {
+        await world.Database.RunAsOwnerAsync(["INSERT INTO public.person (name, function_name) VALUES ('zqx-anotadora-e', 'Anotação')", .. SeededGrants.FollowingTheRegistry]);
+        await SeededAssignments.EveryoneAsync(world.Database, IngestionWorld.Domain);
+    }
+
+    /// <summary>Takes the item from the two people of the open campaign, which still holds it.</summary>
+    internal async Task TakeFromBothAsync(long item)
+    {
+        foreach (var person in new[] { people.First, people.Second })
+        {
+            Assert.NotEqual(0, await SeededAssignments.TakeAsync(world.DataSource, IngestionWorld.Domain, people.Curator, person, item));
+        }
+    }
+
     /// <summary>Has the item come back to the first person in the open campaign, for a second reading.</summary>
     internal async Task ReturnToFirstAsync(long item)
     {

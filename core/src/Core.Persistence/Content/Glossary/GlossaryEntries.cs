@@ -136,7 +136,7 @@ public sealed class GlossaryEntries
     {
         if (draft is { Replaces: null, Answers.Count: 0 } && await IsRecordedAsync(transaction.AsCustodyScope(), by, draft, cancellationToken).ConfigureAwait(false))
         {
-            return GlossaryOutcome.Recorded;
+            return GlossaryOutcome.AlreadyRecorded;
         }
 
         try

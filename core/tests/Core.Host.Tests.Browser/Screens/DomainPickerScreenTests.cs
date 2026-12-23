@@ -48,7 +48,7 @@ public sealed class DomainPickerScreenTests(BrowserFixture browser, DomainWorkHo
 
         await Expect(picker).ToHaveValueAsync(DomainWorkCase.Curated);
         Assert.Equal([DomainWorkCase.AnnotationCaption], before);
-        Assert.Equal([DomainWorkCase.CurationCaption], await tab.Page.Locator("nav .nav__link").AllInnerTextsAsync());
+        await Expect(tab.Page.Locator("nav .nav__link")).ToHaveTextAsync([DomainWorkCase.CurationCaption]);
         await Expect(tab.Page.Locator("#inicio-dominio")).ToHaveTextAsync($"Você trabalha em {DomainWorkCase.Curated} como {PersonFunctions.Curation}.");
         await Expect(Changed(tab)).ToContainTextAsync($"{ScreenFrame.ChosenCaption} {DomainWorkCase.Curated}.");
         await Expect(tab.Page).ToHaveTitleAsync(new Regex($"^{ScreenFrame.ChosenCaption} {DomainWorkCase.Curated} · ", RegexOptions.None, Patience));

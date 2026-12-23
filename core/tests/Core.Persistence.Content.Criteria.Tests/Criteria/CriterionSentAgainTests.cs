@@ -31,7 +31,7 @@ public sealed class CriterionSentAgainTests
             "SELECT 1",
             sessions: 2);
 
-        Assert.Equal([CriterionOutcome.Recorded, CriterionOutcome.Recorded], outcomes);
+        Assert.Equal([CriterionOutcome.Recorded, CriterionOutcome.AlreadyRecorded], outcomes.Order());
         Assert.Equal((1L, confirmations), (await world.InDomainAsync(1, Count), await world.ScalarAsync(Confirmations)));
     }
 
@@ -41,9 +41,9 @@ public sealed class CriterionSentAgainTests
         await using var world = await ContentWorld.CreateAsync();
         await RecordedAsync(world, Taken);
 
-        await RecordedAsync(world, new CriterionDraft(" zqx-pergunta", "zqx-decisao ", " zqx-motivo "));
+        var again = await world.Criteria.RecordAsync(1, Curator, new CriterionDraft(" zqx-pergunta", "zqx-decisao ", " zqx-motivo "), Token);
 
-        Assert.Equal(1L, await world.InDomainAsync(1, Count));
+        Assert.Equal((CriterionOutcome.AlreadyRecorded, 1L), (again, await world.InDomainAsync(1, Count)));
     }
 
     [DatabaseTheory]

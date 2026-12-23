@@ -58,6 +58,22 @@ public sealed class CriterionScreenTests
         Assert.Equal("Decisão 0007 · zqx-pergunta", Assert.Single(page.QuerySelectorAll("option[value='7']")).TextContent);
     }
 
+    [Fact]
+    public async Task DecisionAlreadyInForceSaysNothingWasWrittenAgain()
+    {
+        var page = await ScreenPattern.DocumentAsync(typeof(CriterionScreen), new Dictionary<string, object?>
+        {
+            [nameof(CriterionScreen.Draft)] = new CriterionDraft(null, null, null),
+            [nameof(CriterionScreen.Refused)] = CriterionScreen.Problem.None,
+            [nameof(CriterionScreen.InForce)] = Array.Empty<CriterionDecision>(),
+            [nameof(CriterionScreen.AlreadyRecorded)] = true,
+        });
+
+        var notice = Assert.Single(page.QuerySelectorAll(".notice"));
+        Assert.Equal("status", notice.GetAttribute("role"));
+        Assert.Contains(CriterionScreen.AlreadyInForce, notice.TextContent, StringComparison.Ordinal);
+    }
+
     private static Task<IHtmlDocument> RefusedAsync(CriterionScreen.Problem refused, long? replaces, params CriterionDecision[] inForce) =>
         ScreenPattern.DocumentAsync(typeof(CriterionScreen), new Dictionary<string, object?>
         {

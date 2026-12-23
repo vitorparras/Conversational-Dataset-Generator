@@ -1,5 +1,6 @@
 using System.Globalization;
 using Core.Agreement;
+using Core.Persistence.Content;
 using Core.Persistence.Content.Measuring;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
@@ -61,6 +62,34 @@ public sealed class MeasurementReadingTests
     }
 
     [DatabaseFact]
+    public async Task ReadingIsMeasuredWithWhatItsAuthorDecidedOrWithNothing()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = await ready.OpenAsync();
+        foreach (var person in new[] { ready.World.First, ready.World.Second })
+        {
+            await RecordAsync(ready, SeededAnnotations.Row(1, person, ready.Items[0]) with { Categories = "zqx-cat-a\nzqx-cat-b", PrincipalDerived = true });
+            await RecordAsync(ready, SeededAnnotations.Row(1, person, ready.Items[2]) with
+            {
+                Categories = null,
+                Principal = null,
+                PrincipalDerived = null,
+                AxisValues = null,
+                UndecidedReason = "contexto-insuficiente",
+            });
+        }
+
+        await ready.AgreeAsync(1);
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id));
+
+        var observed = MeasurementText.Parse(Assert.Single(await ready.KeptAsync(campaign.Id)).Results).All.Observed;
+
+        // Of the two items somebody decided, one had its principal derived by the tie; the third has a reading of each person and no decision.
+        Assert.Equal((2, 1, 0), (observed.Principal.Observed.Items, observed.Principal.Tied, observed.Principal.ChosenAgainstTied));
+        Assert.Equal((2, 1), (observed.Base.Items, observed.Base.Undecided));
+    }
+
+    [DatabaseFact]
     public async Task WhoDoesNotEvaluateReadsNoMeasurementAndLeavesNoReading()
     {
         await using var ready = await MeasurementCase.CreateAsync();
@@ -87,7 +116,7 @@ public sealed class MeasurementReadingTests
 
         var read = await ready.SeriesAsync(campaign.Id, ready.Evaluator);
 
-        Assert.Equal((SeriesOutcome.NotRecorded, 0), (read.Outcome, read.Measurements.Count));
+        Assert.Equal((SeriesOutcome.NotRecorded, CustodyOutcome.ChainBroken, 0), (read.Outcome, read.Refusal?.Outcome, read.Measurements.Count));
         Assert.Empty(await ready.ReadingsAsync());
     }
 
@@ -103,4 +132,7 @@ public sealed class MeasurementReadingTests
         Assert.Equal(CustodyOutcome.WithoutGrant, refused.Outcome);
         Assert.Empty(await ready.ReadingsAsync());
     }
+
+    private static async Task RecordAsync(MeasurementCase ready, AnnotationRow row) =>
+        Assert.Equal(AnnotationOutcome.Recorded, (await CampaignCase.RecordAsync(ready.World, row)).Outcome);
 }

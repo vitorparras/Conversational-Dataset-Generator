@@ -46,6 +46,12 @@ public sealed class ContentArgumentGuardTests
             ]);
     }
 
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void PersonThatIsNotOfTheRegistryIsNoActor(long person) =>
+        Assert.Equal("personId", Assert.Throws<ArgumentOutOfRangeException>(() => ContentActor.Person(person)).ParamName);
+
     [Fact]
     public void LifetimeOfADraftThatIsNotPositiveIsRefused()
     {

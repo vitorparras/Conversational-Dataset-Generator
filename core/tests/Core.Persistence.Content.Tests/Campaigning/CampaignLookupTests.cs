@@ -4,6 +4,7 @@ using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Emptying;
 using Core.Persistence.Custody;
 using Core.Persistence.Tests.Fixtures;
+using Core.Persistence.Tests.Reversal;
 using Npgsql;
 
 namespace Core.Persistence.Tests.Campaigning;
@@ -134,7 +135,7 @@ public sealed class CampaignLookupTests
     public async Task RedistributionTheChainRefusesAtTheCommitIsNotRecorded(string sqlState, CustodyOutcome refusal)
     {
         await using var read = await LeftAsync();
-        _ = await read.Ready.World.Content.AsSuperuserAsync(RefusedAtTheCommit(sqlState));
+        await ReversalReveals.RefuseAtTheCommitAsync(read.Ready.World.Content, "campaign_redistributed", sqlState);
 
         var drawn = await read.RedistributeAsync((await read.BoardAsync()).Campaign);
 
@@ -147,7 +148,7 @@ public sealed class CampaignLookupTests
     {
         await using var read = await LeftAsync();
         var campaign = (await read.BoardAsync()).Campaign;
-        _ = await read.Ready.World.Content.AsSuperuserAsync(RefusedAtTheCommit(PostgresErrorCodes.CheckViolation));
+        await ReversalReveals.RefuseAtTheCommitAsync(read.Ready.World.Content, "campaign_redistributed", PostgresErrorCodes.CheckViolation);
 
         var refused = await Assert.ThrowsAsync<PostgresException>(() => read.RedistributeAsync(campaign));
 
@@ -162,10 +163,4 @@ public sealed class CampaignLookupTests
         await SeededGrants.RevokeAsync(read.Ready.World.Content.Database, read.First, "zqx-domain-a");
         return read;
     }
-
-    private static string RefusedAtTheCommit(string sqlState) =>
-        "CREATE FUNCTION public.zqx_refuses() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
-        + $"BEGIN RAISE EXCEPTION 'zqx' USING ERRCODE = '{sqlState}'; END $f$; "
-        + "CREATE CONSTRAINT TRIGGER zqx_refuses AFTER INSERT ON public.custody_event DEFERRABLE INITIALLY DEFERRED "
-        + "FOR EACH ROW WHEN (NEW.step = 'campaign_redistributed') EXECUTE FUNCTION public.zqx_refuses()";
 }

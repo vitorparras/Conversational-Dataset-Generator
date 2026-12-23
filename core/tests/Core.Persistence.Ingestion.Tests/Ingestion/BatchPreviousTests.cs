@@ -40,14 +40,15 @@ public sealed class BatchPreviousTests
     }
 
     [Fact]
-    public void ADigestThatIsMissingOrEmptyIsRefusedByName()
+    public void WhoAsksWhenMissingAndADigestThatIsMissingOrEmptyAreRefusedByName()
     {
         using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
         var register = new BatchRegister(dataSource);
 
         Assert.Equal(
-            ["digest", "digest"],
+            ["actor", "digest", "digest"],
             [
+                Param(() => register.PreviousAsync(null!, 1, Digest('a'), CancellationToken.None)),
                 Param(() => register.PreviousAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, null!, CancellationToken.None)),
                 Param(() => register.PreviousAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, string.Empty, CancellationToken.None)),
             ]);

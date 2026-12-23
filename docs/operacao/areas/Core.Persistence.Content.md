@@ -21,7 +21,9 @@
   0 mutantes, pelos seis do filtro de `ContentQueries.Declared`, que o `All` estático roda antes
   de qualquer teste; o filtro virou `Exposed` e `IsQuery`, e 48 é o menor com dois no máximo;
   #101: as 96 partes vieram da mutação do diff, que a decisão 0082 tirou, e a área volta às 48 da
-  noturna inteira).
+  noturna inteira; #1414: na execução manual 51320623106, 18 das 48 passaram dos 20 min, e a área
+  fica em 48 sem rodar o argumento de `ConfigureAwait` e com o tempo medido dos membros mais caros,
+  decisão 0095).
   O tempo de uma parte segue os mutantes que rodam a suíte inteira: o peso conta um por literal de
   inicializador estático, e os métodos por onde passa todo teste de conteúdo, `OpenAsync` e
   `DeclareAsync` de `ContentTransaction`, e os que o `All` estático roda, `Exposed` e `IsQuery` de

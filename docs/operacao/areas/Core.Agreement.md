@@ -6,6 +6,7 @@
 - Piso: 90 %
 - Crítica: sim
 - Fase: 8
+- Partes da mutação: 4
 - Motivo: Só contas, sem banco e sem texto: a concordância observada sobre o conjunto de categorias,
   a principal, cada dimensão e a fronteira, o kappa por par de pessoas e o alfa da campanha, com a
   base e o que ficou fora dela por motivo (requisito 013), a concordância de cada pessoa consigo,

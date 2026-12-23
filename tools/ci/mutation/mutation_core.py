@@ -13,6 +13,7 @@ from ci.shared import reach
 from ci.shared.areas_doc import Area, within
 from ci.shared.common import Context, reset_directory, summarize, tail
 
+from .measured_cost import measured
 from .mutant import Mutant
 from .mutation_cost import SUITE_WIDE
 from .mutation_database import DOCKER, discard_database, reusing, starts_database
@@ -90,8 +91,14 @@ def pieces(root: Path, core: CoreTarget) -> list[Slice]:
         name: (project / name).read_bytes().decode("utf-8-sig") for name in sources(root, core)
     }
     named = {name: SUITE_WIDE.get(f"{core.project}/{name}", frozenset()) for name in texts}
-    found = ((name, slices(text, named[name])) for name, text in texts.items())
-    return [Slice(name, a, b, w) for name, cut in found for a, b, w in cut]
+    found = {name: slices(text, named[name]) for name, text in texts.items()}
+    return [
+        Slice(name, a, b, weight)
+        for name, cut in found.items()
+        for (a, b, _), weight in zip(
+            cut, measured(texts[name], cut, f"{core.project}/{name}"), strict=True
+        )
+    ]
 
 
 def part_count(root: Path, area: Area, areas: tuple[Area, ...]) -> int:

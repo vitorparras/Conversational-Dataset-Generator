@@ -89,6 +89,11 @@ public sealed class DateShiftTests
         Assert.InRange(days.Distinct().Count(), 1500, 2000);
     }
 
+    // One draw in 3650 gives the largest: that none of so many does is as good as impossible.
+    [Fact]
+    public void LargestShiftMayBeDrawn() =>
+        Assert.Equal(DateShift.MostDays, Enumerable.Range(0, 100_000).Max(_ => Math.Abs(DateShift.Draw().Days)));
+
     [Theory]
     [InlineData("3650", 3650)]
     [InlineData("-3650", -3650)]

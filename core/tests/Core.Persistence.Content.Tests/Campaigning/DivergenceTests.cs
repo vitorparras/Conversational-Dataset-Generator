@@ -105,7 +105,7 @@ public sealed class DivergenceTests
 
         var progress = (await ready.LatestAsync()).Progress;
 
-        Assert.Equal((2, 0, 1, 2), (progress.Items, progress.Decided, progress.InDivergence, progress.Lacking));
+        Assert.Equal((3, 0, 1, 3), (progress.Items, progress.Decided, progress.InDivergence, progress.Lacking));
     }
 
     [DatabaseFact]

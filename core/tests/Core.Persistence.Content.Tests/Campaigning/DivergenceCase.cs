@@ -65,7 +65,7 @@ internal sealed class DivergenceCase : IAsyncDisposable
         return (first, second, Assert.IsType<long>((await StandingOfAsync(Item)).DivergenceId));
     }
 
-    /// <summary>Gives the item the two people read to one more person who annotates, who has yet to read it.</summary>
+    /// <summary>Gives the item the two people read to one more person who annotates, who has yet to read it; the campaign also gets the document, so it has three items.</summary>
     internal async Task GiveToAThirdPersonAsync()
     {
         const string Name = "zqx-anotadora-c";

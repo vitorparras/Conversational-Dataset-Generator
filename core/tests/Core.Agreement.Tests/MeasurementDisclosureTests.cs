@@ -380,6 +380,15 @@ public sealed class MeasurementDisclosureTests
     }
 
     [Fact]
+    public void DimensionTheMeasurementBeforeDidNotHaveIsTold()
+    {
+        var after = Measured([.. Items(1, 20, "a", "a").Select(reading => Toned(reading, true))]);
+        var before = after with { All = after.All with { Dimensions = after.All.Dimensions with { Axes = [] } } };
+
+        Assert.Equal(20, Assert.Single(MeasurementDisclosure.Of([before, after], Limit)!.Dimensions).Result.Items);
+    }
+
+    [Fact]
     public void MeasurementKeptBeforeTheDiagnosisTellsTheRest()
     {
         var shown = MeasurementDisclosure.Of([Measured(Items(1, 20, "a", "b")) with { Diagnosis = null }], Limit)!;

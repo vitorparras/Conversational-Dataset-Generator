@@ -30,6 +30,25 @@ public sealed class CampaignScreensRenderTests
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ActionsComeAfterWhatWasDeclared(bool closed)
+    {
+        var latest = new Campaign(1, 1, "zqx-1", new CampaignDeclaration { Form = "comment", FloorPercent = 70 })
+        {
+            OpenedAt = new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero),
+            ClosedAt = closed ? new DateTimeOffset(2026, 12, 21, 12, 0, 0, TimeSpan.Zero) : null,
+            Progress = new CampaignProgress(0, 0),
+        };
+
+        var page = await ScreenPattern.DocumentAsync(typeof(CampaignScreen), new Dictionary<string, object?> { [nameof(CampaignScreen.Latest)] = latest });
+
+        var actions = Assert.Single(page.QuerySelectorAll(".actions"));
+        Assert.True(actions.ClassList.Contains("actions--foot"));
+        Assert.Equal("DETAILS", actions.PreviousElementSibling?.TagName);
+    }
+
+    [Theory]
     [InlineData(true, CampaignFormScreen.NotReviewed, CampaignFormScreen.NotOpened)]
     [InlineData(false, CampaignFormScreen.NotOpened, CampaignFormScreen.NotReviewed)]
     public async Task EveryRefusalIsAboutWhatWasTried(bool reviewing, string said, string unsaid)

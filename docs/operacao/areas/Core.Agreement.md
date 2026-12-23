@@ -16,3 +16,6 @@
   (requisito 012); um número errado sai com a mesma aparência de um certo e
   sustenta a conclusão de quem o lê. É testado pelo `Core.Agreement.Tests`, contra um conjunto
   sintético com respostas calculadas à mão.
+  Mutantes equivalentes: em `DrawShares.GiveToTwo`, a escolha que aceita não achar dupla, porque
+  o sorteio só passa item com duas pessoas livres; em `HiddenRows.Of`, `All` por `Any` na linha
+  toda zerada, porque quem pede essa conferência dá uma contagem só por linha.

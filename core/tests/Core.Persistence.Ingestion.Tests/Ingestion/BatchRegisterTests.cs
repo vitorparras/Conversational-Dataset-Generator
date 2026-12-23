@@ -93,6 +93,32 @@ public sealed class BatchRegisterTests
     }
 
     [DatabaseFact]
+    public async Task PagePastTheFirstTwoIsReachedInOneDomain()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var oldest = await OpenInAsync(world, IngestionWorld.Domain, 'a', 1);
+        _ = await OpenInAsync(world, IngestionWorld.Domain, 'b', 1);
+        _ = await OpenInAsync(world, IngestionWorld.Domain, 'c', 1);
+
+        var third = await Register(world).ListAsync(
+            new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = [IngestionWorld.Domain], Skip = 2, Take = 1 }, TestContext.Current.CancellationToken);
+
+        Assert.Equal(oldest, Assert.Single(third).Id);
+    }
+
+    [DatabaseFact]
+    public async Task StateNoBatchHasIsRefused()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var filter = new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = [IngestionWorld.Domain], State = (BatchState)99 };
+
+        var refused = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => Register(world).ListAsync(filter, TestContext.Current.CancellationToken));
+
+        Assert.Equal("state", refused.ParamName);
+        Assert.StartsWith("The state is not one a batch has.", refused.Message, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
     public async Task DetailIsFoundOnlyInADomainGivenAndNeverInAnotherOrWhenItDoesNotExist()
     {
         await using var world = await IngestionWorld.CreateAsync();
@@ -118,7 +144,7 @@ public sealed class BatchRegisterTests
         var domains = new[] { 1 };
 
         Assert.Equal(
-            ["dataSource", "filter", "filter.Skip", "filter.Skip", "filter.Take", "filter.Take", "batchId", "domains"],
+            ["dataSource", "filter", "filter.Skip", "filter.Skip", "filter.Take", "filter.Take", "actor", "batchId", "domains"],
             [
                 Assert.Throws<ArgumentNullException>(() => new BatchRegister(null!)).ParamName,
                 Param(() => register.ListAsync(null!, CancellationToken.None)),
@@ -126,6 +152,7 @@ public sealed class BatchRegisterTests
                 Param(() => register.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = domains, Skip = BatchRegister.MostSkipped + 1 }, CancellationToken.None)),
                 Param(() => register.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = domains, Take = 0 }, CancellationToken.None)),
                 Param(() => register.ListAsync(new BatchFilter { Actor = ContentActor.Of(SystemWork.GuaranteeCheck), Domains = domains, Take = BatchRegister.MostTaken + 1 }, CancellationToken.None)),
+                Param(() => register.ReadAsync(null!, domains, 1, CancellationToken.None)),
                 Param(() => register.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), domains, 0, CancellationToken.None)),
                 Param(() => register.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), null!, 1, CancellationToken.None)),
             ]);

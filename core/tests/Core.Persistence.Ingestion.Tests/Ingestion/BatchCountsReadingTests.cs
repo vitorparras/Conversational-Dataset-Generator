@@ -20,6 +20,17 @@ public sealed class BatchCountsReadingTests
         Assert.Equal("dataSource", refused.ParamName);
     }
 
+    [Fact]
+    public async Task CountsAreNotReadWithoutWhoReadsThem()
+    {
+        await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
+        var counts = new BatchCounts(dataSource);
+
+        var refused = Assert.Throws<ArgumentNullException>(() => { _ = counts.ReadAsync(null!, IngestionWorld.Domain, 1, TestContext.Current.CancellationToken); });
+
+        Assert.Equal("actor", refused.ParamName);
+    }
+
     [Theory]
     [InlineData(0L)]
     [InlineData(-1L)]

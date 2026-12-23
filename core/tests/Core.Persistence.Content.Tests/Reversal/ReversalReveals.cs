@@ -55,6 +55,14 @@ internal static class ReversalReveals
             + $"BEGIN IF nextval('public.zqx_chain_attempts') <= {refusals} THEN RAISE EXCEPTION 'refused' USING ERRCODE = '{sqlState}'; END IF; RETURN NEW; END $f$; "
             + $"CREATE TRIGGER zqx_chain_refuses_first BEFORE INSERT ON public.custody_event FOR EACH ROW WHEN (NEW.step = '{step}') EXECUTE FUNCTION public.zqx_chain_refuses_first()");
 
+    /// <summary>Makes the database refuse every event of the step given with the state given when its transaction is committed, after the chain took it.</summary>
+    public static Task RefuseAtTheCommitAsync(ContentWorld world, string step, string sqlState) =>
+        world.Database.ExecuteAsSuperuserAsync(
+            "CREATE FUNCTION public.zqx_refuses() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+            + $"BEGIN RAISE EXCEPTION 'zqx' USING ERRCODE = '{sqlState}'; END $f$; "
+            + "CREATE CONSTRAINT TRIGGER zqx_refuses AFTER INSERT ON public.custody_event DEFERRABLE INITIALLY DEFERRED "
+            + $"FOR EACH ROW WHEN (NEW.step = '{step}') EXECUTE FUNCTION public.zqx_refuses()");
+
     /// <summary>Makes the first revelation tried write no row, as one whose authorization another took first, and lets the ones after it be written.</summary>
     public static Task TakeTheFirstRevelationAsync(ContentWorld world) =>
         world.Database.ExecuteAsSuperuserAsync(

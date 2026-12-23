@@ -41,7 +41,8 @@ public sealed class GlossaryRouteTests
         Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound), (missing.Status, asked.Status, sent.Status));
         Assert.Equal("0", before);
         Assert.Equal(HttpStatusCode.OK, form.Status);
-        Assert.Equal((HttpStatusCode.SeeOther, $"{ScreenPaths.Glossary}?registrado"), (recorded.Status, recorded.Location));
+        Assert.Equal(HttpStatusCode.SeeOther, recorded.Status);
+        Assert.Matches($"^{ScreenPaths.Glossary}\\?registrado=[0-9a-f]{{64}}$", recorded.Location);
         Assert.Equal("1", await world.ScalarAsync(Count));
         Assert.DoesNotContain("Verbete registrado", form.Page, StringComparison.Ordinal);
         Assert.Contains("Verbete registrado", after.Page, StringComparison.Ordinal);

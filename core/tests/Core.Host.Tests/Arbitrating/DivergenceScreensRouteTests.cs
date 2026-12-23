@@ -182,7 +182,8 @@ public sealed class DivergenceScreensRouteTests
         var visited = await world.PageAsync(divergence);
 
         Assert.Equal((HttpStatusCode.SeeOther, HttpStatusCode.Conflict, HttpStatusCode.OK), (decided.Status, again.Status, visited.Status));
-        Assert.Contains(DivergenceScreen.DecidedByAnother, again.Page, StringComparison.Ordinal);
+        Assert.Contains(DivergenceScreen.DecidedMeanwhile, again.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain("utra pessoa", again.Page, StringComparison.Ordinal);
         Assert.Contains(DivergenceScreen.AlreadyDecided, visited.Page, StringComparison.Ordinal);
         Assert.Equal(["definition_ambiguous"], await world.Marking.ReadAsync("SELECT motive FROM content.resolution WHERE chosen_annotation_id IS NOT NULL"));
     }
@@ -213,6 +214,7 @@ public sealed class DivergenceScreensRouteTests
         Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
         Assert.Contains(DivergenceScreen.MotiveOfTheOther, refused.Page, StringComparison.Ordinal);
         Assert.NotNull(MainOf(refused.Page).QuerySelector($"input[name='{DivergenceScreen.DecisionField}'][value='{DivergenceTexts.First}'][checked]"));
+        Assert.Null(MainOf(refused.Page).QuerySelector(".sample__text"));
         Assert.Equal(["0"], await world.Marking.ReadAsync("SELECT count(*)::text FROM content.resolution"));
     }
 

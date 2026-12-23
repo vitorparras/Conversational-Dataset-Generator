@@ -15,10 +15,10 @@ namespace Core.Host.Endpoints;
 internal static class GlossaryScreensEndpoint
 {
     // The mark in the address of an entry just recorded, so that a reload never posts it again.
-    private const string RecordedMark = "registrado";
+    internal const string RecordedMark = "registrado";
 
     // The mark of an entry sent again with the same text, which wrote nothing.
-    private const string AlreadyRecordedMark = "ja-registrado";
+    internal const string AlreadyRecordedMark = "ja-registrado";
 
     private const int LongestSearch = 200;
 
@@ -70,7 +70,7 @@ internal static class GlossaryScreensEndpoint
             : null;
         if (recording?.Outcome is GlossaryOutcome.Recorded or GlossaryOutcome.AlreadyRecorded)
         {
-            return PageRedirect.Of(context, $"{ScreenPaths.Glossary}?{(recording?.Outcome is GlossaryOutcome.Recorded ? RecordedMark : AlreadyRecordedMark)}");
+            return ProvenNotice.Redirect(context, ScreenPaths.Glossary, recording?.Outcome is GlossaryOutcome.Recorded ? RecordedMark : AlreadyRecordedMark);
         }
 
         // Who left the curation after the gate gets the form as typed, with no entry nor doubt of the domain shown to them.
@@ -135,8 +135,8 @@ internal static class GlossaryScreensEndpoint
             [nameof(GlossaryEntryScreen.InForce)] = read.Entries.Where(entry => entry.ReplacedBy is null).ToList(),
             [nameof(GlossaryEntryScreen.Doubts)] = read.Doubts,
             [nameof(GlossaryEntryScreen.Check)] = read.Check,
-            [nameof(GlossaryEntryScreen.Recorded)] = HttpMethods.IsGet(context.Request.Method) && context.Request.Query.ContainsKey(RecordedMark),
-            [nameof(GlossaryEntryScreen.AlreadyRecorded)] = HttpMethods.IsGet(context.Request.Method) && context.Request.Query.ContainsKey(AlreadyRecordedMark),
+            [nameof(GlossaryEntryScreen.Recorded)] = ProvenNotice.IsShown(context, ScreenPaths.Glossary, RecordedMark),
+            [nameof(GlossaryEntryScreen.AlreadyRecorded)] = ProvenNotice.IsShown(context, ScreenPaths.Glossary, AlreadyRecordedMark),
         });
         page.StatusCode = problem switch
         {

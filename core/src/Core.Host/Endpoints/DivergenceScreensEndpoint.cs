@@ -29,7 +29,7 @@ internal static class DivergenceScreensEndpoint
         _ = endpoints.MapPost(ScreenPaths.Divergence, PostAsync).WithMetadata(ScreenAccess.Unlisted(PersonFunctions.Arbitration));
     }
 
-    private static async Task<IResult> ListAsync(HttpContext context, [FromServices] DivergenceDesk? desk, [FromServices] OpenedForms? opened)
+    private static async Task<IResult> ListAsync(HttpContext context, [FromServices] DivergenceDesk? desk)
     {
         if (desk is null)
         {
@@ -46,8 +46,7 @@ internal static class DivergenceScreensEndpoint
                 : await desk.Divergences.QueueAsync(domain.Id, RequestReader.ReaderOf(context), new DivergenceRequest(asked, DivergencesScreen.Size), context.RequestAborted),
             [nameof(DivergencesScreen.InForce)] = domain is null ? null : desk.InForce(domain.Id),
             [nameof(DivergencesScreen.At)] = desk.Time.GetUtcNow(),
-            // The address alone proves nothing: typed, or of another person, it says nothing.
-            [nameof(DivergencesScreen.Recorded)] = opened?.HasResolved(query[RecordedMark], RequestReader.ReaderOf(context)) == true,
+            [nameof(DivergencesScreen.Recorded)] = ProvenNotice.IsShown(context, ScreenPaths.Divergences, RecordedMark),
         };
         return ScreenResult.Of(context, typeof(DivergencesScreen), DivergencesScreen.Title, screen);
     }
@@ -63,7 +62,7 @@ internal static class DivergenceScreensEndpoint
         }
 
         return await ReachingAsync(id, context, desk, reached => string.Equals(form[MaterialText.ActKey], DivergenceScreen.RecordAct, StringComparison.Ordinal)
-            ? RecordAsync(context, reached, form, opened)
+            ? RecordAsync(context, reached, form)
             : ReadingAsync(context, reached, form, opened));
     }
 
@@ -95,7 +94,7 @@ internal static class DivergenceScreensEndpoint
         return ScreenResult.NotFound(context);
     }
 
-    private static async Task<IResult> RecordAsync(HttpContext context, Reached reached, IFormCollection form, OpenedForms? opened)
+    private static async Task<IResult> RecordAsync(HttpContext context, Reached reached, IFormCollection form)
     {
         var page = new Page(BlockIn(form, reached));
         if (reached.Read.Resolved)
@@ -113,7 +112,7 @@ internal static class DivergenceScreensEndpoint
         var result = await reached.Desk.Divergences.ResolveAsync(asked, context.RequestAborted);
         return result.Outcome switch
         {
-            ResolutionOutcome.Resolved => PageRedirect.Of(context, $"{ScreenPaths.Divergences}?{RecordedMark}={opened?.Resolved(reached.Of.Reader, reached.Of.Domain)}"),
+            ResolutionOutcome.Resolved => ProvenNotice.Redirect(context, ScreenPaths.Divergences, RecordedMark),
             ResolutionOutcome.AlreadyResolved => Shown(context, reached with { Read = reached.Read with { Readings = [] } }, page, StatusCodes.Status409Conflict),
             ResolutionOutcome.MotiveNotListed => Shown(
                 context, reached, page with { Given = given with { MotiveError = DivergenceScreen.MotiveMissing } }, StatusCodes.Status400BadRequest),
@@ -187,7 +186,7 @@ internal static class DivergenceScreensEndpoint
             [nameof(DivergenceScreen.Term)] = page.Term,
             [nameof(DivergenceScreen.Repeated)] = page.Repeated,
             [nameof(DivergenceScreen.Sent)] = page.Given,
-            [nameof(DivergenceScreen.Concurrent)] = status == StatusCodes.Status409Conflict && reached.Read.Resolved,
+            [nameof(DivergenceScreen.Meanwhile)] = status == StatusCodes.Status409Conflict && reached.Read.Resolved,
         };
         var answer = ScreenResult.Of(context, typeof(DivergenceScreen), DivergenceTexts.ItemOf(reached.Read.Open.ItemId), screen);
         answer.StatusCode = status;

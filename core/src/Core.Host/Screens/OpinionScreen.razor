@@ -110,18 +110,20 @@ else
 
     private static StateMark.Tone ToneOf(bool passed) => passed ? StateMark.Tone.Good : StateMark.Tone.Bad;
 
-    private static string CountOf(long? count) => count is { } told ? CampaignFacts.Number(told) : ProgressScreen.Hidden;
+    private static RenderFragment CountOf(long? count) => count is { } told ? @<text>@CampaignFacts.Number(told)</text> : ResultRow.Hidden;
 
-    private static string ResultOf(ShownResult? result) => result is { Concealment: Concealment.None } told ? MeasurementTexts.ValueOf(told.Value) : ProgressScreen.Hidden;
+    private static RenderFragment ResultOf(ShownResult? result) => result is { Concealment: Concealment.None } told ? @<text>@MeasurementTexts.ValueOf(told.Value)</text> : ResultRow.Hidden;
+
+    private static RenderFragment AboutNone => @<text>@NoItems</text>;
 
     /// <summary>Each check, its answer and how many items it is about; a check that passed is about none, except the one of the items left out.</summary>
-    private static IEnumerable<(string Name, bool Passed, string Items)> ChecksOf(Readiness given, ShownReadiness shown) =>
+    private static IEnumerable<(string Name, bool Passed, RenderFragment Items)> ChecksOf(Readiness given, ShownReadiness shown) =>
     [
-        ("Campanha encerrada", given.Closed, NoItems),
-        ("Leituras que a campanha pediu", given.EveryReading, given.EveryReading ? NoItems : CountOf(shown.Missing)),
-        ("Nenhuma divergência aberta", given.NoneOpen, given.NoneOpen ? NoItems : CountOf(shown.Open)),
+        ("Campanha encerrada", given.Closed, AboutNone),
+        ("Leituras que a campanha pediu", given.EveryReading, given.EveryReading ? AboutNone : CountOf(shown.Missing)),
+        ("Nenhuma divergência aberta", given.NoneOpen, given.NoneOpen ? AboutNone : CountOf(shown.Open)),
         ("Excluídos contados por motivo", given.EveryReason, CountOf(shown.ExcludedInAll)),
-        ("Medição da base atual", given.Measured, NoItems),
+        ("Medição da base atual", given.Measured, AboutNone),
     ];
 
     // The share is of the items with their text, as the progress tells it, and only when every number it is made of is told.

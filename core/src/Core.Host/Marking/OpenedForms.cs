@@ -11,11 +11,11 @@ internal sealed class OpenedForms
 {
     private readonly FormTokens<OpenedForm> openings;
 
-    private readonly FormTokens<string> resolutions;
+    private readonly FormTokens<string> notices;
 
     private readonly ConcurrentDictionary<(long Reader, long? Item, long? Batch), Task> turns = new();
 
-    internal OpenedForms(TimeProvider time) => (openings, resolutions) = (new FormTokens<OpenedForm>(time), new FormTokens<string>(time));
+    internal OpenedForms(TimeProvider time) => (openings, notices) = (new FormTokens<OpenedForm>(time), new FormTokens<string>(time));
 
     /// <summary>What names the cookies of the drafts, drawn when the server starts as the sendings awaited live only until it stops, so a page loaded after a restart waits for none from before.</summary>
     // Reading the key of the installation for it would cost each page one reading.
@@ -44,11 +44,11 @@ internal sealed class OpenedForms
         return null;
     }
 
-    /// <summary>Keeps that the person resolved a divergence of the domain, not which one, and gives what proves it in the address of the list.</summary>
-    internal string Resolved(long reader, int domain) => resolutions.Keep(new ServedForm(reader, domain, Item: null), "");
+    /// <summary>Keeps that the person is to be told the notice, with nothing of what it is about, and gives what proves it in the address of the screen that tells it.</summary>
+    internal string Told(string notice, long reader) => notices.Keep(new ServedForm(reader, Domain: 0, Item: null), notice);
 
-    /// <summary>Whether the proof is of a divergence the person resolved; not when it is unknown, expired or of anybody else.</summary>
-    internal bool HasResolved(string? proof, long reader) => resolutions.OfReader(proof, reader) is not null;
+    /// <summary>Whether the proof is of that notice to the person; not when it is unknown, expired, of another notice or of anybody else.</summary>
+    internal bool Tells(string notice, string? proof, long reader) => notices.OfReader(proof, reader) == notice;
 
     /// <summary>Keeps a draft after the ones of the person on the same item that came before it, since each is added to the last; a page reloaded meanwhile waits for it, with
     /// <see cref="KeptAsync"/>.</summary>

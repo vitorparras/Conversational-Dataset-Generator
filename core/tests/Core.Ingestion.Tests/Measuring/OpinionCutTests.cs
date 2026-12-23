@@ -49,5 +49,21 @@ public sealed class OpinionCutTests
     public void ZeroOfAnAnswerIsNeverHeld() =>
         Assert.Equal(CampaignNumbers.Missing | CampaignNumbers.Open | CampaignNumbers.LeftOut, OpinionCut.Holding(Ready with { LeftOut = 0 }, OpinionCut.Most).Told);
 
+    // The 7 still open are the whole rest, so every reading was made: that is an answer, and only how many are open is held.
+    [Fact]
+    public void ReadingsAllMadeAreSaidWithTheOpenHeld() =>
+        Assert.Equal(CampaignNumbers.Missing, OpinionCut.Holding(new ToldCampaign(83, 0, 90, 90, All) { Open = 7, LeftOut = 10 }, OpinionCut.Most).Told);
+
+    [Fact]
+    public void CountsNotGivenAreRefused()
+    {
+        var groups = new SmallGroups(everyoneTwice: true, 5);
+
+        Assert.Throws<ArgumentNullException>("opinion", () => OpinionCut.Of(null!, [], groups));
+        Assert.Throws<ArgumentNullException>("others", () => OpinionCut.Of(Ready, null!, groups));
+        Assert.Throws<ArgumentNullException>("groups", () => OpinionCut.Of(Ready, [], null!));
+        Assert.Throws<ArgumentNullException>("opinion", () => OpinionCut.Holding(null!, 0));
+    }
+
     private static int Held(ToldCampaign opinion, params CampaignScreen[] others) => OpinionCut.Of(opinion, others, new SmallGroups(everyoneTwice: true, 5));
 }

@@ -1,6 +1,7 @@
 using System.Globalization;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Arbitrating;
+using Core.Persistence.Custody;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
 
@@ -11,6 +12,17 @@ namespace Core.Persistence.Tests.Campaigning;
 public sealed class DivergenceGuardsTests
 {
     private const string Assigning = "SELECT set_config('app.actor', 'system:assignment', true)";
+
+    private const string Refusing =
+        "CREATE FUNCTION public.zqx_refuses() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+        + "BEGIN RAISE EXCEPTION 'zqx' USING ERRCODE = TG_ARGV[0], CONSTRAINT = TG_ARGV[1]; END $f$; "
+        + "CREATE TRIGGER zqx_refuses AFTER INSERT ON content.";
+
+    // The refusal of the database for an item emptied after the resolution read its two readings and before it was written.
+    private const string EmptiedMeanwhile = Refusing + "resolution FOR EACH ROW EXECUTE FUNCTION public.zqx_refuses('CE007', 'resolution_of_item_with_text')";
+
+    // The refusal of the database for a divergence of the same item that another reading opened meanwhile.
+    private const string OpenedMeanwhile = Refusing + "divergence FOR EACH ROW EXECUTE FUNCTION public.zqx_refuses('23505', 'divergence_once_per_item')";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -101,6 +113,58 @@ public sealed class DivergenceGuardsTests
         }
 
         Assert.Equal(["0,0", "0,0", "1,1"], reached);
+    }
+
+    [DatabaseFact]
+    public async Task ItemEmptiedWhileTheResolutionIsWrittenHasNoDivergence()
+    {
+        await using var ready = await DivergenceCase.CreateAsync();
+        var (first, _, divergence) = await ready.DivergeAsync();
+        _ = await ready.World.Content.AsSuperuserAsync(EmptiedMeanwhile);
+
+        Assert.Equal(ResolutionOutcome.NotFound, await ready.ResolveAsync(divergence, ResolutionMotive.Other, first));
+    }
+
+    [DatabaseFact]
+    public async Task ReadingThatMeetsADivergenceOpenedMeanwhileIsAConflictAndIsNotKept()
+    {
+        await using var ready = await DivergenceCase.CreateAsync();
+        _ = await ready.ReadAsync(ready.Item, ready.World.First);
+        _ = await ready.World.Content.AsSuperuserAsync(OpenedMeanwhile);
+
+        var result = await CampaignCase.RecordAsync(ready.World, SeededAnnotations.Row(1, ready.World.Second, ready.Item, DivergenceCase.CategoryB));
+
+        Assert.Equal((AnnotationOutcome.NotRecorded, CustodyOutcome.Conflict), (result.Outcome, result.Refusal?.Outcome));
+        Assert.Equal(1L, await ready.World.Content.AsSuperuserInDomainAsync(1, "SELECT count(*) FROM content.annotation"));
+    }
+
+    [DatabaseFact]
+    public async Task MotiveThatIsNotOfTheListIsRefused()
+    {
+        await using var ready = await DivergenceCase.CreateAsync();
+        var (first, _, divergence) = await ready.DivergeAsync();
+
+        var refused = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => ready.ResolveAsync(divergence, (ResolutionMotive)99, first));
+
+        Assert.Equal("motive", refused.ParamName);
+        Assert.StartsWith("The motive is not one of the list.", refused.Message, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task WhatOneArbiterResolvedDoesNotWaitForAnother()
+    {
+        await using var ready = await DivergenceCase.CreateAsync();
+        const string Name = "zqx-arbitra-b";
+        await ready.World.Content.Database.RunAsOwnerAsync([$"INSERT INTO public.person (name, function_name) VALUES ('{Name}', 'Arbitragem')", .. SeededGrants.FollowingTheRegistry]);
+        var another = await ready.World.Content.PersonAsync(Name);
+        var (_, _, divergence) = await ready.DivergeAsync();
+        Assert.Equal(divergence, Assert.Single((await ready.QueueAsync(another)).Open).Id);
+
+        Assert.Equal(ResolutionOutcome.Resolved, await ready.ResolveAsync(divergence, ResolutionMotive.NeitherFits));
+        var queued = await ready.QueueAsync(another);
+
+        Assert.Empty(queued.Open);
+        Assert.Equal([new UndecidableCount(1, null, 1)], queued.Undecidable);
     }
 
     /// <summary>Writes the reading of the item by the second person and a divergence from the first given, in one transaction, with no event of the divergence.</summary>

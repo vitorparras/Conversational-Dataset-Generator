@@ -9,7 +9,7 @@
 <h1>@DivergenceTexts.ItemOf(Read.Open.ItemId)</h1>
 @if (Read.Resolved)
 {
-    <Notice Kind="Notice.Tone.Info">@(Concurrent ? DecidedByAnother : AlreadyDecided)</Notice>
+    <Notice Kind="Notice.Tone.Info">@(Meanwhile ? DecidedMeanwhile : AlreadyDecided)</Notice>
     <div class="actions"><Button Href="@ScreenPaths.Divergences" Kind="Button.Look.Secondary">Voltar à fila</Button></div>
 }
 else
@@ -45,7 +45,7 @@ else
             <ol class="paged-list">
                 @foreach (var part in Shown)
                 {
-                    <li>
+                    <li class="@(part.ItemId == Read.Open.ItemId ? PartHead.TargetClass : null)">
                         <PartHead Part="part" Total="Parts.Count" Target="Read.Open.ItemId" TargetWords="Item em decisão" />
                         @if (TextOf(part.ItemId) is { } text)
                         {
@@ -141,7 +141,7 @@ else
     /// <summary>What the button that records the decision posts as the act.</summary>
     internal const string RecordAct = "gravar";
 
-    internal const string DecidedByAnother = "Outra pessoa já decidiu este item; nada mudou.";
+    internal const string DecidedMeanwhile = "Este item já tinha sido decidido; nada mudou.";
 
     internal const string AlreadyDecided = "Este item já foi decidido.";
 
@@ -216,9 +216,9 @@ else
     [Parameter]
     public Given Sent { get; set; } = new(null, null);
 
-    /// <summary>Whether somebody else decided it while this page was open.</summary>
+    /// <summary>Whether it was decided while this page was open, by anybody, the person in another tab included.</summary>
     [Parameter]
-    public bool Concurrent { get; set; }
+    public bool Meanwhile { get; set; }
 
     private string Action => ScreenPaths.DivergenceOf(Read.Open.Id);
 

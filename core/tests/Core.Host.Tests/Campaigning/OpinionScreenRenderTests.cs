@@ -97,6 +97,17 @@ public sealed class OpinionScreenRenderTests
     }
 
     [Fact]
+    public async Task HiddenNumberIsTheSameMarkInEveryPartOfTheOpinion()
+    {
+        var notReady = await PageAsync(View(byTheEvaluation: true, [.. Settled(1, 40), .. Open(41, 6), .. Unread(47, 7), new StandingItem(54, 2, 1)]));
+        var ready = await PageAsync(View(byTheEvaluation: true, [.. Settled(1, 40), .. Undecided(41, 3), .. Emptied(44, 6)]));
+
+        Assert.Equal(2, TableOf(notReady, Checks)!.QuerySelectorAll("td .mark--hidden").Length);
+        Assert.Equal(2, TableOf(ready, Excluded)!.QuerySelectorAll("td .mark--hidden").Length);
+        Assert.All(["Itens", "Coincidência parcial", "Além do acaso (alfa)"], term => Assert.NotNull(DetailOf(ready, term)!.QuerySelector(".mark--hidden")));
+    }
+
+    [Fact]
     public async Task ReadySetTellsItsNumbersAndTheMeasureOnlyToTheEvaluation()
     {
         IEnumerable<StandingItem> items = [.. Settled(1, 40), .. Items(41, 10, new StandingItem(0, 2, 2) { Diverged = true, Chosen = true, Decided = true })];
@@ -184,5 +195,7 @@ public sealed class OpinionScreenRenderTests
 
     private static string StatusOf(IHtmlDocument page) => page.QuerySelector("p.status")!.TextContent;
 
-    private static string? FactOf(IHtmlDocument page, string term) => page.QuerySelectorAll("dt").SingleOrDefault(one => one.TextContent.Trim() == term)?.NextElementSibling!.TextContent.Trim();
+    private static string? FactOf(IHtmlDocument page, string term) => DetailOf(page, term) is { } detail ? ScreenPattern.Read(detail) : null;
+
+    private static IElement? DetailOf(IHtmlDocument page, string term) => page.QuerySelectorAll("dt").SingleOrDefault(one => one.TextContent.Trim() == term)?.NextElementSibling;
 }

@@ -61,9 +61,15 @@ public sealed class SealScreenTests(BrowserFixture browser, ManualSealHostFixtur
         await tab.Page.Locator(Kept).FillAsync(text);
         await tab.Page.GetByRole(AriaRole.Button, new() { Name = "Confirmar selo" }).ClickAsync();
 
-        await Expect(tab.Page).ToHaveURLAsync(new Regex(@"/custodia/selo\?registrado$", RegexOptions.None, TimeSpan.FromSeconds(1)));
+        await Expect(tab.Page).ToHaveURLAsync(new Regex(@"/custodia/selo\?registrado=[0-9a-f]{64}$", RegexOptions.None, TimeSpan.FromSeconds(1)));
         await Expect(tab.Page.Locator(".notice--success")).ToContainTextAsync("O selo foi gravado na cadeia");
         await Expect(tab.Page.Locator(".notice--pending").Filter(new() { HasText = "selo" })).ToHaveCountAsync(0);
+        foreach (var typed in new[] { "?registrado", "?registrado=zqx-forjada" })
+        {
+            _ = await tab.Page.GotoAsync(Seal + typed);
+            await Expect(tab.Page.Locator(".notice--success")).ToHaveCountAsync(0);
+        }
+
         _ = await tab.Page.GotoAsync("/custodia");
         await Expect(tab.Page.Locator(".notice--pending").Filter(new() { HasText = "selo" })).ToHaveCountAsync(0);
         await Expect(tab.Page.GetByText("Nenhum selo registrado")).ToHaveCountAsync(0);

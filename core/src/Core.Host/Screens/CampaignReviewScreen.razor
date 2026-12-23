@@ -4,7 +4,7 @@
 
 <h1>@Title</h1>
 <p class="status">Depois de aberta, nada disto muda.</p>
-<form class="form" method="post" action="@ScreenPaths.Campaign" data-wait="abrir-espera">
+<form class="form form--facts" method="post" action="@ScreenPaths.Campaign" data-wait="abrir-espera">
     <PageDomain />
     <CampaignFacts Declared="Declared" Version="@Version" Items="Items" Who="Who" />
     @foreach (var (field, value) in Typed.Kept)

@@ -55,7 +55,8 @@ comuns de navegação, formulário, confirmação e acessibilidade são da
 - Estado de falha como vários `bool` soltos ou texto livre; as telas de hoje variam entre formatos.
   Tela nova usa uma enumeração como `Problem`.
 - Aviso de resultado por cookie em tela nova: o retorno de um POST bem-sucedido é marca no endereço,
-  como `RecordedMark` em `core/src/Core.Host/Endpoints/SealScreensEndpoint.cs`.
+  por `core/src/Core.Host/Endpoints/ProvenNotice.cs`, com a prova de que o aviso é da pessoa.
+  Endereço digitado, ou de outra pessoa, não mostra o aviso.
 - Nome de pessoa, valor de configuração ou segredo no HTML que não é o próprio campo da pessoa.
 - Aviso de espera como parágrafo `class="wait"` escrito na tela: o jeito único é o componente
   `core/src/Core.Host/Screens/WaitNotice.razor` (#818), que gera o mesmo HTML num só lugar. O

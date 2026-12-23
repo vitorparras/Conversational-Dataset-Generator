@@ -27,6 +27,24 @@ public sealed class DivergenceRuleTests
     }
 
     [Fact]
+    public void DimensionsThatDifferAreNamedByTheirCode()
+    {
+        var first = Readings.Of(1, "zqx-a", "zqx-x") with { Dimensions = new Dictionary<string, string> { ["zqx-m"] = "zqx-baixo", ["zqx-n"] = "zqx-baixo" } };
+        var second = Readings.Of(1, "zqx-b", "zqx-x") with { Dimensions = new Dictionary<string, string> { ["zqx-n"] = "zqx-alto", ["zqx-c"] = "zqx-alto" } };
+
+        Assert.Equal(["axis/zqx-c", "axis/zqx-m", "axis/zqx-n"], DivergenceRule.Of(first, second, categories: true, principal: true, dimensions: true));
+    }
+
+    [Fact]
+    public void ReadingNotGivenIsRefused()
+    {
+        var reading = Readings.Of(1, "zqx-a", "zqx-x");
+
+        Assert.Throws<ArgumentNullException>("first", () => DivergenceRule.Of(null!, reading, categories: true, principal: true, dimensions: true));
+        Assert.Throws<ArgumentNullException>("second", () => DivergenceRule.Of(reading, null!, categories: true, principal: true, dimensions: true));
+    }
+
+    [Fact]
     public void SameReadingInAnotherOrderOpensNothing()
     {
         var first = Readings.Of(1, "zqx-a", "zqx-x", "zqx-y") with { Dimensions = Axis("zqx-baixo") };

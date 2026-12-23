@@ -102,6 +102,25 @@ public sealed partial class MeasurementScreensRenderTests
     }
 
     [Fact]
+    public async Task HiddenCountOfWhatWasLeftOutIsTheSameMark()
+    {
+        var few = Limit - 2;
+        var view = View(
+        [
+            .. Items(1, 40, A, A),
+            .. Items(41, few, A, A).Where(reading => reading.Person == One),
+            .. Items(51, few, A, A).Select(reading => reading.Person == One ? reading : reading with { Categories = [], Principal = null }),
+            .. Items(61, few, A, A).Select(reading => reading with { PrincipalDerived = reading.Person == One }),
+            .. Items(71, few, A, A).Select(reading => reading with { FirstOccurrence = reading.ItemId - 70 }),
+        ]);
+
+        var facts = (await PageAsync(typeof(MeasurementScreen), view)).QuerySelectorAll(".facts__item").Take(4).ToList();
+
+        Assert.All(facts, fact => Assert.Equal(ProgressScreen.Hidden, Cells(fact)[^1]));
+        Assert.All(facts, fact => Assert.NotNull(fact.QuerySelector("dd .mark--hidden")));
+    }
+
+    [Fact]
     public async Task PersonWithThemselvesIsShownByCode()
     {
         var again = Enumerable.Range(1, 10).Select(item => Read(item, One, item > 8 ? B : A) with { SecondPass = true });

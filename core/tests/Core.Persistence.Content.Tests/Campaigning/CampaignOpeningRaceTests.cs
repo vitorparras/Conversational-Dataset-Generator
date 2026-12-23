@@ -71,6 +71,7 @@ public sealed class CampaignOpeningRaceTests
     }
 
     [DatabaseTheory]
+    [InlineData("campaign_open_once", CampaignDefect.AnotherOpen)]
     [InlineData("campaign_person_annotates", CampaignDefect.PersonNotAnnotating)]
     [InlineData("assignment_to_who_annotates", CampaignDefect.PersonNotAnnotating)]
     [InlineData("campaign_of_version", CampaignDefect.TaxonomyChanged)]

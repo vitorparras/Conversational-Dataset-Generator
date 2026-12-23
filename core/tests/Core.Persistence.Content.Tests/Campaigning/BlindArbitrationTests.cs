@@ -179,9 +179,32 @@ public sealed class BlindArbitrationTests
 
         var queued = await ready.QueueAsync(ready.World.Arbiter, page: asked, size: 1);
 
+        Assert.Equal((1, 1), (whole.Page, whole.PageCount));
         Assert.Equal((page, 2), (queued.Page, queued.PageCount));
         Assert.Equal(whole.Open[page - 1].Id, Assert.Single(queued.Open).Id);
         Assert.Equal([new CampaignDivergences(1, 2, whole.Open[0].OpenedAt)], queued.ByCampaign);
+    }
+
+    [DatabaseFact]
+    public async Task SecondPageOfTwoStartsAfterTheTwoOfTheFirst()
+    {
+        await using var ready = await DivergenceCase.CreateAsync();
+        var last = await ready.World.ItemAsync();
+        foreach (var person in new[] { ready.World.First, ready.World.Second })
+        {
+            Assert.NotEqual(0, await ready.World.AssignAsync(last, person));
+        }
+
+        foreach (var item in new[] { ready.Item, ready.Other, last })
+        {
+            _ = await ready.ReadAsync(item, ready.World.First);
+            _ = await ready.ReadAsync(item, ready.World.Second, DivergenceCase.CategoryB);
+        }
+
+        var queued = await ready.QueueAsync(ready.World.Arbiter, page: 2, size: 2);
+
+        Assert.Equal((2, 2), (queued.Page, queued.PageCount));
+        Assert.Equal(last, Assert.Single(queued.Open).ItemId);
     }
 
     [DatabaseFact]

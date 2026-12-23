@@ -118,7 +118,7 @@ public sealed class AnnotationLevelsRouteTests
         var (_, items) = await world.MaterialAsync("conversation", Parts(2));
         var page = await OpenBlockAsync(world, items[0], await world.ScreenAsync(items[0], leaving: Token), block: 1);
         _ = await world.KeepDraftAsync(items[0], Draft(page, LevelOf(!whole), items, $"{items[0]}:1"));
-        _ = await world.KeepDraftAsync(items[0], [.. Draft(page, LevelOf(!whole), []).Take(2)]);
+        _ = await world.KeepDraftAsync(items[0], [.. Draft(page, LevelOf(!whole), items).Where(field => field.Key is MarkingForm.OpeningField or MarkingForm.LevelField or SupportList.SeenField)]);
 
         var refused = await world.ScreenAsync(
             items[0], [.. Marked(page, LevelOf(whole), items).Where(field => field.Key != MarkingForm.ChoiceField)], leaving: Token);

@@ -134,6 +134,8 @@ public sealed class OtherDomainRouteTests
     {
         await using var world = await ReversalScreensWorld.StartAsync();
         var typed = await CampaignReady.OfAsync(world);
+        // The world grants its first annotator every domain; here nobody declared annotates in the one who asks works in.
+        await SeededGrants.RevokeAsync(world.Submissions.Database, ReversalScreensWorld.Annotator, Here);
         await using var host = await StartAsync(world);
         var elsewhere = await PersonAsync(world, PersonFunctions.Curation, Here);
         var before = await world.ScalarAsync(Written);

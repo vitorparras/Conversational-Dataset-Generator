@@ -71,11 +71,48 @@ public sealed class CollectionScreenTests
     [InlineData(null, null)]
     public void FormOfTheAddressIsTheCodeOfTheForm(string? key, string? code) => Assert.Equal(code, CollectionScreen.FormOf(key));
 
-    private static Task<AngleSharp.Html.Dom.IHtmlDocument> RenderAsync(long items, long batches, int page) =>
+    [Fact]
+    public async Task FilterOffersEachStateOfTheAnnotationByItsAddress()
+    {
+        var page = await RenderAsync(3, 1, page: 1);
+
+        Assert.Equal(
+            [
+                "=Todas", "sem-anotacao=Sem anotação", "aguarda-outra=Aguarda outra decisão", "fechado=Fechado", "em-divergencia=Em divergência", "resolvido=Resolvido",
+                "nao-decidivel=Não decidível",
+            ],
+            page.QuerySelectorAll("#filtro-anotacao option").Select(option => $"{option.GetAttribute("value")}={option.TextContent}"));
+    }
+
+    [Theory]
+    [InlineData("sem-anotacao", CollectionAnnotation.None)]
+    [InlineData("aguarda-outra", CollectionAnnotation.Waiting)]
+    [InlineData("fechado", CollectionAnnotation.Closed)]
+    [InlineData("em-divergencia", CollectionAnnotation.InDivergence)]
+    [InlineData("resolvido", CollectionAnnotation.Resolved)]
+    [InlineData("nao-decidivel", CollectionAnnotation.Undecidable)]
+    [InlineData("zqx", null)]
+    [InlineData(null, null)]
+    public void StateOfTheAddressIsTheStateOfTheAnnotation(string? key, CollectionAnnotation? state) => Assert.Equal(state, CollectionMarkingTexts.Of(key));
+
+    [Theory]
+    [InlineData(CollectionAnnotation.InDivergence, "Em divergência", "waiting")]
+    [InlineData(CollectionAnnotation.Resolved, "Resolvido", "good")]
+    [InlineData(CollectionAnnotation.Undecidable, "Não decidível", "bad")]
+    public async Task RowSaysTheStateOfTheAnnotation(CollectionAnnotation state, string said, string tone)
+    {
+        var page = await RenderAsync(1, 1, page: 1, Row with { Annotation = state });
+
+        var mark = page.QuerySelector("tbody td[data-header='Anotação'] > span");
+        Assert.EndsWith(said, mark?.TextContent, StringComparison.Ordinal);
+        Assert.Contains(tone, mark?.ClassName, StringComparison.Ordinal);
+    }
+
+    private static Task<AngleSharp.Html.Dom.IHtmlDocument> RenderAsync(long items, long batches, int page, CollectionEntry? row = null) =>
         ScreenPattern.DocumentAsync(typeof(CollectionScreen), new Dictionary<string, object?>
         {
             [nameof(CollectionScreen.Domain)] = "zqx-dominio",
-            [nameof(CollectionScreen.Rows)] = new[] { Row },
+            [nameof(CollectionScreen.Rows)] = new[] { row ?? Row },
             [nameof(CollectionScreen.Total)] = items,
             [nameof(CollectionScreen.Batches)] = batches,
             [nameof(CollectionScreen.Page)] = page,

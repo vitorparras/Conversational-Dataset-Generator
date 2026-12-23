@@ -104,22 +104,23 @@ class BareConfigurationTests(unittest.TestCase):
         self.assertNotIn("coverage-analysis", found)
 
     def test_a_part_with_a_piece_of_a_member_keeps_the_coverage(self) -> None:
-        a, b = next(
-            (a, b)
-            for a, b, _ in slices(WIDE[TRANSACTION])
-            if " OpenAsync(" in WIDE[TRANSACTION][a:b]
+        text = WIDE[TRANSACTION]
+        (a, b), (e, f) = (
+            next((a, b) for a, b, _ in slices(text) if f" {method}(" in text[a:b])
+            for method in ("OpenAsync", "DeclareAsync")
         )
-        fakes.write(self.root, f"core/src/{WIDE_PROJECT}/{TRANSACTION}", WIDE[TRANSACTION])
+        fakes.write(self.root, f"core/src/{WIDE_PROJECT}/{TRANSACTION}", text)
         fakes.write(self.root, f"core/src/{WIDE_PROJECT}/Columns.cs", LIST)
         c, d = self.method
 
         for patterns in (
             (f"Columns.cs{{{c + 9}..{d - 9}}}",),
             (f"{TRANSACTION}{{{a}..{b}}}", f"Columns.cs{{{c + 9}..{d - 9}}}"),
+            (f"{TRANSACTION}{{{a}..{b}}}{{{e + 9}..{f - 9}}}",),
         ):
-            text = configuration(WIDE_PROJECT, patterns, self.tests)
+            found = json.loads(configuration(WIDE_PROJECT, patterns, self.tests))
 
-            self.assertNotIn("coverage-analysis", json.loads(text)["stryker-config"], patterns)
+            self.assertNotIn("coverage-analysis", found["stryker-config"], patterns)
 
     def test_a_glob_or_a_file_that_is_not_there_keeps_the_coverage(self) -> None:
         for patterns in (("**/*.cs",), ("**/*.cs", "!Other/**/*.cs"), ("Missing.cs{0..10}",)):

@@ -22,18 +22,20 @@ O pull request não muta ([0065](../decisoes/0065-portao-rapido-e-regua-noturna.
 manual mutam todos inteiros, e o agregado "Mutação nos módulos críticos" só passa se eles passarem.
 Exceder o teto é achado que reprova, nomeando o módulo e o tempo gasto. O tempo de cada módulo sai
 no relatório do passo. A área que estoura o teto declara `- Partes
-da mutação: N` no arquivo: o passo corta cada arquivo C# entre os membros e passa os trechos ao
-Stryker como `arquivo.cs{a..b}`, repartidos pelo peso ([039](039-repartir-a-mutacao.md)); a matriz
-abre um job por parte, com o mesmo teto, projeto de teste e limite. A soma das partes é a da área.
+da mutação: N` no arquivo: o passo corta cada arquivo C# entre os membros, e por dentro o membro
+longo demais, e passa os trechos ao Stryker como `arquivo.cs{a..b}`, repartidos pelo peso
+([039](039-repartir-a-mutacao.md)); a matriz abre um job por parte, com o mesmo teto, projeto de
+teste e limite. A soma das partes é a da área.
 
 No núcleo, em todos os módulos, a verificação não conta **o mutante `false`→`true` do argumento de
 `ConfigureAwait`**: o host não tem contexto de sincronização, então esse mutante é equivalente por
 construção e não entra como gerado nem como sobrevivente. Ele nem roda: a sua faixa vai ao Stryker
 como excluída ([0095](../decisoes/0095-argumento-fora-da-regua-e-partes-pelo-tempo.md)). As demais
 mutações da linha, como a remoção da instrução, contam como as outras, e a remoção do bloco também,
-com uma exceção: o bloco que contém esse argumento e nenhum outro mutante que tenha rodado fica
-fora da conta. O Stryker ignora a remoção do bloco que tem outro mutante ativo dentro, e por isso
-esse bloco nunca contou; a exceção só mantém isso agora que o argumento não roda.
+com duas exceções: fica fora da conta o bloco que contém esse argumento e nenhum outro mutante que
+tenha rodado, e o bloco cujos mutantes de dentro rodaram todos em outra parte, por o membro estar
+cortado. O Stryker ignora a remoção do bloco que tem outro mutante ativo dentro, e por isso esses
+blocos nunca contaram; as exceções só mantêm isso.
 
 O mutante equivalente que não é esse fica na conta, como sobrevivente, e é registrado no Motivo do
 arquivo da área: o membro em que ele está, a mutação e por que nenhum teste a distingue.

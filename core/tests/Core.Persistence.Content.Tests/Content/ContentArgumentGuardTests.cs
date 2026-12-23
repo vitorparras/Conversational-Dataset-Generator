@@ -1,9 +1,11 @@
+using Core.Ingestion.Contracts.Measuring;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Arbitrating;
 using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Drafting;
 using Core.Persistence.Content.Measuring;
+using Core.Persistence.Content.Opinions;
 using Core.Persistence.Tests.Campaigning;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
@@ -36,7 +38,7 @@ public sealed class ContentArgumentGuardTests
                 Assert.Throws<ArgumentNullException>(() => new Divergences(null!, TimeProvider.System)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Divergences(dataSource, null!)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Measurements(null!, TimeProvider.System, Nothing)).ParamName,
-                Assert.Throws<ArgumentNullException>(() => new Measurements(dataSource, null!, Nothing)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new Measurements(dataSource, null!, Nothing, NothingTold)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Measurements(dataSource, TimeProvider.System, null!)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new WorkList(null!, TimeSpan.FromDays(1))).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new AnnotationDrafts(null!, TimeSpan.FromDays(1))).ParamName,
@@ -118,6 +120,26 @@ public sealed class ContentArgumentGuardTests
     }
 
     [Fact]
+    public async Task OpinionIsGivenOnlyWithEverythingItNeeds()
+    {
+        using var dataSource = Unreachable();
+        var opinions = new ReadinessOpinions(dataSource, TimeProvider.System, NothingJudged, Nothing, NothingTold);
+
+        Assert.Equal(
+            ["dataSource", "time", "judging", "measuring", "telling", "act", "act"],
+            [
+                Assert.Throws<ArgumentNullException>(() => new ReadinessOpinions(null!, TimeProvider.System, NothingJudged, Nothing, NothingTold)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new ReadinessOpinions(dataSource, null!, NothingJudged, Nothing, NothingTold)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new ReadinessOpinions(dataSource, TimeProvider.System, null!, Nothing, NothingTold)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new ReadinessOpinions(dataSource, TimeProvider.System, NothingJudged, null!, NothingTold)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new ReadinessOpinions(dataSource, TimeProvider.System, NothingJudged, Nothing, null!)).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => opinions.IssueAsync(null!, 1, 1, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => opinions.LatestAsync(null!, Token))).ParamName,
+            ]);
+        Assert.Equal("limit", (await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => opinions.IssueAsync(new CampaignAct(1, 1), 1, 0, Token))).ParamName);
+    }
+
+    [Fact]
     public async Task CampaignIsMeasuredOnlyWithEverythingItNeeds()
     {
         using var dataSource = Unreachable();
@@ -176,6 +198,9 @@ public sealed class ContentArgumentGuardTests
 
     private static NpgsqlDataSource Unreachable() => NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
 
+    private static string NothingJudged(CampaignStanding standing) => throw new NotSupportedException("Nothing is judged here.");
+
+    private static IReadOnlyList<CampaignScreen> NothingTold(IReadOnlyList<Measurement> kept, ToldCampaign now, int limit) => throw new NotSupportedException("Nothing is told here.");
 
     private static MeasuredCampaign Nothing(CampaignReadings campaign) => throw new NotSupportedException("Nothing is measured here.");
 }

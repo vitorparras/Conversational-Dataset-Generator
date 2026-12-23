@@ -2,8 +2,8 @@
 
 > Descrição. 2026-11-04.
 > Estado no código: existem a campanha, em `/campanha`, a atribuição, em `/campanha/atribuicao`,
-> o andamento, em `/andamento`, e a concordância, em `/concordancia`; as rotas estão em
-> `core/src/Core.Host/Endpoints/`.
+> o andamento, em `/andamento`, a concordância, em `/concordancia`, e o parecer, em `/parecer`; as
+> rotas estão em `core/src/Core.Host/Endpoints/`.
 
 Campanha de anotação, andamento, concordância e parecer do recorte. Nenhuma tela mostra texto:
 a métrica é sem texto (requisito 029) e consultá-la fica registrado como acesso.
@@ -14,7 +14,7 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
 | P2 | Atribuição | Curadoria | Por código: itens, decididos, dupla e o que deixou quem saiu; a semente de cada sorteio | Reparte o que falta e consulta de quem é um código | 8 | #622 (regra #137, #138) |
 | M1 | Andamento | Avaliação | Contagens e estado da campanha, sem texto | Consulta | 6 | #623 (regra #118) |
 | M1 | Concordância | Avaliação | Total, parcial, alfa, principal, dimensões; onde a divergência se concentra; "Pequeno demais para mostrar" no lugar do número | Consulta e mede | 8 | #624 (regra #145) |
-| M2 | Parecer do recorte | Avaliação | Sim ou não, com a lista do que impediu; o coeficiente só como informação | Consulta | 8 | #625 (regra #152) |
+| M2 | Parecer do recorte | Avaliação e Curadoria | Pronto ou não, com o que impediu, em números; à Curadoria, também quais itens; o coeficiente só como informação, à Avaliação | A Avaliação emite; as duas consultam | 8 | #625 (regra #152) |
 
 ## Observações
 
@@ -93,6 +93,15 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
 - Recorte pequeno não vira número: a tela diz que é pequeno demais, no limite da
   [0037](../decisoes/0037-limite-do-recorte-pequeno.md), e nenhum coeficiente o substitui.
 - O item que volta a quem anota é igual a um item novo; a marca nunca chega à página.
+- O parecer confere cinco coisas, e o que não pôde ser conferido é "não": campanha encerrada, as
+  leituras que ela pediu, nenhuma divergência aberta, excluídos contados por motivo e medição da
+  base atual. Vale para a campanha inteira, a última do domínio.
+- A Avaliação chega ao parecer pelo menu, e a Curadoria, pela campanha; cada uma recebe o que a
+  [0092](../decisoes/0092-parecer-para-duas-funcoes.md) diz. Mudou uma leitura, uma resolução, um
+  esvaziamento ou a medição, ele aparece como desatualizado, sem número, até ser emitido outro.
+- As contagens do parecer se comparam com as dos pareceres anteriores da campanha e com as do
+  andamento. A de excluídos leva a de itens, porque as duas somam a campanha. A
+  [0092](../decisoes/0092-parecer-para-duas-funcoes.md) diz que somas elas não podem devolver.
 - O parecer é a condição de entrada da exportação: a X1, em
   [020](020-telas-exportacao-e-comparacao.md), mostra o parecer vigente.
 - O sorteio guarda a semente para que a atribuição seja recalculável (requisito 016).

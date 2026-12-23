@@ -106,6 +106,7 @@ deliberada e justificada.
 | [0089](0089-primeira-dobra-em-formulario-longo.md) | Em formulário longo, a ação principal pode ficar depois da primeira dobra | Decisão vigente |
 | [0090](0090-conferencia-dos-exemplos-le-lote-em-revisao.md) | A conferência dos exemplos lê também o lote em revisão | Decisão vigente |
 | [0091](0091-aviso-das-marcas-no-outro-nivel.md) | O formulário avisa que há marcas no outro nível e leva até elas | Decisão vigente |
+| [0092](0092-parecer-para-duas-funcoes.md) | A Avaliação recebe o parecer em números, e a Curadoria, também os itens | Decisão vigente |
 | [0093](0093-medicoes-seguidas-podem-devolver-contagem.md) | Uma medição pode devolver, em poucos casos, o que a anterior escondeu | Decisão vigente |
 
 ## Formato

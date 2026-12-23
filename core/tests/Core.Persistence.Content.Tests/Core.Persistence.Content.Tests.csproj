@@ -22,6 +22,7 @@
   <ItemGroup>
     <Compile Include="..\Core.Persistence.Tests\Fixtures\DatabaseWarmup.cs" Link="Fixtures\DatabaseWarmup.cs" />
     <Compile Include="..\..\src\Core.Host\Campaigning\CampaignDraws.cs" Link="Campaigning\CampaignDraws.cs" />
+    <Compile Include="..\..\src\Core.Host\Campaigning\CampaignOpinion.cs" Link="Campaigning\CampaignOpinion.cs" />
     <Compile Include="..\..\src\Core.Host\Campaigning\CampaignReadingsMeasure.cs" Link="Campaigning\CampaignReadingsMeasure.cs" />
     <Compile Include="..\..\src\Core.Host\Campaigning\ToldMeasurement.cs" Link="Campaigning\ToldMeasurement.cs" />
   </ItemGroup>

@@ -5,7 +5,9 @@
 > fronteira, o kappa de cada par de pessoas e o alfa da campanha. O sorteio da dupla, também dele,
 > roda ao abrir a campanha, e a regra da divergência, ao gravar a segunda leitura.
 > `core/src/Core.Persistence/Content/Measuring` mede uma campanha e guarda o resultado em
-> `content.measurement`, sem a fronteira. A tela é a [concordância](019-telas-campanha-avaliacao-e-parecer.md).
+> `content.measurement`, sem a fronteira. `core/src/Core.Persistence/Content/Opinions` emite o
+> parecer e o guarda em `content.readiness_opinion`, pela regra de `core/src/Core.Agreement`. As
+> telas são a [concordância e o parecer](019-telas-campanha-avaliacao-e-parecer.md).
 > O resto vem com a [concordância](../roadmap/008-concordancia.md).
 
 Este módulo responde a uma pergunta: este recorte de anotação está bom o suficiente para sair? Ele

@@ -58,6 +58,10 @@ internal static class ScreenPaths
     internal const string Measurement = "/concordancia";
     internal const string MeasurementCampaign = "/concordancia/{id:long}";
     internal const string MeasurementNew = "/concordancia/medir";
+
+    /// <summary>The opinion on the set of the last campaign, and the request of another.</summary>
+    internal const string Opinion = "/parecer";
+    internal const string OpinionNew = "/parecer/emitir";
     internal const string Codebook = "/taxonomia";
     internal const string CollectionItem = "/acervo/itens/{id:long}";
     internal const string Reports = "/relatos";

@@ -62,6 +62,9 @@ internal sealed class ScreenReach
         return Holds(access.Functions) && (Granted.Any() || WithoutDomain.Contains(function, StringComparer.Ordinal));
     }
 
+    /// <summary>Whether the menu lists the screen of the mark given: it is reached, has an entry and is not one another screen leads the function to.</summary>
+    internal bool Lists(ScreenAccess? access) => access?.Caption is not null && Reaches(access) && !Holds(access.UnlistedTo);
+
     /// <summary>Whether the route of the mark given answers: what <see cref="Reaches"/> says, or, for a screen that answers its functions with no domain granted, the function alone.</summary>
     internal bool Opens(ScreenAccess? access) => Reaches(access) || (!PasswordExpired && access is { WithoutGrant: true, Functions: { } functions } && Holds(functions));
 

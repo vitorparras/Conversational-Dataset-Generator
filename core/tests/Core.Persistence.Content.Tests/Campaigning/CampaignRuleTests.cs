@@ -104,6 +104,16 @@ public sealed class CampaignRuleTests
     public void AnItemDoesNotGoBackOutsideTheYear(int typed) =>
         Assert.Equal([CampaignDefect.RepeatDays], CampaignRule.DefectsOf(Whole with { RepeatDays = typed }, Ground));
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    [InlineData(366)]
+    public void DaysAreAskedForOnlyWhenAnItemGoesBack(int? typed)
+    {
+        Assert.Empty(CampaignRule.DefectsOf(Whole with { RepeatPercent = 0, RepeatDays = typed }, Ground));
+        Assert.Equal([CampaignDefect.RepeatDays], CampaignRule.DefectsOf(Whole with { RepeatPercent = 1, RepeatDays = typed }, Ground));
+    }
+
     [Fact]
     public void OnePersonOpensOnlyWithNothingReadByTwo()
     {

@@ -114,6 +114,27 @@ public sealed class TaxonomyVersionTests
         Assert.Equal(DigestA, await world.InDomainAsync(1, "SELECT digest FROM content.taxonomy_version"));
     }
 
+    // Who annotates holds the version of the second domain and then asks for the chain: with the event of the first domain already in it, each would wait for the other.
+    [DatabaseFact]
+    public async Task VersionsOfEveryDomainAreHeldBeforeTheFirstEventGoesToTheChain()
+    {
+        const string held = "SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '2', true); SELECT 1 FROM content.taxonomy_version FOR UPDATE";
+        const string thenTheChain = "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason, reference) "
+            + "SELECT id, false, 'person', id, 'access_refused', 'no_access_declared', 'zqx-rota' FROM public.person WHERE name = 'zqx-curator'";
+        await using var world = await ContentWorld.CreateAsync();
+        var versions = new TaxonomyVersions(world.DataSource);
+        Assert.Null(await versions.RecordAsync([Row(1, "ensaio-1", DigestA), Row(2, "ensaio-1", DigestA)], TestContext.Current.CancellationToken));
+        TaxonomyVersionRow[] both = [Row(1, "ensaio-2", DigestB) with { DeclaredChanges = "removed/zqx-cat-a" }, Row(2, "ensaio-2", DigestB)];
+
+        var refused = await Contention.WhileHeldAsync(world, () => versions.RecordAsync(both, TestContext.Current.CancellationToken), held, thenTheChain);
+
+        Assert.Null(refused);
+        Assert.Equal((2L, 2L), ((long)(await world.InDomainAsync(1, Count))!, (long)(await world.InDomainAsync(2, Count))!));
+        Assert.Equal(
+            "access_refused,taxonomy_change_declared",
+            await world.ScalarAsync("SELECT string_agg(step, ',' ORDER BY sequence) FROM public.custody_event WHERE step IN ('access_refused', 'taxonomy_change_declared')"));
+    }
+
     // The screen of the taxonomy says since when the version is in force: the moment the start first wrote it, read by a person granted the domain, and nothing for a version or a
     // domain that has none.
     [DatabaseFact]

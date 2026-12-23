@@ -78,6 +78,9 @@ internal sealed class DivergenceCase : IAsyncDisposable
 
     internal async Task<CampaignItemStanding> StandingOfAsync(long item) => Assert.Single(await StandingsAsync(), standing => standing.ItemId == item);
 
+    /// <summary>What waits for the person in the domain, in the page asked, of as many as given.</summary>
+    internal Task<WaitingDivergences> QueueAsync(long person, int domain = 1, int page = 1, int size = 50) => Divergences.QueueAsync(domain, person, new DivergenceRequest(page, size), Token);
+
     /// <summary>Resolves the divergence by the person who arbitrates in the world, or by the one given, with the reading chosen by the number of its annotation.</summary>
     internal async Task<ResolutionOutcome> ResolveAsync(long divergence, ResolutionMotive motive, long? chosen = null, string? reason = null, long? person = null)
     {

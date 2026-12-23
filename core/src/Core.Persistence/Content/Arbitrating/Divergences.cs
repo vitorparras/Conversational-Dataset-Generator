@@ -42,17 +42,30 @@ public sealed class Divergences
             (domainId, personId), async scope => await RowsAsync(scope, ContentQueries.ReadCampaignStandings, values, StandingOf, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false) ?? [];
     }
 
-    /// <summary>What waits for the person in the domain, over every campaign, and what was found undecidable there; empty to who does not arbitrate in it.</summary>
+    /// <summary>What waits for the person in the domain, over every campaign and a page at a time, and what was found undecidable there; empty to who does not arbitrate in it.</summary>
     /// <param name="domainId">The domain.</param>
     /// <param name="personId">Who asks; the divergence of an item they annotated is left out.</param>
+    /// <param name="asked">The page of them.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public async Task<WaitingDivergences> QueueAsync(int domainId, long personId, CancellationToken cancellationToken) =>
-        await AsTheSystemAsync(
+    public async Task<WaitingDivergences> QueueAsync(int domainId, long personId, DivergenceRequest asked, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(asked);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(asked.Take);
+        Bound person = new("person", NpgsqlDbType.Bigint, personId);
+        return await AsTheSystemAsync(
             (domainId, personId),
-            async scope => new WaitingDivergences(
-                await RowsAsync(scope, ContentQueries.ReadOpenDivergences, [new("person", NpgsqlDbType.Bigint, personId)], OpenOf, cancellationToken).ConfigureAwait(false),
-                await RowsAsync(scope, ContentQueries.ReadUndecidableCounts, [], UndecidableOf, cancellationToken).ConfigureAwait(false)),
-            cancellationToken).ConfigureAwait(false) ?? new WaitingDivergences([], []);
+            async scope =>
+            {
+                var totals = await RowsAsync(scope, ContentQueries.ReadOpenDivergenceTotals, [person], TotalOf, cancellationToken).ConfigureAwait(false);
+                var pages = Math.Max(1, (totals.Sum(campaign => campaign.Items) + asked.Take - 1) / asked.Take);
+                var page = Math.Clamp(asked.Page, 1, pages);
+                Bound[] values = [person, new("take", NpgsqlDbType.Integer, asked.Take), new("skip", NpgsqlDbType.Integer, (page - 1) * asked.Take)];
+                var open = await RowsAsync(scope, ContentQueries.ReadOpenDivergences, values, OpenOf, cancellationToken).ConfigureAwait(false);
+                var undecidable = await RowsAsync(scope, ContentQueries.ReadUndecidableCounts, [], UndecidableOf, cancellationToken).ConfigureAwait(false);
+                return new WaitingDivergences(totals, open, undecidable) { Page = page, PageCount = pages };
+            },
+            cancellationToken).ConfigureAwait(false) ?? new WaitingDivergences([], [], []);
+    }
 
     /// <summary>
     /// The divergence with its two readings, from the function of the database that says nothing of whose they are; null when the domain holds no such divergence of an item that still has its text, or the person
@@ -194,6 +207,8 @@ public sealed class Divergences
     };
 
     private static OpenDivergence OpenOf(NpgsqlDataReader row) => new(row.GetInt64(0), row.GetInt64(1), row.GetInt32(2), LinesOf(row, 3), row.GetFieldValue<DateTimeOffset>(4));
+
+    private static CampaignDivergences TotalOf(NpgsqlDataReader row) => new(row.GetInt32(0), row.GetInt32(1), row.GetFieldValue<DateTimeOffset>(2));
 
     private static UndecidableCount UndecidableOf(NpgsqlDataReader row) => new(row.GetInt32(0), row.IsDBNull(1) ? null : row.GetString(1), row.GetInt32(2));
 

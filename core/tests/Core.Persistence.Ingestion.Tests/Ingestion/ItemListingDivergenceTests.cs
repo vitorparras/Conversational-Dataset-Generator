@@ -42,7 +42,7 @@ public sealed class ItemListingDivergenceTests
         Assert.Equal([items[5], items[6]], await stock.FilteredAsync(CollectionAnnotation.Undecidable));
     }
 
-    // The first is left out of the second campaign; the others are in it, read again or not, and what the first campaign left of them no longer tells.
+    // The first is left out of the second campaign; the others are in it, read by two other people or not, and what the first campaign left of them no longer tells.
     [DatabaseFact]
     public async Task StateIsOfTheLastCampaignOfTheItem()
     {
@@ -55,7 +55,7 @@ public sealed class ItemListingDivergenceTests
 
         await stock.BothReadAsync(items[4], null, null);
         await stock.BothReadAsync(items[5], null, null);
-        await stock.NextCampaignAsync();
+        await stock.NextCampaignAsync(otherPeople: true);
         await stock.BothReadAsync(items[2], A, A);
         await stock.BothReadAsync(items[3], null, null);
         await stock.DivergeAsync(items[4]);
@@ -82,6 +82,33 @@ public sealed class ItemListingDivergenceTests
         _ = await stock.SecondReadsAsync(item, null);
 
         _ = await stock.FirstReadsAsync(item, A, corrects: first);
+
+        Assert.Equal([CollectionAnnotation.Undecidable], await stock.StatesAsync());
+    }
+
+    // Who already read the item reads it in a later campaign: the database marks the reading as not independent, and it still says whether anybody decided.
+    [DatabaseFact]
+    public async Task ReadingOfWhoKnewTheItemTellsWhetherAnybodyDecided()
+    {
+        await using var stock = await DivergentStock.CreateAsync(2);
+        await stock.BothReadAsync(stock.Items[0], A, A);
+        await stock.BothReadAsync(stock.Items[1], null, null);
+        await stock.NextCampaignAsync(otherPeople: false);
+        await stock.BothReadAsync(stock.Items[0], null, null);
+        await stock.BothReadAsync(stock.Items[1], A, A);
+
+        Assert.Equal([CollectionAnnotation.Undecidable, CollectionAnnotation.Closed], await stock.StatesAsync());
+    }
+
+    [DatabaseFact]
+    public async Task SecondReadingOfAnItemThatCameBackDoesNotTakeItOutOfUndecidable()
+    {
+        await using var stock = await DivergentStock.CreateAsync(1);
+        var item = stock.Items[0];
+        await stock.BothReadAsync(item, null, null);
+        await stock.ReturnToFirstAsync(item);
+
+        _ = await stock.FirstReadsAsync(item, A);
 
         Assert.Equal([CollectionAnnotation.Undecidable], await stock.StatesAsync());
     }

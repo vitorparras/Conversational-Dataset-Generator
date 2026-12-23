@@ -11,7 +11,7 @@ internal sealed class DivergentStock : IAsyncDisposable
 {
     private const string Reason = "contexto-insuficiente";
     private readonly BatchesWorld world;
-    private readonly (long First, long Second, long Arbiter, long Curator) people;
+    private (long First, long Second, long Arbiter, long Curator) people;
 
     private DivergentStock(BatchesWorld world, (long First, long Second, long Arbiter, long Curator) people, long[] items)
     {
@@ -69,11 +69,32 @@ internal sealed class DivergentStock : IAsyncDisposable
         Assert.Equal(ResolutionOutcome.Resolved, (await new Divergences(world.DataSource, TimeProvider.System).ResolveAsync(resolution, Token)).Outcome);
     }
 
-    /// <summary>Closes the campaign and opens another, with every item and the same assignments.</summary>
-    internal async Task NextCampaignAsync()
+    /// <summary>Closes the campaign and opens another, with every item assigned to the same two people, or to two who never read any of them.</summary>
+    internal async Task NextCampaignAsync(bool otherPeople)
     {
         await SeededCampaigns.CloseAsync(world.Database.AppConnectionString, IngestionWorld.Domain);
-        await SeededCampaigns.CoverAsync(world.Database.AppConnectionString, IngestionWorld.Domain);
+        if (otherPeople)
+        {
+            await world.Database.RunAsOwnerAsync(
+                [
+                    "UPDATE public.person SET function_name = 'Avaliação' WHERE function_name = 'Anotação' AND active",
+                    "INSERT INTO public.person (name, function_name) VALUES ('zqx-anotadora-c', 'Anotação'), ('zqx-anotadora-d', 'Anotação')", .. SeededGrants.FollowingTheRegistry,
+                ]);
+            people = (await world.PersonAsync("zqx-anotadora-c"), await world.PersonAsync("zqx-anotadora-d"), people.Arbiter, people.Curator);
+        }
+
+        await SeededAssignments.EveryoneAsync(world.Database, IngestionWorld.Domain);
+    }
+
+    /// <summary>Has the item come back to the first person in the open campaign, for a second reading.</summary>
+    internal async Task ReturnToFirstAsync(long item)
+    {
+        _ = await world.AsSuperuserAsync(
+            "ALTER TABLE content.assignment DISABLE TRIGGER USER; "
+            + "INSERT INTO content.assignment (domain_id, person_id, item_id, campaign_id, position, passage, seed) "
+            + "SELECT a.domain_id, a.person_id, a.item_id, a.campaign_id, a.position + 1000, 2, a.seed FROM content.assignment a WHERE a.item_id = @item AND a.person_id = @person; "
+            + "ALTER TABLE content.assignment ENABLE TRIGGER USER", ("item", item), ("person", people.First));
+        Assert.Equal(1L, await world.AsSuperuserAsync("SELECT count(*) FROM content.assignment WHERE item_id = @item AND passage = 2", ("item", item)));
     }
 
     /// <summary>Leaves the item out of the open campaign, as if it had not been drawn into it.</summary>

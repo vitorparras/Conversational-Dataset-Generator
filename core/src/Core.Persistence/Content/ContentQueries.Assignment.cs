@@ -98,16 +98,17 @@ public static partial class ContentQueries
         + "AND NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = i.item_id) WHERE b.id = @id AND b.state = 'accepted' GROUP BY b.id";
 
     /// <summary>
-    /// How far each item is: none decided; what became of its divergence, when there is one; waiting for another; undecidable when none of its independent readings decided; or closed.
-    /// The divergence and the readings are of the last campaign of the item, and are never told of an item that lost its text.
+    /// How far each item is: none decided; what became of its divergence, when there is one; waiting for another; undecidable when nobody who read it decided; or closed.
+    /// The divergence and the readings are of the last campaign of the item, and are never told of an item that lost its text. A correction and the second reading of an item that came back do not count,
+    /// and the one of who knew the item from another campaign does.
     /// </summary>
     // The campaigns of a domain are few, and each is asked for the item by its index.
     internal const string ReadItemsStanding =
         "SELECT p.item_id, CASE WHEN p.decided = 0 THEN 'none' ELSE coalesce("
         + "(SELECT CASE WHEN r.id IS NULL THEN 'divergence' WHEN r.chosen_annotation_id IS NULL THEN 'undecidable' ELSE 'resolved' END FROM content.divergence d "
         + "LEFT JOIN content.resolution r ON r.divergence_id = d.id WHERE d.item_id = p.item_id AND d.campaign_id = p.campaign AND " + DivergenceKeepsItsText + "), "
-        + "CASE WHEN p.lacking > 0 THEN 'waiting' WHEN (SELECT pg_catalog.bool_or(n.outcome = 'decided') FROM content.annotation n WHERE n.item_id = p.item_id AND n.campaign_id = p.campaign AND "
-        + Independent + "AND n.item_id NOT IN (" + ReadEmptiedItems + ")) IS FALSE THEN 'undecidable' ELSE 'closed' END) END AS standing "
+        + "CASE WHEN p.lacking > 0 THEN 'waiting' WHEN (SELECT pg_catalog.bool_or(n.outcome = 'decided') FROM content.annotation n WHERE n.item_id = p.item_id AND n.campaign_id = p.campaign AND n.target_kind = 'item' "
+        + "AND n.corrects IS NULL AND NOT " + IsSecondPass + "AND n.item_id NOT IN (" + ReadEmptiedItems + ")) IS FALSE THEN 'undecidable' ELSE 'closed' END) END AS standing "
         + "FROM (SELECT g.item_id, g.decided, g.lacking, (SELECT o.id FROM content.campaign o WHERE EXISTS "
         + "(SELECT 1 FROM content.campaign_item i WHERE i.campaign_id = o.id AND i.item_id = g.item_id) ORDER BY o.id DESC LIMIT 1) AS campaign FROM (" + ReadItemsProgress + ") g) p";
 

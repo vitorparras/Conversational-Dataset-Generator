@@ -26,11 +26,14 @@ public sealed class DivergenceScreensRouteTests
     public async Task PageOfTheArbitrationNamesNobody()
     {
         await using var world = await DivergenceWorld.CreateAsync();
+        await world.NumberAnnotationsFromAsync(734_002_100);
         var (item, divergence) = await world.DivergeAsync();
+        var annotations = await world.Marking.ReadAsync("SELECT id::text FROM content.annotation ORDER BY id");
 
         var closed = await world.PageAsync(divergence);
         var opened = await world.OpenAsync(divergence);
 
+        Assert.Equal(["734002100", "734002101"], annotations);
         Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (closed.Status, opened.Status));
         Assert.DoesNotContain(DivergenceWorld.Words, closed.Page, StringComparison.Ordinal);
         Assert.All([closed.Page, opened.Page], page =>
@@ -41,6 +44,7 @@ public sealed class DivergenceScreensRouteTests
             Assert.DoesNotContain("zqx-active", main.OuterHtml, StringComparison.Ordinal);
             Assert.Null(main.QuerySelector("time"));
             Assert.DoesNotContain("ZQX-", page, StringComparison.Ordinal);
+            Assert.All(annotations, annotation => Assert.DoesNotContain(annotation, page, StringComparison.Ordinal));
         });
         Assert.Equal(["zqx-um", "zqx-dois"], MainOf(opened.Page).QuerySelectorAll("mark").Select(mark => mark.TextContent));
         Assert.Equal(

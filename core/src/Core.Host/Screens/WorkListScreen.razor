@@ -90,7 +90,7 @@ else
 
     internal const string RecordedBefore = "Esta anotação já estava gravada; o novo envio não gravou outra.";
 
-    /// <summary>What says in the address that the person comes of recording an annotation, and that an earlier sending had recorded it; neither says which.</summary>
+    /// <summary>What says in the address from which opening of the form the person comes of recording an annotation, and that an earlier sending had recorded it; neither says which item.</summary>
     internal const string RecordedKey = "gravada";
 
     internal const string BeforeKey = "antes";
@@ -150,7 +150,8 @@ else
     public Outcome? Recorded { get; set; }
 
     /// <summary>The address of the list after an annotation was recorded.</summary>
-    internal static string AddressAfter(Outcome outcome) => $"{ScreenPaths.WorkList}?{RecordedKey}{(outcome == Outcome.Before ? $"&{BeforeKey}" : null)}";
+    internal static string AddressAfter(Outcome outcome, string opening) =>
+        $"{ScreenPaths.WorkList}?{RecordedKey}={Uri.EscapeDataString(opening)}{(outcome == Outcome.Before ? $"&{BeforeKey}" : null)}";
 
     private bool Filtered => DraftedOf(Situation) is not null;
 

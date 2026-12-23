@@ -40,7 +40,7 @@ public sealed class DivergenceCrossingTests
         var kept = await ready.World.AsAsync(ContentActor.Of(SystemWork.Assignment), "SELECT count(*) FROM content.resolution");
         var ended = (await resolving, string.Join(',', await ready.World.Content.Database.FirstColumnAsOwnerAsync(Steps)), kept);
         Assert.Contains(ended, new[] { (ResolutionOutcome.Resolved, "divergence_resolved,item_emptied", (object?)1L), (ResolutionOutcome.NotFound, "item_emptied", 0L) });
-        Assert.Empty((await ready.Divergences.QueueAsync(1, ready.World.Arbiter, Token)).Open);
+        Assert.Empty((await ready.QueueAsync(ready.World.Arbiter)).Open);
     }
 
     [DatabaseFact]

@@ -50,6 +50,15 @@ internal sealed class FormTokens<T>
         }
     }
 
+    /// <summary>The value the token names, whatever its target, when it is known, unexpired, and was kept for the same person; otherwise none.</summary>
+    internal T? OfReader(string? token, long reader)
+    {
+        lock (turn)
+        {
+            return entries.Find(entry => entry.Token == token) is { } kept && time.GetUtcNow() < kept.Until && kept.Target.Reader == reader ? kept.Value : null;
+        }
+    }
+
     /// <summary>Every unexpired value kept for the same person and the same target of the same domain.</summary>
     internal IReadOnlyList<T> AllOf(ServedForm asked)
     {

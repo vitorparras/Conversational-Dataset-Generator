@@ -45,6 +45,17 @@ public sealed class CampaignDivergenceNoticeTests
         Assert.Matches($"<dt>Divergências abertas</dt>\\s*<dd>{said}</dd>", page);
     }
 
+    [Fact]
+    public async Task ClosingPageCountsTheDivergenceOfAnItemThatStillLacksAReading()
+    {
+        var open = Declared(stopOn: null) with { Progress = new CampaignProgress(5, 1, 3) { Lacking = 2 } };
+
+        var page = await RenderAsync<CampaignCloseScreen>(new() { ["Open"] = open, ["Reached"] = open.ReachedStop(At) });
+
+        Assert.Matches("<dt>Itens sem todas as leituras</dt>\\s*<dd>2</dd>", page);
+        Assert.Matches("<dt>Divergências abertas</dt>\\s*<dd>3, que ainda se arbitram</dd>", page);
+    }
+
     [Theory]
     [InlineData(true, null, true)]
     [InlineData(false, null, false)]

@@ -92,13 +92,14 @@ public sealed class CampaignRuleTests
     }
 
     [Theory]
-    [InlineData(0)]
+    [InlineData(1)]
     [InlineData(365)]
-    public void AnItemGoesBackFromTheSameDayToAYearLater(int typed) =>
+    public void AnItemGoesBackFromTheNextDayToAYearLater(int typed) =>
         Assert.Empty(CampaignRule.DefectsOf(Whole with { RepeatDays = typed }, Ground));
 
     [Theory]
     [InlineData(-1)]
+    [InlineData(0)]
     [InlineData(366)]
     public void AnItemDoesNotGoBackOutsideTheYear(int typed) =>
         Assert.Equal([CampaignDefect.RepeatDays], CampaignRule.DefectsOf(Whole with { RepeatDays = typed }, Ground));

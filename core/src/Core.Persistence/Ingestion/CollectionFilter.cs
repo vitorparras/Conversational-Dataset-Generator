@@ -21,11 +21,8 @@ public sealed record CollectionFilter
     /// <summary>Only the items of batches this person submitted; null for any.</summary>
     public long? SubmittedBy { get; init; }
 
-    /// <summary>Only the items whose annotation is this far; null for any. Only <see cref="ItemListing.CountedPageAsync"/> takes it.</summary>
+    /// <summary>Only the items whose annotation is this far; null for any.</summary>
     public CollectionAnnotation? Annotation { get; init; }
-
-    /// <summary>How many items of the newest to leave out.</summary>
-    public int Skip { get; init; }
 
     /// <summary>How many items the page holds.</summary>
     public int Take { get; init; } = 50;

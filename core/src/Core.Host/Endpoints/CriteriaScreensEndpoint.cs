@@ -16,6 +16,9 @@ internal static class CriteriaScreensEndpoint
     // The mark in the address of a decision just recorded, so that a reload never posts it again.
     private const string RecordedMark = "registrada";
 
+    // The mark of a decision sent again with the same text, which wrote nothing.
+    private const string AlreadyRecordedMark = "ja-registrada";
+
     private const int Place = 29;
 
     internal static void Map(IEndpointRouteBuilder endpoints)
@@ -37,9 +40,9 @@ internal static class CriteriaScreensEndpoint
         var outcome = check is { Allows: true }
             ? await acting.Desk.RecordAsync(acting.Domain.Id, acting.Author, draft with { Confirmed = check.Confirmed }, context.RequestAborted)
             : null;
-        if (outcome is CriterionOutcome.Recorded)
+        if (outcome is CriterionOutcome.Recorded or CriterionOutcome.AlreadyRecorded)
         {
-            return PageRedirect.Of(context, $"{ScreenPaths.Criteria}?{RecordedMark}");
+            return PageRedirect.Of(context, $"{ScreenPaths.Criteria}?{(outcome is CriterionOutcome.Recorded ? RecordedMark : AlreadyRecordedMark)}");
         }
 
         // Who left the curation after the gate gets the form as typed, with no decision of the domain read for them.
@@ -89,6 +92,7 @@ internal static class CriteriaScreensEndpoint
             [nameof(CriterionScreen.InForce)] = read.Decisions.Where(decision => decision.ReplacedBy is null).ToList(),
             [nameof(CriterionScreen.Check)] = read.Check,
             [nameof(CriterionScreen.Recorded)] = HttpMethods.IsGet(context.Request.Method) && context.Request.Query.ContainsKey(RecordedMark),
+            [nameof(CriterionScreen.AlreadyRecorded)] = HttpMethods.IsGet(context.Request.Method) && context.Request.Query.ContainsKey(AlreadyRecordedMark),
         });
         page.StatusCode = problem switch
         {

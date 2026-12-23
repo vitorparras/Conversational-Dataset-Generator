@@ -15,7 +15,8 @@ namespace Core.Persistence.Content.Drafting;
 /// </summary>
 public sealed class AnnotationDrafts
 {
-    private static readonly RetryPlan Plan = RetryPlan.Fixed(3, TimeSpan.FromMilliseconds(50));
+    // Of the drafts kept at the same moment, whoever they are of, the database lets one through at a time, as the chain does.
+    private static readonly RetryPlan Plan = RetryPlan.OfTheChain();
     private readonly NpgsqlDataSource dataSource;
     private readonly TimeSpan lifetime;
 

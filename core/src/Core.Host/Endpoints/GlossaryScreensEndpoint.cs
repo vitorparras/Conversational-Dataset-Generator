@@ -17,6 +17,9 @@ internal static class GlossaryScreensEndpoint
     // The mark in the address of an entry just recorded, so that a reload never posts it again.
     private const string RecordedMark = "registrado";
 
+    // The mark of an entry sent again with the same text, which wrote nothing.
+    private const string AlreadyRecordedMark = "ja-registrado";
+
     private const int LongestSearch = 200;
 
     // Out of the menu: the taxonomy leads the curation here, from the section that lists the entries.
@@ -65,9 +68,9 @@ internal static class GlossaryScreensEndpoint
         var recording = check is { Allows: true } && !unread
             ? await acting.Desk.RecordAsync(acting.Domain.Id, acting.Author, draft with { Confirmed = check.Confirmed }, context.RequestAborted)
             : null;
-        if (recording?.Outcome is GlossaryOutcome.Recorded)
+        if (recording?.Outcome is GlossaryOutcome.Recorded or GlossaryOutcome.AlreadyRecorded)
         {
-            return PageRedirect.Of(context, $"{ScreenPaths.Glossary}?{RecordedMark}");
+            return PageRedirect.Of(context, $"{ScreenPaths.Glossary}?{(recording?.Outcome is GlossaryOutcome.Recorded ? RecordedMark : AlreadyRecordedMark)}");
         }
 
         // Who left the curation after the gate gets the form as typed, with no entry nor doubt of the domain shown to them.
@@ -133,6 +136,7 @@ internal static class GlossaryScreensEndpoint
             [nameof(GlossaryEntryScreen.Doubts)] = read.Doubts,
             [nameof(GlossaryEntryScreen.Check)] = read.Check,
             [nameof(GlossaryEntryScreen.Recorded)] = HttpMethods.IsGet(context.Request.Method) && context.Request.Query.ContainsKey(RecordedMark),
+            [nameof(GlossaryEntryScreen.AlreadyRecorded)] = HttpMethods.IsGet(context.Request.Method) && context.Request.Query.ContainsKey(AlreadyRecordedMark),
         });
         page.StatusCode = problem switch
         {

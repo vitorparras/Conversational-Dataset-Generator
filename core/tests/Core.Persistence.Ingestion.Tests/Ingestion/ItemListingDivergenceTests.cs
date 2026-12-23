@@ -73,6 +73,37 @@ public sealed class ItemListingDivergenceTests
         Assert.Equal([items[0], items[4]], await stock.FilteredAsync(CollectionAnnotation.InDivergence));
     }
 
+    // The last campaign holds the item and expects nothing of anybody: what the one before left, undecided or in divergence, does not come back.
+    [DatabaseFact]
+    public async Task ItemReadOnlyInAnEarlierCampaignAndExpectedOfNobodyInTheLastIsClosed()
+    {
+        await using var stock = await DivergentStock.CreateAsync(2);
+        await stock.BothReadAsync(stock.Items[0], null, null);
+        await stock.DivergeAsync(stock.Items[1]);
+        var before = await stock.StatesAsync();
+        await stock.NextCampaignAsync(otherPeople: true);
+        await stock.TakeFromBothAsync(stock.Items[0]);
+        await stock.TakeFromBothAsync(stock.Items[1]);
+
+        var states = await stock.StatesAsync();
+
+        Assert.Equal([CollectionAnnotation.Undecidable, CollectionAnnotation.InDivergence], before);
+        Assert.Equal([CollectionAnnotation.Closed, CollectionAnnotation.Closed], states);
+    }
+
+    // The second item, on which the two agree, shows that somebody is still to read both.
+    [DatabaseFact]
+    public async Task DivergenceComesBeforeTheWaitForWhoIsStillToRead()
+    {
+        await using var stock = await DivergentStock.CreateAsync(2);
+        await stock.DivergeAsync(stock.Items[0]);
+        await stock.BothReadAsync(stock.Items[1], A, A);
+        await stock.ThirdPersonAsync();
+
+        Assert.Equal([CollectionAnnotation.InDivergence, CollectionAnnotation.Waiting], await stock.StatesAsync());
+        Assert.Equal([stock.Items[0]], await stock.FilteredAsync(CollectionAnnotation.InDivergence));
+    }
+
     [DatabaseFact]
     public async Task CorrectionDoesNotTakeAnItemOutOfUndecidable()
     {

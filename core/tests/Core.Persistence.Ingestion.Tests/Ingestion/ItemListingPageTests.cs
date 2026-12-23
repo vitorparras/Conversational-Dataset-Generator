@@ -33,45 +33,13 @@ public sealed class ItemListingPageTests
         Assert.Equal("dataSource", refused.ParamName);
     }
 
-    [Theory]
-    [InlineData(-1, 50, "filter.Skip")]
-    [InlineData(1_000_001, 50, "filter.Skip")]
-    [InlineData(0, 0, "filter.Take")]
-    [InlineData(0, 102, "filter.Take")]
-    public async Task PageOutsideItsLimitsIsRefusedAtTheCallItselfBeforeAnyTask(int skip, int take, string named)
-    {
-        await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
-        var listing = new ItemListing(dataSource);
-
-        var refused = Assert.Throws<ArgumentOutOfRangeException>(() => { _ = listing.PageAsync(Actor, 1, new CollectionFilter { Skip = skip, Take = take }, Token); });
-
-        Assert.Equal(named, refused.ParamName);
-    }
-
-    [Fact]
-    public async Task PageWithoutActorDomainOrFilterIsRefusedAtTheCallItself()
-    {
-        await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
-        var listing = new ItemListing(dataSource);
-        var filter = new CollectionFilter();
-
-        string?[] named =
-        [
-            Assert.Throws<ArgumentNullException>(() => { _ = listing.PageAsync(null!, 1, filter, Token); }).ParamName,
-            Assert.Throws<ArgumentOutOfRangeException>(() => { _ = listing.PageAsync(Actor, 0, filter, Token); }).ParamName,
-            Assert.Throws<ArgumentNullException>(() => { _ = listing.PageAsync(Actor, 1, null!, Token); }).ParamName,
-        ];
-
-        Assert.Equal(["actor", "domainId", "filter"], named);
-    }
-
     [DatabaseFact]
     public async Task EntriesOfAcceptedBatchesComeTheNewestFirstWithTheirBatchFormAndCondition()
     {
         await using var world = await IngestionWorld.CreateAsync();
         var (comments, older, newer, plain, last) = await StockAsync(world);
 
-        var page = await new ItemListing(world.DataSource).PageAsync(Actor, IngestionWorld.Domain, new CollectionFilter(), Token);
+        var page = (await new ItemListing(world.DataSource).CountedPageAsync(Actor, IngestionWorld.Domain, new CollectionFilter(), 1, OnePagePerItem, Token)).Rows;
 
         Assert.Equal(
             [(last, plain, null), (newer, comments, "comment"), (older, comments, "comment")],
@@ -86,16 +54,17 @@ public sealed class ItemListingPageTests
         var (comments, older, newer, _, last) = await StockAsync(world);
         var listing = new ItemListing(world.DataSource);
 
-        async Task<long[]> IdsAsync(CollectionFilter filter) => [.. (await listing.PageAsync(Actor, IngestionWorld.Domain, filter, Token)).Select(entry => entry.Id)];
+        async Task<long[]> IdsAsync(CollectionFilter filter, int asked = 1) =>
+            [.. (await listing.CountedPageAsync(Actor, IngestionWorld.Domain, filter, asked, OnePagePerItem, Token)).Rows.Select(entry => entry.Id)];
 
         Assert.Equal([older], await IdsAsync(new CollectionFilter { Item = older }));
         Assert.Equal([newer, older], await IdsAsync(new CollectionFilter { Batch = comments }));
         Assert.Equal([newer, older], await IdsAsync(new CollectionFilter { Form = "comment" }));
         Assert.Equal([last, newer, older], await IdsAsync(new CollectionFilter { Condition = CollectionCondition.Held }));
         Assert.Empty(await IdsAsync(new CollectionFilter { Condition = CollectionCondition.Emptied }));
-        Assert.Equal([newer], await IdsAsync(new CollectionFilter { Skip = 1, Take = 1 }));
-        Assert.Equal([older], await IdsAsync(new CollectionFilter { Skip = 2, Take = 5 }));
-        Assert.Empty(await IdsAsync(new CollectionFilter { Skip = 1_000_000, Take = 101 }));
+        Assert.Equal([newer], await IdsAsync(new CollectionFilter { Take = 1 }, asked: 2));
+        Assert.Equal([older], await IdsAsync(new CollectionFilter { Take = 2 }, asked: 2));
+        Assert.Equal([last, newer, older], await IdsAsync(new CollectionFilter { Take = 101 }, asked: int.MaxValue));
     }
 
     [DatabaseFact]
@@ -107,7 +76,7 @@ public sealed class ItemListingPageTests
 
         async Task<CollectionTotals> TotalsAsync(CollectionFilter filter) => (await listing.CountedPageAsync(Actor, IngestionWorld.Domain, filter, 1, OnePagePerItem, Token)).Totals;
 
-        Assert.Equal(new CollectionTotals(3, 2), await TotalsAsync(new CollectionFilter { Skip = 1, Take = 1 }));
+        Assert.Equal(new CollectionTotals(3, 2), await TotalsAsync(new CollectionFilter { Take = 1 }));
         Assert.Equal(new CollectionTotals(2, 1), await TotalsAsync(new CollectionFilter { Batch = comments }));
         Assert.Equal(new CollectionTotals(1, 1), await TotalsAsync(new CollectionFilter { Item = last }));
         Assert.Equal(new CollectionTotals(1, 1), await TotalsAsync(new CollectionFilter { Batch = plain }));
@@ -142,7 +111,7 @@ public sealed class ItemListingPageTests
         var (_, older, newer, _, last) = await StockAsync(world);
         var listing = new ItemListing(world.DataSource);
 
-        Task<CollectionPage> PageAsync(int asked) => listing.CountedPageAsync(Actor, IngestionWorld.Domain, new CollectionFilter { Skip = 2, Take = 1 }, asked, OnePagePerItem, Token);
+        Task<CollectionPage> PageAsync(int asked) => listing.CountedPageAsync(Actor, IngestionWorld.Domain, new CollectionFilter { Take = 1 }, asked, OnePagePerItem, Token);
 
         var (first, second, past) = (await PageAsync(0), await PageAsync(2), await PageAsync(99));
 
@@ -170,7 +139,7 @@ public sealed class ItemListingPageTests
         var listing = new ItemListing(world.DataSource);
 
         async Task<IEnumerable<(long, CollectionCondition)>> PageAsync(CollectionCondition? condition) =>
-            (await listing.PageAsync(Actor, IngestionWorld.Domain, new CollectionFilter { Condition = condition }, Token)).Select(entry => (entry.Id, entry.Condition));
+            (await listing.CountedPageAsync(Actor, IngestionWorld.Domain, new CollectionFilter { Condition = condition }, 1, OnePagePerItem, Token)).Rows.Select(entry => (entry.Id, entry.Condition));
 
         Assert.Equal([(asked, CollectionCondition.Reversal), (emptied, CollectionCondition.Emptied), (held, CollectionCondition.Held)], await PageAsync(null));
         Assert.Equal([(emptied, CollectionCondition.Emptied)], await PageAsync(CollectionCondition.Emptied));

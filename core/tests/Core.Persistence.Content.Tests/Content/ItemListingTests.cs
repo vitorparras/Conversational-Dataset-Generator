@@ -27,8 +27,8 @@ public sealed class ItemListingTests
         var other = await ItemAsync(world, 2);
         var last = await ItemAsync(world, 1);
 
-        var page = await new ItemListing(world.DataSource).PageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter(), Token);
-        var otherPage = await new ItemListing(world.DataSource).PageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 2, new CollectionFilter(), Token);
+        var page = await RowsAsync(new ItemListing(world.DataSource), 1, new CollectionFilter());
+        var otherPage = await RowsAsync(new ItemListing(world.DataSource), 2, new CollectionFilter());
 
         Assert.Equal([last, first], page.Select(entry => entry.Id));
         Assert.Equal([other], otherPage.Select(entry => entry.Id));
@@ -42,11 +42,11 @@ public sealed class ItemListingTests
         _ = await ItemAsync(world, 1);
         var sealedColumns = ContentColumns.Protected.Select(column => column.Name).Distinct(StringComparer.Ordinal);
 
-        var page = await new ItemListing(world.DataSource).PageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter(), Token);
+        var page = await RowsAsync(new ItemListing(world.DataSource), 1, new CollectionFilter());
 
         Assert.Single(page);
-        Assert.DoesNotContain("content.item_text", ContentQueries.ReadCollection, StringComparison.Ordinal);
-        Assert.Empty(SealedColumnUse.Named(ContentQueries.ReadCollection, sealedColumns));
+        Assert.DoesNotContain("content.item_text", ContentQueries.ReadCountedCollection, StringComparison.Ordinal);
+        Assert.Empty(SealedColumnUse.Named(ContentQueries.ReadCountedCollection, sealedColumns));
         Assert.Equal(["Id", "Batch", "Entrance", "Form", "Condition", "Annotation"], typeof(CollectionEntry).GetProperties().Select(property => property.Name));
         Assert.Equal(0L, await world.ScalarAsync(ReadingEvents));
     }
@@ -64,9 +64,9 @@ public sealed class ItemListingTests
         Assert.Equal(ReversalOutcome.Recorded, (await world.ReversalRequests.AskAsync(1, curator, ReversalAsks.Draft(asked, marker), Token)).Outcome);
         var collection = new ItemListing(world.DataSource);
 
-        var all = await collection.PageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter(), Token);
-        var onlyEmptied = await collection.PageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter { Condition = CollectionCondition.Emptied }, Token);
-        var onlyReversal = await collection.PageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter { Condition = CollectionCondition.Reversal }, Token);
+        var all = await RowsAsync(collection, 1, new CollectionFilter());
+        var onlyEmptied = await RowsAsync(collection, 1, new CollectionFilter { Condition = CollectionCondition.Emptied });
+        var onlyReversal = await RowsAsync(collection, 1, new CollectionFilter { Condition = CollectionCondition.Reversal });
 
         Assert.Equal([(asked, CollectionCondition.Reversal), (emptied, CollectionCondition.Emptied), (held, CollectionCondition.Held)], all.Select(entry => (entry.Id, entry.Condition)));
         Assert.Equal([emptied], onlyEmptied.Select(entry => entry.Id));
@@ -83,10 +83,10 @@ public sealed class ItemListingTests
         _ = await ItemAsync(world, 2);
         var collection = new ItemListing(world.DataSource);
 
-        var ofItsBatch = await collection.PageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter { Batch = 1 }, Token);
-        var ofTheOtherBatch = await collection.PageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter { Batch = 2 }, Token);
-        var secondPage = await collection.PageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter { Skip = 1, Take = 1 }, Token);
-        var lastPage = await collection.PageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter { Skip = 2, Take = 2 }, Token);
+        var ofItsBatch = await RowsAsync(collection, 1, new CollectionFilter { Batch = 1 });
+        var ofTheOtherBatch = await RowsAsync(collection, 1, new CollectionFilter { Batch = 2 });
+        var secondPage = await RowsAsync(collection, 1, new CollectionFilter { Take = 1 }, asked: 2);
+        var lastPage = await RowsAsync(collection, 1, new CollectionFilter { Take = 2 }, asked: 2);
 
         Assert.Equal([third, second, first], ofItsBatch.Select(entry => entry.Id));
         Assert.Empty(ofTheOtherBatch);
@@ -101,7 +101,7 @@ public sealed class ItemListingTests
         var item = await ItemAsync(world, 1);
         _ = await world.OwnerInDomainAsync(1, "UPDATE content.item_listing SET accommodated_into = 'comment'");
 
-        var entry = Assert.Single(await new ItemListing(world.DataSource).PageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter(), Token));
+        var entry = Assert.Single(await RowsAsync(new ItemListing(world.DataSource), 1, new CollectionFilter()));
 
         Assert.Equal((item, "comment", true), (entry.Id, entry.Form, entry.Entrance > DateTimeOffset.UtcNow.AddMinutes(-5)));
     }
@@ -115,8 +115,8 @@ public sealed class ItemListingTests
         _ = await world.OwnerInDomainAsync(1, "UPDATE content.item_listing SET accommodated_into = 'comment' WHERE item_id = @item", ("item", comment));
         var collection = new ItemListing(world.DataSource);
 
-        var comments = await collection.PageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter { Form = "comment" }, Token);
-        var documents = await collection.PageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter { Form = "document" }, Token);
+        var comments = await RowsAsync(collection, 1, new CollectionFilter { Form = "comment" });
+        var documents = await RowsAsync(collection, 1, new CollectionFilter { Form = "document" });
 
         Assert.Equal([comment], comments.Select(entry => entry.Id));
         Assert.Empty(documents);
@@ -133,7 +133,7 @@ public sealed class ItemListingTests
         _ = await world.OwnerInDomainAsync(1, "UPDATE content.item_listing SET accommodated_into = 'comment' WHERE item_id = @item", ("item", comment));
         var collection = new ItemListing(world.DataSource);
 
-        var all = await TotalsAsync(collection, new CollectionFilter { Skip = 1, Take = 1 });
+        var all = await TotalsAsync(collection, new CollectionFilter { Take = 1 });
         var comments = await TotalsAsync(collection, new CollectionFilter { Form = "comment" });
         var emptied = await TotalsAsync(collection, new CollectionFilter { Condition = CollectionCondition.Emptied });
         var ofTheOtherBatch = await TotalsAsync(collection, new CollectionFilter { Batch = 2 });
@@ -179,7 +179,7 @@ public sealed class ItemListingTests
             "ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER batch_open_needs_event");
         _ = await world.OwnerInDomainAsync(1, "UPDATE content.item_listing SET batch_id = (SELECT max(id) FROM content.ingestion_batch) WHERE item_id = @item", ("item", waiting));
 
-        var page = await new ItemListing(world.DataSource).PageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, new CollectionFilter(), Token);
+        var page = await RowsAsync(new ItemListing(world.DataSource), 1, new CollectionFilter());
 
         Assert.Equal([accepted], page.Select(entry => entry.Id));
     }
@@ -242,15 +242,6 @@ public sealed class ItemListingTests
         Assert.Equal(("0: ", "0: "), (await StandingsAsync(world, long.MaxValue / 1000, null), await StandingsAsync(world, long.MaxValue / 1000, CollectionAnnotation.None)));
     }
 
-    [Fact]
-    public async Task PageNotCountedDoesNotFilterByTheAnnotation()
-    {
-        await using var source = Npgsql.NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
-
-        _ = await Assert.ThrowsAsync<ArgumentException>(
-            () => new ItemListing(source).PageAsync(ContentActor.Person(1), 1, new CollectionFilter { Annotation = CollectionAnnotation.None }, Token));
-    }
-
     private static async Task<string> StandingsAsync(AssignmentWorld world, long reader, CollectionAnnotation? annotation)
     {
         var page = await new ItemListing(world.Content.DataSource).CountedPageAsync(
@@ -260,6 +251,10 @@ public sealed class ItemListingTests
 
     private static Task<long> ItemAsync(ContentWorld world, int domainId) =>
         world.Writer.AddPseudonymizedItemAsync(domainId, ItemTexts.PseudonymizedItem("bruto zqx", "sanitizado zqx", "pseudonimizado zqx"), Token);
+
+    // A page for each item, so that the page asked is always there.
+    private static async Task<IReadOnlyList<CollectionEntry>> RowsAsync(ItemListing collection, int domainId, CollectionFilter filter, int asked = 1) =>
+        (await collection.CountedPageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), domainId, filter, asked, items => (int)Math.Max(items, 1), Token)).Rows;
 
     private static async Task<CollectionTotals> TotalsAsync(ItemListing collection, CollectionFilter filter) =>
         (await collection.CountedPageAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, filter, 1, _ => 1, Token)).Totals;

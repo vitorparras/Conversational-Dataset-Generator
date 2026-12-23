@@ -39,10 +39,10 @@ internal static class CampaignOpinion
 
         // shortcut: only the opinion weighs a reason alone, the progress and the agreement told after it weigh the total; weigh each there too when a sum over one is found.
         CampaignScreen[] apart = [.. others.Where(other => (other.At.Told & OfTheOpinion) is CampaignNumbers.None)];
-        var ofOneReason = new SmallGroups(standing.EveryoneTwice, standing.Limit) { OfOneReason = true };
+        var groups = new SmallGroups(standing.EveryoneTwice, standing.Limit);
         var reasons = given.SelectMany(one => one.Counts.Excluded.Keys).Where(reason => reason != ReadinessItem.Emptied).Distinct();
-        return reasons.Select(reason => OpinionCut.Of(ToldBy(given, standing.Limit, reason)!, [.. apart, .. Telling(given[..^1], standing.Limit, reason)], ofOneReason))
-            .Append(OpinionCut.Of(ToldBy(given, standing.Limit)!, others, new SmallGroups(standing.EveryoneTwice, standing.Limit))).Max();
+        return reasons.Select(reason => OpinionCut.Of(ToldBy(given, standing.Limit, reason)!, [.. apart, .. Telling(given[..^1], standing.Limit, reason)], groups))
+            .Append(OpinionCut.Of(ToldBy(given, standing.Limit)!, others, groups)).Max();
     }
 
     /// <summary>Where the campaign was at the last opinion given, and which counts its screen tells; none when it did not keep it. Of one reason alone, the ones left out are the ones of that reason.</summary>

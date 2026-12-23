@@ -23,17 +23,16 @@ internal readonly record struct ItemStanding(ItemStage Stage, bool Undecided = f
     /// </summary>
     /// <param name="moments">How many moments.</param>
     /// <param name="everyoneTwice">Whether every item of the campaign is of two people.</param>
-    /// <param name="ofOneReason">Whether the ones left out are of one reason only, so that one nobody decided may be out for another.</param>
-    public static IReadOnlyList<ItemStanding[]> Paths(int moments, bool everyoneTwice, bool ofOneReason)
+    public static IReadOnlyList<ItemStanding[]> Paths(int moments, bool everyoneTwice)
     {
         bool[] either = [false, true];
+
+        // Two who did not decide alike leave the item out, and a resolution may too; two who decided alike never do. Out for another reason, the first count as resolved ones that stay.
         var pairs =
             from undecided in either
             from diverged in either
             from repeated in either
-
-            // Two who did not decide alike leave the item out, and a resolution may too; two who decided alike never do.
-            from left in diverged || (undecided && ofOneReason) ? either : [undecided]
+            from left in diverged ? either : [undecided]
             select ((ItemStage[])[ItemStage.Unread, ItemStage.Waiting, ItemStage.Compared, .. diverged ? [ItemStage.Resolved] : Array.Empty<ItemStage>()])
                 .Select(stage => new ItemStanding(stage, undecided, diverged, repeated, left)).ToArray();
         var alone = either.Where(_ => !everyoneTwice).Select(left => (ItemStanding[])[new(ItemStage.Unread), new(ItemStage.Alone, Left: left)]);

@@ -41,6 +41,9 @@ public sealed class ReversalAuthorizationRuleTests
         Assert.Equal(verdict, ReversalAuthorizationRule.Judge(ask));
 
     [Fact]
+    public void AuthorizationNotGivenIsRefused() => Assert.Throws<ArgumentNullException>("ask", () => ReversalAuthorizationRule.Judge(null!));
+
+    [Fact]
     public void AnotherCuratorAuthorizesUntilAMomentToCome()
     {
         var verdict = ReversalAuthorizationRule.Judge(ByAnotherCurator with { ValidUntil = Now.AddTicks(1) });

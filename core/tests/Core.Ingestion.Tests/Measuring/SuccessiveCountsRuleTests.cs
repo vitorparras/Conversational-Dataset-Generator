@@ -51,6 +51,13 @@ public sealed class SuccessiveCountsRuleTests
     public void ReadingsOfOtherPartsAreRefused() => Assert.Throws<ArgumentException>(() => SuccessiveCountsRule.Replaces([20], [20, 5], Limit));
 
     [Fact]
+    public void ReadingsNotGivenAreRefused()
+    {
+        Assert.Throws<ArgumentNullException>("published", () => SuccessiveCountsRule.Replaces(null!, [20], Limit));
+        Assert.Throws<ArgumentNullException>("current", () => SuccessiveCountsRule.Replaces([20], null!, Limit));
+    }
+
+    [Fact]
     public void FirstReadingPublishes() => Assert.True(SuccessiveCountsRule.Publishes(null, [0, 1, 2], Limit));
 
     [Fact]

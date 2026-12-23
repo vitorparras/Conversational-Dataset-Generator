@@ -35,6 +35,7 @@ public sealed class ReversalRequestRuleTests
         { Complete with { Marker = "pessoa_48291307" }, ReversalRequestField.Marker },
         { Complete with { Marker = "LUGAR-00000001" }, ReversalRequestField.Marker },
         { Complete with { Item = "cento" }, ReversalRequestField.Item },
+        { Complete with { Item = "0" }, ReversalRequestField.Item },
     };
 
     public static TheoryData<ReversalRequestDraft, ReversalScope> TooWide => new()
@@ -74,6 +75,9 @@ public sealed class ReversalRequestRuleTests
         ReversalRequestField[] every = [ReversalRequestField.Item, ReversalRequestField.Marker, ReversalRequestField.Term, ReversalRequestField.Reason, ReversalRequestField.Use];
         Assert.Equal(every, judged.Missing);
     }
+
+    [Fact]
+    public void RequestNotGivenIsRefused() => Assert.Throws<ArgumentNullException>("draft", () => ReversalRequestRule.Judge(null!));
 
     [Fact]
     public void IncompleteRequestIsNotJudgedByItsScope()

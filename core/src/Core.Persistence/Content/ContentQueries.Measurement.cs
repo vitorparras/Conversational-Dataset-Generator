@@ -5,13 +5,13 @@ public static partial class ContentQueries
 {
     /// <summary>
     /// What the numbers of a campaign depend on: whether it showed a suggestion, the values of the dimensions and the categories in the version it froze, and the annotations left out, the corrections and second
-    /// readings and then the stretches; no row when the domain declared has no such campaign.
+    /// readings and then the stretches, and what counts in a divergence; no row when the domain declared has no such campaign.
     /// </summary>
     internal const string ReadMeasuredCampaign =
         "SELECT c.suggestion, v.axis_values, (pg_catalog.count(n.id) FILTER (WHERE n.target_kind <> 'span' AND n.not_independent))::integer, "
-        + "(pg_catalog.count(n.id) FILTER (WHERE n.target_kind = 'span'))::integer, v.categories FROM content.campaign c "
+        + "(pg_catalog.count(n.id) FILTER (WHERE n.target_kind = 'span'))::integer, v.categories, c.counts_categories, c.counts_principal, c.counts_axes FROM content.campaign c "
         + "JOIN content.taxonomy_version v ON v.domain_id = c.domain_id AND v.version = c.taxonomy_version LEFT JOIN content.annotation n ON n.campaign_id = c.id "
-        + "WHERE c.id = @campaign GROUP BY c.id, c.suggestion, v.axis_values, v.categories";
+        + "WHERE c.id = @campaign GROUP BY c.id, c.suggestion, v.axis_values, v.categories, c.counts_categories, c.counts_principal, c.counts_axes";
 
     /// <summary>
     /// The original independent readings of the campaign and the second ones of the items that came back, told apart, each under the code of who read; a correction is neither. The first occurrence is of the item whose every message repeats one
@@ -42,13 +42,13 @@ public static partial class ContentQueries
     /// <summary>The measurements of the campaign, the last first, each with what the campaign declared.</summary>
     internal const string ReadMeasurements =
         "SELECT m.id, m.domain_id, m.campaign_id, c.taxonomy_version, c.form, m.replicated = 'every', c.credit, c.distance, c.suggestion, m.decimal_places, "
-        + "(SELECT pg_catalog.count(*) FROM content.campaign_item i WHERE i.campaign_id = c.id)::integer, c.pairable, m.later_readings, m.span_readings, m.results, m.base_digest, m.measured_at, m.read_twice "
+        + "(SELECT pg_catalog.count(*) FROM content.campaign_item i WHERE i.campaign_id = c.id)::integer, c.pairable, m.later_readings, m.span_readings, m.results, m.base_digest, m.measured_at, m.read_twice, m.beside, c.pair_percent = 100 "
         + "FROM content.measurement m JOIN content.campaign c ON c.id = m.campaign_id WHERE m.campaign_id = @campaign ORDER BY m.id DESC";
 
     /// <summary>Keeps a measurement, by who evaluates the domain; its event goes in the same transaction.</summary>
     internal const string InsertMeasurement =
-        "INSERT INTO content.measurement (domain_id, campaign_id, replicated, decimal_places, later_readings, span_readings, results, base_digest, parts, measured_by, read_twice) "
-        + "VALUES (@domain, @campaign, @replicated, @places, @later, @spans, @results, @digest, @parts, @person, @twice) RETURNING id";
+        "INSERT INTO content.measurement (domain_id, campaign_id, replicated, decimal_places, later_readings, span_readings, results, base_digest, parts, measured_by, read_twice, beside) "
+        + "VALUES (@domain, @campaign, @replicated, @places, @later, @spans, @results, @digest, @parts, @person, @twice, @beside) RETURNING id";
 
     /// <summary>The measurements, for the copy of the data.</summary>
     internal const string ReadCopyMeasurement = "SELECT pg_catalog.to_jsonb(t)::text FROM content.measurement t ORDER BY id";

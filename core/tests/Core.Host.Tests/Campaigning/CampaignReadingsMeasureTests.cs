@@ -41,6 +41,17 @@ public sealed class CampaignReadingsMeasureTests
         Assert.False(once.RootElement.GetProperty("suggestion").GetProperty("offered").GetBoolean());
     }
 
+    // The two items are read alike but for the dimension of the first.
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void DivergedAreTheOnesThatDifferInWhatTheCampaignCounts(bool axes, int diverged)
+    {
+        var readings = new CampaignReadings(Readings, ["zqx-eixo/baixo", "zqx-eixo/alto"], Suggestion: true, EveryReplicated: true) { Counted = new CountedInDivergence(Categories: true, Principal: true, axes) };
+
+        Assert.Equal(diverged, CampaignReadingsMeasure.Measure(readings).Diverged);
+    }
+
     private static CampaignReading Of(long? item, string person, string provenance, params string[] axes) =>
         new(item, person, provenance) { Categories = ["zqx-cat-a"], Principal = "zqx-cat-a", PrincipalDerived = false, AxisValues = axes };
 }

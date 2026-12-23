@@ -233,6 +233,21 @@ public sealed class ReadinessDisclosureTests
     public void ReasonGoneSinceAnotherOpinionIsStillWeighed() =>
         Assert.Equal([("neither", null), ("reason:x", null)], Rows(Shown(Whole with { Excluded = Out(("neither", 3), ("reason:x", 28)) }, Whole with { Excluded = Out(("reason:x", 28)) })));
 
+    // What was held back when the opinion was given, by how far: the emptied are of no other screen, and stay.
+    [Theory]
+    [InlineData(0, 6, 7, 70, 983, 28)]
+    [InlineData(1, 6, 7, null, null, 28)]
+    [InlineData(2, 6, 7, null, null, null)]
+    [InlineData(3, null, null, null, null, null)]
+    public void WhatTheOpinionHeldBackStaysHidden(int held, int? missing, int? open, int? resolved, int? items, int? leftOut)
+    {
+        var shown = Shown(Whole with { Unread = 6, Open = 7, Held = held, Excluded = Out(("emptied", 12), ("reason:x", 28)) });
+
+        Assert.Equal((missing, open), Pending(shown));
+        Assert.Equal((resolved, items), (shown.Resolved, shown.Items));
+        Assert.Equal([("emptied", 12), ("reason:x", leftOut)], Rows(shown));
+    }
+
     private static ReadinessCounts Of(int settled) => Whole with { Settled = settled, Resolved = 0 };
 
     private static ShownReadiness Shown(params ReadinessCounts[] given) => ReadinessDisclosure.Of(given, Limit);

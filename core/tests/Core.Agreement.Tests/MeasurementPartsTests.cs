@@ -19,6 +19,23 @@ public sealed class MeasurementPartsTests
         Assert.Equal([2, 1, 1, 3, 2, 1], MeasurementParts.Of(readings, Conventions));
     }
 
+    // Two of the three pairs differ, one of them on an item another occurrence stands for; the second reading of the same person is no pair.
+    [Theory]
+    [InlineData(ReplicatedCounting.Once, 1)]
+    [InlineData(ReplicatedCounting.Every, 2)]
+    public void DivergedAreTheItemsMeasuredWhoseReadingsDo(ReplicatedCounting counting, int diverged)
+    {
+        ItemReading[] readings =
+        [
+            Readings.Of(1, "P1", "a") with { FirstOccurrence = 1 }, Readings.Of(1, "P2", "b") with { FirstOccurrence = 1 },
+            Readings.Of(2, "P1", "a") with { FirstOccurrence = 1 }, Readings.Of(2, "P2", "b") with { FirstOccurrence = 1 },
+            Readings.Of(3, "P1", "a"), Readings.Of(3, "P2", "a"),
+            Readings.Of(4, "P1", "a"), Readings.Of(4, "P1", "b") with { SecondPass = true },
+        ];
+
+        Assert.Equal(diverged, MeasurementParts.Diverged(readings, counting, (first, second) => first.Principal != second.Principal));
+    }
+
     [Fact]
     public void NothingReadIsNothingCounted() => Assert.Equal([0, 0, 0, 0, 0, 0], MeasurementParts.Of([], Conventions));
 

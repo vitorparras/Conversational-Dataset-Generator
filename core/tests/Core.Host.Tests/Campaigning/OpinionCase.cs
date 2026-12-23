@@ -1,5 +1,6 @@
 using Core.Annotation;
 using Core.Host.Campaigning;
+using Core.Ingestion.Contracts.Measuring;
 using Core.Persistence.Content.Opinions;
 using Core.Persistence.Ingestion;
 
@@ -42,8 +43,10 @@ internal static class OpinionCase
         var twice = withText.Count(item => item.Readers > 1);
         var text = CampaignOpinion.Judge(new CampaignStanding(Closed: true, all, measured)
         {
-            Told = new ProgressCampaign(2, Open: false, 100, withText.Count - pending, waiting, twice, withText.Count),
+            Limit = Limit,
+            Told = new ToldCampaign(withText.Count - pending, waiting, twice, withText.Count),
             ReadTwice = twice,
+            Others = [],
         });
         var read = new OpinionReading(OpinionOutcome.Done)
         {

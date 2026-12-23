@@ -39,7 +39,7 @@ internal static class OpinionScreensEndpoint
         if (read is { IsCurrent: true, ByTheEvaluation: true, Campaign: { } campaign } && view.Given is { IsReady: true })
         {
             // The measurement is part of the set, so the last one is the one the opinion was given over.
-            var series = await acting.Measurements.OfCampaignAsync(acting.Act, campaign.Id, acting.Limit, context.RequestAborted);
+            var series = await acting.Measurements.OfCampaignAsync(acting.Act, campaign.Id, context.RequestAborted);
             if (series.Outcome is not SeriesOutcome.Read)
             {
                 return ScreenResult.Unavailable(context);

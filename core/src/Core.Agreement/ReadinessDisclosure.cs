@@ -2,7 +2,7 @@ namespace Core.Agreement;
 
 /// <summary>
 /// What may be told of the counts of an opinion: nothing small, nothing that changed by a few items since another opinion of the campaign, and nothing that gives either back by a sum the progress or
-/// the opinion itself tells.
+/// the opinion itself tells. What the opinion held back when it was given stays back.
 /// </summary>
 public static class ReadinessDisclosure
 {
@@ -59,11 +59,11 @@ public static class ReadinessDisclosure
         // The items of the set and the ones left out add up to the campaign, so a reason hidden takes the items along.
         var tellsItems = last.ItemsToldAlike && !Tells(items) && !reasons.Exists(reason => hidden.Contains(reason.Key));
         return new ShownReadiness(
-            hidden.Contains(Missing) ? null : last.Unread + last.Partial,
-            hidden.Contains(Open) ? null : last.Open,
-            hidden.Contains(Resolved) ? null : last.Resolved,
-            tellsItems ? items.Now : null,
-            [.. reasons.Select(reason => KeyValuePair.Create(reason.Key, hidden.Contains(reason.Key) ? null : (int?)reason.Value.Now))]);
+            last.Held > 2 || hidden.Contains(Missing) ? null : last.Unread + last.Partial,
+            last.Held > 2 || hidden.Contains(Open) ? null : last.Open,
+            last.Held > 0 || hidden.Contains(Resolved) ? null : last.Resolved,
+            last.Held == 0 && tellsItems ? items.Now : null,
+            [.. reasons.Select(reason => KeyValuePair.Create(reason.Key, (last.Held > 1 && reason.Key != ReadinessItem.Emptied) || hidden.Contains(reason.Key) ? null : (int?)reason.Value.Now))]);
     }
 
     /// <summary>

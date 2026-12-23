@@ -29,19 +29,36 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   publicaram. As partes da campanha são os decididos, os que esperam outra leitura, o resto do
   total, os que têm mais de uma leitura, o resto do total e o próprio total, que perde o item
   esvaziado. Os lotes por estado não apontam item e não entram na regra.
+- A linha de status diz de quando é cada número. Cada lote publica por si, e por isso os itens por
+  condição mostram o dia mais antigo e o mais recente entre os lotes; a campanha mostra o seu dia
+  quando é outro.
 - Como o total de um lote e o da campanha aparecem em outras telas, a parte escondida leva junto a
-  menor seguinte, até as escondidas somarem o limite. O aviso no lugar das duas é o
-  mesmo, "Escondido para não revelar poucos itens": dois avisos diriam qual delas é a pequena, e a
-  soma a devolveria.
-- Os itens com mais de uma leitura ficam ao lado de N, os itens medidos que a concordância mostra.
-  Pela [0088](../decisoes/0088-contagem-escondida-entre-leituras.md), a subtração entre as duas
-  telas não pode devolver um número pequeno. Por isso a contagem só aparece quando a diferença
-  para N é zero ou chega ao limite; entre 1 e o limite menos 1, ela se esconde, com a
-  porcentagem, e ficam o total e o declarado. Zero aparece porque não é número pequeno
-  ([0080](../decisoes/0080-supressao-complementar-do-recorte-pequeno.md)). A regra não vale quando não há medição
-  guardada nem quando N está entre 1 e o limite menos 1, porque aí a concordância já esconde N.
-  Cada medição guarda N contado uma vez e contado sempre, e a concordância pode mostrar qualquer
-  medição guardada. Por isso a regra vale contra todo N da campanha.
+  menor seguinte, com todas as iguais a ela, até a soma das escondidas não dizer nenhuma. O aviso
+  no lugar delas é o mesmo, "Escondido para não revelar poucos itens": outro aviso diria qual delas
+  é a pequena, e a soma a devolveria.
+- Entre o andamento, a concordância e o parecer vale uma regra só: nenhuma soma ou diferença dos
+  números das telas, no mesmo momento ou entre duas publicações, devolve quantos itens tem um grupo
+  de um até o limite do recorte pequeno menos um. Exemplo, com limite 5: 62 itens com mais de uma
+  leitura e 40 de uma leitura só, menos 60 decididos por todos e 38 esperando outra leitura, são as
+  4 divergências abertas. A diferença zero não esconde nada, nem a que não conta item: 60 decididos
+  e 62 itens medidos ficam a 2, mas os decididos incluem itens de uma pessoa só. Entre duas medições
+  da mesma campanha vale a [0093](../decisoes/0093-medicoes-seguidas-podem-devolver-contagem.md).
+  A regra supõe que nenhum item foi esvaziado entre os dois momentos: os esvaziados ficam fora da
+  conta.
+- A tela que publica por último esconde o seu número. O andamento escolhe o que mostra quando
+  publica, contra a sua publicação anterior, as duas últimas medições que a concordância mostra e os
+  dois últimos pareceres, e guarda a escolha com as contagens até publicar de novo. Procura manter
+  os decididos e os que têm mais de uma leitura; esconde antes os que esperam outra.
+- A tabela diz quais contagens do andamento se comparam com N, os itens medidos que a concordância
+  mostra. "Sozinha" é a diferença direta entre as duas; "na soma", só com outras contagens.
+
+| Contagem do andamento | Contra N | O que a conta devolveria |
+|---|---|---|
+| Decididos por todos | Sozinha, com todos os itens lidos por duas pessoas; senão, na soma | As divergências abertas |
+| Esperando outra leitura | Na soma, com "De uma leitura só" | As divergências abertas |
+| Com mais de uma leitura | Sozinha | Os itens que alguém não decidiu e os repetidos |
+| Total da campanha | Na soma, com "De uma leitura só" | Os itens sem leitura |
+
 - A concordância são quatro visões da última medição de uma campanha (`/concordancia` abre a mais
   recente, `/concordancia/{id}` a pedida): o resumo, onde diverge (`?ver=onde`), por pessoa
   (`?ver=pessoas`) e as medições anteriores (`?ver=anteriores`). Só o botão "Medir agora" mede. As
@@ -50,12 +67,12 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   declara ([060](../operacao/060-configuracao-do-nucleo.md)), sai com a marca "Base pequena". O que
   a tela esconde está no [009](009-modulo-validacao.md). A fronteira não aparece, porque a medição
   guardada não a tem.
-- Entre o andamento e a concordância, a tela que publica por último esconde o seu número. Se o
-  andamento já mostrava "Com mais de uma leitura" quando a medição foi feita, e entre essa
-  contagem e N a diferença vai de um até o limite do recorte pequeno menos um, a concordância
-  esconde N, mesmo acima do limite; com diferença zero, nada se esconde. A medição guarda a
-  contagem que o andamento mostrava, porque ele a troca depois, e nada guarda quando ele a escondia
-  ou nunca tinha sido aberto.
+- Quando a concordância publica por último, esconde primeiro "De uma leitura só", ou "Alguém não
+  decidiu" com "Repetidas", e só esconde N, mesmo acima do limite, se a conta ainda devolver poucos
+  itens. A medição guarda quantos itens divergiram, onde a campanha estava e o que mostravam as duas
+  últimas publicações do andamento e os dois últimos pareceres, porque isso muda depois. A
+  medição de antes dessa guarda se esconde só pela contagem "Com mais de uma leitura", a poucos
+  itens de N.
 - Os itens medidos são a base de todo valor, e várias taxas juntas os devolvem: escondidos eles,
   nenhum número da medição aparece, só o aviso que diz por quê. O custo é perder a medição inteira
   na tela quando poucos itens ficaram fora da conta e o andamento já tinha sido aberto.
@@ -86,6 +103,12 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
 - A Avaliação chega ao parecer pelo menu, e a Curadoria, pela campanha; cada uma recebe o que a
   [0092](../decisoes/0092-parecer-para-duas-funcoes.md) diz. Mudou uma leitura, uma resolução, um
   esvaziamento ou a medição, ele aparece como desatualizado, sem número, até ser emitido outro.
+- Emitir o parecer publica antes o andamento, que já conta com as respostas que ele vai dar; o
+  parecer sai por último e esconde o que ainda devolver poucos itens. Some primeiro o total do
+  conjunto com as divergências resolvidas, depois os excluídos por motivo e por fim o que falta ler
+  e as divergências abertas. A resposta "sim" ou "não" nunca some, nem o zero que ela diz. Por isso
+  resta um caso, aceito na [0094](../decisoes/0094-resposta-do-parecer-pode-devolver-contagem.md): o
+  "sim" ainda pode devolver poucos itens a quem guarda o que as outras telas mostraram antes dele.
 - As contagens do parecer se comparam com as dos pareceres anteriores da campanha e com as do
   andamento. A de excluídos leva a de itens, porque as duas somam a campanha. A
   [0092](../decisoes/0092-parecer-para-duas-funcoes.md) diz que somas elas não podem devolver.

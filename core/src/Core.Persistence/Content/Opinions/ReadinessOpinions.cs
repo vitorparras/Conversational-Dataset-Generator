@@ -1,3 +1,4 @@
+using Core.Ingestion.Contracts.Measuring;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Measuring;
 using Core.Persistence.Custody;
@@ -20,15 +21,15 @@ public sealed class ReadinessOpinions
     private readonly RetryPlan plan;
     private readonly OpinionJudging judging;
     private readonly CampaignMeasuring measuring;
-    private readonly ReadTwiceTelling telling;
+    private readonly CampaignTelling telling;
 
     /// <summary>The opinions over the source with the credential of the application.</summary>
     /// <param name="dataSource">The source of the connections.</param>
     /// <param name="time">The clock the pause before another attempt is measured by.</param>
     /// <param name="judging">The rule of the opinion.</param>
     /// <param name="measuring">The arithmetic of the agreement, asked only for the digest of the readings.</param>
-    /// <param name="telling">What the progress tells of the items read more than once.</param>
-    public ReadinessOpinions(NpgsqlDataSource dataSource, TimeProvider time, OpinionJudging judging, CampaignMeasuring measuring, ReadTwiceTelling telling)
+    /// <param name="telling">What the agreement and the opinions tell, which the progress and the opinion are weighed with.</param>
+    public ReadinessOpinions(NpgsqlDataSource dataSource, TimeProvider time, OpinionJudging judging, CampaignMeasuring measuring, CampaignTelling telling)
     {
         ArgumentNullException.ThrowIfNull(dataSource);
         ArgumentNullException.ThrowIfNull(time);
@@ -71,8 +72,7 @@ public sealed class ReadinessOpinions
                     return (OpinionOutcome.NotFound, null);
                 }
 
-                var kept = await RowsAsync(
-                    scope, ContentQueries.ReadOpinions, [Of(last.Id)], row => new KeptOpinion(row.GetString(0), row.GetString(1), row.GetFieldValue<DateTimeOffset>(2)), cancellationToken).ConfigureAwait(false);
+                var kept = await GivenAsync(scope, last.Id, cancellationToken).ConfigureAwait(false);
                 var isCurrent = kept is [.., var newest] && newest.SetDigest == await DigestAsync(scope, last.Id, cancellationToken).ConfigureAwait(false);
                 read = read with
                 {
@@ -89,6 +89,10 @@ public sealed class ReadinessOpinions
         return outcome is OpinionOutcome.Done ? read : new OpinionReading(outcome);
     }
 
+    /// <summary>The opinions kept of the campaign, the last one last.</summary>
+    internal static Task<List<KeptOpinion>> GivenAsync(CustodyScope scope, long campaign, CancellationToken cancellationToken) =>
+        RowsAsync(scope, ContentQueries.ReadOpinions, [Of(campaign)], row => new KeptOpinion(row.GetString(0), row.GetString(1), row.GetFieldValue<DateTimeOffset>(2)), cancellationToken);
+
     private static Bound Of(long campaign) => new("campaign", NpgsqlDbType.Bigint, campaign);
 
     private static Task<(OpinionOutcome Outcome, CustodyEvent? Recorded)> Refused(OpinionOutcome outcome) => Task.FromResult<(OpinionOutcome, CustodyEvent?)>((outcome, null));
@@ -100,8 +104,8 @@ public sealed class ReadinessOpinions
     private static Task AsPersonAsync(CustodyScope scope, CampaignAct act, CancellationToken cancellationToken) =>
         ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken);
 
-    private static async Task<(long Id, int Number, bool Closed)?> LastCampaignAsync(CustodyScope scope, CancellationToken cancellationToken) =>
-        await RowsAsync(scope, ContentQueries.ReadLatestCampaign, [], row => (row.GetInt64(0), row.GetInt32(1), !row.IsDBNull(14)), cancellationToken).ConfigureAwait(false) is [var last] ? last : null;
+    private static async Task<(long Id, int Number, bool Closed, bool EveryoneTwice)?> LastCampaignAsync(CustodyScope scope, CancellationToken cancellationToken) =>
+        await RowsAsync(scope, ContentQueries.ReadLatestCampaign, [], row => (row.GetInt64(0), row.GetInt32(1), !row.IsDBNull(14), row.GetInt32(4) == 100), cancellationToken).ConfigureAwait(false) is [var last] ? last : null;
 
     private static async Task<string> DigestAsync(CustodyScope scope, long campaign, CancellationToken cancellationToken) =>
         (string)(await ScalarAsync(scope, (ContentQueries.ReadSetDigest, [Of(campaign)]), cancellationToken).ConfigureAwait(false))!;
@@ -123,23 +127,37 @@ public sealed class ReadinessOpinions
     private async Task<(OpinionOutcome Outcome, CustodyEvent? Recorded)> IssuedAsync(
         CustodyScope scope, CampaignAct act, long grant, long campaign, int limit, CancellationToken cancellationToken)
     {
-        // What the progress tells is told again first, so that the counts of the two screens are of the same moment whenever it may tell them.
-        var told = await ProgressCounts.TellCampaignAsync(scope, act.PersonId, act.DomainId, limit, cancellationToken).ConfigureAwait(false);
         await AsSystemAsync(scope, act, cancellationToken).ConfigureAwait(false);
         if (await LastCampaignAsync(scope, cancellationToken).ConfigureAwait(false) is not { } last || last.Id != campaign)
         {
             return (OpinionOutcome.NotFound, null);
         }
 
+        var given = await GivenAsync(scope, campaign, cancellationToken).ConfigureAwait(false);
         var standing = new CampaignStanding(
             last.Closed,
             await ItemsAsync(scope, campaign, cancellationToken).ConfigureAwait(false),
             await Measurements.IsOfTheReadingsAsync(scope, campaign, measuring, cancellationToken).ConfigureAwait(false))
         {
-            Told = told,
-            ReadTwice = told is null ? null : telling(told.Twice, told.Items, told.Measured ?? [], limit),
+            Given = given,
+            EveryoneTwice = last.EveryoneTwice,
+            Limit = limit,
         };
         var digest = await DigestAsync(scope, campaign, cancellationToken).ConfigureAwait(false);
+
+        // What the progress tells is told again first, so that the counts of the two screens are of the same moment whenever it may tell them; it gives way to the opinion, which then hides what is left.
+        var told = await new ProgressCounts(dataSource, telling)
+            .TellCampaignAsync(scope, act.PersonId, act.DomainId, limit, now => new KeptOpinion(judging(standing with { Told = now }), digest, default), cancellationToken).ConfigureAwait(false);
+        await AsSystemAsync(scope, act, cancellationToken).ConfigureAwait(false);
+        var kept = await RowsAsync(scope, ContentQueries.ReadMeasurements, [Of(campaign)], Measurements.MeasurementOf, cancellationToken).ConfigureAwait(false);
+        var progress = await Measurements.ToldAsync(scope, act.DomainId, campaign, cancellationToken).ConfigureAwait(false);
+        var others = progress.Select(at => new CampaignScreen(at)).Concat(telling(kept, given, told!, limit));
+        standing = standing with
+        {
+            Told = told,
+            ReadTwice = told!.Shown(CampaignNumbers.Twice, told.Twice),
+            Others = [.. others]
+        };
         await AsPersonAsync(scope, act, cancellationToken).ConfigureAwait(false);
         Bound[] values =
         [

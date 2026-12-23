@@ -134,7 +134,7 @@ public sealed class ProgressCounts
         var last = published.FirstOrDefault(row => row.Campaign == opened.Id);
         var next = await NextAsync(scope, opened.Id, last, new SmallGroups(opened.Pair == 100, limit), giving, cancellationToken).ConfigureAwait(false);
         await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(personId), domainId, cancellationToken).ConfigureAwait(false);
-        var kept = next == last ? next : await KeepAsync(scope, new Subject(domainId, null, opened.Id), next, cancellationToken).ConfigureAwait(false);
+        var kept = next.At == default ? await KeepAsync(scope, new Subject(domainId, null, opened.Id), next, cancellationToken).ConfigureAwait(false) : next;
         var counts = kept.Told!.First();
         return new ProgressCampaign(opened.Number, opened.Open, opened.Pair, counts with { Told = counts.Told & ProgressCut.Sizable(counts, limit) }, kept.At);
     }

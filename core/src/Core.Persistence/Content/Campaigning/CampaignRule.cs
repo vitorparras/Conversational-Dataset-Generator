@@ -26,7 +26,7 @@ public static class CampaignRule
             (!IsPercent(declared.PairPercent), CampaignDefect.PairPercent),
             (!IsPercent(declared.FloorPercent), CampaignDefect.Floor),
             (!IsPercent(declared.RepeatPercent), CampaignDefect.RepeatPercent),
-            (declared.RepeatDays is not (>= 0 and <= MostDays), CampaignDefect.RepeatDays),
+            (declared.RepeatDays is not (>= 1 and <= MostDays), CampaignDefect.RepeatDays),
             (declared is { CountsCategories: false, CountsPrincipal: false, CountsAxes: false }, CampaignDefect.DivergenceMissing),
             (declared.Suggestion is null, CampaignDefect.SuggestionMissing),
             (declared.Suggestion is true && !ground.Setting.Suggests, CampaignDefect.SuggestionWithoutMechanism),

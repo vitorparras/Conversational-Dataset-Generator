@@ -79,7 +79,8 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   devolveria os poucos itens lidos depois. Se o andamento a esconde ou não foi aberto, nada se diz.
 - A campanha são quatro telas: a situação (`/campanha`), a declaração (`/campanha/nova`), a
   conferência do que congela (`/campanha/conferir`) e o encerramento (`/campanha/encerrar`), que diz
-  quantos itens faltam e quantas divergências estão abertas, que ainda se arbitram depois dele.
+  quantos itens faltam e quantas divergências estão abertas, que ainda se arbitram depois dele. O
+  item com divergência que ainda espera a leitura de mais uma pessoa entra nas duas contagens.
   Declarar e abrir são um ato só, e cada domínio tem uma aberta por vez. O endereço da conferência,
   aberto direto, leva à declaração. O total de itens da situação é o da abertura; os esvaziados
   depois são ditos à parte.

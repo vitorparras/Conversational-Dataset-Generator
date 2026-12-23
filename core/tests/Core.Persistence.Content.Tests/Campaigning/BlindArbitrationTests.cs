@@ -152,15 +152,36 @@ public sealed class BlindArbitrationTests
         _ = await ready.ReadAsync(ready.Other, ready.World.First);
         _ = await ready.ReadAsync(ready.Other, ready.World.Second, DivergenceCase.CategoryB);
 
-        var queued = await ready.Divergences.QueueAsync(1, ready.World.Arbiter, Token);
+        var queued = await ready.QueueAsync(ready.World.Arbiter);
         await PromoteAsync(ready);
-        var ofAuthor = await ready.Divergences.QueueAsync(1, ready.World.First, Token);
+        var ofAuthor = await ready.QueueAsync(ready.World.First);
 
         Assert.Equal([ready.Item, ready.Other], queued.Open.Select(open => open.ItemId));
         Assert.Equal((divergence, 1), (queued.Open[0].Id, queued.Open[0].Campaign));
         Assert.Empty(queued.Undecidable);
         Assert.Empty(ofAuthor.Open);
+        Assert.Empty(ofAuthor.ByCampaign);
         Assert.Null(await ready.Divergences.ReadAsync(1, divergence, ready.World.First, Token));
+    }
+
+    [DatabaseTheory]
+    [InlineData(0, 1)]
+    [InlineData(1, 1)]
+    [InlineData(2, 2)]
+    [InlineData(int.MaxValue, 2)]
+    public async Task QueueIsReadAPageAtATimeWithTheTotalOfAll(int asked, int page)
+    {
+        await using var ready = await DivergenceCase.CreateAsync();
+        _ = await ready.DivergeAsync();
+        _ = await ready.ReadAsync(ready.Other, ready.World.First);
+        _ = await ready.ReadAsync(ready.Other, ready.World.Second, DivergenceCase.CategoryB);
+        var whole = await ready.QueueAsync(ready.World.Arbiter);
+
+        var queued = await ready.QueueAsync(ready.World.Arbiter, page: asked, size: 1);
+
+        Assert.Equal((page, 2), (queued.Page, queued.PageCount));
+        Assert.Equal(whole.Open[page - 1].Id, Assert.Single(queued.Open).Id);
+        Assert.Equal([new CampaignDivergences(1, 2, whole.Open[0].OpenedAt)], queued.ByCampaign);
     }
 
     [DatabaseFact]
@@ -174,7 +195,7 @@ public sealed class BlindArbitrationTests
 
         Assert.Equal(ResolutionOutcome.Resolved, await ready.DecideAsync(divergence, ResolutionMotive.TaxonomyReason, reason: "contexto-insuficiente"));
         Assert.Equal(ResolutionOutcome.Resolved, await ready.DecideAsync(other, ResolutionMotive.NeitherFits));
-        var queued = await ready.Divergences.QueueAsync(1, ready.World.Arbiter, Token);
+        var queued = await ready.QueueAsync(ready.World.Arbiter);
 
         Assert.Empty(queued.Open);
         Assert.Equal([new UndecidableCount(1, null, 1), new UndecidableCount(1, "contexto-insuficiente", 1)], queued.Undecidable);
@@ -186,8 +207,8 @@ public sealed class BlindArbitrationTests
         await using var ready = await DivergenceCase.CreateAsync();
         var (_, _, divergence) = await ready.DivergeAsync();
 
-        var queued = await ready.Divergences.QueueAsync(1, ready.World.Curator, Token);
-        var elsewhere = await ready.Divergences.QueueAsync(2, ready.World.Arbiter, Token);
+        var queued = await ready.QueueAsync(ready.World.Curator);
+        var elsewhere = await ready.QueueAsync(ready.World.Arbiter, domain: 2);
 
         Assert.Empty(queued.Open);
         Assert.Empty(elsewhere.Open);

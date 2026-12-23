@@ -54,8 +54,8 @@ internal sealed class ItemDesk
     internal async Task<ItemFacts?> FactsAsync(long reader, int domainId, long itemId, CancellationToken cancellationToken)
     {
         var actor = ContentActor.Person(reader);
-        var rows = await listing.PageAsync(actor, domainId, new CollectionFilter { Item = itemId, Take = 1 }, cancellationToken).ConfigureAwait(false);
-        if (rows is not [var entry])
+        var page = await listing.CountedPageAsync(actor, domainId, new CollectionFilter { Item = itemId, Take = 1 }, 1, _ => 1, cancellationToken).ConfigureAwait(false);
+        if (page.Rows is not [var entry])
         {
             return null;
         }

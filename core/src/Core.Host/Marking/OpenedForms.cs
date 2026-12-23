@@ -25,6 +25,9 @@ internal sealed class OpenedForms
     /// <summary>The form opened, when it is known, unexpired, and was shown to the same person for the same item of the same domain; otherwise none.</summary>
     internal OpenedForm? Of(string? opening, ServedForm asked) => openings.Of(opening, asked);
 
+    /// <summary>Whether an annotation was recorded from the opening, which is of the person; not of one unknown, expired or of anybody else.</summary>
+    internal bool HasRecorded(string? opening, long reader) => openings.OfReader(opening, reader) is { Recorded: true };
+
     /// <summary>Keeps a draft after the ones of the person on the same item that came before it, since each is added to the last; a page reloaded meanwhile waits for it, with
     /// <see cref="KeptAsync"/>.</summary>
     internal Task<T> KeepingAsync<T>(long reader, long? item, Func<Task<T>> keep) => InTurnAsync((reader, item, null), keep);

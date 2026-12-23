@@ -36,7 +36,7 @@ public enum CampaignDefect
     /// <summary>The share that goes back to the same person is missing or is not from 0 to 100.</summary>
     RepeatPercent,
 
-    /// <summary>The days until an item goes back are missing or are not from 0 to 365.</summary>
+    /// <summary>The days until an item goes back are missing or are not from 1 to 365.</summary>
     RepeatDays,
 
     /// <summary>Nothing counts as a divergence.</summary>

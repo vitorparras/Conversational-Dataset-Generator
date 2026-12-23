@@ -37,7 +37,7 @@ public sealed partial class MarkingFormRouteTests
 
         var sent = await world.ScreenAsync(world.Item, Marked(opening, Three, "zqx-cat-a1"));
 
-        Assert.Equal((HttpStatusCode.SeeOther, WorkListScreen.AddressAfter(WorkListScreen.Outcome.Now)), (sent.Status, sent.Location));
+        Assert.Equal((HttpStatusCode.SeeOther, WorkListScreen.AddressAfter(WorkListScreen.Outcome.Now, opening)), (sent.Status, sent.Location));
         Assert.Equal(["zqx-cat-a,zqx-cat-a1,zqx-cat-b|zqx-cat-a1|zqx-eixo/alto|created"], await world.ReadAsync(Rows));
     }
 
@@ -112,7 +112,7 @@ public sealed partial class MarkingFormRouteTests
 
         var sent = await world.ScreenAsync(world.Item, NotDecided(Marked(opening, [], principal: null, axis: null), "fora-da-taxonomia"));
 
-        Assert.Equal((HttpStatusCode.SeeOther, WorkListScreen.AddressAfter(WorkListScreen.Outcome.Now)), (sent.Status, sent.Location));
+        Assert.Equal((HttpStatusCode.SeeOther, WorkListScreen.AddressAfter(WorkListScreen.Outcome.Now, opening)), (sent.Status, sent.Location));
         Assert.Equal(["fora-da-taxonomia|-|-|-|created"], await world.ReadAsync(Undecided));
     }
 
@@ -168,7 +168,7 @@ public sealed partial class MarkingFormRouteTests
         var after = await world.ScreenAsync(world.Item, sent);
 
         Assert.All(together, reply => Assert.Equal(HttpStatusCode.SeeOther, reply.Status));
-        Assert.Equal((HttpStatusCode.SeeOther, WorkListScreen.AddressAfter(WorkListScreen.Outcome.Before)), (after.Status, after.Location));
+        Assert.Equal((HttpStatusCode.SeeOther, WorkListScreen.AddressAfter(WorkListScreen.Outcome.Before, opening)), (after.Status, after.Location));
         Assert.Single(await world.ReadAsync(Rows));
     }
 
@@ -343,6 +343,23 @@ public sealed partial class MarkingFormRouteTests
         Assert.Equal(opening, OpeningOf(refused));
         Assert.Equal(["zqx-cat-b", "zqx-cat-b", "alto"], CheckedIn(refused.Page));
         Assert.Empty(await world.ReadAsync(Rows));
+    }
+
+    [DatabaseFact]
+    public async Task ListSaysNothingWasRecordedWhenOnlyTheAddressSaysSo()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var opening = OpeningOf(await world.ScreenAsync(world.Item));
+        string[] forged = [$"{ScreenPaths.WorkList}?gravada", $"{ScreenPaths.WorkList}?gravada&antes", $"{ScreenPaths.WorkList}?gravada=zqx-forjada", WorkListScreen.AddressAfter(WorkListScreen.Outcome.Now, opening)];
+
+        foreach (var address in forged)
+        {
+            var list = await world.ListAsync(address);
+
+            Assert.Equal(HttpStatusCode.OK, list.Status);
+            Assert.DoesNotContain(WorkListScreen.RecordedNow, list.Page, StringComparison.Ordinal);
+            Assert.DoesNotContain(WorkListScreen.RecordedBefore, list.Page, StringComparison.Ordinal);
+        }
     }
 
     [DatabaseFact]

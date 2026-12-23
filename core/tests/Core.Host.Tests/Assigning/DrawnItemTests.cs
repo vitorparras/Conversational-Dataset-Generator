@@ -44,12 +44,15 @@ public sealed partial class DrawnItemTests
         _ = await returned.ScreenAsync(returned.Item, first, leaving: Token);
         await returned.ReturnAsync(returned.Item);
         var previous = Assert.Single(await returned.ReadAsync("SELECT id::text FROM content.annotation"));
+        var (beside, besideUnseen) = ((await returned.MaterialAsync("comment", parts: 2)).Items, (await unseen.MaterialAsync("comment", parts: 2)).Items);
 
         var (ofTheReturned, ofTheUnseen) = (await CorrectingAsync(returned, previous), await CorrectingAsync(unseen, previous));
         var (seenAgain, seenFirst) = (await AnswersAsync(returned), await AnswersAsync(unseen));
 
         Assert.Equal((HttpStatusCode.NotFound, ofTheUnseen), (ofTheReturned.Status, ofTheReturned));
         Assert.Equal(seenFirst, seenAgain);
+        Assert.Equal(besideUnseen, beside);
+        Assert.All([returned.Item, .. beside], item => Assert.Contains($"\"{ScreenPaths.MarkingItemOf(item)}\"", seenAgain[0], StringComparison.Ordinal));
         Assert.Equal(["zqx-cat-b", "zqx-cat-a"], await returned.ReadAsync("SELECT categories FROM content.annotation ORDER BY id"));
     }
 

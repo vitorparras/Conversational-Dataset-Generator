@@ -41,6 +41,10 @@ else
             <Fact Term="Lote"><a href="@ScreenPaths.BatchOf(Entry.Batch)">Lote @Entry.Batch.ToString(CultureInfo.InvariantCulture)</a></Fact>
             <Fact Term="Forma">@(Entry.Form is { } form ? BatchDetailTexts.FormNameOf(form) : NoForm)</Fact>
             <Fact Term="Entrada"><Moment At="Entry.Entrance" /></Fact>
+            @if (Entry.Annotation is { } annotation)
+            {
+                <Fact Term="Anotação"><StateMark Kind="CollectionMarkingTexts.ToneOf(annotation)">@CollectionMarkingTexts.CaptionOf(annotation)</StateMark></Fact>
+            }
             @if (SubmittedAt is { } submitted)
             {
                 <Fact Term="Origem">Enviado por @SubmittedBy, em <Moment At="submitted" /></Fact>
@@ -62,6 +66,7 @@ else
 <details class="more">
     <summary>Como funciona</summary>
     <p>Os fatos do item vêm do acervo e do lote, sem nenhum texto do material. O texto só abre pelo botão, na versão pseudonimizada, e cada abertura fica no registro de acesso com a sua concessão.</p>
+    <p>A anotação diz até onde o item chegou, pela última campanha em que entrou, sem dizer quem anotou nem o que cada pessoa marcou.</p>
     <p>Um item esvaziado mostra quando e por qual motivo, e o texto dele não existe mais. Horários em UTC.</p>
 </details>
 

@@ -37,13 +37,15 @@ internal static class DivergenceScreensEndpoint
         }
 
         var query = context.Request.Query;
+        var asked = int.TryParse(query[DivergencesScreen.PageKey], NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 1;
         var domain = await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync);
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
-            [nameof(DivergencesScreen.Waiting)] = domain is null ? null : await desk.Divergences.QueueAsync(domain.Id, RequestReader.ReaderOf(context), context.RequestAborted),
+            [nameof(DivergencesScreen.Waiting)] = domain is null
+                ? null
+                : await desk.Divergences.QueueAsync(domain.Id, RequestReader.ReaderOf(context), new DivergenceRequest(asked, DivergencesScreen.Size), context.RequestAborted),
             [nameof(DivergencesScreen.InForce)] = domain is null ? null : desk.InForce(domain.Id),
             [nameof(DivergencesScreen.At)] = desk.Time.GetUtcNow(),
-            [nameof(DivergencesScreen.Asked)] = int.TryParse(query[DivergencesScreen.PageKey], NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : 1,
             [nameof(DivergencesScreen.Recorded)] = query.ContainsKey(RecordedMark),
         };
         return ScreenResult.Of(context, typeof(DivergencesScreen), DivergencesScreen.Title, screen);

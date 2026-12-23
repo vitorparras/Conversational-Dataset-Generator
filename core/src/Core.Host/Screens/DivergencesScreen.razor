@@ -12,35 +12,35 @@
 {
     <EmptyState Title="Nenhum item para mostrar."><p>Você não tem concessão em nenhum domínio. Quem administra o sistema é quem concede.</p></EmptyState>
 }
-else if (Waiting.Open.Count == 0)
+else if (Waiting.ByCampaign.Count == 0)
 {
     <EmptyState Title="@Nothing"><p>Elas chegam quando duas leituras do mesmo item diferem.</p></EmptyState>
 }
 else
 {
-    <p class="status">@DivergenceTexts.Counted(Waiting.Open, At)</p>
-    @if (ByCampaign().Count > 1)
+    <p class="status">@DivergenceTexts.Counted(Waiting.ByCampaign, At)</p>
+    @if (Waiting.ByCampaign.Count > 1)
     {
         <FactList>
-            @foreach (var campaign in ByCampaign())
+            @foreach (var campaign in Waiting.ByCampaign)
             {
-                <Fact Term="@DivergenceTexts.CampaignOf(campaign.Key)">@DivergenceTexts.Counted([.. campaign], At)</Fact>
+                <Fact Term="@DivergenceTexts.CampaignOf(campaign.Campaign)">@DivergenceTexts.Counted([campaign], At)</Fact>
             }
         </FactList>
     }
     <DataTable Id="divergencias" Caption="@Caption" Headers="Columns" Stacks="true">
         <tbody role="rowgroup">
-            @foreach (var one in Waiting.Open.Skip((Page - 1) * Size).Take(Size))
+            @foreach (var one in Waiting.Open)
             {
                 <tr role="row">
                     <th data-header="@Columns[0]" scope="row" role="rowheader"><a href="@ScreenPaths.DivergenceOf(one.Id)">@DivergenceTexts.ItemOf(one.ItemId)</a></th>
                     <td data-header="@Columns[1]" role="cell">@DivergenceTexts.DiffersIn(one.Differs, InForce)</td>
-                    <td data-header="@Columns[2]" role="cell">@DivergenceTexts.AgeOf(one, At)</td>
+                    <td data-header="@Columns[2]" role="cell">@DivergenceTexts.AgeOf(one.OpenedAt, At)</td>
                 </tr>
             }
         </tbody>
     </DataTable>
-    <Pager Caption="divergências" Page="Page" PageCount="PageCount" PageSize="Size" Address="Address" />
+    <Pager Caption="divergências" Page="Waiting.Page" PageCount="Waiting.PageCount" PageSize="Size" Address="Address" />
 }
 @if (Waiting is { Undecidable.Count: > 0 })
 {
@@ -68,12 +68,12 @@ else
 
     internal const string PageKey = "pagina";
 
-    // shortcut: every open divergence is read and the page is cut here, since the totals need them all; cut it in the database if a domain ever keeps thousands open.
+    /// <summary>How many a page holds.</summary>
     internal const int Size = 50;
 
     private static readonly string[] Columns = ["Item", "Difere em", "Aberta há"];
 
-    /// <summary>What waits, the oldest first; none when the one who entered holds no domain.</summary>
+    /// <summary>What waits, with the page of it to show; none when the one who entered holds no domain.</summary>
     [Parameter]
     public WaitingDivergences? Waiting { get; set; }
 
@@ -84,21 +84,11 @@ else
     [Parameter, EditorRequired]
     public DateTimeOffset At { get; set; }
 
-    /// <summary>The page the address asks for, taken to the nearest there is.</summary>
-    [Parameter]
-    public int Asked { get; set; } = 1;
-
     /// <summary>Whether the address says that a decision was just recorded.</summary>
     [Parameter]
     public bool Recorded { get; set; }
 
-    private int PageCount => Math.Max(1, ((Waiting?.Open.Count ?? 0) + Size - 1) / Size);
-
-    private int Page => Math.Clamp(Asked, 1, PageCount);
-
-    private IReadOnlyList<IGrouping<int, OpenDivergence>> ByCampaign() => [.. (Waiting?.Open ?? []).GroupBy(one => one.Campaign).OrderBy(group => group.Key)];
-
-    private string Caption => ByCampaign() is [var only] ? $"{DivergenceTexts.CampaignOf(only.Key)}, a mais antiga no alto" : "Todas as campanhas, a mais antiga no alto";
+    private string Caption => Waiting?.ByCampaign is [var only] ? $"{DivergenceTexts.CampaignOf(only.Campaign)}, a mais antiga no alto" : "Todas as campanhas, a mais antiga no alto";
 
     private static string Address(int page) => string.Create(CultureInfo.InvariantCulture, $"?{PageKey}={page}");
 }

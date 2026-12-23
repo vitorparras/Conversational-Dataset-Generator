@@ -108,9 +108,13 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   aba já gravou. "Abrir o bloco" mostra o texto de novo, e essa leitura é registrada.
 - A página leva só um número de abertura. A ficha do formulário fica no servidor, e a abertura vale
   por oito horas, só para a pessoa e o item que a abriram. Vencida, o envio não grava nada, e a tela
-  diz isso e abre um formulário novo. Reenviar a mesma página não grava a segunda anotação.
+  diz isso e abre um formulário novo. Reenviar a mesma página não grava a segunda anotação. Duas
+  aberturas do mesmo material inteiro, enviadas ao mesmo tempo, gravam duas, e o banco marca a
+  segunda como não independente.
 - Gravada a anotação, a pessoa vai para a lista, que diz "Anotação gravada". O reenvio da mesma
   página leva à lista com o aviso de que ela já estava gravada. Nenhum dos dois diz qual item foi.
+  O endereço leva o número da abertura, e o aviso só sai se dela a pessoa gravou mesmo: endereço
+  digitado, vencido ou de outra pessoa não diz nada.
 - Com a mesma página em duas abas e marcas diferentes, grava a que chega primeiro. Gravada a
   mensagem ou a seção, a outra aba só fica sabendo que já estava gravada. Gravado o material
   inteiro, ela recebe um aviso, a lista do que foi gravado e as próprias marcas, e só grava se a
@@ -219,9 +223,10 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 ## A fila e a decisão, B1 e B2 (#620, #150)
 
 - `/arbitragem`, só da Arbitragem do domínio de trabalho, a mais antiga primeiro, com o total e a
-  idade; com mais de uma campanha, também por campanha. O item que a própria pessoa anotou não
-  aparece, e o endereço dele responde como o que não existe. Sem domínio concedido, a lista vem
-  vazia e diz por quê. Encerrar a campanha não tira nada da fila.
+  idade; com mais de uma campanha, também por campanha. O banco devolve uma página de 50 por vez, e
+  o total é o de todas. O item que a própria pessoa anotou não aparece, e o endereço dele responde
+  como o que não existe. Sem domínio concedido, a lista vem vazia e diz por quê. Encerrar a campanha
+  não tira nada da fila.
 - `/arbitragem/{id}` mostra "Leitura 1" e "Leitura 2" na ordem que a semente da campanha sorteia, a
   mesma a cada visita. Nem a tela nem o HTML dizem quem fez cada uma, quando, com que código ou em
   que ordem.

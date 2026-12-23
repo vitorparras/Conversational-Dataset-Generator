@@ -35,8 +35,8 @@ public sealed partial class MarkingTwoTabsRouteTests
 
         var second = await world.ScreenAsync(world.Item, Marked(opening, "zqx-cat-b"), leaving: Token);
 
-        Assert.Equal((HttpStatusCode.SeeOther, WorkListScreen.AddressAfter(WorkListScreen.Outcome.Now)), (first.Status, first.Location));
-        Assert.Equal((HttpStatusCode.SeeOther, WorkListScreen.AddressAfter(WorkListScreen.Outcome.Before)), (second.Status, second.Location));
+        Assert.Equal((HttpStatusCode.SeeOther, WorkListScreen.AddressAfter(WorkListScreen.Outcome.Now, opening)), (first.Status, first.Location));
+        Assert.Equal((HttpStatusCode.SeeOther, WorkListScreen.AddressAfter(WorkListScreen.Outcome.Before, opening)), (second.Status, second.Location));
         Assert.Equal(["item|zqx-cat-a|-"], await world.ReadAsync(Rows));
     }
 
@@ -51,6 +51,21 @@ public sealed partial class MarkingTwoTabsRouteTests
 
         Assert.All(together, reply => Assert.Equal(HttpStatusCode.SeeOther, reply.Status));
         Assert.Equal(["batch|zqx-cat-a|-"], await world.ReadAsync(Rows));
+    }
+
+    // Two openings are two readings the person made: both stay, and the later one counts as no independent reading.
+    [DatabaseFact]
+    public async Task WholeMaterialSentAtOnceFromTwoOpeningsLeavesTheLaterNotIndependent()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", parts: 2);
+        var one = Marked(OpeningOf(await world.ScreenAsync(items[0], leaving: Token)), "zqx-cat-a", MarkingForm.WholeLevel);
+        var other = Marked(OpeningOf(await world.ScreenAsync(items[0], leaving: Token)), "zqx-cat-a", MarkingForm.WholeLevel);
+
+        var together = await Task.WhenAll(world.ScreenAsync(items[0], one, leaving: Token), world.ScreenAsync(items[0], other, leaving: Token));
+
+        Assert.All(together, reply => Assert.Equal(HttpStatusCode.SeeOther, reply.Status));
+        Assert.Equal(["batch|false", "batch|true"], await world.ReadAsync("SELECT target_kind || '|' || not_independent::text FROM content.annotation ORDER BY id"));
     }
 
     [DatabaseFact]

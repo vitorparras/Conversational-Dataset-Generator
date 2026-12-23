@@ -46,14 +46,15 @@ public sealed class DivergenceScreenTests
     }
 
     [Fact]
-    public async Task QueueShowsAPageAtATimeAndTheTotalOfAll()
+    public async Task QueueShowsThePageGivenAndTheTotalOfAll()
     {
-        var open = Enumerable.Range(1, DivergencesScreen.Size + 1).Select(id => Open(id)).ToList();
+        var waiting = new WaitingDivergences([new(1, DivergencesScreen.Size + 1, At.AddDays(-9))], [Open(51, days: 2)], []) { Page = 2, PageCount = 2 };
 
-        var page = await ListAsync(open, asked: 2);
+        var page = await ListAsync(waiting);
 
-        Assert.Equal([$"Item {DivergencesScreen.Size + 1}"], ScreenPattern.RowsOf(page).Select(row => row[0]));
-        Assert.StartsWith($"{DivergencesScreen.Size + 1} abertas", page.QuerySelector("h1 + .status")?.TextContent, StringComparison.Ordinal);
+        Assert.Equal([("Item 51", "2 dias")], ScreenPattern.RowsOf(page).Select(row => (row[0], row[2])));
+        Assert.Equal("51 abertas, a mais antiga há 9 dias", page.QuerySelector("h1 + .status")?.TextContent);
+        Assert.Contains($"?{DivergencesScreen.PageKey}=1", page.QuerySelectorAll("a").Select(link => link.GetAttribute("href")));
     }
 
     [Theory]
@@ -86,6 +87,16 @@ public sealed class DivergenceScreenTests
         Assert.Equal(("Apoio", "zqx-um"), Facts(opened.QuerySelectorAll(".leitura")[0])[^1]);
         Assert.Equal((Words, "zqx-um"), (opened.QuerySelector(".sample__text")?.TextContent, opened.QuerySelector("mark")?.TextContent));
         Assert.Null(closed.QuerySelector(".sample__text"));
+    }
+
+    [Fact]
+    public async Task CategoriesOfAReadingAreSeparatedAsTheOtherListsAre()
+    {
+        var several = Decided with { Categories = ["zqx-cat-a", "zqx-cat-b"] };
+
+        var page = await PageAsync(new() { [nameof(DivergenceScreen.Read)] = new BlindDivergence(Open(1), [several, Decided], []) });
+
+        Assert.Equal(("Categorias", "Categoria ZQX A, Categoria ZQX B"), Facts(page.QuerySelectorAll(".leitura")[0])[0]);
     }
 
     [Theory]
@@ -154,12 +165,14 @@ public sealed class DivergenceScreenTests
 
     private static Dictionary<long, ContentReadResult> Read(string text) => new() { [1] = new ContentReadResult { Outcome = ContentReadOutcome.Read, RowId = 1, Text = text } };
 
-    private static async Task<IDocument> ListAsync(IReadOnlyList<OpenDivergence> open, int asked = 1) => await ScreenPattern.DocumentAsync(typeof(DivergencesScreen), new Dictionary<string, object?>
+    private static Task<IDocument> ListAsync(IReadOnlyList<OpenDivergence> open) => ListAsync(new WaitingDivergences(
+        [.. open.GroupBy(one => one.Campaign).Select(campaign => new CampaignDivergences(campaign.Key, campaign.Count(), campaign.Min(one => one.OpenedAt)))], open, []));
+
+    private static async Task<IDocument> ListAsync(WaitingDivergences waiting) => await ScreenPattern.DocumentAsync(typeof(DivergencesScreen), new Dictionary<string, object?>
     {
-        [nameof(DivergencesScreen.Waiting)] = new WaitingDivergences(open, []),
+        [nameof(DivergencesScreen.Waiting)] = waiting,
         [nameof(DivergencesScreen.InForce)] = InForce,
         [nameof(DivergencesScreen.At)] = At,
-        [nameof(DivergencesScreen.Asked)] = asked,
     });
 
     private static async Task<IDocument> PageAsync(Dictionary<string, object?> over)

@@ -78,6 +78,10 @@ internal sealed class DivergenceWorld : IAsyncDisposable
     internal async Task<long> DivergenceOfAsync(long item) =>
         long.Parse(Assert.Single(await Marking.ReadAsync(Text($"SELECT id::text FROM content.divergence WHERE item_id = {item}"))), CultureInfo.InvariantCulture);
 
+    /// <summary>Makes the next annotation take the number given, so that it is mistaken for no other number of a page.</summary>
+    internal Task NumberAnnotationsFromAsync(long number) => Marking.Submissions.Database.ExecuteAsSuperuserAsync(
+        Text($"SELECT pg_catalog.setval(pg_catalog.pg_get_serial_sequence('content.annotation', 'id'), {number}, false)"));
+
     /// <summary>Takes the opening of the divergence back by the days given, and an hour, so that the count of the days does not depend on the instant the test runs.</summary>
     internal Task AgeAsync(long divergence, int days) => Marking.Submissions.Database.ExecuteAsSuperuserAsync(Text(
         $"ALTER TABLE content.divergence DISABLE TRIGGER USER; UPDATE content.divergence SET opened_at = now() - interval '{days} days 1 hour' WHERE id = {divergence}"));

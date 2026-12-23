@@ -90,9 +90,9 @@ sair.
 O mesmo ato sorteia os itens que voltam a cada pessoa para medir se ela concorda consigo: a
 porcentagem declarada, sobre tudo o que saiu para ela, tirada só do que ela nunca leu e do que não é
 replicado. Faltando desses, voltam menos. O item sorteado volta à lista quando passa o intervalo da
-campanha desde a primeira gravação dela; não há tarefa agendada, a lista compara as datas. A segunda
-gravação é uma anotação nova, marcada como não independente: não corrige a primeira nem abre
-divergência. O item repartido por alguém ter saído não volta.
+campanha, de 1 a 365 dias, desde a primeira gravação dela; não há tarefa agendada, a lista compara
+as datas. A segunda gravação é uma anotação nova, marcada como não independente: não corrige a
+primeira nem abre divergência. O item repartido por alguém ter saído não volta.
 
 A revogação, ou a concessão de outra função, remove as atribuições da pessoa. No vencimento o
 domínio se fecha à pessoa na hora, e a rodada diária das concessões remove as atribuições dela,

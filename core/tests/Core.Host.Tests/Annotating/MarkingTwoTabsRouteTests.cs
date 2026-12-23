@@ -54,6 +54,23 @@ public sealed partial class MarkingTwoTabsRouteTests
         Assert.Equal(["item|zqx-cat-a|-"], await world.ReadAsync(Rows));
     }
 
+    // The draft of the whole material keeps the item open to the person after its recording.
+    [DatabaseFact]
+    public async Task ItemRecordedWithTheWholeStillToRecordIsToldToTheOtherTab()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (_, items) = await world.MaterialAsync("conversation", parts: 2);
+        var page = await world.ScreenAsync(items[0], leaving: Token);
+        var other = OpeningOf(await world.ScreenAsync(items[0], leaving: Token));
+        _ = await world.KeepDraftAsync(items[0], AnnotationSupportRouteTests.Draft(page, MarkingForm.WholeLevel, []));
+        _ = await world.ScreenAsync(items[0], Marked(OpeningOf(page), "zqx-cat-a"), leaving: Token);
+
+        var told = await world.ScreenAsync(items[0], Marked(other, "zqx-cat-b"), leaving: Token);
+
+        Assert.Equal((HttpStatusCode.SeeOther, WorkListScreen.AddressAfter(WorkListScreen.Outcome.Before, OpeningOf(page))), (told.Status, told.Location));
+        Assert.Equal(["item|zqx-cat-a|-"], await world.ReadAsync(Rows));
+    }
+
     [DatabaseFact]
     public async Task ItemSentAtOnceFromTwoTabsIsRecordedByOneAndToldToTheOther()
     {

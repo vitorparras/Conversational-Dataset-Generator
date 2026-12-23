@@ -10,6 +10,7 @@ namespace Core.Host.Tests;
 /// <summary>
 /// The first person made by the screen (issue 759), in process and over a real database: only with the code of the start, once, and afterwards the address answers as one that does not exist.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class FirstOperatorPageTests
 {
     private const string Missing = "/zqx-nao-existe-7590";

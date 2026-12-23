@@ -4,6 +4,7 @@ using Core.Platform.Startup;
 namespace Core.Host.Tests;
 
 /// <summary>The key that names a log file makes the running host write its console lines there; without it no file appears.</summary>
+[Trait("Category", "Database")]
 public sealed class LogFileTests
 {
     private const string LogFileName = "ZQX-LOG-7731.log";

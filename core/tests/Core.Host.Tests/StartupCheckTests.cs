@@ -4,6 +4,7 @@ using Core.Platform.Startup;
 namespace Core.Host.Tests;
 
 /// <summary>A resource the installation must carry is checked before the port opens; its absence stops the process and names it.</summary>
+[Trait("Category", "Database")]
 public sealed class StartupCheckTests
 {
     private const string MissingFile = "ZQX-MARKER-7731.bin";

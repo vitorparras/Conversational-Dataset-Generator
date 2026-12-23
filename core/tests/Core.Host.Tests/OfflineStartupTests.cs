@@ -6,6 +6,7 @@ namespace Core.Host.Tests;
 /// With every proxy variable pointing at a proxy that never answers, the host and the service it starts come up ready,
 /// and no connection reaches the proxy: nothing on the way up waits on the network.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class OfflineStartupTests
 {
     [Fact]

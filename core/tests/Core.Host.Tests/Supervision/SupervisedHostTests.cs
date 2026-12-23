@@ -3,6 +3,7 @@ using Core.Platform.Startup;
 namespace Core.Host.Tests.Supervision;
 
 /// <summary>The real host with the real service: the host does not start without it, and the service does not outlive a host that dies.</summary>
+[Trait("Category", "Database")]
 public sealed class SupervisedHostTests
 {
     private static readonly TimeSpan ServiceExitLimit = TimeSpan.FromSeconds(5);

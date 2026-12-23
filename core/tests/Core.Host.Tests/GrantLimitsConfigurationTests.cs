@@ -7,6 +7,7 @@ namespace Core.Host.Tests;
 /// The serving host does not start without the longest term of a grant and the lead of the notice of a grant that ends soon, both with no default (#601, P6), names each key missing,
 /// and refuses a value that is not a whole number of days in the range.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class GrantLimitsConfigurationTests
 {
     [Fact]

@@ -3,6 +3,7 @@ using System.Diagnostics;
 namespace Core.Host.Tests;
 
 /// <summary>The process helper never leaves a host behind: past its timeout, the host is killed and its port closed.</summary>
+[Trait("Category", "Database")]
 public sealed class HostProcessTests
 {
     private static readonly TimeSpan ShortTimeout = TimeSpan.FromSeconds(5);

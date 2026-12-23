@@ -7,6 +7,7 @@ namespace Core.Host.Tests;
 /// The built host with the fake recognizer starts without the language service, which none of its startup checks asks (their lines in the log say which ran, since the detail of
 /// <c>/status</c> needs a session, #632); a kind outside the set keeps it from starting.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class FakeRecognizerHostTests
 {
     [Fact]

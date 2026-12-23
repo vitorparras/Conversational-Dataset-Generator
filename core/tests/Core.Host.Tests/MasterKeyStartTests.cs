@@ -8,6 +8,7 @@ namespace Core.Host.Tests;
 /// The built host starts only with the custody files in place: what the operator reads when it does not,
 /// what the real installation also declares, and that no spelling of the key ever reaches a stream.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class MasterKeyStartTests : IDisposable
 {
     private const int RealWorkFactor = 600000;

@@ -63,6 +63,7 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   recente, `/concordancia/{id}` a pedida): o resumo, onde diverge (`?ver=onde`), por pessoa
   (`?ver=pessoas`) e as medições anteriores (`?ver=anteriores`). Só o botão "Medir agora" mede. As
   pessoas aparecem pelo código da campanha, e nenhuma visão diz que o número aprova ou reprova.
+  O aviso do que houve com a medição pedida, mesmo recusada, vem acima do resumo, na mesma página.
 - Todo resultado da concordância traz a sua base. Abaixo de 30 itens, ou do número que o domínio
   declara ([060](../operacao/060-configuracao-do-nucleo.md)), sai com a marca "Base pequena". O que
   a tela esconde está no [009](009-modulo-validacao.md). A fronteira não aparece, porque a medição
@@ -83,6 +84,7 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   conferência do que congela (`/campanha/conferir`) e o encerramento (`/campanha/encerrar`), que diz
   quantos itens faltam e quantas divergências estão abertas, que ainda se arbitram depois dele. O
   item com divergência que ainda espera a leitura de mais uma pessoa entra nas duas contagens.
+  Quantos itens ainda voltariam à mesma pessoa, a tela não diz.
   Declarar e abrir são um ato só, e cada domínio tem uma aberta por vez. O endereço da conferência,
   aberto direto, leva à declaração. O total de itens da situação é o da abertura; os esvaziados
   depois são ditos à parte.
@@ -99,7 +101,8 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
 - O item que volta a quem anota é igual a um item novo; a marca nunca chega à página.
 - O parecer confere cinco coisas, e o que não pôde ser conferido é "não": campanha encerrada, as
   leituras que ela pediu, nenhuma divergência aberta, excluídos contados por motivo e medição da
-  base atual. Vale para a campanha inteira, a última do domínio.
+  base atual. Vale para a campanha inteira, a última do domínio. O número escondido leva, em toda a
+  tela, a mesma marca do andamento.
 - A Avaliação chega ao parecer pelo menu, e a Curadoria, pela campanha; cada uma recebe o que a
   [0092](../decisoes/0092-parecer-para-duas-funcoes.md) diz. Mudou uma leitura, uma resolução, um
   esvaziamento ou a medição, ele aparece como desatualizado, sem número, até ser emitido outro.

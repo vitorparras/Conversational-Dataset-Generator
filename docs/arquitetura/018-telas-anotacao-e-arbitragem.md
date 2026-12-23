@@ -63,6 +63,9 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 - A tela tem três peças: a página, a região do texto (`texto`) e o formulário ao lado, fora da
   região. O endereço mostra o contorno do bloco e não abre texto. Bloco, busca, ordem e autoria vão
   por POST, como no acervo, e a região é trocada. O POST reenviado responde 409 e não lê nada.
+- O título é "Anotar" para todo item; o número dele vem na linha de situação. No texto, o item a
+  anotar tem fundo próprio, além da marca "Alvo". No celular, os botões ficam em duas linhas ao pé
+  da janela.
 - O botão "Critérios", tecla "C", troca a região pelas decisões de critério em vigor agora
   (`/anotar/itens/{id}/criterios`), sem abrir texto nem recriar o formulário. "Mostrar substituídas"
   traz as demais, e "Voltar ao texto" devolve o contorno do bloco.
@@ -240,14 +243,17 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   sem autoria, hora nem número.
 - O texto abre em blocos, por botão, e cada texto aberto é uma leitura registrada antes de aparecer.
   Com o bloco aberto, as palavras do apoio ficam destacadas no texto e escritas na leitura que
-  sustentam. O trecho que não aponta mais para o texto diz que não aponta.
+  sustentam. O apoio que é o item inteiro não destaca palavra. O trecho que não aponta mais para o
+  texto diz que não aponta. O item em decisão tem fundo próprio, além da marca.
 - A decisão é uma das leituras, inteira, ou "Não decidível", sempre com motivo de lista fechada; os
   de não decidir são os da versão da taxonomia da campanha, mais "Nenhuma das duas serve". O que
-  falta volta escrito no campo, com o resto preenchido.
+  falta volta escrito no campo, com o resto preenchido e o bloco fechado: abrir de novo é outra
+  leitura registrada.
 - O não decidível fica fora do dataset, contado com o motivo na própria fila; nada dele é apagado.
 - Gravada a decisão, a fila diz "Decisão gravada" só a quem a gravou, por oito horas no máximo:
   endereço digitado ou de outra pessoa não diz nada.
-- Vale a primeira decisão: a segunda recebe o aviso e nada muda. O item esvaziado sai da fila, e o
+- Vale a primeira decisão: a segunda recebe o aviso e nada muda. Quem só abre o endereço de uma já
+  decidida lê que ela já foi decidida, sem as leituras. O item esvaziado sai da fila, e o
   banco recusa decidir sobre ele.
 - Resolver não apaga as leituras originais (requisito 012,
   [0017](../decisoes/0017-dupla-anotacao-e-arbitragem.md)).

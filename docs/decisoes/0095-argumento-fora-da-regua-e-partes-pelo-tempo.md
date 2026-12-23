@@ -105,6 +105,31 @@ Dependem do disco do servidor, e deram o mesmo resultado, os testes que:
 Sem o `fsync`, só a queda da máquina perde o que já foi escrito. Nenhum teste derruba nem reinicia o
 Postgres.
 
+### A nota com e sem o argumento
+
+Cada comparação prova uma coisa:
+
+| Execuções comparadas | O argumento | O código | O que prova |
+|---|---|---|---|
+| 51320623106 e 51372105541 | roda só na primeira | commits diferentes | O efeito da exclusão, misturado ao do código, nas partes que terminaram |
+| 51371794021 e 51372105541 | roda só na primeira | o mesmo do produto | A exclusão, em 39 das 48 partes de Content e em Migrations |
+| 51398559846 e 51441961940 | não roda em nenhuma | commits diferentes | Só o efeito do código e dos testes; nada sobre a exclusão |
+| 51460208945 e 51441961940 | roda só na primeira | o mesmo commit | A exclusão, em `Core.Ingestion` e People inteiras |
+| 51459642633 e 51441961940 | roda só na primeira | o mesmo commit | A exclusão, num arquivo de Content |
+
+No mesmo commit, sem e com a exclusão, pela conta da régua:
+
+| Área | Contados | Vivos sem | Vivos com | Mudaram de veredito |
+|---|---|---|---|---|
+| `Core.Ingestion` | 1.776 | 148 | 150 | 12: 11 por tempo esgotado e 1 por sorteio |
+| People | 367 | 50 | 50 | nenhum |
+| Arquivo de Content | 62 | 3 | 4 | 1, por tempo esgotado |
+
+O arquivo é `core/src/Core.Persistence/Content/Measuring/Measurements.cs`.
+O tempo esgotado conta como morto, e o mesmo mutante ora esgota, ora termina vivo. O do sorteio é
+o da linha 44 de `core/src/Core.Ingestion/Sanitizing/NumberShapes.cs`: quem o matou foi um teste de
+propriedade, cuja semente muda a cada execução.
+
 ## Consequências
 
 O tempo por membro envelhece com o código. Membro novo pesa no máximo 10 segundos até ser medido, e

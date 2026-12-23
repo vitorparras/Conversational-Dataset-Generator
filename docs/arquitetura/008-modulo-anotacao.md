@@ -80,6 +80,18 @@ código sorteado, que vale só naquela campanha e não deriva dela. A conta é d
 gravada em cada atribuição, para que qualquer pessoa a refaça por fora. Aceitar lote e conceder
 função não atribuem nada.
 
+A conta se refaz assim, e as contagens começam do zero a cada conta. O resumo de um item é o
+SHA-256, em hexadecimal minúsculo, do texto UTF-8 `<semente>/<uso>/<número do item>`, e toda ordem
+de itens é a crescente desses resumos. No uso `pair`, a dupla são os primeiros itens que ao menos
+duas pessoas não leram, até a porcentagem de todos os itens, arredondada para cima. Cada um, nessa
+ordem, vai às duas pessoas que não o leram e que somam menos itens recebidos até ali; no empate, às
+duas que menos receberam dupla juntas; persistindo, às duas que vêm antes pela ordem alfabética dos
+códigos, comparado primeiro o menor código de cada dupla e depois o outro. Depois saem os outros
+itens, dos lidos por mais pessoas aos lidos por menos e, entre iguais, na mesma ordem do uso `pair`:
+cada um vai a quem não o leu, ou a qualquer pessoa se todas leram, com menos itens recebidos até
+ali, contados os de dupla, e no empate à primeira pela ordem dos códigos. A lista de cada pessoa
+segue o uso `order/<código>`.
+
 Já leu o item quem tem anotação dele, ou de trecho dele, em qualquer campanha ou no ensaio. A dupla
 sai só dos itens que ao menos duas pessoas da campanha não leram, e vai a duas que não leram; os
 outros vão uma vez, a quem não leu, se houver. A porcentagem continua sobre todos os itens. Quando

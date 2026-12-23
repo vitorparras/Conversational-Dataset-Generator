@@ -33,7 +33,7 @@ public sealed class ProgressCounts
 
     /// <summary>The counts are read through the data source built with the application's credential, and recorded in the chain of the same source.</summary>
     /// <param name="dataSource">The source of the connections.</param>
-    /// <param name="telling">What the agreement tells of the measurements of the campaign, which the counts of it sit beside; none where no screen tells them.</param>
+    /// <param name="telling">What the agreement tells of the measurements of the campaign and what its opinions told, which the counts of it sit beside; none where no screen tells them.</param>
     public ProgressCounts(NpgsqlDataSource dataSource, CampaignTelling? telling = null)
     {
         ArgumentNullException.ThrowIfNull(dataSource);

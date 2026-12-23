@@ -82,6 +82,25 @@ public sealed class SmallGroupsTests
         Assert.Equal(new MeasuredCounts(62, 10, null, 0, 0, EveryReplicated: false), told);
     }
 
+    // The rest was not told, so hiding either one is enough.
+    [Fact]
+    public void MeasurementHidesTheSingleReadingBeforeTheUndecidedAndTheRepeated()
+    {
+        var now = new ToldCampaign(60, 38, 62, 202, CampaignNumbers.Decided | CampaignNumbers.Waiting | CampaignNumbers.Items);
+
+        var told = MeasurementCut.Of(OfOneReading(now), [new CampaignScreen(now)], new SmallGroups(everyoneTwice: false, 5));
+
+        Assert.Equal(new MeasuredCounts(62, 10, null, 0, 0, EveryReplicated: false), told);
+    }
+
+    [Fact]
+    public void ProgressWithFewDecidedHidesTheSmallerOfTheWaitingAndTheRestToo()
+    {
+        var told = ProgressCut.Of(new ToldCampaign(3, 40, 50, 200), null, [], new SmallGroups(everyoneTwice: true, 5));
+
+        Assert.Equal(CampaignNumbers.Rest | CampaignNumbers.Twice | CampaignNumbers.Items, told);
+    }
+
     // The decided include the items of one person, so 60 of them and 62 measured are 2 apart and count no item at all.
     [Fact]
     public void DifferenceThatCountsNoItemHidesNothing()
@@ -140,6 +159,18 @@ public sealed class SmallGroupsTests
         var agreement = new CampaignScreen(now, new MeasuredCounts(measured, 20, null, 0, 0, EveryReplicated: false));
 
         Assert.Equal(givesBack, new SmallGroups(everyoneTwice: false, 5).GivenBackBy([agreement], new CampaignScreen(now)));
+    }
+
+    // No item leaves a campaign on its way, so no group explains two totals: only how few they are apart hides them.
+    [Theory]
+    [InlineData(200, false)]
+    [InlineData(204, true)]
+    [InlineData(205, false)]
+    public void TotalsThatNoGroupExplainsAreHiddenByHowFewTheyAreApart(int before, bool givesBack)
+    {
+        var now = new ToldCampaign(100, 0, 60, 200, CampaignNumbers.Items);
+
+        Assert.Equal(givesBack, new SmallGroups(everyoneTwice: false, 5).GivenBackBy([new CampaignScreen(now with { Items = before })], new CampaignScreen(now)));
     }
 
     [Fact]

@@ -43,6 +43,7 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   4 divergências abertas. A diferença zero não esconde nada, nem a que não conta item: 60 decididos e
   62 itens medidos ficam a 2, mas os decididos incluem itens de uma pessoa só. Entre duas medições
   da mesma campanha vale a [0093](../decisoes/0093-medicoes-seguidas-podem-devolver-contagem.md).
+  A regra supõe que nenhum item foi esvaziado entre os dois momentos: os esvaziados ficam fora da conta.
 - A tela que publica por último esconde o seu número. O andamento escolhe o que mostra quando
   publica, contra a sua publicação anterior, as duas últimas medições que a concordância mostra e os
   dois últimos pareceres, e guarda a escolha com as contagens até publicar de novo. Procura manter

@@ -24,6 +24,11 @@ public sealed class RestoredMeasurementTests
         Assert.Equal(source, (string?)await FidelityWorld.InSystemScopeAsync(restored.App, 1, Rows));
         Assert.Equal(told, (int?)await FidelityWorld.InSystemScopeAsync(restored.App, 1, "SELECT read_twice FROM content.measurement"));
         Assert.Equal(beside, (int?)await FidelityWorld.InSystemScopeAsync(restored.App, 1, "SELECT cardinality(beside) FROM content.measurement"));
+
+        const string Told = "SELECT told::text FROM content.published_count WHERE campaign_id IS NOT NULL";
+        var published = (string?)await FidelityWorld.InSystemScopeAsync(copied.World.DataSource, 1, Told);
+        Assert.Equal(opened, published is not null);
+        Assert.Equal(published, (string?)await FidelityWorld.InSystemScopeAsync(restored.App, 1, Told));
     }
 
     private static async Task MeasuredAsync(FidelityWorld world, bool opened)

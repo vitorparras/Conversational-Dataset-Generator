@@ -6,7 +6,7 @@
 - Piso: 90 %
 - Crítica: sim
 - Fase: 2
-- Partes da mutação: 2
+- Partes da mutação: 3
 - Motivo: Dá nome ao evento que encadeia o acervo (autor, item, passo, motivo, resultado e recusas)
   e recusa autor desativado ou inexistente (requisito 019); a transação que o grava é a área
   `Core.Persistence.Custody.Chain`. Inteira, foi cortada em 20 min com 346 de 410 mutantes

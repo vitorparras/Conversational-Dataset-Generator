@@ -6,7 +6,7 @@
 - Piso: 90 %
 - Crítica: sim
 - Fase: 2
-- Partes da mutação: 48
+- Partes da mutação: 64
 - Motivo: Declara o domínio que o banco usa para decidir o que uma consulta de conteúdo vê (decisão
   0006); inteira, a área estoura o teto da 017 (#580) e por isso muta em 48 partes (#557, #716:
   com 5 partes a 3 passou dos 20 min; #726: com 8, a 2 levou 17 a 20 min por 17 mutantes de 41 a

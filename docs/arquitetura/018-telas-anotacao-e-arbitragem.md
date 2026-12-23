@@ -108,7 +108,9 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
   aba já gravou. "Abrir o bloco" mostra o texto de novo, e essa leitura é registrada.
 - A página leva só um número de abertura. A ficha do formulário fica no servidor, e a abertura vale
   por oito horas, só para a pessoa e o item que a abriram. Vencida, o envio não grava nada, e a tela
-  diz isso e abre um formulário novo. Reenviar a mesma página não grava a segunda anotação.
+  diz isso e abre um formulário novo. Reenviar a mesma página não grava a segunda anotação. Duas
+  aberturas do mesmo material inteiro, enviadas ao mesmo tempo, gravam duas, e o banco marca a
+  segunda como não independente.
 - Gravada a anotação, a pessoa vai para a lista, que diz "Anotação gravada". O reenvio da mesma
   página leva à lista com o aviso de que ela já estava gravada. Nenhum dos dois diz qual item foi.
   O endereço leva o número da abertura, e o aviso só sai se dela a pessoa gravou mesmo: endereço

@@ -83,6 +83,23 @@ public sealed class OpinionRouteTests
         Assert.Contains("Nenhuma campanha neste domínio.", none.Page, StringComparison.Ordinal);
     }
 
+    [DatabaseFact]
+    public async Task OpinionWithNoAttemptLeftKeepsNothingAndTryingAgainLeadsToTheOpinion()
+    {
+        await using var world = await OpenedAsync();
+        await using var host = await StartAsync(world);
+        var evaluator = await EvaluatorAsync(world);
+        await world.LoseEveryLinkAsync("opinion_issued");
+
+        var failed = await AnswerAsync(host, HttpMethod.Post, ScreenPaths.OpinionNew, evaluator, await FormAsync(world));
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, failed.Status);
+        Assert.Contains($"<h1>{FailureScreen.Title}</h1>", failed.Page, StringComparison.Ordinal);
+        Assert.Equal(ScreenPaths.Opinion, FailurePage.AgainOf(failed.Page));
+        Assert.Equal("0", await world.ScalarAsync(Kept));
+        Assert.Equal(HttpStatusCode.OK, (await AnswerAsync(host, HttpMethod.Get, ScreenPaths.Opinion, evaluator)).Status);
+    }
+
     [Fact]
     public async Task WithNoDatabaseDeclaredTheHostSaysItCannot()
     {

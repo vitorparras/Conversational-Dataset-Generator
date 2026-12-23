@@ -20,6 +20,9 @@ public sealed partial class ContentQueriesTests
         nameof(ContentQueries.ReadCampaignAdvance), // counts
         nameof(ContentQueries.ReadLatestCampaign), // says whether any is open
         nameof(ContentQueries.ReadCampaignItems), // what the measures take
+        nameof(ContentQueries.ReadItemsStanding), // only how far each item is, of no reading and of no person
+        nameof(ContentQueries.ReadCollection), // only how far each item is, of no reading and of no person
+        nameof(ContentQueries.ReadCountedCollection), // only how far each item is, of no reading and of no person
         nameof(ContentQueries.ReadSetDigest), // a digest
         nameof(ContentQueries.ReadCopyDivergence), // the copy of the data
     ];

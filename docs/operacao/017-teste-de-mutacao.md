@@ -21,11 +21,11 @@ por módulo**, cada módulo no job da verificação, sem somar os outros: a matr
 O pull request não muta ([0065](../decisoes/0065-portao-rapido-e-regua-noturna.md)); a noturna e a
 manual mutam todos inteiros, e o agregado "Mutação nos módulos críticos" só passa se eles passarem.
 Exceder o teto é achado que reprova, nomeando o módulo e o tempo gasto. O tempo de cada módulo sai
-no relatório do passo. A área que estoura o teto declara `- Partes
-da mutação: N` no arquivo: o passo corta cada arquivo C# entre os membros, e por dentro o membro
-longo demais, e passa os trechos ao Stryker como `arquivo.cs{a..b}`, repartidos pelo peso
-([039](039-repartir-a-mutacao.md)); a matriz abre um job por parte, com o mesmo teto, projeto de
-teste e limite. A soma das partes é a da área.
+no relatório do passo, e o do que passa de 17 minutos sem estourar sai também como aviso, que não
+reprova. A área que estoura o teto declara `- Partes da mutação: N` no arquivo: o passo corta cada
+arquivo C# entre os membros, e por dentro o membro longo demais, e passa os trechos ao Stryker como
+`arquivo.cs{a..b}`, repartidos pelo peso ([039](039-repartir-a-mutacao.md)); a matriz abre um job
+por parte, com o mesmo teto, projeto de teste e limite. A soma das partes é a da área.
 
 No núcleo, em todos os módulos, a verificação não conta **o mutante `false`→`true` do argumento de
 `ConfigureAwait`**: o host não tem contexto de sincronização, então esse mutante é equivalente por

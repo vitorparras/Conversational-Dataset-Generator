@@ -6,7 +6,7 @@ import itertools
 import unittest
 from unittest import mock
 
-from ci.mutation import measured_cost, mutation_core, mutation_inside
+from ci.mutation import measured_cost, mutation_core
 from ci.mutation.measured_cost import MEASURED, TOKEN_SECONDS, UNLISTED, measured
 from ci.mutation.mutation_cost import Cost
 from ci.mutation.mutation_members import slices
@@ -16,7 +16,7 @@ from . import fakes
 
 TEXT = "class A\n{\n    int B(\n        int c) => c + 1;\n\n    int D() => B(2);\n}\n"
 FILE = "Core.X/A.cs"
-AREA = "Core.Persistence.Content"
+AREAS = ("Core.Persistence.Content", "Core.Persistence.Ingestion", "Core.Persistence.People")
 
 
 class MeasuredWeightTests(unittest.TestCase):
@@ -66,20 +66,15 @@ class MeasuredWeightTests(unittest.TestCase):
             (int(found), found.suite, found.inert, found.once), (100, True, False, True)
         )
 
-    def test_each_member_of_the_table_is_one_slice_of_the_content_area(self) -> None:
+    def test_each_member_of_the_table_is_one_slice_of_the_areas_cut_by_time(self) -> None:
         root = fakes.CI.parents[1]
         table = areas_doc.read_areas(root).areas
-        area = next(a for a in table if a.prefix == AREA)
-        core = mutation_core.whole(root, area, table)
-        assert core is not None
+        cores = [mutation_core.whole(root, a, table) for a in table if a.prefix in AREAS]
         beyond = itertools.count(10**6)
         seconds = {f: {member: next(beyond) for member in held} for f, held in MEASURED.items()}
 
-        with (
-            mock.patch.object(measured_cost, "MEASURED", seconds),
-            mock.patch.object(mutation_inside, "LONGEST", 10**9),
-        ):
-            found = [piece.weight for piece in mutation_core.pieces(root, core)]
+        with mock.patch.object(measured_cost, "MEASURED", seconds):
+            found = [p.weight for core in cores if core for p in mutation_core.pieces(root, core)]
 
         expected = [round(s / TOKEN_SECONDS) for held in seconds.values() for s in held.values()]
         self.assertEqual(sorted(w for w in found if w > 10**6), expected)

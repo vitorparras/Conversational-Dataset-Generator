@@ -9,13 +9,15 @@ import unittest
 
 from ci.mutation import measured_cost, mutation_core
 from ci.mutation.mutation_cost import Cost
-from ci.mutation.mutation_inside import LONGEST, PIECE, inside
+from ci.mutation.mutation_inside import inside
 from ci.mutation.mutation_members import slices
 from ci.mutation.mutation_parts import Part, Slice, share
 from ci.shared import areas_doc
+from ci.shared.areas_doc import Area
 from ci.shared.csharp_tokens import tokens
 
 from . import fakes
+from .test_measured_cost import AREAS
 
 FILE = "A.cs"
 BODY = "\n".join(f"        if (n > {n} && Run(n)) {{ total += {n}; }}" for n in range(12))
@@ -26,6 +28,8 @@ TEXT = (
     "    int Last() => 2;\n}\n"
 )
 MEMBER = next((a, b) for a, b, _ in slices(TEXT) if "Long(" in TEXT[a:b])
+#: The seconds a member of the table may take whole, as the 039 says.
+LONGEST = 300
 type Node = tuple[int, int]
 
 
@@ -57,23 +61,22 @@ class CutInsideTests(unittest.TestCase):
     def cut(self, weights: list[int]) -> list[Slice]:
         return inside(FILE, TEXT, MEMBER, weights)
 
-    def test_a_member_up_to_the_limit_stays_whole(self) -> None:
-        self.assertEqual(self.cut([Cost(LONGEST)]), [Slice(FILE, *MEMBER, LONGEST)])
-
-    def test_a_member_above_the_limit_has_a_piece_for_each_share_of_its_weight(self) -> None:
-        for weight, pieces in ((LONGEST + 1, 3), (3 * PIECE, 3), (3 * PIECE + 1, 4)):
+    def test_a_member_with_only_its_own_weight_stays_whole(self) -> None:
+        for weight in (Cost(10**6), Cost(9, suite=True)):
             with self.subTest(weight):
-                member, *found = self.cut([Cost(weight)])
+                (found,) = self.cut([weight])
+
+                self.assertEqual(found, Slice(FILE, *MEMBER, weight))
+                self.assertIs(found.weight, weight)
+
+    def test_a_member_with_the_weight_of_each_piece_has_that_many(self) -> None:
+        for pieces in (1, 3, 5):
+            with self.subTest(pieces):
+                member, *found = self.cut([Cost(7)] * (pieces + 1))
 
                 self.assertEqual((member.start, member.end), MEMBER)
                 self.assertEqual(member.pieces, tuple((p.start, p.end) for p in found))
                 self.assertEqual(len(found), pieces)
-
-    def test_without_the_time_of_each_piece_they_share_the_weight_evenly(self) -> None:
-        member, *found = self.cut([Cost(3 * PIECE)])
-
-        self.assertEqual([int(p.weight) for p in found], [PIECE] * 3)
-        self.assertEqual(member.weight, 1)
 
     def test_the_rest_and_each_piece_weigh_the_times_given(self) -> None:
         found = self.cut([Cost(100), Cost(400), Cost(200), Cost(300)])
@@ -81,37 +84,32 @@ class CutInsideTests(unittest.TestCase):
         self.assertEqual([int(p.weight) for p in found], [100, 400, 200, 300])
 
     def test_no_piece_touches_another_or_an_edge_of_the_member(self) -> None:
-        member, *found = self.cut([Cost(5 * PIECE)])
+        member, *found = self.cut([Cost(7)] * 6)
 
         edges = [member.start, *(at for p in found for at in (p.start, p.end)), member.end]
         self.assertEqual(edges, sorted(set(edges)))
         self.assertEqual(len(found), 5)
 
-    def test_a_member_of_the_suite_and_an_inert_one_are_not_cut(self) -> None:
-        for kind in ("suite", "inert", "once"):
-            with self.subTest(kind):
-                self.assertEqual(len(self.cut([Cost(9 * PIECE, **{kind: True})])), 1)
-
     def test_a_member_with_too_few_blanks_is_not_cut(self) -> None:
         text = "class A { int F()=>G(1,2); }"
 
-        found = inside(FILE, text, (9, 26), [Cost(2 * LONGEST)])
+        found = inside(FILE, text, (9, 26), [Cost(7), Cost(8), Cost(9)])
 
-        self.assertEqual(found, [Slice(FILE, 9, 26, 2 * LONGEST)])
+        self.assertEqual(found, [Slice(FILE, 9, 26, 24)])
 
     def test_the_spans_count_utf16_units(self) -> None:
         wide = TEXT.replace("var total", "/* \U0001f600 */ var total")
         a, b = next((a, b) for a, b, _ in slices(wide) if "Long(" in wide[a:b])
 
-        before = self.cut([Cost(3 * PIECE)])[-1]
-        after = inside(FILE, wide, (a, b), [Cost(3 * PIECE)])[-1]
+        before = self.cut([Cost(7)] * 4)[-1]
+        after = inside(FILE, wide, (a, b), [Cost(7)] * 4)[-1]
 
         self.assertEqual((after.start - before.start, after.end - before.end), (9, 9))
 
 
 class PartsOfTheCutTests(unittest.TestCase):
     def test_every_node_of_the_member_is_in_exactly_one_part(self) -> None:
-        every = file_slices([Cost(4 * PIECE)])
+        every = file_slices([Cost(7)] * 5)
         ends = [token.end for token in tokens(TEXT) if MEMBER[0] <= token.end <= MEMBER[1]]
         starts = [at + len(TEXT[at:]) - len(TEXT[at:].lstrip()) for at in ends[:-1]]
         inner = sorted({*ends, *starts})
@@ -145,27 +143,29 @@ class PartsOfTheCutTests(unittest.TestCase):
 
 
 class RepositoryCutTests(unittest.TestCase):
-    """The proof of the 039 for the members of the repository that are cut inside."""
+    """The proof of the 039 for the areas of the repository that the time cuts."""
 
     def setUp(self) -> None:
         self.root = fakes.CI.parents[1]
         self.table = areas_doc.read_areas(self.root).areas
-        area = next(a for a in self.table if a.prefix == "Core.Persistence.Content")
-        core = mutation_core.whole(self.root, area, self.table)
-        assert core is not None
-        self.area, self.core = area, core
-        self.every = mutation_core.pieces(self.root, core)
-        self.long = [piece for piece in self.every if piece.pieces]
+        self.every = {a: self.pieces(a) for a in self.table if a.prefix in AREAS}
+        self.long = [p for every in self.every.values() for p in every if p.pieces]
 
-    def test_every_node_of_each_member_cut_is_in_exactly_one_part(self) -> None:
-        shares = [share(self.every, Part(n, self.area.parts)) for n in range(1, 49)]
+    def pieces(self, area: Area) -> list[Slice]:
+        core = mutation_core.whole(self.root, area, self.table)
+        return [] if core is None else mutation_core.pieces(self.root, core)
+
+    def test_every_node_of_each_member_is_in_exactly_one_part(self) -> None:
+        self.assertEqual({a.prefix for a in self.every}, set(AREAS))
         self.assertGreater(len(self.long), 0)
 
-        for member in self.long:
-            named = [p for p in shares if any(member.file in pattern for pattern in p)]
-            for node in itertools.combinations(self.points(member), 2):
-                found = sum(holding(p, member.file, node) for p in named)
-                self.assertEqual(found, 1, (member.file, node))
+        for area, every in self.every.items():
+            shares = [share(every, Part(n, area.parts)) for n in range(1, area.parts + 1)]
+            for member in every:
+                named = [p for p in shares if any(member.file in pattern for pattern in p)]
+                for node in itertools.combinations(self.points(member), 2):
+                    found = sum(holding(p, member.file, node) for p in named)
+                    self.assertEqual(found, 1, (area.prefix, member.file, node))
 
     def points(self, member: Slice) -> list[int]:
         """Where a node may start or end that tells one span from another: the edges of the member
@@ -174,23 +174,21 @@ class RepositoryCutTests(unittest.TestCase):
         near = {at + step for at in edges for step in (-1, 0, 1)}
         return sorted(at for at in near if member.start <= at <= member.end)
 
-    def test_the_table_has_the_time_of_each_piece_of_every_member_cut(self) -> None:
-        timed = [
-            len(held)
-            for seconds in measured_cost.MEASURED.values()
-            for held in seconds.values()
-            if isinstance(held, tuple)
-        ]
+    def test_the_table_cuts_every_member_above_the_longest_and_no_other(self) -> None:
+        held = [s for seconds in measured_cost.MEASURED.values() for s in seconds.values()]
+        timed = [s for s in held if isinstance(s, tuple)]
 
-        self.assertEqual(sorted(timed), sorted(len(member.pieces) + 1 for member in self.long))
+        self.assertEqual([s for s in held if isinstance(s, int) and s > LONGEST], [])
+        self.assertEqual([s for s in timed if sum(s) <= LONGEST], [])
+        self.assertEqual(
+            sorted(map(len, timed)), sorted(len(member.pieces) + 1 for member in self.long)
+        )
 
     def test_no_member_of_another_area_is_cut_inside(self) -> None:
         for area in self.table:
-            core = mutation_core.whole(self.root, area, self.table)
-            if core is None or area.parts == 1 or area == self.area:
-                continue
-            cut = [p.file for p in mutation_core.pieces(self.root, core) if p.pieces]
-            self.assertEqual(cut, [], area.prefix)
+            if area.parts > 1 and area not in self.every:
+                cut = [piece.file for piece in self.pieces(area) if piece.pieces]
+                self.assertEqual(cut, [], area.prefix)
 
 
 if __name__ == "__main__":

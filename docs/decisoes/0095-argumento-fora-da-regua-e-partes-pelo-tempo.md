@@ -26,14 +26,17 @@ passaria a contar, e a nota mudaria. O leitor do relatório tira da conta a remo
 contém ao menos um desses argumentos e nenhum outro mutante que o Stryker tenha rodado. Esses
 blocos já ficam fora da conta hoje: a regra só mantém isso.
 
-**Content continua em 48 partes, cortadas pelo tempo medido** dos membros que levam 30 segundos ou
-mais, e **Agreement passa de 1 para 4**. Migrations fica em 4. As outras áreas mantêm o corte que
-têm.
+**Três áreas se repartem pelo tempo medido** dos seus membros: Content, com 48 partes, e Ingestion e
+People, com as mesmas 14 e 3. **Agreement passa de 1 para 4 partes.** Migrations fica em 4. As
+outras áreas mantêm as partes e o corte que têm.
 
-**O membro de mais de 450 segundos se corta por dentro**, em pedaços que rodam em partes
+**O membro de mais de 300 segundos se corta por dentro**, em pedaços que rodam em partes
 diferentes. Cada mutante dele continua em exatamente uma parte: o que atravessa o corte fica com o
 membro. A remoção do bloco cujos mutantes ficaram em outra parte continua fora da conta, como hoje.
 A [039](../operacao/039-repartir-a-mutacao.md) diz a regra e o teste que a prova.
+
+**A parte aprovada que passa de 17 minutos sai como aviso** no resumo da rodada, para a tabela de
+tempo ser refeita antes de o teto reprovar. O aviso não reprova.
 
 Não mudam os 20 minutos por parte, os 20 % de sobreviventes, os jobs obrigatórios nem a versão do
 Stryker.
@@ -48,13 +51,28 @@ Stryker.
 | Só repartir pelo tempo, com os membros inteiros | O maior membro de Content leva 18 minutos de teste, mais os 9 do preparo |
 | Subir o teto de 20 minutos | Muda a régua, e a causa é o que ela roda à toa |
 
+## Medição
+
+As execuções manuais 51406399438 (Content) e 51413486279 (Ingestion e People) rodaram com teto de
+45 minutos, só para medir todos os mutantes. Tempos na máquina mediana:
+
+| Área | Mutantes | Preparo de cada parte |
+|---|---|---|
+| Content | 22.938 s | 567 s |
+| Ingestion | 3.819 s | 250 s |
+| People | 1.522 s | 224 s |
+
+O preparo se repete em cada parte: compilar, rodar os testes e medir a cobertura. Mais partes
+dividem só o tempo dos mutantes.
+
 ## Consequências
 
-O tempo por membro envelhece com o código. Membro novo pesa pouco até ser medido. Quem muda a
+O tempo por membro envelhece com o código. Membro novo pesa no máximo 10 segundos até ser medido, e
+a parte que o recebe pode levar mais que o previsto; o aviso de 17 minutos é o sinal. Quem muda a
 declaração de um membro medido acerta a entrada dele na tabela, e o teste acusa a que sobrou. A
 parte que passar do teto pede medição nova.
 
-As máquinas da CI variam. O preparo de uma parte de Content levou de 6,7 a 10,4 minutos na mesma
+As máquinas da CI variam. O preparo de uma parte de Content levou de 6,6 a 11,4 minutos na mesma
 execução, e uma parte com os mesmos mutantes foi de 15,8 a mais de 20 minutos. A folga da pior
 parte tem de cobrir essa diferença.
 

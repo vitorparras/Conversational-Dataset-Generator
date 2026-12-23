@@ -25,13 +25,25 @@ da área, ou que um inicializador estático chama (#857), é declarado pela assi
 (`tools/ci/mutation/mutation_cost.py`), porque nada no texto o diz; cada token dele pesa um
 mutante de suíte, e ele fica sozinho numa parte. O tempo de uma parte segue os mutantes de suíte.
 
-Os tokens não dizem quantos testes alcançam um método. Os membros mais caros de Content pesam pelo
-**tempo medido** dos seus mutantes, em `tools/ci/mutation/measured_cost.py`: segundos por trecho da
-declaração, divididos pelo que um token pesa (0,6 s). Estão nela os que levaram 30 s ou mais; os
-outros membros dos mesmos arquivos pesam pelos tokens, até 10 s (`UNLISTED`), e os dos arquivos sem
-entrada, só pelos tokens. Quando a declaração de um membro medido muda, o teste da tabela reprova
-até a entrada ser acertada ou retirada. Para refazer a tabela, some por membro os tempos do log do
-Stryker, que o job guarda quando reprova. A tabela só muda o corte, nunca o que conta.
+Os tokens não dizem quantos testes alcançam um método. Em três áreas, `Core.Persistence.Content`,
+`Core.Persistence.Ingestion` e `Core.Persistence.People`, os membros pesam pelo **tempo medido**
+dos seus mutantes: segundos por trecho da declaração, num arquivo `seconds_<área>.py` por área em
+`tools/ci/mutation/`, divididos pelo que um token pesa (0,6 s). Estão neles os que levaram 10 s ou
+mais. O outro membro de um arquivo da tabela, medido abaixo disso ou novo, pesa pelos tokens, até
+10 s (`UNLISTED`), e o de arquivo sem entrada, só pelos tokens. A tabela só muda o corte, nunca o
+que conta.
+
+## Quando e como refazer a tabela
+
+O tempo envelhece com o código. A parte aprovada que leva mais de 17 minutos sai no resumo da
+rodada com a área, a parte, o tempo e o apontamento para cá. É aviso: não reprova nem muda o teto.
+Quando a declaração de um membro medido muda, o teste da tabela reprova até a entrada ser acertada
+ou retirada.
+
+Para refazer, some por membro os tempos do log do Stryker de uma rodada da área. Cada parte tem a
+sua máquina: divida os tempos dela pela duração da medição de cobertura no mesmo log, e multiplique
+pela mediana das partes. Todo mutante com cobertura tem de aparecer, então a rodada de medição usa
+um teto maior, só nela.
 
 ## O corte dentro da lista
 
@@ -45,11 +57,12 @@ elemento, e por isso a soma continua sendo a da área; se isso mudar na versão 
 
 ## O corte dentro do membro longo
 
-O membro que pesa mais de 450 s (`LONGEST`) não deixa folga na parte e se corta por dentro
-(`tools/ci/mutation/mutation_inside.py`). A regra é só o peso, sem lista de exceções. Ele dá tantos
-pedaços quantos deixem cada um com 200 s ou menos em média, de tamanho parecido em tokens. Quando a
-tabela tem o membro, a entrada traz os segundos do resto e os de cada pedaço. O membro de suíte não
-se corta.
+O membro que leva mais de 300 s não deixa folga na parte e se corta por dentro
+(`tools/ci/mutation/mutation_inside.py`). Na tabela, a entrada dele traz os segundos do resto e os
+de cada pedaço, e o corte dá tantos pedaços quantos a entrada tem, de tamanho parecido em tokens.
+O número de pedaços é o menor que deixa cada um com 200 s ou menos ou, se nenhum até 12 deixa, o que
+torna o mais pesado mais leve. O teste da tabela reprova o membro acima de 300 s sem pedaços e o
+cortado abaixo disso. Só se corta o membro que está na tabela.
 
 O corte pode cair em qualquer ponto entre dois tokens, porque o nó que o atravessa não se perde. A
 parte do membro recebe a faixa dele inteira e, como excluídos, os pedaços que estão em outras
@@ -67,4 +80,4 @@ relatório o mostra com `Removed by mutate filter`.
 Cada parte escreve no relatório todos os mutantes do arquivo, os de fora da faixa como ignorados. A
 união dos não ignorados nas N partes tem de ser a do arquivo inteiro, sem repetir nenhum. No corte
 dentro do membro, `tools/ci/tests/test_mutation_inside.py` prova o mesmo para as faixas de cada
-membro cortado do repositório: qualquer nó dele está em exatamente uma parte.
+membro das três áreas: qualquer nó dele está em exatamente uma parte.

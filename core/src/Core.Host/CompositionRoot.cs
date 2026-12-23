@@ -342,10 +342,10 @@ internal static class CompositionRoot
                 ? new CampaignAssignments(source, provider.GetRequiredService<TimeProvider>(), CampaignDraws.Drawing)
                 : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
-                ? new Measurements(source, provider.GetRequiredService<TimeProvider>(), CampaignReadingsMeasure.Measure, ReadTwiceCut.Told)
+                ? new Measurements(source, provider.GetRequiredService<TimeProvider>(), CampaignReadingsMeasure.Measure, ToldMeasurement.Telling)
                 : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
-                ? new ReadinessOpinions(source, provider.GetRequiredService<TimeProvider>(), CampaignOpinion.Judge, CampaignReadingsMeasure.Measure, ReadTwiceCut.Told)
+                ? new ReadinessOpinions(source, provider.GetRequiredService<TimeProvider>(), CampaignOpinion.Judge, CampaignReadingsMeasure.Measure, ToldMeasurement.Telling)
                 : null!)
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
                 ? new PersonalDataReports(source, provider.GetRequiredService<TimeProvider>())

@@ -26,8 +26,8 @@ internal sealed class MeasurementCase : IAsyncDisposable
     private MeasurementCase(CampaignCase opened, long evaluator, IReadOnlyList<long> items)
     {
         (this.opened, Evaluator, Items) = (opened, evaluator, items);
-        Measurements = new Measurements(World.Content.DataSource, TimeProvider.System, CampaignReadingsMeasure.Measure, ReadTwiceCut.Told);
-        opinions = new ReadinessOpinions(World.Content.DataSource, TimeProvider.System, CampaignOpinion.Judge, CampaignReadingsMeasure.Measure, ReadTwiceCut.Told);
+        Measurements = new Measurements(World.Content.DataSource, TimeProvider.System, CampaignReadingsMeasure.Measure, ToldMeasurement.Telling);
+        opinions = new ReadinessOpinions(World.Content.DataSource, TimeProvider.System, CampaignOpinion.Judge, CampaignReadingsMeasure.Measure, ToldMeasurement.Telling);
     }
 
     internal Measurements Measurements { get; }
@@ -92,7 +92,7 @@ internal sealed class MeasurementCase : IAsyncDisposable
         return series.Measurements;
     }
 
-    internal Task<MeasurementSeries> SeriesAsync(long campaign, long person) => Measurements.OfCampaignAsync(new CampaignAct(1, person), campaign, Limit, Token);
+    internal Task<MeasurementSeries> SeriesAsync(long campaign, long person) => Measurements.OfCampaignAsync(new CampaignAct(1, person), campaign, Token);
 
     internal async Task CloseAsync(long campaign) => Assert.Equal(CampaignOutcome.Done, await opened.CloseAsync(campaign));
 

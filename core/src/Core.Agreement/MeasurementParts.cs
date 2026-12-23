@@ -17,6 +17,13 @@ public static class MeasurementParts
         ];
     }
 
+    /// <summary>How many of the items measured diverged, whatever was resolved after.</summary>
+    /// <param name="readings">The readings of the campaign.</param>
+    /// <param name="counting">How the replicated messages count.</param>
+    /// <param name="diverge">Whether the two readings of an item diverge.</param>
+    public static int Diverged(IReadOnlyCollection<ItemReading> readings, ReplicatedCounting counting, Func<ItemReading, ItemReading, bool> diverge) =>
+        MeasuredItems.Select([.. readings.Where(reading => !reading.SecondPass)], counting).Items.Count(item => diverge(item[0], item[1]));
+
     private static int[] Counted(PersonConsistency person)
     {
         var (all, withoutAccepted) = (person.All.Base.Items, person.WithoutAccepted.Base.Items);

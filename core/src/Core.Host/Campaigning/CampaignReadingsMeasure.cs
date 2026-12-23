@@ -16,8 +16,12 @@ internal static class CampaignReadingsMeasure
             Returning = campaign.Returning,
             Categories = campaign.Categories,
         };
+        var counted = campaign.Counted;
         return new MeasuredCampaign(
-            MeasurementText.Of(CampaignMeasure.Of(readings, conventions)), MeasurementText.Places, ReadingsDigest.Of(readings), MeasurementParts.Of(readings, conventions));
+            MeasurementText.Of(CampaignMeasure.Of(readings, conventions)), MeasurementText.Places, ReadingsDigest.Of(readings), MeasurementParts.Of(readings, conventions))
+        {
+            Diverged = MeasurementParts.Diverged(readings, conventions.ReplicatedCounting, (first, second) => DivergenceRule.Of(first, second, counted.Categories, counted.Principal, counted.Axes).Count > 0),
+        };
     }
 
     private static ItemReading Of(CampaignReading reading) =>

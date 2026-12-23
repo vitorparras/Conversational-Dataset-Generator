@@ -12,4 +12,12 @@ public static class CampaignParts
     /// <param name="twice">The items read by more than one person.</param>
     /// <param name="items">The items of the campaign, the emptied left out.</param>
     public static long[] Of(long decided, long waiting, long twice, long items) => [decided, waiting, items - decided - waiting, twice, items - twice, items];
+
+    /// <summary>The campaign the parts are of.</summary>
+    /// <param name="parts">The parts, in the order of <see cref="Of"/>.</param>
+    public static ToldCampaign Read(IReadOnlyList<long> parts)
+    {
+        ArgumentNullException.ThrowIfNull(parts);
+        return new ToldCampaign(parts[0], parts[1], parts[3], parts[5]);
+    }
 }

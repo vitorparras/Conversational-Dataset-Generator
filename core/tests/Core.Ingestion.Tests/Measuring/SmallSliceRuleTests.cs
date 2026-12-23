@@ -1,3 +1,4 @@
+using System.Globalization;
 using Core.Ingestion.Measuring;
 
 namespace Core.Ingestion.Tests.Measuring;
@@ -8,27 +9,6 @@ namespace Core.Ingestion.Tests.Measuring;
 /// </summary>
 public sealed class SmallSliceRuleTests
 {
-    // A count beside one another screen shows, with the limit of five: the difference of 0 and of the limit shows, of 1 and of the limit less one does not, on both sides.
-    [Theory]
-    [InlineData(20, 20, true)]
-    [InlineData(21, 20, false)]
-    [InlineData(19, 20, false)]
-    [InlineData(24, 20, false)]
-    [InlineData(16, 20, false)]
-    [InlineData(25, 20, true)]
-    [InlineData(15, 20, true)]
-    [InlineData(6, 5, false)]
-    [InlineData(10, 5, true)]
-    [InlineData(3, 0, false)]
-    public void CountBesideOneShownElsewhereShowsByTheLimitOfTheDifference(long count, long elsewhere, bool shows) => Assert.Equal(shows, SmallSliceRule.ShowsBeside(count, elsewhere, 5));
-
-    // The other screen hides its count below the limit, or has none: there is nothing to subtract from.
-    [Theory]
-    [InlineData(5L, 4L)]
-    [InlineData(5L, 1L)]
-    [InlineData(6L, null)]
-    public void CountBesideOneHiddenOrMissingElsewhereShows(long count, long? elsewhere) => Assert.True(SmallSliceRule.ShowsBeside(count, elsewhere, 5));
-
     [Fact]
     public void CountBelowTheLimitIsSaidTooSmall()
     {
@@ -105,11 +85,36 @@ public sealed class SmallSliceRuleTests
     }
 
     [Fact]
-    public void WithTheTotalKnownZeroIsNotTakenAlongAndTheFirstOfTwoEqualIs()
+    public void WithTheTotalKnownZeroIsNotTakenAlongAndTwoEqualAreTakenTogether()
     {
         var cut = SmallSliceRule.WithTotalKnown([2, 0, 9, 9], 5);
 
-        Assert.Equal<long?>([null, 0L, null, 9L], cut.Parts);
+        Assert.Equal<long?>([null, 0L, null, null], cut.Parts);
+    }
+
+    // Two parts of four, the most that a small one can be, add up to eight: nothing else but four and four does, so the five hides as well.
+    [Fact]
+    public void PartsHiddenThatOnlyOneSplitAddsUpToTakeTheNextAlong()
+    {
+        var cut = SmallSliceRule.WithTotalKnown([5, 4, 4], 5);
+
+        Assert.Equal<long?>([null, null, null], cut.Parts);
+    }
+
+    // Every table of three parts up to eight: whoever knows the total and the rule cannot tell any part hidden.
+    [Theory]
+    [InlineData(4)]
+    [InlineData(5)]
+    [InlineData(6)]
+    public void WithTheTotalKnownAndReachingTheLimitNoHiddenPartHasOneAnswer(int limit)
+    {
+        long[] counts = [.. Enumerable.Range(0, 9)];
+        var tables = from first in counts from second in counts from third in counts where first + second + third >= limit select (long[])[first, second, third];
+
+        var seenAlike = tables.GroupBy(table => $"{table.Sum()}: {string.Join(' ', SmallSliceRule.WithTotalKnown(table, limit).Parts.Select(part => part?.ToString(CultureInfo.InvariantCulture) ?? "?"))}");
+
+        Assert.All(seenAlike, alike => Assert.All(Enumerable.Range(0, 3), part =>
+            Assert.True(alike.Select(table => table[part]).Distinct().Skip(1).Any() || SmallSliceRule.WithTotalKnown(alike.First(), limit).Parts[part] is not null, alike.Key)));
     }
 
     [Fact]

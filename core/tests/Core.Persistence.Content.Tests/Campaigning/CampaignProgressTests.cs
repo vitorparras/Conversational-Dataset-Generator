@@ -1,5 +1,6 @@
 using Core.Agreement;
 using Core.Host.Campaigning;
+using Core.Ingestion.Contracts.Measuring;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Emptying;
 using Core.Persistence.Content.Measuring;
@@ -43,9 +44,8 @@ public sealed class CampaignProgressTests
         var second = await counts.ReadAsync(reader, 1, null, Limit, Token);
 
         // Two comments, none read yet: nothing decided, nothing waiting, none read twice; one reading after moves one item to waiting, less than the limit.
-        Assert.Equal(new ProgressCampaign(opened.Number, true, 100, 0, 0, 0, 2), first.Campaign);
+        Assert.Equal((opened.Number, true, 100, new ToldCampaign(0, 0, 0, 2)), StateOf(first));
         Assert.Equal(first.Campaign, second.Campaign);
-        Assert.Equal(first.PublishedAt, second.PublishedAt);
         Assert.Equal(["{0,0,2,0,2,2}"], await PublishedAsync(ready.World.Content.Database));
     }
 
@@ -62,34 +62,39 @@ public sealed class CampaignProgressTests
         var second = await counts.ReadAsync(reader, 1, null, 1, Token);
 
         // With the limit of one, the reading that moves one item to waiting changes each part that changed by the limit: the campaign publishes anew, at a later moment.
-        Assert.Equal(new ProgressCampaign(opened.Number, true, 100, 0, 1, 0, 2), second.Campaign);
-        Assert.True(second.PublishedAt > first.PublishedAt);
+        Assert.Equal((opened.Number, true, 100, new ToldCampaign(0, 1, 0, 2)), StateOf(second));
+        Assert.True(second.Campaign!.PublishedAt > first.Campaign!.PublishedAt);
         Assert.Equal(["{0,1,1,0,2,2}"], await PublishedAsync(ready.World.Content.Database));
     }
 
     [DatabaseFact]
-    public async Task EveryMeasurementKeptReachesTheCampaignAsItsItemsMeasured()
+    public async Task EveryMeasurementKeptIsWeighedWhenTheCampaignPublishes()
     {
         await using var ready = await MeasurementCase.CreateAsync();
         var campaign = await ready.OpenAsync();
-        var counts = new ProgressCounts(ready.World.Content.DataSource);
-        var before = await counts.ReadAsync(ready.Evaluator, 1, null, Limit, Token);
+        List<IReadOnlyList<Measurement>> weighed = [];
+        var counts = new ProgressCounts(ready.World.Content.DataSource, (kept, _, _, _) =>
+        {
+            weighed.Add(kept);
+            return [];
+        });
+        _ = await counts.ReadAsync(ready.Evaluator, 1, null, 1, Token);
         _ = await ready.World.Content.AsSuperuserAsync(Replicate, ("first", ready.Items[0]), ("item", ready.Items[1]));
         await ready.AgreeAsync(0, 1);
         Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id));
         await ready.AgreeAsync(2, 3);
         Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id, everyReplicated: true));
 
-        var after = await counts.ReadAsync(ready.Evaluator, 1, null, Limit, Token);
+        _ = await counts.ReadAsync(ready.Evaluator, 1, null, 1, Token);
 
-        // None measured before the first; then two items read by both, one of them a replica, so one counted once and two every time; then four, three counted once. Every count
-        // of every measurement, whichever way the measurement counted.
-        Assert.Null(Assert.IsType<ProgressCampaign>(before.Campaign).Measured);
-        Assert.Equal([1L, 2L, 3L, 4L], Assert.IsType<ProgressCampaign>(after.Campaign).Measured);
+        // None before the first; then the two, the last first, each with where the campaign was, whichever way it counted.
+        Assert.Equal(2, weighed.Count);
+        Assert.Empty(weighed[0]);
+        Assert.Equal([(true, true, new ToldCampaign(4, 0, 4, 4)), (false, true, new ToldCampaign(2, 0, 2, 4))], weighed[1].Select(one => (one.Base.EveryReplicated, one.EveryoneTwice, one.Beside!.At)));
     }
 
     [DatabaseFact]
-    public async Task MeasurementAfterTheProgressKeepsWhatItToldAndHidesAFewAway()
+    public async Task MeasurementAfterTheProgressKeepsWhatItToldAndHidesTheOnesLeftOut()
     {
         await using var ready = await MeasurementCase.CreateAsync();
         var campaign = await ready.OpenAsync();
@@ -103,11 +108,11 @@ public sealed class CampaignProgressTests
         var kept = await ready.KeptAsync(campaign.Id);
         var after = await counts.ReadAsync(ready.Evaluator, 1, null, MeasurementCase.Limit, Token);
 
-        // Two of the four told, then three measured: one away, so the measurement hides. From there on the progress hides its count too, so the second measurement keeps none, and hides by the first.
+        // Two of the four told, then three measured: one away, so both measurements hide the undecided and the repeated, and with them how many the one is. The progress goes on telling the two, since what it tells changes only when it publishes anew.
         Assert.Equal(2, ShownTwice(told));
-        Assert.Equal([null, 2], kept.Select(one => one.ReadTwice));
-        Assert.All(ToldMeasurement.Of(kept, MeasurementCase.Limit), one => Assert.Equal((null, Concealment.Together), (one.Shown, one.Withheld)));
-        Assert.Null(ShownTwice(after));
+        Assert.Equal([2, 2], kept.Select(one => one.ReadTwice));
+        Assert.All(ToldMeasurement.Of(kept, MeasurementCase.Limit), one => Assert.Equal((3, null, null), (one.Shown?.Total.Items, one.Shown?.Undecided.Items, one.Shown?.Replicated.Items)));
+        Assert.Equal(2, ShownTwice(after));
     }
 
     [DatabaseTheory]
@@ -179,23 +184,30 @@ public sealed class CampaignProgressTests
         var second = await counts.ReadAsync(reader, 1, null, Limit, Token);
 
         // The item emptied leaves the campaign, one less than the limit: the total of before stays, with its date, so that it never tells the one emptied.
-        Assert.Equal(2, second.Campaign!.Items);
-        Assert.Equal(first.PublishedAt, second.PublishedAt);
+        Assert.Equal(2, second.Campaign!.Counts.Items);
+        Assert.Equal(first.Campaign!.PublishedAt, second.Campaign.PublishedAt);
         Assert.Equal(["{0,0,2,0,2,2}"], await PublishedAsync(ready.World.Content.Database));
     }
 
     /// <summary>The items read more than once, as the screen of the progress shows them of what it read.</summary>
     private static long? ShownTwice(ProgressRead read)
     {
-        var campaign = Assert.IsType<ProgressCampaign>(read.Campaign);
-        return ReadTwiceCut.Told(campaign.Twice, campaign.Items, campaign.Measured ?? [], MeasurementCase.Limit);
+        var counts = Assert.IsType<ProgressCampaign>(read.Campaign).Counts;
+        return counts.Shown(CampaignNumbers.Twice, counts.Twice);
     }
 
-    /// <summary>The campaign counts published, read by the superuser, whom the row policy does not hold to a domain declared.</summary>
-    private static async Task<IReadOnlyList<string>> PublishedAsync(ScratchDatabase database)
+    /// <summary>The campaign read and where it was, whatever was told of it.</summary>
+    private static (int Number, bool Open, int PairPercent, ToldCampaign Counts) StateOf(ProgressRead read)
+    {
+        var campaign = Assert.IsType<ProgressCampaign>(read.Campaign);
+        return (campaign.Number, campaign.Open, campaign.PairPercent, campaign.Counts with { Told = CampaignNumbers.None });
+    }
+
+    /// <summary>What is kept of the campaign counts published, the parts when nothing else is asked, read by the superuser, whom the row policy does not hold to a domain declared.</summary>
+    internal static async Task<IReadOnlyList<string>> PublishedAsync(ScratchDatabase database, string query = PublishedParts)
     {
         await using var connection = await Sql.OpenAsync(database.SuperuserConnectionString);
-        await using var command = new NpgsqlCommand(PublishedParts, connection);
+        await using var command = new NpgsqlCommand(query, connection);
         await using var reader = await command.ExecuteReaderAsync(Token);
         List<string> parts = [];
         while (await reader.ReadAsync(Token))

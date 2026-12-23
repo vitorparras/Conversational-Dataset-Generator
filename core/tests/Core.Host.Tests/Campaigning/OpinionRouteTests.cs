@@ -120,8 +120,8 @@ public sealed class OpinionRouteTests
                 .AddSingleton(provider => new OperatorAdministration(
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
                 .AddSingleton<DomainGrants>(new RegisteredDomainGrants(source)).AddSingleton(new DomainListing(source))
-                .AddSingleton(new Measurements(source, TimeProvider.System, CampaignReadingsMeasure.Measure, ReadTwiceCut.Told))
-                .AddSingleton(new ReadinessOpinions(source, TimeProvider.System, CampaignOpinion.Judge, CampaignReadingsMeasure.Measure, ReadTwiceCut.Told))
+                .AddSingleton(new Measurements(source, TimeProvider.System, CampaignReadingsMeasure.Measure, ToldMeasurement.Telling))
+                .AddSingleton(new ReadinessOpinions(source, TimeProvider.System, CampaignOpinion.Judge, CampaignReadingsMeasure.Measure, ToldMeasurement.Telling))
                 .AddSingleton(new MeasurementLimits(limits ?? new Dictionary<string, int> { [SubmissionWorld.NameOf(SubmissionWorld.Domain)] = 1 }, new Dictionary<string, int>())),
             routes =>
             {

@@ -141,6 +141,19 @@ public sealed class OpinionScreenRenderTests
         Assert.NotEqual(ProgressScreen.Hidden, FactOf(page, "Além do acaso (alfa)"));
     }
 
+    // Of 24 measured and then 26: ready, with the partial and without the coefficient.
+    [Fact]
+    public async Task ReadySetMeasuredAFewItemsAfterHidesTheCoefficient()
+    {
+        var first = MeasurementCase.Items(1, 24, MeasurementCase.A, MeasurementCase.A);
+        var measured = MeasurementCase.View(first, [.. first, .. MeasurementCase.Items(25, 2, MeasurementCase.B, MeasurementCase.B)]).Told[0].Shown;
+
+        var page = await PageAsync(View(byTheEvaluation: true, Settled(1, 26)) with { Measured = measured });
+
+        Assert.Contains(OpinionScreen.Ready, StatusOf(page), StringComparison.Ordinal);
+        Assert.Equal(("26", "1,00", ProgressScreen.Hidden), (FactOf(page, "Itens"), FactOf(page, "Coincidência parcial"), FactOf(page, "Além do acaso (alfa)")));
+    }
+
     [Fact]
     public async Task MeasurementOfAnotherBaseIsTheCheckThatFails()
     {

@@ -315,8 +315,78 @@ public sealed class MeasurementDisclosureTests
     {
         var shown = MeasurementDisclosure.Of([Measured(Items(1, 50, "a", "a")), Measured(Items(1, 52, "a", "a"))], Limit)!;
 
-        Assert.Equal((52, 52, 52), (shown.Total.Items, shown.Partial.Items, shown.Alpha.Items));
-        Assert.Equal(Together, shown.Principal);
+        Assert.Equal((52, 52), (shown.Total.Items, shown.Partial.Items));
+        Assert.Equal((Together, Together), (shown.Alpha, shown.Principal));
+    }
+
+    // Over a few items more, the coefficient would say of which categories they are.
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    [InlineData(Limit - 1, false)]
+    [InlineData(Limit, true)]
+    public void CoefficientIsToldOnlyWhenTheBaseDidNotChangeLittle(int more, bool told)
+    {
+        ItemReading[] first = [.. Items(1, 20, "a", "a"), .. Items(21, 10, "b", "b"), .. Items(31, 10, "a", "b")];
+
+        var shown = MeasurementDisclosure.Of([Measured(first), Measured([.. first, .. Items(41, more, "b", "b")])], Limit)!;
+
+        Assert.Equal((40 + more, told ? 40 + more : null), (shown.Partial.Items, shown.Alpha.Items));
+        Assert.Equal(told, shown.Alpha.Value is not null);
+    }
+
+    // The first occurrence of a message, read last, takes the place of the one measured before: the base stays, and every value that changes changes by that item.
+    [Theory]
+    [InlineData(1, false)]
+    [InlineData(Limit - 1, false)]
+    [InlineData(Limit, true)]
+    public void FewOccurrencesThatTakeThePlaceOfTheOnesMeasuredHideTheValuesOverTheBase(int exchanged, bool told)
+    {
+        ItemReading[] first =
+        [
+            .. Items(101, 20, "a", "a"), .. Items(121, 20, "b", "b"), .. Items(141, 20, "c", "c"),
+            .. Items(201, Limit, "a", "b").Select(reading => reading with { FirstOccurrence = reading.Item - 200 }),
+        ];
+        ItemReading[] last = [.. first, .. Items(1, exchanged, "a", "c").Select(reading => reading with { FirstOccurrence = reading.Item })];
+
+        var shown = MeasurementDisclosure.Of([Measured(first), Measured(last)], Limit)!;
+
+        int? items = told ? 60 + Limit : null;
+        Assert.Equal((60 + Limit, 60 + Limit), (shown.Total.Items, shown.Partial.Items));
+        Assert.Equal((items, items), (shown.Alpha.Items, shown.Principal.Items));
+        Assert.All([.. shown.WithoutAccepted, Assert.Single(shown.Pairs).Result, shown.Categories[0].Result, shown.Uses[0].Result], result => Assert.Equal(told, result.Items is not null));
+    }
+
+    // Counted the other way, the same readings exchange nothing: only what the base changed by is weighed.
+    [Fact]
+    public void OtherWayOfCountingTheRepeatedExchangesNoItem()
+    {
+        ItemReading[] readings = [.. Items(1, 40, "a", "a"), .. Repeated(41, 2), .. Alone(51, 10)];
+
+        var shown = MeasurementDisclosure.Of([Every(readings), Measured(readings)], Limit)!;
+
+        Assert.Equal((40, null, 10), (shown.Total.Items, shown.Alpha.Items, shown.SingleReading.Items));
+
+        static CampaignMeasurement Every(ItemReading[] readings) => CampaignMeasure.Of(readings, new CampaignConventions(ReplicatedCounting.Every, [], SuggestionOffered: true));
+    }
+
+    // Of 24, 4 apart; of 26, 5: the two more are told, and nothing says of whom or of which category they are.
+    [Fact]
+    public void LastMeasurementAFewItemsAfterTellsTheBaseAndHidesWhatChangedLittle()
+    {
+        ItemReading[] first = [.. Items(1, 14, "a", "a"), .. Items(15, 6, "b", "b"), .. Items(21, 4, "a", "b")];
+        ItemReading[] last = [.. first, .. Items(25, 1, "a", "a"), .. Items(26, 1, "a", "b")];
+
+        var shown = MeasurementDisclosure.Of([Measured(first), Measured(last)], Limit)!;
+
+        Assert.Equal((new ShownResult(Fraction.Of(21, 26), 26, Concealment.None), 26), (shown.Total, shown.Partial.Items));
+        Assert.All(
+            [shown.Alpha, shown.Principal, .. shown.WithoutAccepted, .. shown.Dimensions.Concat(shown.Categories).Concat(shown.Pairs).Concat(shown.Uses).Select(row => row.Result)],
+            result => Assert.Null(result.Items));
+        Assert.Empty(shown.Swaps);
+        Assert.True(shown.HidesSwaps);
+        Assert.NotEmpty(shown.Categories);
+        Assert.NotEmpty(shown.Uses);
     }
 
     [Theory]

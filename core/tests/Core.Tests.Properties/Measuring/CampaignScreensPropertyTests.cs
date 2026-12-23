@@ -70,7 +70,7 @@ public sealed class CampaignScreensPropertyTests
             var shown = MeasurementDisclosure.Of([CampaignMeasure.Of(before, conventions), CampaignMeasure.Of(last, conventions)], limit)!;
 
             Assert.Equal(campaign.Items.Length, shown.Total.Items);
-            Assert.Null(shown.Principal.Items);
+            Assert.All([shown.Alpha, shown.Principal], result => Assert.Equal((null, null), (result.Value, result.Items)));
             Assert.All(shown.Pairs, pair => Assert.Null(pair.Result.Items));
             KeepsTheFew(shown.Categories, category => reading => reading.Categories[0] == category[0]);
             foreach (var person in shown.Uses.GroupBy(use => use.Codes[0]))

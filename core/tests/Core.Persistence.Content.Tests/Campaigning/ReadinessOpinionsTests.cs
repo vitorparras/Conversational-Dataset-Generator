@@ -84,7 +84,7 @@ public sealed class ReadinessOpinionsTests
         var opinion = Readiness.Parse(Assert.Single((await ready.OpinionsAsync(ready.Evaluator)).Kept).Text);
         Assert.True(opinion.IsReady);
         Assert.Equal((21, 5), (opinion.Counts.Settled, opinion.Counts.Resolved));
-        Assert.Equal([26, 24], ToldMeasurement.Of(await ready.KeptAsync(campaign), limit: 5).Select(told => told.Shown?.Total.Items));
+        Assert.Equal([(26, null), (24, 24)], ToldMeasurement.Of(await ready.KeptAsync(campaign), limit: 5).Select(told => (told.Shown?.Total.Items, told.Shown?.Alpha.Items)));
         Assert.Equal(MeasurementOutcome.TooCloseToTheLast, await ready.MeasureAsync(campaign));
     }
 

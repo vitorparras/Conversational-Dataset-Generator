@@ -4,6 +4,7 @@ failed."""
 
 from __future__ import annotations
 
+import re
 import unittest
 
 from . import fakes
@@ -26,7 +27,6 @@ ARCHITECTURE_TESTS = (
 )
 LEGS = {
     "sem banco": SOLUTION_TESTS,
-    "com banco": "bash tools/ci/core_tests_by_trait.sh Database .verify-code/core-database ",
     "arquitetura": ARCHITECTURE_TESTS,
 }
 # what every `dotnet test` of a leg asks: both reports, and no project passing without a test run
@@ -37,6 +37,7 @@ REPORTS = (
 RESULTS = {
     "sem banco": "core",
     "com banco": "core-database",
+    "com banco, Core.Host": "core-database-host",
     "arquitetura": "architecture",
 }
 OTHER_WORKFLOWS = ("codeql.yml", "build-remoto.yml")
@@ -112,7 +113,12 @@ class BuildArtifactWorkflowTests(unittest.TestCase):
             with self.subTest(part=part):
                 self.assertIn(f"- part: {part}\n", text)
                 self.assertIn(f"if: matrix.part == '{part}' ", step(text, command))
-        self.assertIn("path: .verify-code/${{ matrix.results }}", text)
+        upload = step(text, "actions/upload-artifact@")
+        self.assertIn("if: ${{ !cancelled() }} ", upload)
+        self.assertIn("name: testes-nucleo-${{ matrix.results }} ", upload)
+        self.assertIn("path: .verify-code/${{ matrix.results }} ", upload)
+        self.assertIn("    timeout-minutes: 30\n", text)
+        self.assertNotIn("continue-on-error", text)
         for part, results in RESULTS.items():
             with self.subTest(part=part):
                 self.assertIn(f"- part: {part}\n            results: {results}\n", text)
@@ -167,11 +173,27 @@ class BuildArtifactWorkflowTests(unittest.TestCase):
         self.assertIn("path: .verify-code\n", text)
         self.assertIn('mv "$d" ".verify-code/${d#.verify-code/testes-nucleo-}"', text)
 
-    def test_only_the_database_leg_builds_the_database_image(self) -> None:
+    def test_the_two_database_legs_split_the_projects_by_the_same_name(self) -> None:
         text = job("core_tests")
-        image = text.index("uses: ./.github/actions/build-database-image")
 
-        self.assertIn("if: matrix.part == 'com banco'", text[image - 80 : image])
+        picks = re.findall(r"^ +pick: (.+)\n +project: (.+)$", text, re.MULTILINE)
+        self.assertEqual(picks, [("exceto", "Core.Host.Tests"), ("apenas", "Core.Host.Tests")])
+        leg = step(text, "core_tests_by_trait.sh")
+        self.assertIn("if: matrix.pick env: ", leg)
+        self.assertIn(
+            'run: bash tools/ci/core_tests_by_trait.sh Database ".verify-code/$RESULTS"'
+            ' "$PICK" "$PROJECT" ',
+            leg,
+        )
+        for name in ("results", "pick", "project"):
+            with self.subTest(name=name):
+                self.assertIn(f"{name.upper()}: ${{{{ matrix.{name} }}}} ", leg)
+
+    def test_only_the_database_legs_build_the_database_image(self) -> None:
+        text = job("core_tests")
+
+        image = step(text, "./.github/actions/build-database-image")
+        self.assertIn("if: matrix.pick uses: ", image)
 
     def test_dotnet_fails_unless_every_leg_passed_and_measures_their_coverage(self) -> None:
         text = job("dotnet")

@@ -18,12 +18,9 @@ internal static class OpinionCase
     /// An opinion as the first ones were kept, over forty items decided and ten resolved: its text says neither how many items were read more than once, as counted, nor how far its counts are held back.
     /// </summary>
     internal static readonly KeptOpinion OfBefore = new(
-        """
-        {"closed":true,"every_reading":true,"none_open":true,"every_reason":true,"measured":true,"counts":{"settled":40,"unread":0,"partial":0,"open":0,"resolved":10,"excluded":{},
-        "pending_told_alike":true,"items_told_alike":true,"read_twice":50}}
-        """,
+        """{"closed":true,"every_reading":true,"none_open":true,"every_reason":true,"measured":true,"counts":{"settled":40,"unread":0,"partial":0,"open":0,"resolved":10,"excluded":{},"pending_told_alike":true,"items_told_alike":true,"read_twice":50}}""",
         new string('a', 64),
-        new DateTimeOffset(2026, 12, 19, 12, 0, 0, TimeSpan.Zero));
+        new DateTimeOffset(2026, 12, 22, 12, 0, 0, TimeSpan.Zero));
 
     /// <summary>So many items from the first given on, each read by the two it was asked of, who decided alike.</summary>
     internal static IEnumerable<StandingItem> Settled(int first, int count) => Items(first, count, new StandingItem(0, 2, 2) { Decided = true });

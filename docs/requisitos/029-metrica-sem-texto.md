@@ -34,8 +34,11 @@ acesso, com quem, quando e a que recorte.
 
 ## O que não exige
 
-Não exige que a função de avaliação seja exclusiva: quem tem função mais ampla também consulta
-métricas, pelo mesmo caminho.
+Não exige que a pessoa seja só da avaliação. Cada pessoa tem uma função por domínio, e as métricas
+de um domínio são de quem tem a Avaliação nele. Ter outra função em outro domínio não dá nem tira
+esse acesso, e nenhuma outra função as alcança, como diz a
+[política de acesso](../privacidade/006-acesso.md). O parecer, que a Curadoria também lê, segue a
+[0092](../decisoes/0092-parecer-para-duas-funcoes.md).
 
 Não exige que toda métrica esteja disponível a essa função. A política de acesso define quais, e o
 critério é se o número, sozinho, revela conteúdo.

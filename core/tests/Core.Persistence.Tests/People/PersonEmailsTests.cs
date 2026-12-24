@@ -27,7 +27,7 @@ public sealed class PersonEmailsTests : IClassFixture<PeopleDatabase>
         FROM public.custody_event WHERE step = 'person_email_corrected'
         """;
 
-    private static readonly string Annotation = PersonFunctions.Accepted[0];
+    private static string Annotation => PersonFunctions.Accepted[0];
 
     private readonly PeopleDatabase database;
 

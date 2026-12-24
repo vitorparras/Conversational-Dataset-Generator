@@ -6,7 +6,7 @@ namespace Core.Ingestion.Tests;
 /// </summary>
 public sealed class ReplicationTests
 {
-    private static readonly ReplicationRule Rule = new(minLength: 10, minSenders: 2);
+    private static ReplicationRule Rule => new(minLength: 10, minSenders: 2);
 
     private static readonly DateTimeOffset Start = new(2031, 5, 6, 9, 0, 0, TimeSpan.Zero);
 

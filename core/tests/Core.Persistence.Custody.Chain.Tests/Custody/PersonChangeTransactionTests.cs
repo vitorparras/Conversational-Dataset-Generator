@@ -12,8 +12,8 @@ public sealed class PersonChangeTransactionTests : IClassFixture<CustodyDatabase
     private const string SameTransaction =
         "SELECT p.xmin::text = e.xmin::text FROM public.person p JOIN public.custody_event e ON e.item_id = p.id AND e.step = @step WHERE p.id = @id";
 
-    private static readonly string Annotation = PersonFunctions.Accepted[0];
-    private static readonly string Arbitration = PersonFunctions.Accepted[1];
+    private static string Annotation => PersonFunctions.Accepted[0];
+    private static string Arbitration => PersonFunctions.Accepted[1];
 
     private readonly CustodyDatabase database;
     private long heldItem = 12_000_000;

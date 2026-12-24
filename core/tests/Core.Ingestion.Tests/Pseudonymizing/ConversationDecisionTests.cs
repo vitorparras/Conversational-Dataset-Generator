@@ -16,7 +16,7 @@ public sealed class ConversationDecisionTests
 
     private static readonly OriginalOfKind ZqxJoao = new("ZqxJoao", MarkerKind.Person);
 
-    private static readonly PseudonymSwap Swap = new(new TextBoundaries(), (inUseElsewhere, known) => new ConversationMarkers(Draws.Of(), inUseElsewhere, known));
+    private static PseudonymSwap Swap => new(new TextBoundaries(), (inUseElsewhere, known) => new ConversationMarkers(Draws.Of(), inUseElsewhere, known));
 
     private static readonly MessageText Own = new(
         2, 1, Raw, [new DecidedOccurrence(new Occurrence(11, 18, OccurrenceKinds.Person, "", ""), Destination.Pseudonymize)], [new MessageEntry("PESSOA_2", MarkerKind.Person, "ZQXBETO", true)]);

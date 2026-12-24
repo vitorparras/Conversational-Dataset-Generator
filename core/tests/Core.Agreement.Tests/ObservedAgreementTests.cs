@@ -3,8 +3,8 @@ namespace Core.Agreement.Tests;
 /// <summary>What the total, the partial and the principal say of two or more readings (docs/requisitos/013-concordancia-comparavel.md).</summary>
 public sealed class ObservedAgreementTests
 {
-    private static readonly Fraction None = Fraction.Of(0, 1);
-    private static readonly Fraction Full = Fraction.Of(1, 1);
+    private static Fraction None => Fraction.Of(0, 1);
+    private static Fraction Full => Fraction.Of(1, 1);
 
     [Fact]
     public void EqualSetsAgreeInBothReadings()

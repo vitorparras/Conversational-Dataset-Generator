@@ -12,7 +12,7 @@ namespace Core.Ingestion.Tests;
 /// </summary>
 public sealed class ConversationOrderPropertiesTests
 {
-    private static readonly FormConference Conference = new(new TextBoundaries());
+    private static FormConference Conference => new(new TextBoundaries());
 
     private static readonly Gen<string> Marked = Gen.String[Gen.Char['A', 'Z'], 1, 6];
 
@@ -61,8 +61,9 @@ public sealed class ConversationOrderPropertiesTests
     public void ConferringTheSameMaterialTwiceGivesTheSameOutcome() =>
         PropertyRunner.FromProcess().Check(Units, units =>
         {
-            var first = Conference.Confer(MaterialForm.Conversation, Read(units));
-            var again = Conference.Confer(MaterialForm.Conversation, Read([.. units.Select(unit => unit with { })]));
+            var conference = Conference;
+            var first = conference.Confer(MaterialForm.Conversation, Read(units));
+            var again = conference.Confer(MaterialForm.Conversation, Read([.. units.Select(unit => unit with { })]));
 
             Assert.Equal(Outcome(first, null), Outcome(again, null));
         });
@@ -79,8 +80,9 @@ public sealed class ConversationOrderPropertiesTests
             });
             var reader = new ExportedConversationReader();
 
-            var first = Conference.Confer(MaterialForm.Conversation, reader.Read(bytes));
-            var again = Conference.Confer(MaterialForm.Conversation, new ExportedConversationReader().Read(bytes.ToArray()));
+            var conference = Conference;
+            var first = conference.Confer(MaterialForm.Conversation, reader.Read(bytes));
+            var again = conference.Confer(MaterialForm.Conversation, new ExportedConversationReader().Read(bytes.ToArray()));
 
             Assert.Equal(Outcome(first, null), Outcome(again, null));
         });

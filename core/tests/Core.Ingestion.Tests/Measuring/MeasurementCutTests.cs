@@ -5,7 +5,7 @@ namespace Core.Ingestion.Tests.Measuring;
 /// <summary>When the agreement tells no count at all, with the limit of five, in a campaign whose every item is of two people.</summary>
 public sealed class MeasurementCutTests
 {
-    private static readonly SmallGroups Groups = new(everyoneTwice: true, 5);
+    private static SmallGroups Groups => new(everyoneTwice: true, 5);
 
     // Of the 60 read twice, 57 measured leave the 3 somebody did not decide, whatever else hides.
     [Fact]

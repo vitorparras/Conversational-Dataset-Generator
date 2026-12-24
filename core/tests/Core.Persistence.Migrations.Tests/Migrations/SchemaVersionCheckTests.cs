@@ -9,8 +9,8 @@ namespace Core.Persistence.Tests.Migrations;
 /// <summary>The startup check only reads the version and refuses what is behind, ahead or diverging, naming what it found and what it expects.</summary>
 public sealed class SchemaVersionCheckTests
 {
-    private static readonly MigrationStep First = MigrationStep.Of(1, "0001-first", Encoding.UTF8.GetBytes("a"));
-    private static readonly MigrationStep Second = MigrationStep.Of(2, "0002-second", Encoding.UTF8.GetBytes("b"));
+    private static MigrationStep First => MigrationStep.Of(1, "0001-first", Encoding.UTF8.GetBytes("a"));
+    private static MigrationStep Second => MigrationStep.Of(2, "0002-second", Encoding.UTF8.GetBytes("b"));
 
     [Fact]
     public async Task UnreachableServerIsARefusalNamingTheCheck()

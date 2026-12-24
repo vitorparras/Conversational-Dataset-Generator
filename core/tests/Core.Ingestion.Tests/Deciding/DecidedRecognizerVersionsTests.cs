@@ -12,7 +12,7 @@ public sealed class DecidedRecognizerVersionsTests
     private const string LongerThanKept =
         "zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx012345678";
 
-    private static readonly Material Conversation = Found.Accepted(MaterialForm.Conversation, Units.Message("ZQXA oi", "ZQXUM", 1), Units.Message("viu ZQXA", "ZQXDOIS", 2));
+    private static Material Conversation => Found.Accepted(MaterialForm.Conversation, Units.Message("ZQXA oi", "ZQXUM", 1), Units.Message("viu ZQXA", "ZQXDOIS", 2));
 
     [Fact]
     public void ItemAnalysedWholeKeepsTheModelOfItsAnswerAndTheContractItWasAskedUnder()

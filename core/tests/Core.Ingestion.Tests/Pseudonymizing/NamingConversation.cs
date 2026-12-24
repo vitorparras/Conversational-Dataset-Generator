@@ -33,9 +33,9 @@ internal sealed class NamingConversation
 
     public static ItemAnalysisResponse Grouped { get; } = new([InGroup(0, 3, 9), InGroup(1, 2, 11)], [], ModelVersion: null);
 
-    public static PseudonymSwap Swap { get; } = new(new TextBoundaries(), (inUseElsewhere, known) => new ConversationMarkers(Draws.Of(), inUseElsewhere, known));
+    public static PseudonymSwap Swap => new(new TextBoundaries(), (inUseElsewhere, known) => new ConversationMarkers(Draws.Of(), inUseElsewhere, known));
 
-    public static SanitizationRerun Steps { get; } = new(new Sanitizer(new SanitizationSteps([new DestinationsStep()]), new TextBoundaries()));
+    public static SanitizationRerun Steps => new(new Sanitizer(new SanitizationSteps([new DestinationsStep()]), new TextBoundaries()));
 
     public Dictionary<long, IReadOnlyList<MessageEntry>?> Maps { get; } = new() { [11] = [AnaEntry] };
 

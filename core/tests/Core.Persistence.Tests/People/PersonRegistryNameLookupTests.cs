@@ -9,7 +9,7 @@ namespace Core.Persistence.Tests.People;
 [Trait("Category", "Database")]
 public sealed class PersonRegistryNameLookupTests : IClassFixture<PeopleDatabase>
 {
-    private static readonly string Annotation = PersonFunctions.Accepted[0];
+    private static string Annotation => PersonFunctions.Accepted[0];
 
     private readonly PeopleDatabase database;
 

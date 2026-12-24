@@ -5,8 +5,8 @@ namespace Core.Boundary.Tests;
 /// <summary>The offsets of the shared fixture count code points, so they differ from UTF-16 indexes after an emoji or an astral character.</summary>
 public sealed class CodePointOffsetTests
 {
-    private static readonly AnalysisRequest Request = ContractFixture.ReadRequest("accepted/request.json");
-    private static readonly AnalysisResponse Response = ContractFixture.ReadResponse("accepted/response-astral.json");
+    private static AnalysisRequest Request => ContractFixture.ReadRequest("accepted/request.json");
+    private static AnalysisResponse Response => ContractFixture.ReadResponse("accepted/response-astral.json");
 
     [Theory]
     [InlineData(0, "PESSOA_1")]

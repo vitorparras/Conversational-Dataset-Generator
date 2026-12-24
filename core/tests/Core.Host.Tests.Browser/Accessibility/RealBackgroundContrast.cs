@@ -14,14 +14,18 @@ namespace Core.Host.Tests.Browser.Accessibility;
 /// </summary>
 internal static class RealBackgroundContrast
 {
-    /// <summary>One animation may start another, so the wait goes on until none is left, a frame after each end, as its event comes after its promise; one that never ends fails by name at the limit.</summary>
+    /// <summary>
+    /// A region that waits for its answer is faded, and one animation may start another, so the wait goes on until no region waits and no animation is left, a frame after each end,
+    /// as its event comes after its promise; what never ends fails by name at the limit.
+    /// </summary>
     private const string Settled = """
         async (limit) => {
           const deadline = performance.now() + limit;
           const unfinished = () => document.getAnimations().filter(animation => animation.playState !== 'finished');
-          for (let left = unfinished(); left.length > 0; left = unfinished()) {
+          const waiting = () => [...document.querySelectorAll('[data-region][aria-busy="true"]')];
+          for (let left = unfinished(), regions = waiting(); left.length + regions.length > 0; left = unfinished(), regions = waiting()) {
             const remaining = deadline - performance.now();
-            if (remaining <= 0) { throw new Error(`Still animating after ${limit} ms: ${left.map(animation => animation.animationName || animation.transitionProperty).join(', ')}`); }
+            if (remaining <= 0) { throw new Error(`Still animating after ${limit} ms: ${[...regions.map(region => `region ${region.id}`), ...left.map(animation => animation.animationName || animation.transitionProperty)].join(', ')}`); }
             await Promise.race([Promise.allSettled(left.map(animation => animation.finished)), new Promise(resume => setTimeout(resume, remaining))]);
             await new Promise(requestAnimationFrame);
           }

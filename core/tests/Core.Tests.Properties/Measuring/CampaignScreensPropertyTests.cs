@@ -314,7 +314,7 @@ public sealed class CampaignScreensPropertyTests
             {
                 var said = string.Join('\n', found.Select(one => one.Said));
                 Assert.True(passes is not null, said);
-                passes!(ScreensRead.KindOf(found, given, campaign, Attack), said);
+                passes(ScreensRead.KindOf(found, given, campaign, Attack), said);
             }
 
             byAnswers |= byAYes && numbers.Any(number => number.IsYes) && Attack(Settling(withTheYes: false)) is not [];

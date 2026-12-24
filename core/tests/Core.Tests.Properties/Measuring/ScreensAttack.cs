@@ -12,7 +12,12 @@ internal sealed record ToldNumber(string Name, double Moment, Func<Standing, boo
     internal bool IsYes { get; init; }
 
     /// <summary>The screen that tells it.</summary>
-    internal Visited Screen => Name.StartsWith("opinion", StringComparison.Ordinal) ? Visited.Opinion : Name is "measured" or "diverged" or "of one reading" or "undecided" or "repeated" ? Visited.Agreement : Visited.Progress;
+    internal Visited Screen => Name switch
+    {
+        "measured" or "diverged" or "of one reading" or "undecided" or "repeated" => Visited.Agreement,
+        _ when Name.StartsWith("opinion", StringComparison.Ordinal) => Visited.Opinion,
+        _ => Visited.Progress,
+    };
 }
 
 /// <summary>A sum or difference that gives a small group back, how many items it gives, how many of them are not of a group within it that is no longer looked for, and whether the group only takes in, or is within, one of as many items that is no longer looked for: then it says no more than that nobody else is in it.</summary>

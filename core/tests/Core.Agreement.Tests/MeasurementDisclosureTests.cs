@@ -375,7 +375,7 @@ public sealed class MeasurementDisclosureTests
     [InlineData(1, null)]
     public void PersonAgainstThemselvesIsToldWhenAnOccurrenceTakesAPlaceInTheBase(int more, int? told)
     {
-        ItemReading[] Again(ItemReading[] readings, int count) => [.. readings.Where(reading => reading.Person == "P1").Take(count).Select(reading => reading with { SecondPass = true })];
+        static ItemReading[] Again(ItemReading[] readings, int count) => [.. readings.Where(reading => reading.Person == "P1").Take(count).Select(reading => reading with { SecondPass = true })];
         var returning = new Dictionary<string, int> { ["P1"] = 9 };
         ItemReading[] first = [.. Items(101, 40, "a", "a"), Readings.Of(201, "P1", "a") with { FirstOccurrence = 1 }, Readings.Of(201, "P2", "b") with { FirstOccurrence = 1 }];
         ItemReading[] last = [.. first, .. Items(1, 1, "a", "a").Select(reading => reading with { FirstOccurrence = 1 })];

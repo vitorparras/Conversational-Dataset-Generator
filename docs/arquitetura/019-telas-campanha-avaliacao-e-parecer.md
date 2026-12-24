@@ -118,6 +118,8 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   e as divergências abertas. A resposta "sim" ou "não" nunca some, nem o zero que ela diz. Por isso
   resta um caso, aceito na [0094](../decisoes/0094-resposta-do-parecer-pode-devolver-contagem.md): o
   "sim" ainda pode devolver poucos itens a quem guarda o que as outras telas mostraram antes dele.
+  A [0096](../decisoes/0096-medicao-final-da-campanha-encerrada.md) aceita outros, raros, das três
+  telas somadas.
 - As contagens do parecer se comparam com as dos pareceres anteriores da campanha e com as do
   andamento. A de excluídos leva a de itens, porque as duas somam a campanha. A
   [0092](../decisoes/0092-parecer-para-duas-funcoes.md) diz que somas elas não podem devolver.

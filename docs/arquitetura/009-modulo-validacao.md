@@ -189,7 +189,8 @@ divergiram: a [decisão 0096](../decisoes/0096-medicao-final-da-campanha-encerra
 
 **Com o parecer já emitido**, em poucos casos, a resposta "sim" dele devolve poucos itens a quem
 guarda o que o andamento e a concordância mostraram. É outro limite aceito, com o exemplo e a medida
-na [decisão 0094](../decisoes/0094-resposta-do-parecer-pode-devolver-contagem.md).
+na [decisão 0094](../decisoes/0094-resposta-do-parecer-pode-devolver-contagem.md). As três telas
+somadas também podem, em casos raros, aceitos na 0096.
 
 Guardar não basta. Toda métrica que acompanha um dataset precisa ser refazível por quem o recebe, a
 partir do que está no artefato ([requisito 016](../requisitos/016-metricas-recalculaveis.md)).

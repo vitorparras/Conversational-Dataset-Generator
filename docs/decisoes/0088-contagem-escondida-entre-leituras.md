@@ -3,7 +3,8 @@
 > Decisão substituída por [0093](0093-medicoes-seguidas-podem-devolver-contagem.md) quanto a medições
 > seguidas da mesma campanha, por [0094](0094-resposta-do-parecer-pode-devolver-contagem.md) quanto às
 > respostas do parecer, e por [0096](0096-medicao-final-da-campanha-encerrada.md) quanto à
-> medição final da campanha encerrada. 2026-12-21. Completa a decisão 0080 e o requisito 029.
+> medição final da campanha encerrada e a casos raros das telas somadas. 2026-12-21. Completa a
+> decisão 0080 e o requisito 029.
 
 ## Contexto
 

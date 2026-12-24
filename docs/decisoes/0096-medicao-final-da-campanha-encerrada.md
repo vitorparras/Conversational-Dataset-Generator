@@ -1,7 +1,7 @@
 # 0096 — A medição final da campanha encerrada é aceita, e o alfa se esconde se ela mudou pouco
 
 > Decisão vigente. 2026-12-23. Substitui a 0088 e a 0093 só quanto à medição final da campanha
-> encerrada.
+> encerrada, e a 0088 e a 0094 só nos casos raros da seção "O que as telas somadas ainda devolvem".
 
 ## Contexto
 
@@ -24,8 +24,14 @@ as repetidas, que a tela não usa hoje, ou contra uma medição mais antiga que 
 mesma**, na aberta também: uma repetida pode ter tomado o lugar da medida, ou só entrado a mais.
 
 **O andamento e o parecer seguem pesando a final.** Se, com o que já mostraram, ela devolveria um
-grupo pequeno, some inteira (12 de 1.735 sorteios de base quase igual, limite 5), e o parecer fica
-pronto. A mesma conta esconde números a mais em 0,4% a 1,4% das encerradas e até 0,1% das abertas.
+grupo pequeno, some inteira, e o parecer fica pronto. Nas campanhas encerradas sorteadas:
+
+| Limite | Entre as finais com poucos itens a mais que a anterior | Entre todas as encerradas |
+|---|---|---|
+| 2 | 22 de 277 (7,9%) | 1,5% de 1.446 |
+| 3 | 30 de 570 (5,3%) | 1,6% de 1.934 |
+| 5 | 40 de 926 (4,3%) | 1,8% de 2.202 |
+| 10 | 66 de 1.533 (4,3%) | 1,9% de 3.393 |
 
 **O que se descobre.** De 24 itens, com 20 iguais, para 26, com 21: são 2 novos, e um divergiu. Só
 quem avalia o domínio vê, sem texto nem número de item, e quem leu os novos não aparece. Exceção
@@ -43,6 +49,29 @@ novos. Com duas categorias em 30% das leituras e a tabela anterior inteira conhe
 sem o alfa foi 0,1% de todos e 5,4% de algum. **Não é dado real.** O sorteio não tem repetidas nem
 pesa o andamento e o parecer, que contam por situação e motivo, nunca por categoria ou pessoa.
 
+## O que as telas somadas ainda devolvem
+
+O andamento, a concordância e o parecer, somados, passam pelos cortes em casos raros, aceitos aqui.
+Em campanhas sorteadas de 40 a 400 itens, com limites 2, 3, 5 e 10:
+
+| Campanhas | Com o caso | Só dizem que nada mais mudou | Devolvem 1 item |
+|---|---|---|---|
+| Encerradas | 4 de 22.277 | 2 | 2 |
+| Abertas | 2 de 29.609 | 2 | 0 |
+
+**Um que devolve 1 item, com limite 3 e 324 itens.** A medição mostra 15 medidos e 163 de uma
+leitura só. O andamento mostra 38 esperando outra leitura. O último parecer diz que faltam ler 183.
+Então 324 - 183 = 141 foram lidos por inteiro, e 163 - 38 = 125 deles são de uma pessoa só. Dos 16
+lidos por duas, 15 foram medidos: 1 ficou fora, porque alguém não o decidiu ou porque é repetido. O
+"sim" do parecer anterior já dava esse 1, como a
+[0094](0094-resposta-do-parecer-pode-devolver-contagem.md) aceita, se nada tivesse mudado desde o
+andamento; o último parecer tira a dúvida. No outro caso, com limite 2 e 179 itens, o 1 só sai com
+umas telas tomadas do mesmo momento e outras de momentos diferentes, o que a regra não pesa.
+
+**À parte, com limite 5 e 259 itens.** As medições já dizem que entraram 3 medidos e 2 repetidas. As
+divergências abertas vão de 125 + 115 - 230 = 10 para 259 - 247 = 12, e as medidas seguem com 35
+divergentes: as 2 repetidas novas divergiram. O sorteio destes números não a trouxe nenhuma vez.
+
 ## Alternativas recusadas
 
 - **Mostrar também o alfa.** É a coluna da direita: diz a categoria que a tela esconde.
@@ -57,4 +86,5 @@ decida uma divergência ou se esvazie um item: basta emitir outro. **Piora:** po
 ## O que reabre esta decisão
 
 Outra pessoa ler a concordância, exportação que não publique as medidas do conjunto final, anotação
-aceita depois do encerramento, ou a medida em dado real dar mais que a da tabela.
+aceita depois do encerramento, ou uma medida em dado real passar das destas tabelas. Também um caso
+em que as telas somadas devolvam mais de 1 item, ou digam qual item é, de quem ou de que categoria.

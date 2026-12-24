@@ -369,6 +369,22 @@ public sealed class MeasurementDisclosureTests
         Assert.Equal(exchanged is 0, shown.Categories[2].Result.Items is not null);
     }
 
+    // No other item repeats what comes back to a person, so an occurrence that takes a place in the base takes none here; few more that came back hide it all the same.
+    [Theory]
+    [InlineData(0, 8)]
+    [InlineData(1, null)]
+    public void PersonAgainstThemselvesIsToldWhenAnOccurrenceTakesAPlaceInTheBase(int more, int? told)
+    {
+        ItemReading[] Again(ItemReading[] readings, int count) => [.. readings.Where(reading => reading.Person == "P1").Take(count).Select(reading => reading with { SecondPass = true })];
+        var returning = new Dictionary<string, int> { ["P1"] = 9 };
+        ItemReading[] first = [.. Items(101, 40, "a", "a"), Readings.Of(201, "P1", "a") with { FirstOccurrence = 1 }, Readings.Of(201, "P2", "b") with { FirstOccurrence = 1 }];
+        ItemReading[] last = [.. first, .. Items(1, 1, "a", "a").Select(reading => reading with { FirstOccurrence = 1 })];
+
+        var shown = MeasurementDisclosure.Of([Measured([.. first, .. Again(first, 8)], [], returning), Measured([.. last, .. Again(first, 8 + more)], [], returning)], Limit)!;
+
+        Assert.Equal((41, null, told), (shown.Total.Items, shown.Alpha.Items, Assert.Single(shown.Consistency).Result.Items));
+    }
+
     // Counted the other way, the same readings exchange nothing: only what the base changed by is weighed.
     [Fact]
     public void OtherWayOfCountingTheRepeatedExchangesNoItem()

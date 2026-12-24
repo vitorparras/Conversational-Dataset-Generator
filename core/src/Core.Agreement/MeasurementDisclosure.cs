@@ -152,8 +152,9 @@ public sealed class MeasurementDisclosure
         ];
     }
 
+    // What comes back to a person is never one of the repeated, so no occurrence takes the place of another there.
     private ShownRow Consistency(PersonConsistency person) =>
-        new([person.Person], Count(one => one.Consistency.FirstOrDefault(other => other.Person == person.Person)?.All.Base.Items ?? 0).Shown(person.All.Total.Value));
+        new([person.Person], (Count(one => one.Consistency.FirstOrDefault(other => other.Person == person.Person)?.All.Base.Items ?? 0) with { Exchanged = false }).Shown(person.All.Total.Value));
 
     private static IReadOnlyList<CategoryCompany>? UsesOf(CampaignMeasurement measurement, string person) =>
         measurement.Diagnosis?.People.FirstOrDefault(one => one.Person == person)?.Categories;

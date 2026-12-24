@@ -22,6 +22,8 @@ public sealed class PersonRefusalsTextTests
             PersonRefusals.Deactivated(),
             PersonRefusals.FunctionUnchanged(),
             PersonRefusals.ChainBusy(),
+            PersonRefusals.RegistryNotEmpty(),
+            PersonRefusals.LastAdministrator(),
             PersonRefusals.Judge(new NewPerson(" ", PersonFunctions.Accepted[0]))!,
         };
 
@@ -36,6 +38,8 @@ public sealed class PersonRefusalsTextTests
                 (PersonOutcome.Deactivated, "A pessoa está desativada."),
                 (PersonOutcome.FunctionUnchanged, "A pessoa já tem essa função."),
                 (PersonOutcome.ChainBusy, ChainBusyWords),
+                (PersonOutcome.RegistryNotEmpty, "O cadastro já tem alguém; as pessoas seguintes entram pela rota com sessão."),
+                (PersonOutcome.LastAdministrator, "Última pessoa ativa com a função Administração técnica: desativá-la deixaria a instalação sem quem cria ou repõe pessoas."),
                 (PersonOutcome.NameInvalid, "O nome de uso não pode ser vazio nem ter espaço no começo ou no fim."),
             ],
             refusals.Select(refusal => (refusal.Outcome, refusal.Refusal)));

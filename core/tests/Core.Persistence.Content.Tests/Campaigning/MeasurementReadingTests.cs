@@ -90,6 +90,22 @@ public sealed class MeasurementReadingTests
     }
 
     [DatabaseFact]
+    public async Task ReadingOfTheWholeMaterialIsCountedApartFromTheItems()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = await ready.OpenAsync();
+        await ready.AgreeAsync(0);
+        var (conversation, part) = await ready.World.ConversationAsync();
+        _ = await ready.World.AssignAsync(part, ready.World.First);
+        await RecordAsync(ready, SeededAnnotations.Row(1, ready.World.First, item: null) with { BatchId = conversation });
+
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id));
+
+        var counted = MeasurementText.Parse(Assert.Single(await ready.KeptAsync(campaign.Id)).Results).All.Observed.Base;
+        Assert.Equal((1, 0, 1), (counted.Items, counted.SingleReading, counted.WholeMaterial));
+    }
+
+    [DatabaseFact]
     public async Task WhoDoesNotEvaluateReadsNoMeasurementAndLeavesNoReading()
     {
         await using var ready = await MeasurementCase.CreateAsync();

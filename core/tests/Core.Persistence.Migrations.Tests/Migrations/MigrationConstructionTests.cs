@@ -7,7 +7,7 @@ namespace Core.Persistence.Tests.Migrations;
 /// <summary>The runner and the version check are built over a data source and the steps, and neither can be missing.</summary>
 public sealed class MigrationConstructionTests
 {
-    private static readonly IReadOnlyList<MigrationStep> OneStep = [MigrationStep.Of(1, "0001-x", Encoding.UTF8.GetBytes("a"))];
+    private static IReadOnlyList<MigrationStep> OneStep => [MigrationStep.Of(1, "0001-x", Encoding.UTF8.GetBytes("a"))];
 
     [Fact]
     public void RunnerWithoutADataSourceIsADefect()

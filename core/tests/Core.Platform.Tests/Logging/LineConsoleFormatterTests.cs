@@ -10,7 +10,7 @@ public sealed class LineConsoleFormatterTests
     private const string Marker = "ZQX-MARKER-7731";
     private const string Timestamp = @"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z";
     private static readonly DateTimeOffset Now = new(2026, 10, 16, 12, 34, 56, 789, TimeSpan.Zero);
-    private static readonly LineConsoleFormatter Formatter = new(new FixedTimeProvider(Now));
+    private static LineConsoleFormatter Formatter => new(new FixedTimeProvider(Now));
 
     [Fact]
     public void TimestampIsTheClockInstantInUtcWithMilliseconds()

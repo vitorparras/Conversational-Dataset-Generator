@@ -12,7 +12,7 @@ public sealed class HttpItemRecognizerTests : IDisposable
 {
     private const int Hang = 60_000;
 
-    private static readonly ItemAnalysisRequest Item = ContractFixture.ReadItemRequest("accepted/item-request.json");
+    private static ItemAnalysisRequest Item => ContractFixture.ReadItemRequest("accepted/item-request.json");
 
     private readonly Recognition recognition = new();
 

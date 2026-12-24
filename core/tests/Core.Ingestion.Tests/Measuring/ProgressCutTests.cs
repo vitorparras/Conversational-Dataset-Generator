@@ -7,7 +7,7 @@ public sealed class ProgressCutTests
 {
     private const CampaignNumbers Everything = CampaignNumbers.Decided | CampaignNumbers.Waiting | CampaignNumbers.Twice | CampaignNumbers.Items | CampaignNumbers.Rest;
 
-    private static readonly SmallGroups Groups = new(everyoneTwice: true, 5);
+    private static SmallGroups Groups => new(everyoneTwice: true, 5);
 
     // Three decided hide, and one of the waiting and the rest with them: the larger stays.
     [Theory]

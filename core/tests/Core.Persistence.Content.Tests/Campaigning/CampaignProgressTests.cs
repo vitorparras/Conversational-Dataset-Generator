@@ -91,6 +91,9 @@ public sealed class CampaignProgressTests
         Assert.Equal(2, weighed.Count);
         Assert.Empty(weighed[0]);
         Assert.Equal([(true, true, new ToldCampaign(4, 0, 4, 4)), (false, true, new ToldCampaign(2, 0, 2, 4))], weighed[1].Select(one => (one.Base.EveryReplicated, one.EveryoneTwice, one.Beside!.At)));
+
+        // Every item is one when every occurrence counts; the item that repeats the first is not another when each message counts once.
+        Assert.Equal([(4, 0), (1, 1)], weighed[1].Select(one => MeasurementText.Parse(one.Results).All.Observed.Base).Select(counted => (counted.Items, counted.Replicated)));
     }
 
     [DatabaseFact]

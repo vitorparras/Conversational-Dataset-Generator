@@ -8,9 +8,9 @@ namespace Core.Persistence.Tests.People;
 [Trait("Category", "Database")]
 public sealed class PersonRegistryDatabaseTests : IClassFixture<PeopleDatabase>
 {
-    private static readonly string Annotation = PersonFunctions.Accepted[0];
-    private static readonly string Arbitration = PersonFunctions.Accepted[1];
-    private static readonly string Audit = PersonFunctions.Accepted[4];
+    private static string Annotation => PersonFunctions.Accepted[0];
+    private static string Arbitration => PersonFunctions.Accepted[1];
+    private static string Audit => PersonFunctions.Accepted[4];
 
     private readonly PeopleDatabase database;
 

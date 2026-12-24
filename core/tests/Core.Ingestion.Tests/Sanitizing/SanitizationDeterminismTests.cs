@@ -48,6 +48,13 @@ public sealed class SanitizationDeterminismTests
     public void TheVersionIsDerivedFromTheDeclaredStepsAloneAndNotFromTheProcess() =>
         Assert.Equal(DestinationsOnly, new SanitizationSteps([new DestinationsStep()]).Version);
 
+    /// <summary>The digest of "primeiro@1", a line break and "destinos@1": each step stands on its own line.</summary>
+    [Fact]
+    public void TheVersionOfTwoStepsReadsEachOnItsOwnLine() =>
+        Assert.Equal(
+            "0dc649b4a32385724d9aa536ef6056722191318a9ca1266413f794ef02b5fc3b",
+            new SanitizationSteps([FixedStep.Nothing("primeiro"), new DestinationsStep()]).Version);
+
     private static DecidedOccurrence Of(int kind, int start, int end) => kind switch
     {
         0 => Data(start, end),

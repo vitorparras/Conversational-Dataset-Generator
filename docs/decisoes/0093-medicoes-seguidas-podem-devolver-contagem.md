@@ -1,6 +1,8 @@
 # 0093 — Uma medição pode devolver, em poucos casos, o que a anterior escondeu
 
-> Decisão vigente. 2026-12-22. Substitui a 0088 só quanto a medições seguidas da mesma campanha.
+> Decisão substituída por [0096](0096-medicao-final-da-campanha-encerrada.md) quanto à medição
+> final da campanha encerrada. 2026-12-22. Substitui a 0088 só quanto a medições seguidas da mesma
+> campanha.
 
 ## Contexto
 

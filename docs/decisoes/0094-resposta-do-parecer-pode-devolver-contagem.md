@@ -1,6 +1,7 @@
 # 0094 — A resposta do parecer pode devolver, em poucos casos, uma contagem pequena
 
-> Decisão vigente. 2026-12-23. Substitui a 0088 só quanto às respostas do parecer.
+> Decisão substituída por [0096](0096-medicao-final-da-campanha-encerrada.md) quanto a casos raros
+> das telas somadas. 2026-12-23. Substitui a 0088 só quanto às respostas do parecer.
 
 ## Contexto
 

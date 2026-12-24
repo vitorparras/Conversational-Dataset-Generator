@@ -15,7 +15,7 @@ public enum MeasurementOutcome
     /// <summary>More than one campaign was asked for together, and their numbers do not add up.</summary>
     SeveralCampaigns,
 
-    /// <summary>The base changed by less than the limit since the last measurement, and the two together would tell who changed it.</summary>
+    /// <summary>The last measurement is already of these readings, or the campaign is open and the base changed by less than the limit since it, and the two together would tell who changed it.</summary>
     TooCloseToTheLast,
 
     /// <summary>The chain did not take the event.</summary>

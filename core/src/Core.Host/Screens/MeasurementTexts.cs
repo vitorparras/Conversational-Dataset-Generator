@@ -29,7 +29,7 @@ internal static class MeasurementTexts
     /// <summary>Why no number of a measurement is shown, in a sentence.</summary>
     internal static string WithheldOf(Concealment why) => why is Concealment.Small
         ? "A medição cobre poucos itens."
-        : "O andamento já mostrou contagens que, junto dos itens medidos, dariam a conta de poucos itens. Por isso nenhum número desta medição aparece.";
+        : "O andamento, um parecer ou outra medição já mostrou contagens que, junto dos itens medidos, dariam a conta de poucos itens. Por isso nenhum número desta medição aparece.";
 
     /// <summary>Why the numbers of two campaigns are not put side by side, in one sentence; none when they can be.</summary>
     /// <param name="before">The earlier campaign.</param>

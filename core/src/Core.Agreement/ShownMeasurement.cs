@@ -9,7 +9,7 @@ public sealed record ShownMeasurement
     /// <summary>The observed agreement with credit for the common part.</summary>
     public required ShownResult Partial { get; init; }
 
-    /// <summary>The coefficient of the campaign, beyond chance.</summary>
+    /// <summary>The coefficient of the campaign, beyond chance; hidden when the base changed by a few items since a measurement before.</summary>
     public required ShownResult Alpha { get; init; }
 
     /// <summary>The observed agreement on the principal, over the items it can be compared in.</summary>

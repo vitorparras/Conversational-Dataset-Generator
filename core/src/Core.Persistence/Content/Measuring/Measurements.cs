@@ -13,7 +13,8 @@ namespace Core.Persistence.Content.Measuring;
 
 /// <summary>
 /// The measurements of the campaigns: measures one over its original independent readings, keeps the numbers with the base they were made over, and reads what was kept. A measurement too close to
-/// the last one of the campaign is refused, since the two together would tell what the limit of the small slice hides.
+/// the last one is refused while the campaign is open, since the two together would tell what the limit of the small slice hides. Once it is closed nothing more
+/// is read, and the whole base is always measured.
 /// </summary>
 public sealed class Measurements
 {
@@ -78,10 +79,10 @@ public sealed class Measurements
 
     private static Bound Of(long campaign) => new("campaign", NpgsqlDbType.Bigint, campaign);
 
-    private static bool IsTooClose(LastMeasurement last, MeasuredCampaign measured, int limit) =>
+    private static bool IsTooClose(LastMeasurement last, MeasuredCampaign measured, bool closed, int limit) =>
         last.BaseDigest == measured.BaseDigest
             ? last.CountedThatWay
-            : !SuccessiveCountsRule.Replaces([.. last.Parts.Select(part => (long)part)], [.. measured.Parts.Select(part => (long)part)], limit);
+            : !closed && !SuccessiveCountsRule.Replaces([.. last.Parts.Select(part => (long)part)], [.. measured.Parts.Select(part => (long)part)], limit);
 
     /// <summary>Declares the person and answers their grant in force; none when they do not evaluate the domain.</summary>
     private static async Task<long?> GrantAsync(CustodyScope scope, CampaignAct act, CancellationToken cancellationToken)
@@ -116,7 +117,7 @@ public sealed class Measurements
             scope,
             ContentQueries.ReadMeasuredCampaign,
             [Of(campaign)],
-            row => (Suggestion: row.GetBoolean(0), AxisValues: LinesOf(row, 1), Later: row.GetInt32(2), Spans: row.GetInt32(3), Categories: LinesOf(row, 4), Counted: new CountedInDivergence(row.GetBoolean(5), row.GetBoolean(6), row.GetBoolean(7))),
+            row => (Suggestion: row.GetBoolean(0), AxisValues: LinesOf(row, 1), Later: row.GetInt32(2), Spans: row.GetInt32(3), Categories: LinesOf(row, 4), Counted: new CountedInDivergence(row.GetBoolean(5), row.GetBoolean(6), row.GetBoolean(7)), Closed: row.GetBoolean(8)),
             cancellationToken).ConfigureAwait(false);
         if (measured is not [var declared])
         {
@@ -131,7 +132,7 @@ public sealed class Measurements
             Categories = [.. declared.Categories.Select(written => written[(written.LastIndexOf('/') + 1)..])],
             Counted = declared.Counted,
         };
-        return new Material(campaign, measurable, declared.Later, declared.Spans);
+        return new Material(campaign, measurable, declared.Later, declared.Spans, declared.Closed);
     }
 
     private static async Task<LastMeasurement?> LastAsync(CustodyScope scope, Material material, CancellationToken cancellationToken)
@@ -213,7 +214,7 @@ public sealed class Measurements
                 }
 
                 var measured = measuring(material.Readings);
-                if (await LastAsync(scope, material, cancellationToken).ConfigureAwait(false) is { } last && IsTooClose(last, measured, request.Limit))
+                if (await LastAsync(scope, material, cancellationToken).ConfigureAwait(false) is { } last && IsTooClose(last, measured, material.Closed, request.Limit))
                 {
                     unwritten = MeasurementOutcome.TooCloseToTheLast;
                     return null;
@@ -299,5 +300,5 @@ public sealed class Measurements
 
     private sealed record LastMeasurement(IReadOnlyList<int> Parts, string BaseDigest, bool CountedThatWay);
 
-    private sealed record Material(long Campaign, CampaignReadings Readings, int LaterReadings, int SpanReadings);
+    private sealed record Material(long Campaign, CampaignReadings Readings, int LaterReadings, int SpanReadings, bool Closed);
 }

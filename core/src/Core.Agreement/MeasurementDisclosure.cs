@@ -2,8 +2,9 @@ namespace Core.Agreement;
 
 /// <summary>
 /// What may be told of a measurement kept, given the ones before it. A count below the limit of the small slice, or that changed by less than it since any of them, is hidden with its rate, and so
-/// is what would give it back. The items measured are told from the limit up, whatever they changed: what is kept is already weighed by them. They are hidden, and the whole measurement with them, when
-/// the progress had already told a count of the items read more than once that is a few items away from them: the screen that publishes last hides its number.
+/// is what would give it back. The items measured are told from the limit up, whatever they changed: what is kept is already weighed by them, save the last one of a closed campaign, which
+/// is told all the same, without the coefficient, which would say of which categories the few items more are. They are hidden, and the whole measurement with them, when the progress had already told a count of the items read more than once that is a few items away from them: the screen
+/// that publishes last hides its number.
 /// </summary>
 public sealed class MeasurementDisclosure
 {
@@ -12,8 +13,17 @@ public sealed class MeasurementDisclosure
     private readonly IReadOnlyList<CampaignMeasurement> measurements;
     private readonly CampaignMeasurement last;
     private readonly int limit;
+    private readonly bool exchanged;
 
-    private MeasurementDisclosure(IReadOnlyList<CampaignMeasurement> measurements, int limit) => (this.measurements, last, this.limit) = (measurements, measurements[^1], limit);
+    private MeasurementDisclosure(IReadOnlyList<CampaignMeasurement> measurements, int limit)
+    {
+        (this.measurements, last, this.limit) = (measurements, measurements[^1], limit);
+
+        // The first occurrence of a message, read after the others, takes the place of the one measured: with the base about the same, only the repeated say that it may have happened, and not how often.
+        var now = last.All.Observed.Base;
+        exchanged = measurements.Select(one => one.All.Observed.Base).Any(before =>
+            before.ReplicatedCounting == now.ReplicatedCounting && before.Replicated != now.Replicated && Math.Abs(before.Items - now.Items) < limit);
+    }
 
     /// <summary>The last of the measurements as it may be told; none when its base is hidden, since every result has it.</summary>
     /// <param name="measurements">The measurements of one campaign, from the first to the one told.</param>
@@ -66,7 +76,7 @@ public sealed class MeasurementDisclosure
         {
             Total = OverAll(observed.Total.Value),
             Partial = OverAll(observed.Partial.Value),
-            Alpha = OverAll(last.All.Alpha.Overlap.Value),
+            Alpha = whole.Shown(last.All.Alpha.Overlap.Value),
             Principal = whole.Minus(tied).Shown(observed.Principal.Observed.Value, hiddenPairs.Contains(Tied)),
             Dimensions = [.. last.All.Dimensions.Axes.Select(axis => Dimension(axis, whole))],
             SingleReading = Count(one => one.All.Observed.Base.SingleReading).Shown(null),
@@ -142,8 +152,9 @@ public sealed class MeasurementDisclosure
         ];
     }
 
+    // What comes back to a person is never one of the repeated, so no occurrence takes the place of another there.
     private ShownRow Consistency(PersonConsistency person) =>
-        new([person.Person], Count(one => one.Consistency.FirstOrDefault(other => other.Person == person.Person)?.All.Base.Items ?? 0).Shown(person.All.Total.Value));
+        new([person.Person], (Count(one => one.Consistency.FirstOrDefault(other => other.Person == person.Person)?.All.Base.Items ?? 0) with { Exchanged = false }).Shown(person.All.Total.Value));
 
     private static IReadOnlyList<CategoryCompany>? UsesOf(CampaignMeasurement measurement, string person) =>
         measurement.Diagnosis?.People.FirstOrDefault(one => one.Person == person)?.Categories;
@@ -152,14 +163,14 @@ public sealed class MeasurementDisclosure
 
     private static string Key(string first, string second) => first + Between + second;
 
-    private TrackedCount Count(Func<CampaignMeasurement, int> count) => new([.. measurements.Select(count)], limit);
+    private TrackedCount Count(Func<CampaignMeasurement, int> count) => new([.. measurements.Select(count)], limit) { Exchanged = exchanged };
 
     /// <summary>The rows any of the measurements has, each with its count in all of them.</summary>
     private SortedDictionary<string, TrackedCount> Rows(Func<CampaignMeasurement, IEnumerable<(string Key, int Items)>> rows)
     {
         var tables = measurements.Select(one => rows(one).ToDictionary(row => row.Key, row => row.Items, StringComparer.Ordinal)).ToList();
         return new SortedDictionary<string, TrackedCount>(
-            tables.SelectMany(table => table.Keys).Distinct().ToDictionary(key => key, key => new TrackedCount([.. tables.Select(table => table.GetValueOrDefault(key))], limit)),
+            tables.SelectMany(table => table.Keys).Distinct().ToDictionary(key => key, key => new TrackedCount([.. tables.Select(table => table.GetValueOrDefault(key))], limit) { Exchanged = exchanged }),
             StringComparer.Ordinal);
     }
 }

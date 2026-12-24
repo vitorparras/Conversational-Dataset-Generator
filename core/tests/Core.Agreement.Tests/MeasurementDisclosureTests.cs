@@ -315,8 +315,104 @@ public sealed class MeasurementDisclosureTests
     {
         var shown = MeasurementDisclosure.Of([Measured(Items(1, 50, "a", "a")), Measured(Items(1, 52, "a", "a"))], Limit)!;
 
-        Assert.Equal((52, 52, 52), (shown.Total.Items, shown.Partial.Items, shown.Alpha.Items));
-        Assert.Equal(Together, shown.Principal);
+        Assert.Equal((52, 52), (shown.Total.Items, shown.Partial.Items));
+        Assert.Equal((Together, Together), (shown.Alpha, shown.Principal));
+    }
+
+    // Over a few items more, the coefficient would say of which categories they are.
+    [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, false)]
+    [InlineData(Limit - 1, false)]
+    [InlineData(Limit, true)]
+    public void CoefficientIsToldOnlyWhenTheBaseDidNotChangeLittle(int more, bool told)
+    {
+        ItemReading[] first = [.. Items(1, 20, "a", "a"), .. Items(21, 10, "b", "b"), .. Items(31, 10, "a", "b")];
+
+        var shown = MeasurementDisclosure.Of([Measured(first), Measured([.. first, .. Items(41, more, "b", "b")])], Limit)!;
+
+        Assert.Equal((40 + more, told ? 40 + more : null), (shown.Partial.Items, shown.Alpha.Items));
+        Assert.Equal(told, shown.Alpha.Value is not null);
+    }
+
+    // The first occurrence of a message, read last, takes the place of the one measured before: the base stays, and every value that changes changes by that item. How many more are repeated does not say
+    // how many took a place, and the measurement of before may not be the last one, when that counted the other way.
+    [Theory]
+    [InlineData(1, 0, 0, false)]
+    [InlineData(1, Limit, 0, false)]
+    [InlineData(Limit, 0, 0, false)]
+    [InlineData(1, 0, Limit - 1, false)]
+    [InlineData(1, 0, Limit, true)]
+    [InlineData(0, 0, 0, true)]
+    public void OccurrencesThatTakeThePlaceOfTheOnesMeasuredHideTheValuesOverTheBase(int exchanged, int repeated, int more, bool told)
+    {
+        ItemReading[] first =
+        [
+            .. Items(101, 20, "a", "a"), .. Items(121, 20, "b", "b"), .. Items(141, 20, "c", "c"),
+            .. Items(201, Limit, "a", "b").Select(reading => reading with { FirstOccurrence = reading.Item - 200 }),
+        ];
+        ItemReading[] last =
+        [
+            .. first, .. Items(1, exchanged, "a", "c").Select(reading => reading with { FirstOccurrence = reading.Item }),
+            .. Items(301, repeated, "a", "a").Select(reading => reading with { FirstOccurrence = 101 }), .. Items(401, more, "c", "c"),
+        ];
+
+        var shown = MeasurementDisclosure.Of([Measured(first), Every(first), Measured(last)], Limit)!;
+
+        var whole = 60 + Limit + more;
+        int? items = told ? whole : null;
+        Assert.Equal((whole, whole), (shown.Total.Items, shown.Partial.Items));
+        Assert.Equal((items, items), (shown.Alpha.Items, shown.Principal.Items));
+        Assert.All([.. shown.WithoutAccepted, Assert.Single(shown.Pairs).Result], result => Assert.Equal(told, result.Items is not null));
+
+        // The one that took a place moved a category by one, which hides another with it.
+        Assert.Equal(exchanged is 0, shown.Categories[2].Result.Items is not null);
+    }
+
+    // No other item repeats what comes back to a person, so an occurrence that takes a place in the base takes none here; few more that came back hide it all the same.
+    [Theory]
+    [InlineData(0, 8)]
+    [InlineData(1, null)]
+    public void PersonAgainstThemselvesIsToldWhenAnOccurrenceTakesAPlaceInTheBase(int more, int? told)
+    {
+        ItemReading[] Again(ItemReading[] readings, int count) => [.. readings.Where(reading => reading.Person == "P1").Take(count).Select(reading => reading with { SecondPass = true })];
+        var returning = new Dictionary<string, int> { ["P1"] = 9 };
+        ItemReading[] first = [.. Items(101, 40, "a", "a"), Readings.Of(201, "P1", "a") with { FirstOccurrence = 1 }, Readings.Of(201, "P2", "b") with { FirstOccurrence = 1 }];
+        ItemReading[] last = [.. first, .. Items(1, 1, "a", "a").Select(reading => reading with { FirstOccurrence = 1 })];
+
+        var shown = MeasurementDisclosure.Of([Measured([.. first, .. Again(first, 8)], [], returning), Measured([.. last, .. Again(first, 8 + more)], [], returning)], Limit)!;
+
+        Assert.Equal((41, null, told), (shown.Total.Items, shown.Alpha.Items, Assert.Single(shown.Consistency).Result.Items));
+    }
+
+    // Counted the other way, the same readings exchange nothing: only what the base changed by is weighed.
+    [Fact]
+    public void OtherWayOfCountingTheRepeatedExchangesNoItem()
+    {
+        ItemReading[] readings = [.. Items(1, 40, "a", "a"), .. Repeated(41, 2), .. Alone(51, 10)];
+
+        var shown = MeasurementDisclosure.Of([Every(readings), Measured(readings)], Limit)!;
+
+        Assert.Equal((40, null, 10), (shown.Total.Items, shown.Alpha.Items, shown.SingleReading.Items));
+    }
+
+    // Of 24, 4 apart; of 26, 5: the two more are told, and nothing says of whom or of which category they are.
+    [Fact]
+    public void LastMeasurementAFewItemsAfterTellsTheBaseAndHidesWhatChangedLittle()
+    {
+        ItemReading[] first = [.. Items(1, 14, "a", "a"), .. Items(15, 6, "b", "b"), .. Items(21, 4, "a", "b")];
+        ItemReading[] last = [.. first, .. Items(25, 1, "a", "a"), .. Items(26, 1, "a", "b")];
+
+        var shown = MeasurementDisclosure.Of([Measured(first), Measured(last)], Limit)!;
+
+        Assert.Equal((new ShownResult(Fraction.Of(21, 26), 26, Concealment.None), 26), (shown.Total, shown.Partial.Items));
+        Assert.All(
+            [shown.Alpha, shown.Principal, .. shown.WithoutAccepted, .. shown.Dimensions.Concat(shown.Categories).Concat(shown.Pairs).Concat(shown.Uses).Select(row => row.Result)],
+            result => Assert.Null(result.Items));
+        Assert.Empty(shown.Swaps);
+        Assert.True(shown.HidesSwaps);
+        Assert.NotEmpty(shown.Categories);
+        Assert.NotEmpty(shown.Uses);
     }
 
     [Theory]
@@ -406,6 +502,8 @@ public sealed class MeasurementDisclosureTests
                 Categories = categories ?? [],
                 Returning = returning ?? [],
             });
+
+    private static CampaignMeasurement Every(ItemReading[] readings) => CampaignMeasure.Of(readings, new CampaignConventions(ReplicatedCounting.Every, [], SuggestionOffered: true));
 
     private static ItemReading[] Items(int first, int count, string one, string other) =>
         [.. Enumerable.Range(first, count).SelectMany(item => new[] { Readings.Of(item, "P1", one), Readings.Of(item, "P2", other) })];

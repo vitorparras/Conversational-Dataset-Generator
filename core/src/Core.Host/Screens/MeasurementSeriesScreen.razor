@@ -11,7 +11,7 @@
     <tbody role="rowgroup">
         @foreach (var told in View.Told)
         {
-            <ResultRow Columns="Columns" Names="[ReversalMark.DayOf(told.Kept.MeasuredAt)]" Values="[told.Shown?.Partial.Value, told.Shown?.Alpha.Value]" Result="told.Shown?.Partial ?? new ShownResult(null, null, told.Withheld)" Reliable="View.Reliable" />
+            <ResultRow Columns="Columns" Names="[ReversalMark.DayOf(told.Kept.MeasuredAt)]" Values="[told.Shown?.Partial.Value, told.Shown?.Alpha.Value]" Result="told.Shown?.Partial ?? new ShownResult(null, null, told.Withheld)" HidesLast="told.Shown?.Alpha.Items is null" Reliable="View.Reliable" />
         }
     </tbody>
 </DataTable>

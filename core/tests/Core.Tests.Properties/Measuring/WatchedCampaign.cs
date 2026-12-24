@@ -110,7 +110,7 @@ internal sealed class WatchedCampaign(DrawnCampaign campaign, int limit)
     {
         long Count(Func<Standing, bool> counts) => items.Count(counts);
         var whole = new MeasuredCounts(Count(item => item.Measured), Count(item => item.Measured && item.Diverged), Count(item => item.Single), Count(item => item.LeftUndecided), Count(item => item.StoodFor), false);
-        if (_measurements.Count > 0 && Moves(whole.Items, _measurements[^1].Whole.Items, limit))
+        if (moment < campaign.Closed && _measurements.Count > 0 && Moves(whole.Items, _measurements[^1].Whole.Items, limit))
         {
             return;
         }

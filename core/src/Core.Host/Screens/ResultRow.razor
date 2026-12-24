@@ -8,7 +8,7 @@
     }
     @for (var index = 0; index < Values.Count; index++)
     {
-        <td data-header="@Columns[Names.Count + index]" role="cell">@(Result.Items is null ? Hidden : @<text>@MeasurementTexts.ValueOf(Values[index])</text>)</td>
+        <td data-header="@Columns[Names.Count + index]" role="cell">@(Result.Items is null || (HidesLast && index == Values.Count - 1) ? Hidden : @<text>@MeasurementTexts.ValueOf(Values[index])</text>)</td>
     }
     <td data-header="@Columns[^1]" role="cell">
         @if (Result.Items is { } items)
@@ -43,6 +43,10 @@
     /// <summary>The base, and whether it and its values are hidden.</summary>
     [Parameter, EditorRequired]
     public ShownResult Result { get; set; } = null!;
+
+    /// <summary>Whether the last of the values is hidden while the others and the base are told.</summary>
+    [Parameter]
+    public bool HidesLast { get; set; }
 
     /// <summary>The items from which the values are reliable; none for a count alone.</summary>
     [Parameter]

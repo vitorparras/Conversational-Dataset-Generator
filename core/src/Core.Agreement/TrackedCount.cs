@@ -8,8 +8,11 @@ internal sealed record TrackedCount(IReadOnlyList<int> Readings, int Limit)
     /// <summary>Zero is not small: it says nothing of any item.</summary>
     public bool IsSmall => Now > 0 && Now < Limit;
 
+    /// <summary>Whether a few of the items counted may have taken the place of others since a measurement before, which the count does not say and what is calculated over it may.</summary>
+    public bool Exchanged { get; init; }
+
     /// <summary>Whether telling it gives away a few items, by itself or by the difference to any measurement before.</summary>
-    public bool GivesAway => IsSmall || Readings.Any(before => before != Now && Math.Abs(Now - before) < Limit);
+    public bool GivesAway => IsSmall || Exchanged || Readings.Any(before => before != Now && Math.Abs(Now - before) < Limit);
 
     public TrackedCount Minus(TrackedCount other) => this with { Readings = [.. Readings.Zip(other.Readings, (one, less) => one - less)] };
 

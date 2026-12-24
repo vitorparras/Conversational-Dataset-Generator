@@ -218,6 +218,22 @@ public sealed partial class MeasurementScreensRenderTests
         Assert.Equal([ProgressScreen.Hidden, ProgressScreen.Hidden], RowsOf(page, "companhia").Take(2).Select(row => Cells(row)[^1]));
     }
 
+    // Of 24 and then 26: the partial and the base stay, and the coefficient of the last one is marked hidden in the summary and in the series.
+    [Fact]
+    public async Task CoefficientOverAFewItemsMoreIsHiddenOnEveryScreenThatHasIt()
+    {
+        CampaignReading[] first = [.. Items(1, 14, A, A), .. Items(15, 6, B, B), .. Items(21, 4, A, B)];
+        var view = View(first, [.. first, .. Items(25, 1, A, A), .. Items(26, 1, A, B)]);
+
+        var series = await PageAsync(typeof(MeasurementSeriesScreen), view);
+        var summary = await PageAsync(typeof(MeasurementScreen), view);
+
+        var rows = RowsOf(series, "medicoes").ConvertAll(Cells);
+        Assert.Equal([("0,81", ProgressScreen.Hidden, true), ("0,83", MeasurementTexts.ValueOf(view.Told[1].Shown!.Alpha.Value), true)], rows.Select(row => (row[1], row[2], Counted().IsMatch(row[3]))));
+        Assert.Single(series.QuerySelectorAll("td .mark--hidden"));
+        Assert.Equal(ProgressScreen.Hidden, Cells(RowsOf(summary, "resultado-da-medicao")[2])[1]);
+    }
+
     [Fact]
     public async Task EveryCountTheProgressToldIsWeighed()
     {

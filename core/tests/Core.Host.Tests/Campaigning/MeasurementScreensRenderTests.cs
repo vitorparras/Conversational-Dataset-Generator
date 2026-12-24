@@ -294,7 +294,7 @@ public sealed partial class MeasurementScreensRenderTests
 
     [Theory]
     [InlineData(MeasurementScreen.Measured, "a medição foi guardada.")]
-    [InlineData(MeasurementScreen.TooSoon, "poucos itens novos desde 10/12/2026; a medição anterior continua valendo.")]
+    [InlineData(MeasurementScreen.TooSoon, "nenhum ou poucos itens novos desde 10/12/2026; a medição anterior continua valendo.")]
     [InlineData("zqx", null)]
     public async Task WhatBecameOfTheRequestIsSaid(string result, string? said)
     {

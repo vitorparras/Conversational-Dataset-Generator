@@ -66,6 +66,7 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   pessoas aparecem pelo código da campanha, e nenhuma visão diz que o número aprova ou reprova.
   O aviso do que houve com a medição pedida, mesmo recusada, vem acima do resumo, na mesma página.
   Por poucos itens novos, só a campanha aberta recusa; a que já é das leituras atuais não se repete.
+  O aviso é um só, "nenhum ou poucos itens novos desde" o dia da anterior, e não diz qual dos dois.
   Na final com poucos itens novos, o alfa sai escondido no resumo, em "Medições anteriores" e no
   parecer, e a parcial fica. Se, com o que o andamento e o parecer já mostraram, ela
   devolveria poucos itens, nenhum número dela aparece, e a tela diz por quê.

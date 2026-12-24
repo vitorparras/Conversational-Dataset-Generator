@@ -4,7 +4,7 @@
 
 ## Contexto
 
-Na execução manual 51320623106, 18 das 48 partes de `Core.Persistence.Content`, a de
+Na execução agendada 51320623106, 18 das 48 partes de `Core.Persistence.Content`, a de
 `Core.Agreement` e uma das 4 de `Core.Persistence.Migrations` passaram dos 20 minutos da
 [017](../operacao/017-teste-de-mutacao.md). Nos logs das partes reprovadas de Content:
 

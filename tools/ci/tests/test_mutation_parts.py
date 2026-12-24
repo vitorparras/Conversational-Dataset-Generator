@@ -500,7 +500,7 @@ class UnionOfThePartsTests(unittest.TestCase):
 
 
 class RepositoryAreaTests(unittest.TestCase):
-    def test_the_content_areas_of_the_repository_run_in_their_parts(self) -> None:
+    def test_the_areas_of_the_repository_run_in_their_parts(self) -> None:
         root = fakes.CI.parents[1]
         areas = {a.prefix: a for a in areas_doc.read_areas(root).areas}
 
@@ -511,6 +511,9 @@ class RepositoryAreaTests(unittest.TestCase):
         self.assertEqual(areas["Core.Persistence.Content.Reading"].parts, 6)
         self.assertEqual(areas["Core.Persistence.Ingestion"].parts, 14)
         self.assertEqual(areas["Core.Persistence.Migrations"].parts, 4)
+        self.assertEqual(areas["Core.Persistence.Custody"].parts, 3)
+        self.assertEqual(areas["Core.Persistence.People"].parts, 3)
+        self.assertEqual(areas["Core.Agreement"].parts, 4)
         self.assertEqual(areas["Core.Ingestion"].parts, 18)
 
     def test_the_analysis_of_the_host_is_mutated_against_a_project_of_its_own(self) -> None:

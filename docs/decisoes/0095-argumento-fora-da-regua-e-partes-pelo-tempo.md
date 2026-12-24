@@ -55,10 +55,10 @@ Stryker.
 |---|---|
 | Só aumentar as partes de Content | Com 126, mais do que cabe na matriz, a pior ainda daria uns 24 minutos |
 | Contar os blocos que sobram | Muda a nota de cada área sem que o código ou o teste mude |
-| Content em 48 partes | Na execução 51372105541, já sem o argumento, 9 delas ainda passaram dos 20 minutos |
+| Content em 48 partes | Na execução 51372105541, já sem o argumento, 12 delas ainda passaram dos 20 minutos |
 | `fsync=off` em todos os testes | A soma dos testes com banco cai só 1,4 %, e o pull request deixa de provar a escrita em disco |
 | Compilar os testes antes do passo | Tira 30 s do relógio sem reduzir trabalho: na prática, afrouxa o teto |
-| Só repartir pelo tempo, com os membros inteiros | O maior membro de Content leva 18 minutos de teste, mais os 9 do preparo |
+| Só repartir pelo tempo, com os membros inteiros | O maior membro de Content leva 20 minutos de teste, mais os 9 do preparo |
 | Subir o teto de 20 minutos | Muda a régua, e a causa é o que ela roda à toa |
 
 ## Medição

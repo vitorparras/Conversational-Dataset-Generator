@@ -48,11 +48,13 @@ manual e commit]** e os alertas do CodeQL, do Dependabot e do SonarCloud zerados
   descobre por ela, e em que casos raros as três telas somadas devolvem 1 ou 2 itens.
 - Quem alcança a medição e o Andamento de um domínio: só quem tem a Avaliação nele, como diz o
   [029](../requisitos/029-metrica-sem-texto.md). A recusa à Arbitragem do mesmo domínio tem teste nas
-  duas telas (#1556).
+  duas telas (#1556) e no parecer (#1555), e a função que as rotas da medição e do parecer pedem tem
+  teste próprio (#1559).
 - Analisadores nos testes: 25 achados, todos corrigidos no código dos testes, sem supressão nova
   (#1555), como pede a [0076](../decisoes/0076-analisadores-nos-testes-ao-fim-da-fase.md).
 - Divergências abertas, vistas pelo andamento junto da concordância (#1549): **[a preencher]**.
 - Item esvaziado entre uma tela e outra do andamento (#1550): **[a preencher]**.
+- Divergência repetida, contada no parecer e não na medição (#1558): **[a preencher]**.
 
 **Antes do uso real, a #1499 tem de estar concluída** ([fase 9](009-exportacao.md)): gravar um
 verbete confere o exemplo contra todos os itens do domínio, e os 10 segundos aceitos para isso

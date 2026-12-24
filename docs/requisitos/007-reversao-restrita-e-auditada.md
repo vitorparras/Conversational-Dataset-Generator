@@ -2,8 +2,8 @@
 
 > Norma vigente. 2026-10-04.
 
-**Voltar de um rótulo à identidade só acontece sob autorização para uma finalidade declarada, deixa
-registro que não se apaga, e é o único caminho de volta que o sistema oferece.**
+**Voltar de um marcador à identidade só acontece sob autorização para uma finalidade declarada,
+deixa registro que não se apaga, e é o único caminho de volta que o sistema oferece.**
 
 ## Por que existe
 

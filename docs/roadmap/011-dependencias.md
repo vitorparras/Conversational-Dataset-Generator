@@ -25,7 +25,7 @@ código contra si mesmo — consequência declarada da decisão
 **Sanitização antes de pseudonimização.** Posição calculada sobre texto que ainda vai mudar aponta
 para outro trecho depois, e é disso que
 [009](../requisitos/009-anotacao-de-trecho-estavel.md) depende. Invertida, a normalização ainda pode
-deformar o rótulo que substituiu a identidade, sem saber que aquilo era um rótulo.
+deformar o marcador que substituiu a identidade, sem saber que aquilo era um marcador.
 
 **Pseudonimização antes de a coluna em claro receber material real.** A decisão
 [0003](../decisoes/0003-cifra-em-repouso.md) aceita texto sanitizado em claro porque a ligação com a

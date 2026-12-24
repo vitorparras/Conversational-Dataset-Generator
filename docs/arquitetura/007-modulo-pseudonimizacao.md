@@ -3,8 +3,8 @@
 > Descrição. 2026-10-04.
 > Estado no código: a pseudonimização está em `core/src/Core.Ingestion/Pseudonymizing/` e a reversão, em `core/src/Core.Persistence/Content/Reversal/`. Ver a [pseudonimização](../roadmap/005-pseudonimizacao.md).
 
-Pseudonimizar aqui não é apagar. É trocar o que identifica uma pessoa por um rótulo que se mantém o
-mesmo em todo o escopo, de modo que a conversa continue fazendo sentido depois.
+Pseudonimizar aqui não é apagar. É trocar o que identifica uma pessoa por um marcador que se mantém
+o mesmo em todo o escopo, de modo que a conversa continue fazendo sentido depois.
 
 Apagar seria mais seguro e inútil: um diálogo em que todos os nomes viraram a mesma marca não diz
 quem respondeu a quem, e deixa de ser material analisável. A garantia tem duas metades que se
@@ -13,7 +13,7 @@ tensionam — a identidade não sobrevive, e a relação sim
 outra é defeito, não ajuste.
 
 Consome o texto sanitizado e os trechos cujo destino é pseudonimizar. Produz o texto
-pseudonimizado, os participantes como rótulos estáveis, e o mapa de reversão, cifrado
+pseudonimizado, os participantes como marcadores estáveis, e o mapa de reversão, cifrado
 ([0003](../decisoes/0003-cifra-em-repouso.md)) com finalidade e domínio próprios no rótulo de
 derivação da chave ([0013](../decisoes/0013-chave-de-cifra-por-dominio.md)).
 
@@ -25,19 +25,19 @@ como pessoa, como lugar ou como nada sempre foi decisão do núcleo
 
 ## Estável na conversa, e só nela
 
-O mesmo participante é o mesmo rótulo em toda a conversa; participantes distintos têm rótulos
+O mesmo participante é o mesmo marcador em toda a conversa; participantes distintos têm marcadores
 distintos, exceto os homônimos da mesma conversa, limite declarado da
 [0060](../decisoes/0060-correferencia-na-resposta-da-fronteira.md). O escopo dessa estabilidade é
-a conversa, e ela não a atravessa: um rótulo nunca se repete em outra conversa, de nenhum domínio
+a conversa, e ela não a atravessa: um marcador nunca se repete em outra conversa, de nenhum domínio
 ([0057](../decisoes/0057-escopo-do-marcador-e-a-conversa.md)). Ligar conversas exige saber que dois
 nomes são a mesma pessoa, e o material só traz o nome salvo por quem exportou; entre domínios,
-rótulo comum seria ainda uma ligação entre acervos que sobreviveria à exportação
+marcador comum seria ainda uma ligação entre acervos que sobreviveria à exportação
 ([0006](../decisoes/0006-dominios-coexistem.md)).
 
-O rótulo é atribuído, nunca calculado a partir do original. Não carrega inicial, tamanho nem posição
-alfabética — se carregasse, quem tivesse o texto e uma lista de nomes prováveis reverteria por
-tentativa, sem tocar no mapa. O tipo da menção, em troca, continua reconhecível: pessoa, lugar e
-organização se distinguem entre si depois da troca.
+O marcador é atribuído, nunca calculado a partir do original. Não carrega inicial, tamanho nem
+posição alfabética — se carregasse, quem tivesse o texto e uma lista de nomes prováveis reverteria
+por tentativa, sem tocar no mapa. O tipo da menção, em troca, continua reconhecível: pessoa, lugar
+e organização se distinguem entre si depois da troca.
 
 ## A volta
 

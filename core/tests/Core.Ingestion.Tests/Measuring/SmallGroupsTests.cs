@@ -185,6 +185,15 @@ public sealed class SmallGroupsTests
         Assert.Equal(givesBack, new SmallGroups(everyoneTwice: false, 5).GivenBackBy([new CampaignScreen(now with { Items = before })], new CampaignScreen(now)));
     }
 
+    // The one item somebody waited for lost its text, and the limit rose since it was told: a campaign with nothing left has no group to give back.
+    [Fact]
+    public void CampaignLeftWithNothingGivesNoGroupBack()
+    {
+        var before = new CampaignScreen(new ToldCampaign(0, 1, 0, 1, CampaignNumbers.Waiting));
+
+        Assert.False(new SmallGroups(everyoneTwice: false, 5).GivenBackBy([before], new CampaignScreen(new ToldCampaign(0, 0, 0, 0, CampaignNumbers.Items))));
+    }
+
     [Fact]
     public void CampaignOfFewItemsTellsItsZerosAlone()
     {

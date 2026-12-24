@@ -9,5 +9,5 @@ internal static class TestConditions
     internal const string Middle = "intermediaria";
     internal const string Loosest = "permissiva";
 
-    internal static OriginConditions Known { get; } = OriginConditions.Of([Strictest, Middle, Loosest]);
+    internal static OriginConditions Known => OriginConditions.Of([Strictest, Middle, Loosest]);
 }

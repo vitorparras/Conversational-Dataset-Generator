@@ -91,6 +91,8 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   quantos itens faltam e quantas divergências estão abertas, que ainda se arbitram depois dele. O
   item com divergência que ainda espera a leitura de mais uma pessoa entra nas duas contagens.
   Quantos itens ainda voltariam à mesma pessoa, a tela não diz.
+  Na conferência e na situação, a porcentagem dos que voltam é dos itens de cada pessoa, sem total,
+  como o sorteio faz ([008](008-modulo-anotacao.md)); a dos em dupla é de todos os itens, com total.
   Declarar e abrir são um ato só, e cada domínio tem uma aberta por vez. O endereço da conferência,
   aberto direto, leva à declaração. O total de itens da situação é o da abertura; os esvaziados
   depois são ditos à parte.

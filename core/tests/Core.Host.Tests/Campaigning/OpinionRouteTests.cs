@@ -80,11 +80,13 @@ public sealed class OpinionRouteTests
 
         var missing = await AnswerAsync(host, HttpMethod.Get, "/zqx-nao-existe-6250", arbiter);
         var read = await AnswerAsync(host, HttpMethod.Get, ScreenPaths.Opinion, arbiter);
+        var unknown = await AnswerAsync(host, HttpMethod.Post, "/zqx-nao-existe-6250", arbiter, await FormAsync(world));
         var asked = await AnswerAsync(host, HttpMethod.Post, ScreenPaths.OpinionNew, arbiter, await FormAsync(world));
 
         Assert.Equal(HttpStatusCode.OK, (await AnswerAsync(host, HttpMethod.Get, ScreenPaths.Opinion, evaluator)).Status);
         Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound), (read.Status, asked.Status));
         Assert.Equal((missing.Status, missing.Location, missing.Page), (read.Status, read.Location, read.Page));
+        Assert.Equal((unknown.Status, unknown.Location, unknown.Page), (asked.Status, asked.Location, asked.Page));
         Assert.Equal("1", await world.ScalarAsync(Kept));
     }
 

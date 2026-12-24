@@ -113,11 +113,13 @@ public sealed class MeasurementRouteTests
         var missing = await AnswerAsync(host, HttpMethod.Get, Missing, arbiter);
         var listed = await AnswerAsync(host, HttpMethod.Get, ScreenPaths.Measurement, arbiter);
         var read = await AnswerAsync(host, HttpMethod.Get, $"{ScreenPaths.Measurement}/{campaign}", arbiter);
+        var unknown = await AnswerAsync(host, HttpMethod.Post, Missing, arbiter, form);
         var measured = await AnswerAsync(host, HttpMethod.Post, ScreenPaths.MeasurementNew, arbiter, form);
 
         Assert.Equal(Enumerable.Repeat(HttpStatusCode.NotFound, 4), [missing.Status, listed.Status, read.Status, measured.Status]);
         Assert.Equal((missing.Location, missing.Page), (listed.Location, listed.Page));
         Assert.Equal((missing.Location, missing.Page), (read.Location, read.Page));
+        Assert.Equal((unknown.Status, unknown.Location, unknown.Page), (measured.Status, measured.Location, measured.Page));
         Assert.Equal((string.Empty, "0"), (await world.ScalarAsync(Readings), await world.ScalarAsync(Kept)));
         Assert.Equal(HttpStatusCode.OK, (await AnswerAsync(host, HttpMethod.Get, ScreenPaths.Measurement, evaluator)).Status);
     }

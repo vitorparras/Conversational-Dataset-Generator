@@ -20,4 +20,4 @@
   caminhos de cada grupo não mudou a resposta em 605.930 sorteios de contagens possíveis, com
   itens esvaziados entre as telas: é simulação, não prova. Fica vivo, sem ser equivalente,
   `Repeated` sem a negação em `CampaignScreen`: com itens esvaziados entre as telas, a resposta já
-  depende da ordem em que os caminhos são montados, e um teste só fixaria essa ordem
+  depende da ordem em que os caminhos são montados, e um teste só fixaria essa ordem (issue #1550)

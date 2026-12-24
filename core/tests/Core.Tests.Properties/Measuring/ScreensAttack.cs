@@ -135,9 +135,9 @@ internal static class ScreensAttack
             [.. Enumerable.Range(0, counted.Length).Select(way => takes(way) ? (sbyte)1 : (sbyte)0).Chunk(Vector<sbyte>.Count).Select(some => new Vector<sbyte>([.. some, .. new sbyte[Vector<sbyte>.Count - some.Length]]))];
 
         IEnumerable<int> WaysOf(Vector<sbyte>[] ways) => Enumerable.Range(0, counted.Length).Where(way => Takes(ways, way));
-        bool Takes(Vector<sbyte>[] ways, int way) => ways[way / Vector<sbyte>.Count][way % Vector<sbyte>.Count] != 0;
+        static bool Takes(Vector<sbyte>[] ways, int way) => ways[way / Vector<sbyte>.Count][way % Vector<sbyte>.Count] != 0;
         long Told((int Index, int Item)[] sum) => sum.Sum(term => term.Item * numbers[term.Index].Told);
-        string Key(IEnumerable<int> group) => string.Join(',', group.Order());
+        static string Key(IEnumerable<int> group) => string.Join(',', group.Order());
         string Said((int Index, int Item)[] sum) => string.Join(' ', sum.Select(term => $"{(term.Item > 0 ? '+' : '-')} {numbers[term.Index].Told} {numbers[term.Index].Name} at {numbers[term.Index].Moment:F3}")) + $" = {Told(sum)}";
     }
 }

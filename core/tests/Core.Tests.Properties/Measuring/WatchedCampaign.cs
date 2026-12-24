@@ -128,7 +128,7 @@ internal sealed class WatchedCampaign(DrawnCampaign campaign, int limit)
             EveryoneTwice = campaign.EveryoneTwice,
             Limit = limit,
         };
-        KeptOpinion Giving(CampaignStanding on) => new(CampaignOpinion.Judge(on), string.Empty, default);
+        static KeptOpinion Giving(CampaignStanding on) => new(CampaignOpinion.Judge(on), string.Empty, default);
         Read(moment, items, now => Giving(standing with { Told = now }));
         var told = _readings[^1].Told;
         var opinion = Giving(standing with { Told = told, ReadTwice = told.Shown(CampaignNumbers.Twice, told.Twice), Others = [.. Readings(), .. Shown().Select(one => one.Shown!), .. Opinions()] });
@@ -158,5 +158,5 @@ internal sealed class WatchedCampaign(DrawnCampaign campaign, int limit)
 
     private static ToldCampaign StateOf(IReadOnlyList<Standing> items) => new(items.Count(item => item.Decided), items.Count(item => item.Waiting), items.Count(item => item.Twice), items.Count);
 
-    private static IReadOnlyList<long> PartsOf(ToldCampaign campaign) => CampaignParts.Of(campaign.Decided, campaign.Waiting, campaign.Twice, campaign.Items);
+    private static long[] PartsOf(ToldCampaign campaign) => CampaignParts.Of(campaign.Decided, campaign.Waiting, campaign.Twice, campaign.Items);
 }

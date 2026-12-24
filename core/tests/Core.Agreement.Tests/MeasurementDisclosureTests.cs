@@ -469,7 +469,8 @@ public sealed class MeasurementDisclosureTests
     [Fact]
     public void ChangeSinceAnyOfTheMeasurementsBeforeCounts()
     {
-        CampaignMeasurement[] series = [.. new[] { 10, 20, 12 }.Select((alone, index) => Measured([.. Items(1, 50 + (10 * index), "a", "a"), .. Alone(200, alone)]))];
+        int[] alones = [10, 20, 12];
+        CampaignMeasurement[] series = [.. alones.Select((alone, index) => Measured([.. Items(1, 50 + (10 * index), "a", "a"), .. Alone(200, alone)]))];
 
         Assert.Equal(Together, MeasurementDisclosure.Of(series, Limit)!.SingleReading);
         Assert.Equal(12, MeasurementDisclosure.Of(series[1..], Limit)!.SingleReading.Items);

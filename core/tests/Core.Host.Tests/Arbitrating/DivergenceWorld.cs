@@ -28,24 +28,35 @@ internal sealed class DivergenceWorld : IAsyncDisposable
     /// <summary>The second one.</summary>
     internal static readonly (int Start, int End) SecondWord = (7, 15);
 
-    private DivergenceWorld(MarkingWorld marking, long second, long arbiter) => (Marking, Second, Arbiter) = (marking, second, arbiter);
+    private DivergenceWorld()
+    {
+    }
 
-    internal MarkingWorld Marking { get; }
+    internal required MarkingWorld Marking { get; init; }
 
     /// <summary>The person of the session of the annotation, who annotates first.</summary>
     internal static long First => SubmissionWorld.Person;
 
-    internal long Second { get; }
+    internal long Second { get; private set; }
 
-    internal long Arbiter { get; }
+    internal long Arbiter { get; private set; }
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     internal static async Task<DivergenceWorld> CreateAsync()
     {
-        var marking = await MarkingWorld.CreateAsync();
-        var second = await marking.SecondPersonAsync();
-        return new DivergenceWorld(marking, second, await marking.SecondPersonAsync(PersonFunctions.Arbitration));
+        var world = new DivergenceWorld { Marking = await MarkingWorld.CreateAsync() };
+        try
+        {
+            world.Second = await world.Marking.SecondPersonAsync();
+            world.Arbiter = await world.Marking.SecondPersonAsync(PersonFunctions.Arbitration);
+            return world;
+        }
+        catch
+        {
+            await world.DisposeAsync();
+            throw;
+        }
     }
 
     /// <summary>An item of the text of this world, in a batch of its own, assigned to who annotates.</summary>
@@ -108,5 +119,5 @@ internal sealed class DivergenceWorld : IAsyncDisposable
     private static string Text(FormattableString text) => text.ToString(CultureInfo.InvariantCulture);
 
     private Task<Reply> PostAsync(long divergence, KeyValuePair<string, string>[] fields, long? person = null) =>
-        Marking.AnsweredAsync(ScreenPaths.DivergenceOf(divergence), fields, person ?? Arbiter, Token);
+        Marking.AnsweredAsync(ScreenPaths.DivergenceOf(divergence), fields, person ?? Arbiter, leaving: Token);
 }

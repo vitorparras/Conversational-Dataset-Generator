@@ -27,33 +27,33 @@ internal sealed class ReportedWorld : IAsyncDisposable
 
     private long before;
 
-    internal ReportedWorld(AssignmentWorld people, long item)
-    {
-        People = people;
-        Item = item;
-        Reports = new PersonalDataReports(people.Content.DataSource, TimeProvider.System);
-        Items = new ItemReports(people.Content.DataSource, TimeProvider.System);
-    }
+    internal required AssignmentWorld People { get; init; }
 
-    internal AssignmentWorld People { get; }
+    internal long Item { get; set; }
 
-    internal long Item { get; }
+    internal PersonalDataReports Reports => new(People.Content.DataSource, TimeProvider.System);
 
-    internal PersonalDataReports Reports { get; }
-
-    internal ItemReports Items { get; }
+    internal ItemReports Items => new(People.Content.DataSource, TimeProvider.System);
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    [SuppressMessage("Reliability", "CA2000", Justification = "The world goes to the one that is returned, which disposes it.")]
     internal static async Task<ReportedWorld> CreateAsync()
     {
-        var people = await AssignmentWorld.CreateAsync();
-        var item = await people.Content.Writer.AddPseudonymizedItemAsync(1, ItemTexts.PseudonymizedItem("bruto zqx", "sanitizado zqx", Text), Token);
-        await SeededCampaigns.CoverAsync(people.Content.Database.AppConnectionString, 1);
-        _ = await people.AssignAsync(item, people.First);
-        _ = await people.AssignAsync(item, people.Second);
-        return new ReportedWorld(people, item);
+        var world = new ReportedWorld { People = await AssignmentWorld.CreateAsync() };
+        try
+        {
+            var people = world.People;
+            world.Item = await people.Content.Writer.AddPseudonymizedItemAsync(1, ItemTexts.PseudonymizedItem("bruto zqx", "sanitizado zqx", Text), Token);
+            await SeededCampaigns.CoverAsync(people.Content.Database.AppConnectionString, 1);
+            _ = await people.AssignAsync(world.Item, people.First);
+            _ = await people.AssignAsync(world.Item, people.Second);
+            return world;
+        }
+        catch
+        {
+            await world.DisposeAsync();
+            throw;
+        }
     }
 
     /// <summary>Reports the spans by the first person, one report each, and counts the events from here on.</summary>

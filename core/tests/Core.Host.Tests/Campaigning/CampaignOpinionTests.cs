@@ -45,7 +45,8 @@ public sealed class CampaignOpinionTests
     [Fact]
     public void TheLastTwoOpinionsAreWeighed()
     {
-        KeptOpinion[] given = [.. new[] { 20, 30, 40 }.Select(count => new KeptOpinion(CampaignOpinion.Judge(Of(count)), new string('a', 64), DateTimeOffset.UnixEpoch))];
+        int[] counts = [20, 30, 40];
+        KeptOpinion[] given = [.. counts.Select(count => new KeptOpinion(CampaignOpinion.Judge(Of(count)), new string('a', 64), DateTimeOffset.UnixEpoch))];
 
         Assert.Equal([30, 40], CampaignOpinion.Telling(given, OpinionCase.Limit).Select(screen => screen.At.Decided));
     }

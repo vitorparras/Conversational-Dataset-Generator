@@ -49,6 +49,8 @@ manual e commit]** e os alertas do CodeQL, do Dependabot e do SonarCloud zerados
 - Quem alcança a medição e o Andamento de um domínio: só quem tem a Avaliação nele, como diz o
   [029](../requisitos/029-metrica-sem-texto.md). A recusa à Arbitragem do mesmo domínio tem teste nas
   duas telas (#1556).
+- Analisadores nos testes: 25 achados, todos corrigidos no código dos testes, sem supressão nova
+  (#1555), como pede a [0076](../decisoes/0076-analisadores-nos-testes-ao-fim-da-fase.md).
 - Divergências abertas, vistas pelo andamento junto da concordância (#1549): **[a preencher]**.
 - Item esvaziado entre uma tela e outra do andamento (#1550): **[a preencher]**.
 

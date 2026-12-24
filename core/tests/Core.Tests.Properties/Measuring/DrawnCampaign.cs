@@ -40,6 +40,9 @@ internal sealed record DrawnCampaign(IReadOnlyList<DrawnItem> Items, bool Everyo
     /// <summary>When it is closed: from then on nothing more is read, a divergence may still be resolved and a measurement is never too close to the last.</summary>
     internal double Closed { get; init; } = double.PositiveInfinity;
 
+    /// <summary>The share of its pairs drawn to diverge; how many did is around it.</summary>
+    internal double Diverging { get; private init; }
+
     internal IReadOnlyList<Standing> At(double moment) => [.. Items.Select(item => item.At(moment))];
 
     private DrawnCampaign ClosedAfter(int more, double last, double judged)
@@ -69,7 +72,7 @@ internal sealed record DrawnCampaign(IReadOnlyList<DrawnItem> Items, bool Everyo
         from resolves in Gen.OneOf(0.05, 0.3)
         from items in ItemsOf(count, pairPercent, [diverged, undecided, repeated, soon, resolves])
         from visits in VisitsOf(screens, until)
-        select new DrawnCampaign(items, pairPercent == 100, visits);
+        select new DrawnCampaign(items, pairPercent == 100, visits) { Diverging = diverged };
 
     // In any order, one often at the very moment of the one before it, which is when the screens tell the same items.
     private static Gen<(double Moment, Visited Screen)[]> VisitsOf(Visited[] screens, double until) =>

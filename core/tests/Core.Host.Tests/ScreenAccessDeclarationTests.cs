@@ -113,7 +113,7 @@ public sealed class ScreenAccessDeclarationTests
         Assert.Equal(("Relatos", 31), Assert.Single(declared, route => route.Access?.Caption is not null).Access is { } access ? (access.Caption, access.Place) : default);
     }
 
-    // docs/requisitos/029-metrica-sem-texto.md: the service refuses the other functions too, with the same page, so only the declaration tells that the gate still does.
+    // docs/requisitos/029-metrica-sem-texto.md: the service refuses the other functions too, with the same page, so the answer alone does not tell when the gate stops doing it.
     [Fact]
     public void MeasurementScreensRequireEvaluationOnly()
     {
@@ -121,6 +121,16 @@ public sealed class ScreenAccessDeclarationTests
 
         Assert.Equal(["GET /concordancia", "GET /concordancia/{id:long}", "POST /concordancia/medir"], declared.Select(route => route.ToString()).Order(StringComparer.Ordinal));
         Assert.All(declared, route => Assert.Equal(["Avaliação"], FunctionsOf(route)));
+    }
+
+    // docs/decisoes/0092-parecer-para-duas-funcoes.md: the curation reads the opinion and does not issue it, and the service refuses the others with the same page, as in the measurement.
+    [Fact]
+    public void OpinionIsReadByTwoFunctionsAndIssuedByTheEvaluationOnly()
+    {
+        var declared = MappedRoutes.Read().Where(route => route.Pattern.StartsWith(ScreenPaths.Opinion, StringComparison.Ordinal))
+            .Select(route => $"{route}: {string.Join(", ", FunctionsOf(route))}").Order(StringComparer.Ordinal);
+
+        Assert.Equal([$"GET /parecer: Avaliação, {PersonFunctions.Curation}", "POST /parecer/emitir: Avaliação"], declared);
     }
 
     [Fact]

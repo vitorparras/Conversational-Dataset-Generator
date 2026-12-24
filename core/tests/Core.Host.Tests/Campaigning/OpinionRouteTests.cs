@@ -68,6 +68,26 @@ public sealed class OpinionRouteTests
         Assert.Equal("0", await world.ScalarAsync(Kept));
     }
 
+    // docs/decisoes/0092-parecer-para-duas-funcoes.md: no function but the evaluation and the curation reaches the opinion, not even the arbitration of the same domain.
+    [DatabaseFact]
+    public async Task ArbitrationOfTheSameDomainIsAnsweredAsIfThereWereNoOpinion()
+    {
+        await using var world = await OpenedAsync();
+        await using var host = await StartAsync(world);
+        var evaluator = await EvaluatorAsync(world);
+        var arbiter = await PersonAsync(world, "zqx-arbitra", PersonFunctions.Arbitration);
+        Assert.Equal(HttpStatusCode.SeeOther, (await AnswerAsync(host, HttpMethod.Post, ScreenPaths.OpinionNew, evaluator, await FormAsync(world))).Status);
+
+        var missing = await AnswerAsync(host, HttpMethod.Get, "/zqx-nao-existe-6250", arbiter);
+        var read = await AnswerAsync(host, HttpMethod.Get, ScreenPaths.Opinion, arbiter);
+        var asked = await AnswerAsync(host, HttpMethod.Post, ScreenPaths.OpinionNew, arbiter, await FormAsync(world));
+
+        Assert.Equal(HttpStatusCode.OK, (await AnswerAsync(host, HttpMethod.Get, ScreenPaths.Opinion, evaluator)).Status);
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound), (read.Status, asked.Status));
+        Assert.Equal((missing.Status, missing.Location, missing.Page), (read.Status, read.Location, read.Page));
+        Assert.Equal("1", await world.ScalarAsync(Kept));
+    }
+
     [DatabaseFact]
     public async Task DomainWithNoCampaignSaysSoAndOneWithNoLimitReadsNothing()
     {
@@ -120,12 +140,15 @@ public sealed class OpinionRouteTests
     private static async Task<Dictionary<string, string>> FormAsync(ReversalScreensWorld world) =>
         new() { [OpinionScreen.CampaignField] = await world.ScalarAsync("SELECT max(id)::text FROM content.campaign") };
 
-    private static async Task<long> EvaluatorAsync(ReversalScreensWorld world)
+    private static Task<long> EvaluatorAsync(ReversalScreensWorld world) => PersonAsync(world, "zqx-avaliadora", ProgressScreen.Evaluation);
+
+    /// <summary>A new person who holds the function given in the domain of the campaign, and no other.</summary>
+    private static async Task<long> PersonAsync(ReversalScreensWorld world, string name, string function)
     {
-        await world.Submissions.Database.RunAsOwnerAsync("INSERT INTO public.person (name, function_name) VALUES ('zqx-avaliadora', 'Avaliação')");
-        var evaluator = long.Parse(await world.ScalarAsync("SELECT id::text FROM public.person WHERE name = 'zqx-avaliadora'"), CultureInfo.InvariantCulture);
-        await SeededGrants.GrantAsync(world.Submissions.Database, evaluator, SubmissionWorld.NameOf(SubmissionWorld.Domain), "Avaliação");
-        return evaluator;
+        await world.Submissions.Database.RunAsOwnerAsync($"INSERT INTO public.person (name, function_name) VALUES ('{name}', '{function}')");
+        var person = long.Parse(await world.ScalarAsync($"SELECT id::text FROM public.person WHERE name = '{name}'"), CultureInfo.InvariantCulture);
+        await SeededGrants.GrantAsync(world.Submissions.Database, person, SubmissionWorld.NameOf(SubmissionWorld.Domain), function);
+        return person;
     }
 
     private static Task<SessionedHost> StartAsync(ReversalScreensWorld world, Dictionary<string, int>? limits = null)

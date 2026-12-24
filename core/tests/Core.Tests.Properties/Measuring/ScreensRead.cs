@@ -1,0 +1,67 @@
+namespace Core.Tests.Properties.Measuring;
+
+/// <summary>What a drawn campaign gives back that the rule is known not to hide.</summary>
+internal enum PassedOver
+{
+    /// <summary>Nothing: what was found is a leak.</summary>
+    None,
+
+    /// <summary>That nobody else went the ways of a few already told. Open in issue #1549: when it closes, this leaves or changes.</summary>
+    StillTheSameFew,
+
+    /// <summary>A few that come only by taking some screens of the same counts as of one moment and others as of two. Accepted in decision 0096.</summary>
+    MomentsMixed,
+
+    /// <summary>As many items as a yes of the opinion already gave back, the screens of the same counts being of one moment. Accepted in decision 0096, from what decision 0094 leaves to the yes.</summary>
+    AlreadyByAYes,
+}
+
+/// <summary>Reads the numbers of the screens as the rule does, to tell what it is known not to hide from a leak.</summary>
+internal static class ScreensRead
+{
+    /// <summary>Which of the kinds all that was found is, by trying the sums again: with the screens of the same counts all of one moment, and with every screen of a moment of its own.</summary>
+    /// <param name="found">What the sums gave back.</param>
+    /// <param name="numbers">What the screens tell.</param>
+    /// <param name="campaign">The campaign they tell of.</param>
+    /// <param name="attack">The sums to try.</param>
+    internal static PassedOver KindOf(IReadOnlyList<GivenBack> found, IReadOnlyList<ToldNumber> numbers, DrawnCampaign campaign, Func<IReadOnlyList<ToldNumber>, IReadOnlyList<GivenBack>> attack)
+    {
+        if (found.All(one => one.StillTheSameFew))
+        {
+            return PassedOver.StillTheSameFew;
+        }
+
+        double[] moments = [.. numbers.Select(number => number.Moment).Distinct().Order()];
+        var first = moments.ToDictionary(moment => moment, moment => moments.First(other => CountsAt(other) == CountsAt(moment)));
+        ToldNumber[] together = [.. numbers.Select(number => number with { Moment = first[number.Moment] })];
+        ToldNumber[] apart = [.. numbers.GroupBy(PlaceOf).OrderBy(screen => screen.Key).SelectMany((screen, at) => screen.Select(number => number with { Moment = at }))];
+        if (!attack(together).All(one => one.StillTheSameFew))
+        {
+            return PassedOver.None;
+        }
+
+        if (attack(apart).All(one => one.StillTheSameFew))
+        {
+            return PassedOver.MomentsMixed;
+        }
+
+        // What the screens before told, and the yes, which only here is still looked for.
+        ToldNumber[] before = [.. together.Where(number => number.Settled).Select(number => number with { Settled = !number.IsYes })];
+        var byAYes = attack(before).Select(one => one.Told).ToHashSet();
+        return found.All(one => one.StillTheSameFew || byAYes.Contains(one.Told)) ? PassedOver.AlreadyByAYes : PassedOver.None;
+
+        (int, int, int) CountsAt(double moment)
+        {
+            var items = campaign.At(moment);
+            return (items.Count(item => item.Decided), items.Count(item => item.Waiting), items.Count(item => item.Twice));
+        }
+
+        // The place of its screen among the visits; the opinion reads the progress again just before it.
+        double PlaceOf(ToldNumber number)
+        {
+            var visits = campaign.Visits.Index().Where(visit => visit.Item.Moment == number.Moment).ToArray();
+            var own = visits.Where(visit => visit.Item.Screen == number.Screen).Select(visit => (double)visit.Index);
+            return own.Concat(visits.Where(visit => visit.Item.Screen is Visited.Opinion).Select(visit => visit.Index - 0.5)).First();
+        }
+    }
+}

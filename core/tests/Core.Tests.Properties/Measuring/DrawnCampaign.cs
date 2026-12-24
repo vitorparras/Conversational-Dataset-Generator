@@ -23,8 +23,8 @@ internal sealed record DrawnCampaign(IReadOnlyList<DrawnItem> Items, bool Everyo
     internal static readonly Gen<DrawnCampaign> Closing =
         from campaign in Of([Visited.Progress, Visited.Agreement, Visited.Progress, Visited.Opinion], 1.2)
         from more in Gen.Int[1, 9]
-        from last in Gen.Double[0, 0.3]
-        from judged in Gen.Double[0, 0.3]
+        from last in Even(0, 0.3)
+        from judged in Even(0, 0.3)
         select campaign.ClosedAfter(more, last, judged);
 
     /// <summary>When it is closed: from then on nothing more is read, a divergence may still be resolved and a measurement is never too close to the last.</summary>
@@ -52,7 +52,7 @@ internal sealed record DrawnCampaign(IReadOnlyList<DrawnItem> Items, bool Everyo
     private static Gen<DrawnCampaign> Of(Visited[] screens, double until) =>
         from count in Gen.Int[40, 400]
         from pairPercent in Gen.OneOf(20, 30, 50, 100)
-        from diverged in Gen.Double[0.03, 0.35]
+        from diverged in Even(0.03, 0.35)
         from undecided in Gen.OneOf(0, 0, 0.02, 0.06)
         from repeated in Gen.OneOf(0, 0, 0.03, 0.1)
         from soon in Gen.OneOf(0.2, 1)
@@ -63,13 +63,13 @@ internal sealed record DrawnCampaign(IReadOnlyList<DrawnItem> Items, bool Everyo
 
     // In any order, one often at the very moment of the one before it, which is when the screens tell the same items.
     private static Gen<(double Moment, Visited Screen)[]> VisitsOf(Visited[] screens, double until) =>
-        from moments in Gen.Double[0.15, until].Array[screens.Length]
+        from moments in Even(0.15, until).Array[screens.Length]
         from order in Gen.Shuffle(screens)
         from together in Gen.Bool.Array[screens.Length]
         select Together([.. moments.Order()], order, together);
 
     private static Gen<DrawnItem[]> ItemsOf(int count, int pairPercent, double[] rates) =>
-        Gen.Double[0, 1].Array[6].Array[count].Select(draws => draws.Select((draw, index) => Item(draw, index * 100 < count * pairPercent, rates)).ToArray());
+        Even(0, 1).Array[6].Array[count].Select(draws => draws.Select((draw, index) => Item(draw, index * 100 < count * pairPercent, rates)).ToArray());
 
     private static DrawnItem Item(double[] draw, bool ofTwo, double[] rates)
     {
@@ -95,4 +95,7 @@ internal sealed record DrawnCampaign(IReadOnlyList<DrawnItem> Items, bool Everyo
 
         return visits;
     }
+
+    // Gen.Double[from, to] favours whole numbers, short fractions and next to nothing.
+    private static Gen<double> Even(double from, double to) => Gen.Double.Unit.Select(drawn => from + ((to - from) * drawn));
 }

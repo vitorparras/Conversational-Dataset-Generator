@@ -68,6 +68,12 @@ lidos por duas, 15 foram medidos: 1 ficou fora, porque alguém não o decidiu ou
 andamento; o último parecer tira a dúvida. No outro caso, com limite 2 e 179 itens, o 1 só sai com
 umas telas tomadas do mesmo momento e outras de momentos diferentes, o que a regra não pesa.
 
+**O tipo que o "sim" já dava devolve 1 ou 2 itens nos casos vistos.** O de 2 é uma encerrada de 126
+itens, com limites 3 e 5. Faltam ler 72, então 54 foram lidos por inteiro. Das 59 de uma leitura só,
+24 esperam outra: 35 são de uma pessoa só. Dos 19 lidos por duas, 17 foram medidos: 2 ficaram fora,
+e o "sim" do parecer anterior já dava os mesmos 2. Ela saiu numa rodada comum do teste, fora das
+22.277: não está na tabela, e a frequência dos casos de 2 não foi medida.
+
 **À parte, com limite 5 e 259 itens.** As medições já dizem que entraram 3 medidos e 2 repetidas. As
 divergências abertas vão de 125 + 115 - 230 = 10 para 259 - 247 = 12, e as medidas seguem com 35
 divergentes: as 2 repetidas novas divergiram. O sorteio destes números não a trouxe nenhuma vez.
@@ -87,5 +93,5 @@ decida uma divergência ou se esvazie um item: basta emitir outro. **Piora:** po
 
 Outra pessoa ler a concordância, exportação que não publique as medidas do conjunto final, anotação
 aceita depois do encerramento, ou uma medida em dado real passar das destas tabelas. Também um caso,
-fora o de 259 itens, em que as telas somadas devolvam mais de 1 item além do que já se sabia, ou
-digam qual item é, de quem ou de que categoria.
+fora o de 259 itens, em que as telas somadas devolvam item que o "sim" não dava, além do 1 dos
+momentos misturados, ou digam qual item é, de quem ou de que categoria.

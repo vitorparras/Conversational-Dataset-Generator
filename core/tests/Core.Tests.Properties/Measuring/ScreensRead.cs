@@ -9,10 +9,10 @@ internal enum PassedOver
     /// <summary>That nobody else went the ways of a few already told. Open in issue #1549: when it closes, this leaves or changes.</summary>
     StillTheSameFew,
 
-    /// <summary>A few that come only by taking some screens of the same counts as of one moment and others as of two. Accepted in decision 0096.</summary>
+    /// <summary>One item that comes only by taking some screens of the same counts as of one moment and others as of two. Accepted in decision 0096.</summary>
     MomentsMixed,
 
-    /// <summary>As many items as a yes of the opinion already gave back, the screens of the same counts being of one moment. Accepted in decision 0096, from what decision 0094 leaves to the yes.</summary>
+    /// <summary>One item, as a yes of the opinion already gave one back, the screens of the same counts being of one moment. Accepted in decision 0096, from what decision 0094 leaves to the yes.</summary>
     AlreadyByAYes,
 }
 
@@ -29,6 +29,12 @@ internal static class ScreensRead
         if (found.All(one => one.StillTheSameFew))
         {
             return PassedOver.StillTheSameFew;
+        }
+
+        // More than one item is not what decision 0096 accepts.
+        if (found.Any(one => !one.StillTheSameFew && one.Told > 1))
+        {
+            return PassedOver.None;
         }
 
         double[] moments = [.. numbers.Select(number => number.Moment).Distinct().Order()];

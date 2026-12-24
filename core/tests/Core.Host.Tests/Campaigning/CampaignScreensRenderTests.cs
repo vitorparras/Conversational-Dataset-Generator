@@ -64,7 +64,7 @@ public sealed class CampaignScreensRenderTests
             [nameof(CampaignReviewScreen.Declared)] = declared,
             [nameof(CampaignReviewScreen.Version)] = "zqx-1",
             [nameof(CampaignReviewScreen.Items)] = 64L,
-            [nameof(CampaignReviewScreen.Who)] = new[] { "zqx-a", "zqx-b" },
+            [nameof(CampaignReviewScreen.Who)] = new List<string> { "zqx-a", "zqx-b" },
         });
 
         Assert.All([shown, reviewed], page => Assert.Equal(("50%: 32 itens", said), (FactOf(page, "Em dupla"), FactOf(page, "Voltam à mesma pessoa"))));

@@ -69,7 +69,7 @@ internal sealed class ProgressDesk
         var items = counts.Shown(CampaignNumbers.Items, counts.Items);
         long?[] advance = [counts.Shown(CampaignNumbers.Decided, counts.Decided), counts.Shown(CampaignNumbers.Waiting, counts.Waiting), counts.Shown(CampaignNumbers.Rest, counts.Rest)];
         long?[] twice = [counts.Shown(CampaignNumbers.Twice, counts.Twice), items is null ? null : counts.Shown(CampaignNumbers.Twice, counts.Items - counts.Twice)];
-        return new(campaign.Number, campaign.Open, campaign.PairPercent, new SlicedCounts(advance, advance.Contains(null) ? null : items), new SlicedCounts(twice, twice.Contains(null) ? null : items), items)
+        return new(campaign.Number, campaign.Open, new SlicedCounts(advance, advance.Contains(null) ? null : items), new SlicedCounts(twice, twice.Contains(null) ? null : items), items)
         {
             PublishedAt = campaign.PublishedAt,
         };

@@ -44,7 +44,7 @@ public sealed class CampaignProgressTests
         var second = await counts.ReadAsync(reader, 1, null, Limit, Token);
 
         // Two comments, none read yet: nothing decided, nothing waiting, none read twice; one reading after moves one item to waiting, less than the limit.
-        Assert.Equal((opened.Number, true, 100, new ToldCampaign(0, 0, 0, 2)), StateOf(first));
+        Assert.Equal((opened.Number, true, new ToldCampaign(0, 0, 0, 2)), StateOf(first));
         Assert.Equal(first.Campaign, second.Campaign);
         Assert.Equal(["{0,0,2,0,2,2}"], await PublishedAsync(ready.World.Content.Database));
     }
@@ -62,7 +62,7 @@ public sealed class CampaignProgressTests
         var second = await counts.ReadAsync(reader, 1, null, 1, Token);
 
         // With the limit of one, the reading that moves one item to waiting changes each part that changed by the limit: the campaign publishes anew, at a later moment.
-        Assert.Equal((opened.Number, true, 100, new ToldCampaign(0, 1, 0, 2)), StateOf(second));
+        Assert.Equal((opened.Number, true, new ToldCampaign(0, 1, 0, 2)), StateOf(second));
         Assert.True(second.Campaign!.PublishedAt > first.Campaign!.PublishedAt);
         Assert.Equal(["{0,1,1,0,2,2}"], await PublishedAsync(ready.World.Content.Database));
     }
@@ -200,10 +200,10 @@ public sealed class CampaignProgressTests
     }
 
     /// <summary>The campaign read and where it was, whatever was told of it.</summary>
-    private static (int Number, bool Open, int PairPercent, ToldCampaign Counts) StateOf(ProgressRead read)
+    private static (int Number, bool Open, ToldCampaign Counts) StateOf(ProgressRead read)
     {
         var campaign = Assert.IsType<ProgressCampaign>(read.Campaign);
-        return (campaign.Number, campaign.Open, campaign.PairPercent, campaign.Counts with { Told = CampaignNumbers.None });
+        return (campaign.Number, campaign.Open, campaign.Counts with { Told = CampaignNumbers.None });
     }
 
     /// <summary>What is kept of the campaign counts published, the parts when nothing else is asked, read by the superuser, whom the row policy does not hold to a domain declared.</summary>

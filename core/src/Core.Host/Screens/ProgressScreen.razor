@@ -138,29 +138,27 @@ else if (Batch is null)
         return first == last ? last : $"{first} a {last}";
     }
 
-    // The share goes with the total it is of and with the share declared; a share hidden keeps both, and no percent.
+    // The share goes with the total it is of; a share hidden keeps it, and no percent. The share declared is never told here: with it the counts say how many wait for a first reading.
     private static string ShareOf(CampaignView campaign)
     {
-        var declared = $"; declarado: {campaign.PairPercent.ToString(CultureInfo.InvariantCulture)}%";
         if (campaign.Items is not { } items)
         {
-            return declared;
+            return "";
         }
 
         var percent = campaign.Twice.Parts[0] is { } twice && items > 0
             ? $" ({Math.Round(100m * twice / items, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture)}%)"
             : "";
-        return $" de {CampaignFacts.Number(items)}{percent}{declared}";
+        return $" de {CampaignFacts.Number(items)}{percent}";
     }
 
     /// <summary>The campaign as the screen shows it.</summary>
     /// <param name="Number">The number of the campaign in the domain.</param>
     /// <param name="Open">Whether it is still open.</param>
-    /// <param name="PairPercent">The share declared for more than one person, in percent.</param>
     /// <param name="Advance">The items everyone decided, the ones waiting for another reading and the rest, cut with the total known.</param>
     /// <param name="Twice">The items more than one person read and the rest, cut with the total known.</param>
     /// <param name="Items">How many items the campaign has; none when below the limit.</param>
-    public sealed record CampaignView(int Number, bool Open, int PairPercent, SlicedCounts Advance, SlicedCounts Twice, long? Items)
+    public sealed record CampaignView(int Number, bool Open, SlicedCounts Advance, SlicedCounts Twice, long? Items)
     {
         /// <summary>When its counts were published; none when they were not read.</summary>
         public DateTimeOffset? PublishedAt { get; init; }

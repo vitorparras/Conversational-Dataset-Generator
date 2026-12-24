@@ -127,7 +127,7 @@ public sealed class ProgressPublicationTests
         var second = await counts.ReadAsync(reader, IngestionWorld.Domain, null, Limit, Token);
 
         // Of the two items the one who annotates read one, which nobody else is to read: one decided, none waiting, none read twice, and one left.
-        Assert.Equal((ProgressOutcome.Read, 1, true, 100, new ToldCampaign(1, 0, 0, 2)), StateOf(first));
+        Assert.Equal((ProgressOutcome.Read, 1, true, new ToldCampaign(1, 0, 0, 2)), StateOf(first));
         Assert.Equal("{1,0,1,0,2,2}", await world.AsSuperuserAsync(PublishedOfTheCampaign));
         Assert.Equal(first.Campaign, second.Campaign);
     }
@@ -147,8 +147,8 @@ public sealed class ProgressPublicationTests
 
         var second = await counts.ReadAsync(reader, IngestionWorld.Domain, null, Limit, Token);
 
-        Assert.Equal((ProgressOutcome.Read, 1, true, 100, new ToldCampaign(0, 0, 0, 6)), StateOf(first));
-        Assert.Equal((ProgressOutcome.Read, 1, false, 100, new ToldCampaign(0, 0, 0, 1)), StateOf(second));
+        Assert.Equal((ProgressOutcome.Read, 1, true, new ToldCampaign(0, 0, 0, 6)), StateOf(first));
+        Assert.Equal((ProgressOutcome.Read, 1, false, new ToldCampaign(0, 0, 0, 1)), StateOf(second));
         Assert.True(second.Campaign!.PublishedAt > first.Campaign!.PublishedAt);
         Assert.Equal("{0,0,1,0,1,1}", await world.AsSuperuserAsync(PublishedOfTheCampaign));
         // What the publication before told goes after what the new one tells.
@@ -210,8 +210,8 @@ public sealed class ProgressPublicationTests
         Assert.Equal(0L, await world.AsSuperuserAsync("SELECT count(*) FROM content.published_count"));
     }
 
-    private static (ProgressOutcome Outcome, int? Number, bool? Open, int? PairPercent, ToldCampaign? Counts) StateOf(ProgressRead read) =>
-        (read.Outcome, read.Campaign?.Number, read.Campaign?.Open, read.Campaign?.PairPercent, read.Campaign is { } campaign ? campaign.Counts with { Told = CampaignNumbers.None } : null);
+    private static (ProgressOutcome Outcome, int? Number, bool? Open, ToldCampaign? Counts) StateOf(ProgressRead read) =>
+        (read.Outcome, read.Campaign?.Number, read.Campaign?.Open, read.Campaign is { } campaign ? campaign.Counts with { Told = CampaignNumbers.None } : null);
 
     private static async Task<long> AcceptedBatchAsync(BatchesWorld world, int items)
     {

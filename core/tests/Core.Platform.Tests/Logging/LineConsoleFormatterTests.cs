@@ -43,6 +43,20 @@ public sealed class LineConsoleFormatterTests
         Assert.DoesNotContain(Marker, line, StringComparison.Ordinal);
     }
 
+    // Rebuilt from its template, the message would lose the format of the value and the word the logger writes for none.
+    [Theory]
+    [InlineData("Restam {Count:000}", 7, "Restam 007")]
+    [InlineData("Restam {Count}", null, "Restam (null)")]
+    public void MessageWithEveryFieldShownIsWrittenAsItWasFormatted(string template, int? count, string formatted)
+    {
+        var entry = new LogEntry<SampleTags>(
+            LogLevel.Information, "Sample", new EventId(7), new SampleTags([new("Count", count), new("{OriginalFormat}", template)]), exception: null, (_, _) => formatted);
+
+        var line = Written(entry);
+
+        Assert.EndsWith($" Sample[7] {formatted} Count={count}", line, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void ExceptionChainIsWrittenByTypeAndFramesOnTheSameLine()
     {

@@ -1,6 +1,7 @@
 using Core.Ingestion.Contracts.Measuring;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Emptying;
+using Core.Persistence.Content.Opinions;
 using Core.Persistence.Custody.Verification;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
@@ -18,6 +19,7 @@ public sealed class ProgressPublicationTests
     private const int Limit = 5;
     private const string PublishedParts = "SELECT parts::text FROM content.published_count WHERE batch_id = @batch";
     private const string PublishedOfTheCampaign = "SELECT parts::text FROM content.published_count WHERE campaign_id IS NOT NULL";
+    private const string ToldOfTheCampaign = "SELECT coalesce(told::text, '') FROM content.published_count WHERE campaign_id IS NOT NULL";
 
     private const string ChangeTheFirstEvent =
         "ALTER TABLE public.custody_event DISABLE TRIGGER custody_event_never_changed; UPDATE public.custody_event SET item_id = item_id + 1 WHERE sequence = 1; "
@@ -139,6 +141,7 @@ public sealed class ProgressPublicationTests
         var reader = await world.PersonAsync("zqx-active");
         var counts = new ProgressCounts(world.DataSource);
         var first = await counts.ReadAsync(reader, IngestionWorld.Domain, null, Limit, Token);
+        var told = (string)(await world.AsSuperuserAsync(ToldOfTheCampaign))!;
         await EmptyItemsAsync(world, batch, Limit);
         await SeededCampaigns.CloseAsync(world.Database.AppConnectionString, IngestionWorld.Domain);
 
@@ -148,6 +151,48 @@ public sealed class ProgressPublicationTests
         Assert.Equal((ProgressOutcome.Read, 1, false, 100, new ToldCampaign(0, 0, 0, 1)), StateOf(second));
         Assert.True(second.Campaign!.PublishedAt > first.Campaign!.PublishedAt);
         Assert.Equal("{0,0,1,0,1,1}", await world.AsSuperuserAsync(PublishedOfTheCampaign));
+        // What the publication before told goes after what the new one tells.
+        Assert.EndsWith("," + told.TrimStart('{'), (string)(await world.AsSuperuserAsync(ToldOfTheCampaign))!, StringComparison.Ordinal);
+    }
+
+    [DatabaseTheory]
+    [InlineData("SELECT 1")]
+    [InlineData("UPDATE content.published_count SET told = NULL WHERE campaign_id IS NOT NULL")]
+    public async Task ReadingThatMayNotPublishKeepsTheCountsAndWhatWasToldOfThem(string between)
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var batch = await AcceptedBatchAsync(world, 6);
+        await SeededAssignments.EveryoneAsync(world.Database, IngestionWorld.Domain);
+        var reader = await world.PersonAsync("zqx-active");
+        var counts = new ProgressCounts(world.DataSource);
+        var first = await counts.ReadAsync(reader, IngestionWorld.Domain, null, Limit, Token);
+        var told = await world.AsSuperuserAsync(ToldOfTheCampaign);
+        _ = await world.AsSuperuserAsync(between);
+        await EmptyItemsAsync(world, batch, 1);
+
+        var second = await counts.ReadAsync(reader, IngestionWorld.Domain, null, Limit, Token);
+
+        // Five are left, one less than published: a publication of before the told ones were kept says them of the six it counted.
+        Assert.Equal(first.Campaign, second.Campaign);
+        Assert.Equal("{0,0,6,0,6,6}", await world.AsSuperuserAsync(PublishedOfTheCampaign));
+        Assert.Equal(told, await world.AsSuperuserAsync(ToldOfTheCampaign));
+    }
+
+    [DatabaseFact]
+    public async Task OpinionAboutToBeGivenIsWeighedWithTheCounts()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        _ = await AcceptedBatchAsync(world, 1);
+        await SeededAssignments.EveryoneAsync(world.Database, IngestionWorld.Domain);
+        var reader = await world.PersonAsync("zqx-active");
+        var opinion = new KeptOpinion("{}", "zqx-digest", default);
+        List<KeptOpinion> weighed = [];
+        var counts = new ProgressCounts(world.DataSource, (_, given, _, _) => { weighed.AddRange(given); return []; });
+        await using var transaction = await ContentTransaction.BeginAsync(world.DataSource, ContentActor.Person(reader), IngestionWorld.Domain, Token);
+
+        _ = await counts.TellCampaignAsync(transaction.AsCustodyScope(), reader, IngestionWorld.Domain, Limit, _ => opinion, Token);
+
+        Assert.Same(opinion, Assert.Single(weighed));
     }
 
     [DatabaseFact]

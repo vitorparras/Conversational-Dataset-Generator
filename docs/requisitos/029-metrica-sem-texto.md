@@ -34,10 +34,14 @@ acesso, com quem, quando e a que recorte.
 
 ## O que não exige
 
-Não exige que a pessoa seja só da avaliação. Cada pessoa tem uma função por domínio, e as métricas
-de um domínio são de quem tem a Avaliação nele. Ter outra função em outro domínio não dá nem tira
-esse acesso, e nenhuma outra função as alcança, como diz a
-[política de acesso](../privacidade/006-acesso.md). O parecer, que a Curadoria também lê, segue a
+Não exige que a pessoa seja só da avaliação. Cada pessoa tem uma função por domínio, e a medição e o
+Andamento de um domínio são de quem tem a Avaliação nele, a função que a
+[política de acesso](../privacidade/006-acesso.md) descreve. Ter outra função em outro domínio não
+dá nem tira esse acesso.
+
+Não exige que só a Avaliação veja contagem. A de itens decididos, na tela da campanha, é da
+Curadoria, a quem as [telas de campanha](../arquitetura/019-telas-campanha-avaliacao-e-parecer.md)
+dão essa tela. O parecer, que ela também lê, segue a
 [0092](../decisoes/0092-parecer-para-duas-funcoes.md).
 
 Não exige que toda métrica esteja disponível a essa função. A política de acesso define quais, e o

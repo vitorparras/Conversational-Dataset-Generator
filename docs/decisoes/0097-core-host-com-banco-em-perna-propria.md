@@ -6,7 +6,8 @@
 
 O job "Testes do núcleo (com banco)" roda numa só máquina todos os projetos com teste de banco, um
 por processador. Em 25 execuções de pull request, as 16 aprovadas levaram de 16 a 25 minutos, três
-reprovadas passaram de 26, e uma foi cortada no teto de 30 com `Core.Host.Tests` ainda rodando
+reprovadas passaram de 26, outras três reprovaram antes de 23, duas foram canceladas perto dos 9, e
+uma foi cortada no teto de 30 com `Core.Host.Tests` ainda rodando
 ([#1544](https://github.com/vitorparras/Conversational-Dataset-Generator/issues/1544)). Havia nela
 um teste vermelho de outro projeto, que já tinha terminado e não explica o corte.
 

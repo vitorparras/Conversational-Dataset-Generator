@@ -13,16 +13,18 @@ from ci.shared import reach
 from ci.shared.areas_doc import Area, within
 from ci.shared.common import Context, reset_directory, summarize, tail
 
+from .measured_cost import measured
 from .mutant import Mutant
 from .mutation_cost import SUITE_WIDE
 from .mutation_database import DOCKER, discard_database, reusing, starts_database
 from .mutation_initial import explain, summary
+from .mutation_inside import inside
 from .mutation_judge import LanguageRun, ModuleResult, each
 from .mutation_members import slices
 from .mutation_parts import Part, Slice, module_name, parts_of, portion, share, split_module
 from .mutation_policy import MutationPolicy
 from .mutation_scope import Round
-from .stryker_config import configuration
+from .stryker_config import configuration, excluded
 from .stryker_report import read_stryker
 
 SIDE = "núcleo (.NET)"
@@ -83,15 +85,25 @@ def sources(root: Path, core: CoreTarget) -> list[str]:
 
 
 def pieces(root: Path, core: CoreTarget) -> list[Slice]:
-    """Every file of the area cut between the members of its types: what the parts deal out. The
-    spans count the characters of the text Stryker reads, byte order mark aside."""
+    """Every file of the area cut between the members of its types, and inside the ones too long
+    for a part (`inside`): what the parts deal out. The spans count the characters of the text
+    Stryker reads, byte order mark aside."""
     project = root / SOURCES / core.project
     texts = {
         name: (project / name).read_bytes().decode("utf-8-sig") for name in sources(root, core)
     }
     named = {name: SUITE_WIDE.get(f"{core.project}/{name}", frozenset()) for name in texts}
-    found = ((name, slices(text, named[name])) for name, text in texts.items())
-    return [Slice(name, a, b, w) for name, cut in found for a, b, w in cut]
+    found = {name: slices(text, named[name]) for name, text in texts.items()}
+    return [
+        piece
+        for name, cut in found.items()
+        for (a, b, _), weights in zip(
+            cut,
+            measured(texts[name], cut, f"{core.project}/{name}", core.area.prefix),
+            strict=True,
+        )
+        for piece in inside(name, texts[name], (a, b), weights)
+    ]
 
 
 def part_count(root: Path, area: Area, areas: tuple[Area, ...]) -> int:
@@ -167,7 +179,9 @@ def mutate(ctx: Context, core: CoreTarget, seconds: float, policy: MutationPolic
     output = ctx.out_dir / RESULTS / module_name(core.area.prefix, core.part).replace("/", "-")
     reset_directory(output)
     config = output / CONFIG
-    config.write_text(configuration(core.project, core.patterns, tests), encoding="utf-8")
+    skipped = excluded(ctx.root / SOURCES / core.project, core.patterns, policy.skipped_argument_of)
+    text = configuration(core.project, core.patterns, tests, skipped)
+    config.write_text(text, encoding="utf-8")
     command = [*STRYKER, "--config-file", str(config), "--output", str(output)]
     # Without the docker CLI the step could not remove what the run leaves, so nothing is reused.
     reuse = (

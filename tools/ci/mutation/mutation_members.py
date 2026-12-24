@@ -2,8 +2,9 @@
 
 Stryker keeps a mutant only when the node it mutates lies whole inside the span of a slice
 (``File.cs{a..b}``): a cut never inside a member leaves each node in exactly one slice. The one
-cut inside a member is between the elements of the list that initializes a static member, and a
-slice weighs what its mutants cost to test, not only its tokens (#683)."""
+cut this module makes inside a member is between the elements of the list that initializes a static
+member (`mutation_inside` makes the other), and a slice weighs what its mutants cost to test, not
+only its tokens (#683)."""
 
 from __future__ import annotations
 

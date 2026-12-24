@@ -433,7 +433,8 @@ class LineOfTheAreaFileTests(PartsFixture):
 
 
 def spans_by_file(patterns: tuple[str, ...]) -> dict[str, list[tuple[int, int]]]:
-    """The spans each pattern of a part gives its file; a bare path is the whole file."""
+    """The spans each pattern of a part gives its file, or with ``!`` takes from it; a bare path is
+    the whole file."""
     found: dict[str, list[tuple[int, int]]] = {}
     for pattern in patterns:
         file = pattern.split("{")[0]
@@ -479,12 +480,19 @@ class UnionOfThePartsTests(unittest.TestCase):
             core = mutation_core.whole(self.root, area, self.areas)
             assert core is not None
             self.assertEqual(
-                set(self.union(area)), set(mutation_core.sources(self.root, core)), area.prefix
+                {file.removeprefix("!") for file in self.union(area)},
+                set(mutation_core.sources(self.root, core)),
+                area.prefix,
             )
 
     def test_the_spans_of_each_file_tile_it_with_no_gap_no_overlap_and_no_repeat(self) -> None:
+        """What a part takes out of a member (`mutation_inside`) is a span of another part."""
         for area in self.split_areas():
-            for file, spans in self.union(area).items():
+            union = self.union(area)
+            for file in [name for name in union if not name.startswith("!")]:
+                taken = union.get(f"!{file}", [])
+                spans = [span for span in union[file] if span not in taken]
+                self.assertEqual(len(spans) + len(taken), len(union[file]), (area.prefix, file))
                 self.assertEqual(spans[0][0], 0, (area.prefix, file))
                 self.assertEqual(spans[-1][1], UNBOUNDED, (area.prefix, file))
                 joints = [a[1] == b[0] for a, b in itertools.pairwise(spans)]
@@ -492,17 +500,20 @@ class UnionOfThePartsTests(unittest.TestCase):
 
 
 class RepositoryAreaTests(unittest.TestCase):
-    def test_the_content_areas_of_the_repository_run_in_their_parts(self) -> None:
+    def test_the_areas_of_the_repository_run_in_their_parts(self) -> None:
         root = fakes.CI.parents[1]
         areas = {a.prefix: a for a in areas_doc.read_areas(root).areas}
 
-        self.assertEqual(areas["Core.Persistence.Content"].parts, 48)
+        self.assertEqual(areas["Core.Persistence.Content"].parts, 64)
         self.assertEqual(areas["Core.Persistence.Content.Writing"].parts, 24)
         self.assertEqual(areas["Core.Persistence.Content.Sealing"].parts, 5)
         self.assertEqual(areas["Core.Persistence.Content.Rotation"].parts, 3)
         self.assertEqual(areas["Core.Persistence.Content.Reading"].parts, 6)
         self.assertEqual(areas["Core.Persistence.Ingestion"].parts, 14)
         self.assertEqual(areas["Core.Persistence.Migrations"].parts, 4)
+        self.assertEqual(areas["Core.Persistence.Custody"].parts, 3)
+        self.assertEqual(areas["Core.Persistence.People"].parts, 3)
+        self.assertEqual(areas["Core.Agreement"].parts, 4)
         self.assertEqual(areas["Core.Ingestion"].parts, 18)
 
     def test_the_analysis_of_the_host_is_mutated_against_a_project_of_its_own(self) -> None:
@@ -606,7 +617,7 @@ class RepositoryAreaTests(unittest.TestCase):
         sealing = [name for name in names if name.startswith("Core.Persistence.Content.Sealing@")]
         rotation = [name for name in names if name.startswith("Core.Persistence.Content.Rotation@")]
 
-        expected = [f"Core.Persistence.Content@{n}/48" for n in range(1, 49)]
+        expected = [f"Core.Persistence.Content@{n}/64" for n in range(1, 65)]
         ingestion = [name for name in names if name.startswith("Core.Persistence.Ingestion@")]
         reading = [name for name in names if name.startswith("Core.Persistence.Content.Reading@")]
         self.assertEqual(

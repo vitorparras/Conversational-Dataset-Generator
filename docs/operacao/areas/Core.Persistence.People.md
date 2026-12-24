@@ -13,4 +13,5 @@
   dão de 16,1 a 20,3 min. Passou dos 20 min no noturno de 11/12, com o mesmo runner (#1251: job
   150292611836), e por isso mutou em 2 partes. Com 2, a 1 levou 19,9 min (run 49150507450) e
   passou dos 20 min (20,5 min, run 49207111326), e por isso muta em 3: o peso da maior parte cai
-  a 0,70 do de 2, perto de 13,9 min
+  a 0,70 do de 2, perto de 13,9 min; as 3 seguem o tempo medido de cada membro (#1414, decisão
+  0095)

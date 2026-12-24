@@ -13,8 +13,8 @@ public sealed class PersonChainBrokenTests : IClassFixture<PeopleDatabase>
 {
     private const string ChainBrokenWords = "A última verificação da cadeia de custódia falhou: nada é gravado até a cadeia ser restaurada; nada foi gravado.";
 
-    private static readonly string Annotation = PersonFunctions.Accepted[0];
-    private static readonly string Arbitration = PersonFunctions.Accepted[1];
+    private static string Annotation => PersonFunctions.Accepted[0];
+    private static string Arbitration => PersonFunctions.Accepted[1];
 
     private readonly PeopleDatabase database;
 

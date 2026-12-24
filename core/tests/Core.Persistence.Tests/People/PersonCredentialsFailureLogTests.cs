@@ -17,7 +17,7 @@ public sealed class PersonCredentialsFailureLogTests
     private const int LowFactor = 2;
     private const int HighFactor = 5;
 
-    private static readonly string Annotation = PersonFunctions.Accepted[0];
+    private static string Annotation => PersonFunctions.Accepted[0];
 
     [DatabaseFact]
     [Trait("Category", "Database")]

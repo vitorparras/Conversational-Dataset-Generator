@@ -11,7 +11,7 @@ namespace Core.Ingestion.Tests;
 /// </summary>
 public sealed class AccommodationPropertiesTests
 {
-    private static readonly FormConference Conference = new(new TextBoundaries());
+    private static FormConference Conference => new(new TextBoundaries());
 
     private static readonly DateTimeOffset Moment = new(2031, 3, 4, 8, 0, 0, TimeSpan.Zero);
 

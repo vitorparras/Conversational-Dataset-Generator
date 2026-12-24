@@ -24,7 +24,7 @@ public sealed class ConversationDecisionMarkerTests
 
     private static readonly OriginalOfKind Lapa = new("ZqxLapa", MarkerKind.Place);
 
-    private static readonly PseudonymSwap Swap = new(new TextBoundaries(), (inUseElsewhere, known) => new ConversationMarkers(Draws.Of(), inUseElsewhere, known));
+    private static PseudonymSwap Swap => new(new TextBoundaries(), (inUseElsewhere, known) => new ConversationMarkers(Draws.Of(), inUseElsewhere, known));
 
     private static readonly MessageText OwnPerson = new(2, 1, "zqxcorta e ZqxJoao saiu", [Decided(11, 18, OccurrenceKinds.Person)], []);
 

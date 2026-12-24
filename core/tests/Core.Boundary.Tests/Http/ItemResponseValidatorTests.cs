@@ -12,7 +12,7 @@ namespace Core.Boundary.Tests.Http;
 public sealed class ItemResponseValidatorTests
 {
     /// <summary>The three texts of the request fixture measure 21, 28 and 15 code points.</summary>
-    private static readonly ItemAnalysisRequest Request = ContractFixture.ReadItemRequest("accepted/item-request.json");
+    private static ItemAnalysisRequest Request => ContractFixture.ReadItemRequest("accepted/item-request.json");
 
     private const string BothAuthors = /*lang=json,strict*/ """[{"author":"ZQX-AUTOR-A","group":7},{"author":"ZQX-AUTOR-B","group":8}]""";
 

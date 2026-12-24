@@ -12,7 +12,7 @@ namespace Core.Persistence.Tests.People;
 [Trait("Category", "Database")]
 public sealed class PersonRegistryFirstPersonTests
 {
-    private static readonly string Annotation = PersonFunctions.Accepted[0];
+    private static string Annotation => PersonFunctions.Accepted[0];
 
     [DatabaseFact]
     public async Task TheRegistryIsEmptyUntilSomeoneIsMadeAndStaysNotEmptyWhenTheOnlyPersonIsDeactivated()

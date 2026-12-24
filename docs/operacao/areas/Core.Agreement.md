@@ -15,7 +15,9 @@
   do que volta por semente (requisito 016), e a regra que diz em que duas leituras divergem
   (requisito 012); um número errado sai com a mesma aparência de um certo e
   sustenta a conclusão de quem o lê. É testado pelo `Core.Agreement.Tests`, contra um conjunto
-  sintético com respostas calculadas à mão.
+  sintético com respostas calculadas à mão. Inteira, a área passou dos 20 min da noturna (execução
+  51320623106), e por isso muta em 4 partes (decisão 0095); com elas, a mais longa levou 13,3 min
+  (execução 51478004059).
   Mutantes equivalentes: em `DrawShares.GiveToTwo`, a escolha que aceita não achar dupla, porque
   o sorteio só passa item com duas pessoas livres; em `HiddenRows.Of`, `All` por `Any` na linha
   toda zerada, porque quem pede essa conferência dá uma contagem só por linha.

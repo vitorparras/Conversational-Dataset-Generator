@@ -300,7 +300,7 @@ public sealed class CampaignRouteTests
         AssertFact("Itens", $"3{CampaignFacts.OnlyOfTheForm}", page);
         AssertFact("Quem anota", "2 pessoas, treinadas e qualificadas: zqx-active, zqx-anotadora-b", page);
         AssertFact("Em dupla", "50%: 2 itens", page);
-        AssertFact("Voltam à mesma pessoa", "10%: 1 item, depois de 14 dias", page);
+        AssertFact("Voltam à mesma pessoa", "10% dos itens de cada pessoa, depois de 14 dias", page);
         AssertFact("Conta como divergência", "categorias, dimensões", page);
         AssertFact("Sugestão na tela", "Não", page);
         AssertFact("Termina", "Com todos os itens decididos", page);

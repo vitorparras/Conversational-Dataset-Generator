@@ -12,7 +12,7 @@ public sealed record CampaignDeclaration
     /// <summary>The share of the items two people read, from 0 to 100.</summary>
     public int? PairPercent { get; init; }
 
-    /// <summary>The share of the items that go back to the same person, from 0 to 100.</summary>
+    /// <summary>The share of each person's items that goes back to them, from 0 to 100.</summary>
     public int? RepeatPercent { get; init; }
 
     /// <summary>After how many days an item goes back to the same person.</summary>

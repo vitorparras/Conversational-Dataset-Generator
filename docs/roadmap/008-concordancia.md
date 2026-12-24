@@ -46,6 +46,9 @@ manual e commit]** e os alertas do CodeQL, do Dependabot e do SonarCloud zerados
   para a anterior, e o parecer pode ficar pronto. Se a base mudou menos que o limite, o alfa sai
   escondido. A [0096](../decisoes/0096-medicao-final-da-campanha-encerrada.md) diz o que ainda se
   descobre por ela, e em que casos raros as três telas somadas devolvem 1 ou 2 itens.
+- Quem alcança a medição e o Andamento de um domínio: só quem tem a Avaliação nele, como diz o
+  [029](../requisitos/029-metrica-sem-texto.md). A recusa à Arbitragem do mesmo domínio tem teste nas
+  duas telas (#1556).
 - Divergências abertas, vistas pelo andamento junto da concordância (#1549): **[a preencher]**.
 - Item esvaziado entre uma tela e outra do andamento (#1550): **[a preencher]**.
 

@@ -10,7 +10,7 @@ namespace Core.Ingestion.Tests;
 /// </summary>
 public sealed class PassageResolutionTests
 {
-    private static readonly FormConference Conference = new(new TextBoundaries());
+    private static FormConference Conference => new(new TextBoundaries());
 
     private static readonly string[] Alphabet = ["a", "Z", " ", "é", "\U0001F642", "\U0001F469‍\U0001F4BB", "\U0001D400", "é", "7"];
 
@@ -29,8 +29,9 @@ public sealed class PassageResolutionTests
             var (text, passage) = generated;
             var read = Units.Read(Units.Labeled(text, passage));
 
-            var first = Conference.Confer(MaterialForm.LabeledSequence, read);
-            var second = Conference.Confer(MaterialForm.LabeledSequence, read);
+            var conference = Conference;
+            var first = conference.Confer(MaterialForm.LabeledSequence, read);
+            var second = conference.Confer(MaterialForm.LabeledSequence, read);
 
             Assert.Equal(first.Refusal?.Reason, second.Refusal?.Reason);
             Assert.Equal(MustBeRefused(text, passage), first.Accepted is null);

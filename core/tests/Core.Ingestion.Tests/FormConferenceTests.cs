@@ -10,7 +10,7 @@ public sealed class FormConferenceTests
 {
     private const string Marker = "ZQXMARCADOR";
     private const string Wording = "lote recusado como";
-    private static readonly FormConference Conference = new(new TextBoundaries());
+    private static FormConference Conference => new(new TextBoundaries());
 
     [Fact]
     public void AConversationWithAuthorAndMomentInEveryMessageIsAcceptedInTheOrderOfTheMoments()

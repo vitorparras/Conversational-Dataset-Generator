@@ -28,7 +28,7 @@ public sealed class MessageFactsTests
 
     private const string Misread = "ZqxbrÃ£o";
 
-    private static readonly SanitizationRerun Repairing =
+    private static SanitizationRerun Repairing =>
         new(new Sanitizer(new SanitizationSteps([new EncodingRepairStep(new TextBoundaries()), new DestinationsStep()]), new TextBoundaries()));
 
     private static readonly ItemAnalysisResponse MisreadAnswer = new([new GroupedOccurrence(0, 0, 8, OccurrenceKinds.Person, "PROPN", "nsubj", 4)], [], ModelVersion: null);

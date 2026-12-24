@@ -10,7 +10,7 @@ public sealed class CustodyBatchReviewEventTests
 {
     private const string Version = "49ca4d5854062508ba965bbec6169a7898d926b3570c4deae45250f5a36d8700";
 
-    private static readonly CustodyAuthor Person = CustodyAuthor.Person(7);
+    private static CustodyAuthor Person => CustodyAuthor.Person(7);
 
     [Fact]
     public void TheDrawOfTheSampleIsThePersonsAboutThatBatchForAnAdministrativeActWithNoReference()

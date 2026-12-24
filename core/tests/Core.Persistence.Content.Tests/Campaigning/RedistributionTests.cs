@@ -164,6 +164,29 @@ public sealed class RedistributionTests
     }
 
     [DatabaseFact]
+    public async Task WhoIsGrantedAgainBeforeTheDailyRoundKeepsWhatWasNotDrawnAgain()
+    {
+        await using var left = await RedistributionCase.CreateAsync();
+        var campaign = await left.OpenAsync(0);
+        var had = await left.GivenAsync(left.First, await left.SeedAsync(campaign));
+        _ = await left.ExpireAsync(left.First);
+
+        var granted = await new DomainGrantRegistry(left.Ready.World.Content.DataSource).GrantAsync(
+            left.Ready.World.Curator,
+            "zqx-active",
+            "zqx-domain-a",
+            new DomainGrantTerms(DateOnly.FromDateTime(DateTime.UtcNow.AddDays(30)), "zqx-finalidade: os testes", "zqx-termo/1", "Anotação"),
+            Token);
+
+        Assert.Equal(DomainGrantOutcome.Granted, granted);
+        Assert.NotEmpty(had);
+        Assert.Equal(
+            string.Join(',', had),
+            await left.ReadAsync($"SELECT string_agg(item_id::text, ',' ORDER BY position) FROM content.assignment WHERE person_id = {left.First} AND removed_at IS NULL"));
+        Assert.Empty(await left.EventsAsync("assignment_removed"));
+    }
+
+    [DatabaseFact]
     public async Task WithNobodyElseToReceiveNothingIsWritten()
     {
         await using var left = await RedistributionCase.CreateAsync(morePeople: 0, moreItems: 0);

@@ -15,7 +15,7 @@ public sealed class ThreeFormsTests
     private const string ByPart = "o material tem autoria por trecho, e a forma não tem autoria por parte";
     private const string Splits = "um limite de trecho cai dentro de um par substituto, e o trecho não seria o pretendido";
 
-    private static readonly FormConference Conference = new(new TextBoundaries());
+    private static FormConference Conference => new(new TextBoundaries());
 
     [Fact]
     public void ACommentWithNoAuthorIsRefusedNamingTheMissingAuthorOfTheUnit()

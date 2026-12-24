@@ -42,7 +42,7 @@ public sealed class SanitizationResidueTests
 
     private static readonly Gen<Material> NothingToRemove = Gen.OneOf(Signal, Kept, KeptNames).Array[1, 8].Select(Built);
 
-    private static readonly IdentifierStep Removal = new(Boundaries);
+    private static IdentifierStep Removal => new(Boundaries);
 
     private static Sanitizer EveryStep() => Sanitizer([.. StepConformance.Registered()]);
 

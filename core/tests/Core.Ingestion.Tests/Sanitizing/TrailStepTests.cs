@@ -10,7 +10,7 @@ namespace Core.Ingestion.Tests.Sanitizing;
 public sealed class TrailStepTests
 {
     /// <summary>"q" written in the place of the code points 3 and 4 of a text of ten.</summary>
-    private static readonly TrailStep Rewrite = TrailStep.Of(10, [SanitizationEdit.Rewriting(3, 5, "q", Boundaries)]);
+    private static TrailStep Rewrite => TrailStep.Of(10, [SanitizationEdit.Rewriting(3, 5, "q", Boundaries)]);
 
     [Theory]
     [InlineData(4, 7, 3, 6)]

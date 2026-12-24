@@ -18,7 +18,7 @@ public sealed class DecidedItemTests
         [new AuthorGroup("ZQXUM", 1), new AuthorGroup("ZQXDOIS", 3)],
         ModelVersion: null);
 
-    private static readonly Material Conversation = Found.Accepted(MaterialForm.Conversation, Units.Message("ZQXA oi", "ZQXUM", 1), Units.Message("viu ZQXA senha123", "ZQXDOIS", 2));
+    private static Material Conversation => Found.Accepted(MaterialForm.Conversation, Units.Message("ZQXA oi", "ZQXUM", 1), Units.Message("viu ZQXA senha123", "ZQXDOIS", 2));
 
     [Fact]
     public void EveryOccurrenceLandsInItsOwnTextWithItsDestinationAndItsGroup()

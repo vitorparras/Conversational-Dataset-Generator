@@ -12,8 +12,8 @@ public sealed class PersonChangesChainTests : IClassFixture<CustodyDatabase>
     private static readonly string Password = SyntheticPassword.New();
     private const int Factor = 2;
 
-    private static readonly string Annotation = PersonFunctions.Accepted[0];
-    private static readonly string Arbitration = PersonFunctions.Accepted[1];
+    private static string Annotation => PersonFunctions.Accepted[0];
+    private static string Arbitration => PersonFunctions.Accepted[1];
 
     private readonly CustodyDatabase database;
 

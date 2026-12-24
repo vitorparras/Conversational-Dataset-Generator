@@ -15,7 +15,7 @@ public sealed class SealIdentityTests
 
     private static readonly Guid Here = Guid.Parse("11111111-1111-4111-8111-111111111111");
     private static readonly Guid Elsewhere = Guid.Parse("22222222-2222-4222-8222-222222222222");
-    private static readonly ChainSeal Plain = ChainSeal.Of(new DateTimeOffset(2031, 3, 4, 5, 6, 7, TimeSpan.Zero), 3, Convert.FromHexString(Digest));
+    private static ChainSeal Plain => ChainSeal.Of(new DateTimeOffset(2031, 3, 4, 5, 6, 7, TimeSpan.Zero), 3, Convert.FromHexString(Digest));
 
     [Fact]
     public async Task SealSignedCarriesTheInstallationInTheTextAndIsReadBackAsTheSameSeal()

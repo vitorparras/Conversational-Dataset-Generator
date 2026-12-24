@@ -7,7 +7,7 @@ namespace Core.Persistence.Tests.People;
 /// <summary>What the registry and the store of passwords refuse when something they need is not given: an error that names it, before any connection is opened.</summary>
 public sealed class PersonRegistryGuardTests
 {
-    private static readonly NewPerson Someone = new("zqx-pessoa-1", PersonFunctions.Accepted[0]);
+    private static NewPerson Someone => new("zqx-pessoa-1", PersonFunctions.Accepted[0]);
 
     [Fact]
     public void RegistryWithoutADataSourceIsRefused() =>
@@ -41,7 +41,7 @@ public sealed class PersonRegistryGuardTests
         await using var server = new UnreachableServer();
         var registry = new PersonRegistry(server.DataSource);
 
-        var refused = await Assert.ThrowsAsync<ArgumentNullException>(() => registry.DeactivateAsync(1, null!, TestContext.Current.CancellationToken));
+        var refused = Assert.Throws<ArgumentNullException>(() => { _ = registry.DeactivateAsync(1, null!, TestContext.Current.CancellationToken); });
 
         Assert.Equal("author", refused.ParamName);
     }

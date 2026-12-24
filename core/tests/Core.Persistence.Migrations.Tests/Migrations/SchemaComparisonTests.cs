@@ -6,8 +6,8 @@ namespace Core.Persistence.Tests.Migrations;
 /// <summary>The registry is set against the steps one place at a time: behind, ahead and divergent are told apart, and an absent registry is version 0.</summary>
 public sealed class SchemaComparisonTests
 {
-    private static readonly MigrationStep First = Step(1, "0001-first", "a");
-    private static readonly MigrationStep Second = Step(2, "0002-second", "b");
+    private static MigrationStep First => Step(1, "0001-first", "a");
+    private static MigrationStep Second => Step(2, "0002-second", "b");
 
     [Fact]
     public void EmptyRegistryIsBehindAtVersionZeroAndEveryStepIsPending()

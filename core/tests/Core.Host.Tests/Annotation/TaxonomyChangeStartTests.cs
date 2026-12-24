@@ -224,8 +224,9 @@ public sealed class TaxonomyChangeStartTests : IDisposable
         Assert.Equal((CheckStatus.Passed, CheckStatus.Passed, CheckStatus.Failed), (nothingNew.Status, inUse.Status, withMaterial.Status));
         Assert.Contains("a chave mestra não pôde ser lida", withMaterial.Message, StringComparison.Ordinal);
         Assert.Equal(read, await world.ReadAsync(ReadBySystem));
+        string[] versions = ["ensaio-1", "ensaio-2", "ensaio-1"];
         Assert.Equal(
-            new[] { "ensaio-1", "ensaio-2", "ensaio-1" }.Select(version => $"t|domain|1|administrative_act|{version}|{world.Item}"), await world.ReadAsync(BackInUse));
+            versions.Select(version => $"t|domain|1|administrative_act|{version}|{world.Item}"), await world.ReadAsync(BackInUse));
     }
 
     /// <summary>A category withheld already is on no screen, so it does not keep the version from coming back.</summary>

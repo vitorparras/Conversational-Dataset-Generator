@@ -246,24 +246,24 @@ internal sealed class MarkingWorld : IAsyncDisposable
 
     /// <summary>The screen of the item given as the browser asks it, as the person of the session unless another is given, with the mark of its query; with fields, the form posted, a field as often as it comes, until the browser leaves.</summary>
     internal Task<Reply> ScreenAsync(long item, IEnumerable<KeyValuePair<string, string>>? fields = null, long? person = null, string mark = "", CancellationToken leaving = default) =>
-        AnsweredAsync($"{ScreenPaths.MarkingItemOf(item)}?{mark}", fields, person, leaving);
+        AnsweredAsync($"{ScreenPaths.MarkingItemOf(item)}?{mark}", fields, person, leaving: leaving);
 
     /// <summary>The list of the person of the session, at its own address or at the one given, which leads to it.</summary>
     internal Task<Reply> ListAsync(string address = ScreenPaths.WorkList) => PageAsync(address);
 
     /// <summary>The page of the address given as the browser asks it, as the person of the session; with fields, the form posted.</summary>
-    internal Task<Reply> PageAsync(string address, IEnumerable<KeyValuePair<string, string>>? fields = null) => AnsweredAsync(address, fields, person: null, Token);
+    internal Task<Reply> PageAsync(string address, IEnumerable<KeyValuePair<string, string>>? fields = null) => AnsweredAsync(address, fields, leaving: Token);
 
     /// <summary>The glossary beside the form of the item given as the browser asks it, as the person of the session unless another is given; with fields, the form posted.</summary>
     internal Task<Reply> GlossaryScreenAsync(long item, IEnumerable<KeyValuePair<string, string>>? fields = null, long? person = null) =>
-        AnsweredAsync(ScreenPaths.MarkingGlossaryOf(item), fields, person, Token);
+        AnsweredAsync(ScreenPaths.MarkingGlossaryOf(item), fields, person, leaving: Token);
 
     /// <summary>The screen of the item given, loaded again by a browser that holds the cookie given, as the person of the session unless another is given.</summary>
-    internal Task<Reply> ReloadAsync(long item, string cookie, long? person = null) => AnsweredAsync(ScreenPaths.MarkingItemOf(item), fields: null, person, Token, cookie);
+    internal Task<Reply> ReloadAsync(long item, string cookie, long? person = null) => AnsweredAsync(ScreenPaths.MarkingItemOf(item), fields: null, person, cookie, Token);
 
     /// <summary>What the address given answers the browser, as the person of the session unless another is given; with fields, the form posted.</summary>
     internal async Task<Reply> AnsweredAsync(
-        string address, IEnumerable<KeyValuePair<string, string>>? fields = null, long? person = null, CancellationToken leaving = default, string? cookie = null)
+        string address, IEnumerable<KeyValuePair<string, string>>? fields = null, long? person = null, string? cookie = null, CancellationToken leaving = default)
     {
         using var request = new HttpRequestMessage(fields is null ? HttpMethod.Get : HttpMethod.Post, new Uri(address, UriKind.Relative));
         request.Headers.Accept.ParseAdd(SampleReviewWorld.Browser);

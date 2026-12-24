@@ -100,15 +100,20 @@ public sealed class FreeTextFindingsTests
         return page.QuerySelectorAll("form textarea, form input[type='text']").Select(field => field.GetAttribute("name"));
     }
 
-    private static Dictionary<string, object?> Refused(Type screen, FreeTextFindings.View found, bool checkedText = true) => screen == typeof(CriterionScreen)
-        ? new(StringComparer.Ordinal)
+    private static Dictionary<string, object?> Refused(Type screen, FreeTextFindings.View found, bool checkedText = true)
+    {
+        if (screen == typeof(CriterionScreen))
         {
-            [nameof(CriterionScreen.Draft)] = new CriterionDraft("zqx-pergunta", "zqx-decisao", "zqx-razao"),
-            [nameof(CriterionScreen.Refused)] = checkedText ? CriterionScreen.Problem.Unconfirmed : CriterionScreen.Problem.NotChecked,
-            [nameof(CriterionScreen.InForce)] = Array.Empty<CriterionDecision>(),
-            [nameof(CriterionScreen.Check)] = found,
+            return new(StringComparer.Ordinal)
+            {
+                [nameof(CriterionScreen.Draft)] = new CriterionDraft("zqx-pergunta", "zqx-decisao", "zqx-razao"),
+                [nameof(CriterionScreen.Refused)] = checkedText ? CriterionScreen.Problem.Unconfirmed : CriterionScreen.Problem.NotChecked,
+                [nameof(CriterionScreen.InForce)] = Array.Empty<CriterionDecision>(),
+                [nameof(CriterionScreen.Check)] = found,
+            };
         }
-        : new(StringComparer.Ordinal)
+
+        return new(StringComparer.Ordinal)
         {
             [nameof(GlossaryEntryScreen.Draft)] = new GlossaryDraft("zqx-termo", "zqx-sentido", "zqx-contexto", "zqx-exemplo"),
             [nameof(GlossaryEntryScreen.Refused)] = checkedText ? GlossaryEntryScreen.Problem.Unconfirmed : GlossaryEntryScreen.Problem.NotChecked,
@@ -116,4 +121,5 @@ public sealed class FreeTextFindingsTests
             [nameof(GlossaryEntryScreen.Doubts)] = new DoubtList.View([], Asked: null),
             [nameof(GlossaryEntryScreen.Check)] = found,
         };
+    }
 }

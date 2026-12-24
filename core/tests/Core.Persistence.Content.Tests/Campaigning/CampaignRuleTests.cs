@@ -124,7 +124,7 @@ public sealed class CampaignRuleTests
     [Fact]
     public void OnePersonOpensOnlyWithNothingReadByTwo()
     {
-        var alone = Whole with { People = [1, 1] };
+        var alone = Whole with { People = [2, 2] };
 
         Assert.Equal([CampaignDefect.PairNeedsTwoPeople], CampaignRule.DefectsOf(alone with { PairPercent = 1 }, Ground));
         Assert.Empty(CampaignRule.DefectsOf(alone with { PairPercent = 0 }, Ground));

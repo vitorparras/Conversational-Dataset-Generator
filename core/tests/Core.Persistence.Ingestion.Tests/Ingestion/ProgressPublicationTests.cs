@@ -156,9 +156,9 @@ public sealed class ProgressPublicationTests
     }
 
     [DatabaseTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ReadingThatMayNotPublishKeepsTheCountsAndWhatWasToldOfThem(bool withoutWhatWasTold)
+    [InlineData("SELECT 1")]
+    [InlineData("UPDATE content.published_count SET told = NULL WHERE campaign_id IS NOT NULL")]
+    public async Task ReadingThatMayNotPublishKeepsTheCountsAndWhatWasToldOfThem(string between)
     {
         await using var world = await IngestionWorld.CreateAsync();
         var batch = await AcceptedBatchAsync(world, 6);
@@ -167,11 +167,7 @@ public sealed class ProgressPublicationTests
         var counts = new ProgressCounts(world.DataSource);
         var first = await counts.ReadAsync(reader, IngestionWorld.Domain, null, Limit, Token);
         var told = await world.AsSuperuserAsync(ToldOfTheCampaign);
-        if (withoutWhatWasTold)
-        {
-            _ = await world.AsSuperuserAsync("UPDATE content.published_count SET told = NULL WHERE campaign_id IS NOT NULL");
-        }
-
+        _ = await world.AsSuperuserAsync(between);
         await EmptyItemsAsync(world, batch, 1);
 
         var second = await counts.ReadAsync(reader, IngestionWorld.Domain, null, Limit, Token);

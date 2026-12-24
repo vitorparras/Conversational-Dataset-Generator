@@ -48,6 +48,28 @@ public sealed class CampaignScreensRenderTests
         Assert.Equal("DETAILS", actions.PreviousElementSibling?.TagName);
     }
 
+    // Two people with 64 items, half of them in pairs, read 48 each: a quarter of what each reads is 24 in all, and a quarter of the 64 would be 16.
+    [Theory]
+    [InlineData(25, "25% dos itens de cada pessoa, depois de 14 dias")]
+    [InlineData(0, "Nenhum item")]
+    public async Task ShareThatComesBackIsOfTheItemsOfEachPersonAndHasNoTotal(int percent, string said)
+    {
+        var declared = new CampaignDeclaration { Form = "comment", PairPercent = 50, RepeatPercent = percent, RepeatDays = 14, FloorPercent = 70 };
+        var opened = new Campaign(1, 1, "zqx-1", declared) { OpenedAt = new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero), Items = 64, Progress = new CampaignProgress(64, 0) };
+
+        var shown = await ScreenPattern.DocumentAsync(typeof(CampaignScreen), new Dictionary<string, object?> { [nameof(CampaignScreen.Latest)] = opened });
+        var reviewed = await ScreenPattern.DocumentAsync(typeof(CampaignReviewScreen), new Dictionary<string, object?>
+        {
+            [nameof(CampaignReviewScreen.Typed)] = CampaignTyped.Of(FormCollection.Empty),
+            [nameof(CampaignReviewScreen.Declared)] = declared,
+            [nameof(CampaignReviewScreen.Version)] = "zqx-1",
+            [nameof(CampaignReviewScreen.Items)] = 64L,
+            [nameof(CampaignReviewScreen.Who)] = new List<string> { "zqx-a", "zqx-b" },
+        });
+
+        Assert.All([shown, reviewed], page => Assert.Equal(("50%: 32 itens", said), (FactOf(page, "Em dupla"), FactOf(page, "Voltam à mesma pessoa"))));
+    }
+
     [Theory]
     [InlineData(true, CampaignFormScreen.NotReviewed, CampaignFormScreen.NotOpened)]
     [InlineData(false, CampaignFormScreen.NotOpened, CampaignFormScreen.NotReviewed)]

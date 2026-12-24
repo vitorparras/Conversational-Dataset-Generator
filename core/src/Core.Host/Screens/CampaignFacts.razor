@@ -49,7 +49,7 @@
     private RenderFragment Rules => @<text>
         <Fact Term="Quem anota">@Who.Count @(Who.Count == 1 ? "pessoa, treinada e qualificada" : "pessoas, treinadas e qualificadas"): @string.Join(", ", Who)</Fact>
         <Fact Term="Em dupla">@Share(Declared.PairPercent)</Fact>
-        <Fact Term="Voltam à mesma pessoa">@Share(Declared.RepeatPercent)@(Declared.RepeatPercent > 0 ? $", depois de {Days(Declared.RepeatDays)}" : null)</Fact>
+        <Fact Term="Voltam à mesma pessoa">@(Declared.RepeatPercent is > 0 and var share ? $"{share}% dos itens de cada pessoa, depois de {Days(Declared.RepeatDays)}" : "Nenhum item")</Fact>
         <Fact Term="Conta como divergência">@string.Join(", ", Counted())</Fact>
         <Fact Term="Sugestão na tela">@(Declared.Suggestion is true ? "Sim" : "Não")</Fact>
         <Fact Term="Termina">@(Declared.StopOn is { } day ? $"Em {GrantLine.Shown(day)}" : "Com todos os itens decididos")</Fact>

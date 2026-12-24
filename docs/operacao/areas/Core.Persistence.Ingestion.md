@@ -20,4 +20,11 @@
   e os não tratados da reexecução (#846), a parte 2 de 10 levou 19,6 min, 20,3 min e depois
   passou dos 20 (job 137025580657), e por isso a área muta em 12 partes. As 30 partes da #993
   vieram da mutação do diff, que a decisão 0082 tirou, e a área voltou às 12 da
-  noturna inteira; com 12, a parte 7 passou dos 20 min (run 50043443611), e por isso muta em 14.
+  noturna inteira; com 12, a parte 7 passou dos 20 min (run 50043443611), e por isso muta em 14,
+  repartidas pelo tempo medido de cada membro (#1414, decisão 0095).
+  Mutante equivalente: em `ProgressCounts.NextAsync`, ao tomar a primeira campanha do que a última
+  publicação disse, aceitar uma lista vazia em vez de falhar. As duas formas só diferem com a lista
+  vazia, e ela não chega ali. A última publicação vem sempre da tabela `content.published_count`.
+  Com a coluna `told` nula, não há lista, e nenhuma das duas formas é chamada. Com ela preenchida, a
+  restrição da migração `202612221800-told-counts` só aceita 8 ou 16 números, e a leitura faz uma
+  campanha de cada 8: a lista tem uma ou duas. O banco recusa a coluna com lista vazia.

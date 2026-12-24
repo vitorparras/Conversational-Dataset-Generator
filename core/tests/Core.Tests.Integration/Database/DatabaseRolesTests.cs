@@ -24,6 +24,19 @@ public sealed class DatabaseRolesTests
         Assert.Equal(1L, defined);
     }
 
+    /// <summary>The mutation step never runs this project, so here the server always writes to disk before it answers a commit.</summary>
+    [DatabaseFact]
+    public async Task ServerWaitsForTheDiskOutsideTheMutationStep()
+    {
+        var database = await PostgresFixture.SharedAsync();
+        await using var connection = await Sql.OpenAsync(database.AppConnectionString);
+        await using var command = new NpgsqlCommand("SHOW fsync", connection);
+
+        var synced = await command.ExecuteScalarAsync(TestContext.Current.CancellationToken);
+
+        Assert.Equal("on", synced);
+    }
+
     [DatabaseFact]
     public async Task PgauditExtensionIsInstalledInTheDatabase()
     {

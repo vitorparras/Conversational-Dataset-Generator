@@ -21,7 +21,7 @@ public sealed class DomainCreationTests
     private const string Events = "SELECT count(*) FROM public.custody_event";
     private const string Created = "SELECT count(*) FROM public.custody_event WHERE step = 'domain_created'";
 
-    private static readonly DerivationLabels First = DerivationLabels.Of(DomainCreation.LabelsOf(1));
+    private static DerivationLabels First => DerivationLabels.Of(DomainCreation.LabelsOf(1));
     private static readonly DomainCreationOutcome[] RefusedWhenSecond = [DomainCreationOutcome.Conflict, DomainCreationOutcome.LabelsMissing];
 
     [DatabaseFact]

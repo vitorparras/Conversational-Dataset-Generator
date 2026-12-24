@@ -1,5 +1,6 @@
 using Core.Host.Tests.Browser.Fixtures;
 using Core.Host.Tests.Browser.Trial;
+using Deque.AxeCore.Commons;
 using Deque.AxeCore.Playwright;
 using Microsoft.Playwright;
 using Xunit.Sdk;
@@ -15,12 +16,21 @@ public sealed class RegionSettlingTests(BrowserFixture browser)
     public async Task RegionFadedWhileItWaitsIsMeasuredOnlyOnceItsAnswerIsIn()
     {
         var answer = new TaskCompletionSource();
-        await using var tab = await AskedAgainAsync(answer.Task);
-        await Expect(tab.Page.Locator("#lista")).ToHaveCSSAsync("opacity", "0.6");
+        await using var tab = await HeldAsync(answer.Task);
+        AxeResult faded;
+        PlaywrightException failure;
+        try
+        {
+            await AskAgainAsync(tab);
+            await Expect(tab.Page.Locator("#lista")).ToHaveCSSAsync("opacity", "0.6");
+            faded = await tab.Page.RunAxe();
+            failure = await Assert.ThrowsAsync<PlaywrightException>(() => RealBackgroundContrast.SettleAsync(tab.Page, 500));
+        }
+        finally
+        {
+            answer.SetResult();
+        }
 
-        var faded = await tab.Page.RunAxe();
-        var failure = await Assert.ThrowsAsync<PlaywrightException>(() => RealBackgroundContrast.SettleAsync(tab.Page, 500));
-        answer.SetResult();
         await AccessibilityCheck.AssertNoViolationsAsync(tab.Page);
 
         var contrast = Assert.Single(faded.Violations, violation => violation.Id == "color-contrast");
@@ -32,10 +42,17 @@ public sealed class RegionSettlingTests(BrowserFixture browser)
     public async Task ButtonOfLowContrastStillFailsOnceTheAnswerIsIn()
     {
         var answer = new TaskCompletionSource();
-        await using var tab = await AskedAgainAsync(answer.Task);
-        _ = await tab.Page.EvaluateAsync(
-            "() => { for (const name of ['--accent', '--accent-hover']) { document.documentElement.style.setProperty(name, '#8a97a5'); } }");
-        answer.SetResult();
+        await using var tab = await HeldAsync(answer.Task);
+        try
+        {
+            await AskAgainAsync(tab);
+            _ = await tab.Page.EvaluateAsync(
+                "() => { for (const name of ['--accent', '--accent-hover']) { document.documentElement.style.setProperty(name, '#8a97a5'); } }");
+        }
+        finally
+        {
+            answer.SetResult();
+        }
 
         var failure = await Assert.ThrowsAnyAsync<XunitException>(() => AccessibilityCheck.AssertNoViolationsAsync(tab.Page));
 
@@ -44,8 +61,8 @@ public sealed class RegionSettlingTests(BrowserFixture browser)
         await Expect(tab.Page.Locator("#lista")).ToHaveCSSAsync("opacity", "1");
     }
 
-    /// <summary>The list asked again by its secondary button, with the answer held until the task given ends.</summary>
-    private async Task<BrowserTab> AskedAgainAsync(Task answer)
+    /// <summary>The list open, with the next answer to it held until the task given ends.</summary>
+    private async Task<BrowserTab> HeldAsync(Task answer)
     {
         var tab = await browser.OpenAsync(TrialRoutes.List);
         await tab.Page.RouteAsync($"**{TrialRoutes.List}?*", async route =>
@@ -53,8 +70,13 @@ public sealed class RegionSettlingTests(BrowserFixture browser)
             await answer;
             await route.ContinueAsync();
         });
+        return tab;
+    }
+
+    /// <summary>Asks the list again by its secondary button; called inside the try that lets the answer go, for the wait may fail.</summary>
+    private static async Task AskAgainAsync(BrowserTab tab)
+    {
         await tab.Page.Locator("#filtrar").ClickAsync();
         await Expect(tab.Page.Locator("#lista")).ToHaveAttributeAsync("aria-busy", "true");
-        return tab;
     }
 }

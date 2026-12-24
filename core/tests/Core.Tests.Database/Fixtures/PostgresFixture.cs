@@ -30,8 +30,6 @@ internal sealed class PostgresFixture
     private const long StampMarginSeconds = 5;
     private static readonly TimeSpan HealthyWithin = TimeSpan.FromMinutes(3);
 
-    // Only the test server takes prepared transactions: a test holds a writer in its commit with them, and the image the product ships stays at none.
-    private static readonly string[] ServerCommand = ["postgres", "-c", "max_prepared_transactions=8"];
     private static readonly Lazy<Task<PostgresFixture>> Shared = new(StartAsync);
 
     private readonly IContainer container;
@@ -66,7 +64,7 @@ internal sealed class PostgresFixture
         var certificates = ServerCertificates.Issue();
         var builder = new ContainerBuilder(image)
             .WithImagePullPolicy(_ => false)
-            .WithCommand(ServerCommand)
+            .WithCommand(DatabaseReuse.ServerCommand(reuse))
             .WithEnvironment("POSTGRES_PASSWORD", superuserPassword)
             .WithEnvironment("DATABASE_OWNER_PASSWORD", ownerPassword)
             .WithEnvironment("DATABASE_APP_PASSWORD", appPassword)

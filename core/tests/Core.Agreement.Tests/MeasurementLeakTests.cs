@@ -68,13 +68,13 @@ public sealed class MeasurementLeakTests
     {
         var equations = told.SelectMany(one => new[]
         {
-            kinds.Select(kind => (long)kind.Counts.GetValueOrDefault(one.Key)).ToArray(),
+            kinds.Select(kind => (long)kind.Items.GetValueOrDefault(one.Key)).ToArray(),
             [.. kinds.Select(kind => one.Value.Value is { } value ? Modular(kind.Over.GetValueOrDefault(one.Key, Nothing).Minus(value.Times(kind.Of.GetValueOrDefault(one.Key)))) : 0)],
         });
 
         // A count told as zero, or a rate told as one, leaves out every kind of item it is made of.
         var present = kinds.Select(kind => told.All(one =>
-            (one.Value.Items > 0 || kind.Counts.GetValueOrDefault(one.Key) == 0)
+            (one.Value.Items > 0 || kind.Items.GetValueOrDefault(one.Key) == 0)
             && (one.Value.Value != Fraction.Of(1, 1) || kind.Over.GetValueOrDefault(one.Key, Nothing) == Fraction.Of(kind.Of.GetValueOrDefault(one.Key), 1)))).ToArray();
         List<(int Lead, long[] Row)> reduced = [];
         foreach (var row in equations.Select(equation => equation.Select((value, index) => present[index] ? value : 0).ToArray()))
@@ -90,7 +90,7 @@ public sealed class MeasurementLeakTests
 
         return count =>
         {
-            var target = kinds.Select((kind, index) => present[index] ? (long)kind.Counts.GetValueOrDefault(count) : 0).ToArray();
+            var target = kinds.Select((kind, index) => present[index] ? (long)kind.Items.GetValueOrDefault(count) : 0).ToArray();
             Reduce(target, reduced);
             return Array.TrueForAll(target, value => value == 0);
         };
@@ -202,7 +202,7 @@ public sealed class MeasurementLeakTests
     {
         public ItemReading[] Readings { get; } = readings;
 
-        public Dictionary<string, int> Counts { get; } = parts.ToDictionary(part => part.Name, part => part.Items);
+        public Dictionary<string, int> Items { get; } = parts.ToDictionary(part => part.Name, part => part.Items);
 
         public Dictionary<string, Fraction> Over { get; } = parts.ToDictionary(part => part.Name, part => part.Over);
 

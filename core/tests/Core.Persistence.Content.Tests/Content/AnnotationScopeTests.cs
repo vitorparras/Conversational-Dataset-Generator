@@ -15,8 +15,6 @@ public sealed class AnnotationScopeTests
         "SELECT string_agg(concat_ws('|', target_kind, coalesce(scope_first_item::text, '-'), coalesce(scope_last_item::text, '-'), coalesce(scope_neighbour_read::text, '-'), "
         + "scope_items_read), ',' ORDER BY id) FROM content.annotation";
 
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
-
     [DatabaseFact]
     public async Task ScopeIsRequiredFromTheMigrationInstant()
     {

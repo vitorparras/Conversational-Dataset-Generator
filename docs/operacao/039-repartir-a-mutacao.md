@@ -42,8 +42,9 @@ ou retirada.
 
 Para refazer, some por membro os tempos do log do Stryker de uma rodada da área. Cada parte tem a
 sua máquina: divida os tempos dela pela duração da medição de cobertura no mesmo log, e multiplique
-pela mediana das partes. Todo mutante com cobertura tem de aparecer, então a rodada de medição usa
-um teto maior, só nela.
+pela mediana das partes. Dois mutantes do mesmo tipo no mesmo trecho são dois tempos, e se somam; só
+o mesmo mutante em duas rodadas vira média. Todo mutante com cobertura tem de aparecer, então a
+rodada de medição usa um teto maior, só nela.
 
 ## Quando uma parte passa do teto
 

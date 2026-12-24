@@ -74,7 +74,7 @@ As execuções manuais 51406399438 (Content) e 51413486279 (Ingestion e People) 
 
 O preparo se repete em cada parte: compilar, rodar os testes e medir a cobertura. Mais partes
 dividem só o tempo dos mutantes. A tabela de Content junta a esses os tempos da execução
-51441961940, em 64 partes: com ela, a pior parte prevista soma 391 s de mutantes, e a média, 365.
+51441961940, em 64 partes: com ela, a pior parte prevista soma 406 s de mutantes, e a média, 374.
 
 O `fsync=off` foi medido em 8 partes de Content, contra 59 partes da execução 51441961940, com a
 velocidade da máquina descontada:
@@ -148,6 +148,11 @@ As máquinas da CI variam. O preparo de uma parte de Content levou de 6,6 a 11,4
 execução, e uma parte com os mesmos mutantes foi de 15,8 a mais de 20 minutos. A folga da pior
 parte tem de cobrir essa diferença. A parte que, numa noite, só passar do teto por isso se
 reexecuta sozinha, como diz a 039.
+
+Na execução 51478004059, uma das 64 partes de Content passou do teto por 4 s e terminou em 18,7
+minutos ao ser reexecutada. A causa não era só a máquina: a tabela contava uma vez só os mutantes
+diferentes que ficam no mesmo trecho, e a parte pesava 510 s, não os 374 previstos. Com eles
+somados, a pior das 64 partes, que pesava 526 s, passou a pesar 406.
 
 ## O que reabre
 

@@ -69,7 +69,7 @@ CONTENT: dict[str, dict[str, int | tuple[int, ...]]] = {
         "Task<CustodyResult?> RemoveEndedAsync(": 10,
     },
     "Core.Persistence/Content/Assigning/Redistribution.cs": {
-        "Task<Redistribution> DrawAsync(": 130,
+        "Task<Redistribution> DrawAsync(": 157,
         "Task<CustodyResult?> WriteAsync(": 13,
     },
     "Core.Persistence/Content/Assigning/WorkList.cs": {
@@ -100,10 +100,10 @@ CONTENT: dict[str, dict[str, int | tuple[int, ...]]] = {
     },
     "Core.Persistence/Content/Campaigning/CampaignRule.cs": {
         "IReadOnlyList<CampaignDefect> DefectsOf(": (0, 149, 0, 51, 1, 101, 170, 296, 301, 168, 0),
-        "Defect)> OfPeople(": (307, 0, 134, 59, 119, 136),
-        "Defect)> OfMaterial(": (118, 0, 0, 0, 0, 176, 161, 1),
-        "bool IsInterval(": (197, 0, 0, 71, 69, 0),
-        "bool IsPercent(": 241,
+        "Defect)> OfPeople(": (387, 0, 134, 59, 119, 272),
+        "Defect)> OfMaterial(": (140, 0, 0, 0, 0, 0, 176, 59, 164, 0),
+        "bool IsInterval(": (197, 0, 0, 141, 138, 0),
+        "bool IsPercent(": (235, 0, 117),
         "IReadOnlyList<string> Forms": 215,
     },
     "Core.Persistence/Content/Campaigning/CampaignWriting.cs": {

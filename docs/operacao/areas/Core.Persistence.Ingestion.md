@@ -21,3 +21,5 @@
   passou dos 20 (job 137025580657), e por isso a área muta em 12 partes. As 30 partes da #993
   vieram da mutação do diff, que a decisão 0082 tirou, e a área voltou às 12 da
   noturna inteira; com 12, a parte 7 passou dos 20 min (run 50043443611), e por isso muta em 14.
+  Mutante equivalente: em `ProgressCounts.NextAsync`, aceitar nenhuma campanha no que a
+  última publicação disse, porque a restrição da coluna `told` só aceita uma ou duas campanhas.

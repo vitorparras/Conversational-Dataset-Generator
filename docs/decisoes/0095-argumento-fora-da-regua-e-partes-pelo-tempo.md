@@ -130,6 +130,12 @@ O tempo esgotado conta como morto, e o mesmo mutante ora esgota, ora termina viv
 o da linha 44 de `core/src/Core.Ingestion/Sanitizing/NumberShapes.cs`: quem o matou foi um teste de
 propriedade, cuja semente muda a cada execução.
 
+A exclusão também muda o que o Stryker faz com a remoção de um bloco. Ele a ignora quando outro
+mutante dentro do bloco já o cobre; sem o do argumento, sete blocos ficam sem nenhum e passam a
+rodar. São seis em People e um no arquivo de Content, todos mortos. A conta da régua os deixa de
+fora, como antes: ela ignora a remoção de um bloco cujos outros mutantes saíram todos pela exclusão
+ou rodam noutra parte. Contá-los somaria sete mortos e baixaria a proporção de vivos sem teste novo.
+
 ## Consequências
 
 O tempo por membro envelhece com o código. Membro novo pesa no máximo 10 segundos até ser medido, e

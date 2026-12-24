@@ -42,7 +42,10 @@ Fase concluída em **[a preencher: data]**, com a régua pesada verde em **[a pr
 manual e commit]** e os alertas do CodeQL, do Dependabot e do SonarCloud zerados
 **[a preencher: conferir nesse commit]**.
 
-- Medição final da campanha encerrada (#1540): **[a preencher]**.
+- Medição final da campanha encerrada (#1540): é sempre guardada, por menor que seja a diferença
+  para a anterior, e o parecer pode ficar pronto. Se a base mudou menos que o limite, o alfa sai
+  escondido. A [0096](../decisoes/0096-medicao-final-da-campanha-encerrada.md) diz o que ainda se
+  descobre por ela, e em que casos raros as três telas somadas devolvem 1 ou 2 itens.
 - Divergências abertas, vistas pelo andamento junto da concordância (#1549): **[a preencher]**.
 - Item esvaziado entre uma tela e outra do andamento (#1550): **[a preencher]**.
 

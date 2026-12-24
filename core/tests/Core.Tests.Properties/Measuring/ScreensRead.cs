@@ -31,6 +31,7 @@ internal static class ScreensRead
             return PassedOver.StillTheSameFew;
         }
 
+        var visitsAt = campaign.Visits.Index().ToLookup(visit => visit.Item.Moment);
         double[] moments = [.. numbers.Select(number => number.Moment).Distinct().Order()];
         var first = moments.ToDictionary(moment => moment, moment => moments.First(other => CountsAt(other) == CountsAt(moment)));
         ToldNumber[] together = [.. numbers.Select(number => number with { Moment = first[number.Moment] })];
@@ -64,9 +65,8 @@ internal static class ScreensRead
         // The place of its screen among the visits; the opinion reads the progress again just before it.
         double PlaceOf(ToldNumber number)
         {
-            var visits = campaign.Visits.Index().Where(visit => visit.Item.Moment == number.Moment).ToArray();
-            var own = visits.Where(visit => visit.Item.Screen == number.Screen).Select(visit => (double)visit.Index);
-            return own.Concat(visits.Where(visit => visit.Item.Screen is Visited.Opinion).Select(visit => visit.Index - 0.5)).First();
+            var own = visitsAt[number.Moment].Where(visit => visit.Item.Screen == number.Screen).Select(visit => (double)visit.Index);
+            return own.Concat(visitsAt[number.Moment].Where(visit => visit.Item.Screen is Visited.Opinion).Select(visit => visit.Index - 0.5)).First();
         }
     }
 }

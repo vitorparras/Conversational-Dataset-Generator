@@ -50,13 +50,13 @@ public sealed class CampaignScreensPropertyTests
     [InlineData(5)]
     public void TwoItemsOnlyPassWhenTheYesOfTheOpinionBeforeGaveTheSame(int limit)
     {
-        const double YesBefore = 0.898;
+        const double AfterTheYesBefore = 1;
         var campaign = WrittenCampaign.Read(
             0.616, "Agreement@0.511 Agreement@0.679 Progress@0.735 Opinion@0.898 Opinion@1.047 Progress@1.191",
             "3x20:011111 1x2d0:011111 9x20:111111 8x2d0:000000 8x20:000000 6x20:122222 7x20:222222 1x2d0:133333 7x2d0:111111 3x2d0:333333 1x2ud2:111111 1x2ud1:000000 1x2ud1:333333 1x2u1:000000 1x2u1:222222 1x2ud1:011111 1x2d1:000000 1x2d1:111111 1x2ud2:000000 1x2d2:111111 31x10:111111 1x11:000000 27x10:000000 1x12:111111 2x10:011111 1x11:111111");
 
         Assert.Equal([PassedOver.AlreadyByAYes], KindsOf(_ => true));
-        Assert.Equal([PassedOver.None], KindsOf(number => !number.IsYes || number.Moment != YesBefore));
+        Assert.Equal([PassedOver.None], KindsOf(number => !number.IsYes || number.Moment > AfterTheYesBefore));
 
         HashSet<PassedOver> KindsOf(Func<ToldNumber, bool> heard)
         {

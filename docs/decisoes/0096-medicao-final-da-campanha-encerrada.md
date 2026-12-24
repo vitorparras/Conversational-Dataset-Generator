@@ -87,5 +87,5 @@ decida uma divergência ou se esvazie um item: basta emitir outro. **Piora:** po
 
 Outra pessoa ler a concordância, exportação que não publique as medidas do conjunto final, anotação
 aceita depois do encerramento, ou uma medida em dado real passar das destas tabelas. Também um caso,
-fora o de 259 itens, em que as telas somadas devolvam mais de 1 item, ou digam qual item é, de quem
-ou de que categoria.
+fora o de 259 itens, em que as telas somadas devolvam mais de 1 item além do que já se sabia, ou
+digam qual item é, de quem ou de que categoria.

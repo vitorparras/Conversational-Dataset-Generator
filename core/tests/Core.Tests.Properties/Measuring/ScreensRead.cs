@@ -31,8 +31,8 @@ internal static class ScreensRead
             return PassedOver.StillTheSameFew;
         }
 
-        // More than one item is not what decision 0096 accepts.
-        if (found.Any(one => !one.StillTheSameFew && one.Told > 1))
+        // More than one item that was not known is not what decision 0096 accepts.
+        if (found.Any(one => !one.StillTheSameFew && one.New > 1))
         {
             return PassedOver.None;
         }

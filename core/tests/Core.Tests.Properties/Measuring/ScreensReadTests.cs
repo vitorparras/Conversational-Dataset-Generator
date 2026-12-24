@@ -44,5 +44,5 @@ public sealed class ScreensReadTests
 
     private static DrawnCampaign OpinionAlone => new([], EveryoneTwice: true, [(Moment, Visited.Opinion)]);
 
-    private static GivenBack[] GivenBackOf(long[] told) => [.. told.Select(one => new GivenBack(string.Empty, Math.Abs(one), StillTheSameFew: one < 0))];
+    private static GivenBack[] GivenBackOf(long[] told) => [.. told.Select(one => new GivenBack(string.Empty, Math.Abs(one), New: Math.Abs(one), StillTheSameFew: one < 0))];
 }

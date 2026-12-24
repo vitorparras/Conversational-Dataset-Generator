@@ -18,7 +18,7 @@ namespace Core.Persistence.Tests.Campaigning;
 public sealed class CampaignProgressTests
 {
     private const int Limit = 5;
-    private const string PublishedParts = "SELECT parts::text FROM content.published_count WHERE campaign_id IS NOT NULL";
+    private const string Published = "SELECT parts::text, coalesce(told::text, '') FROM content.published_count WHERE campaign_id IS NOT NULL";
 
     // The second message replicates the first: counted once the two items are one, counted every time they are two. Neither is written after the batch is accepted.
     private const string Replicate =
@@ -206,18 +206,18 @@ public sealed class CampaignProgressTests
         return (campaign.Number, campaign.Open, campaign.Counts with { Told = CampaignNumbers.None });
     }
 
-    /// <summary>What is kept of the campaign counts published, the parts when nothing else is asked, read by the superuser, whom the row policy does not hold to a domain declared.</summary>
-    internal static async Task<IReadOnlyList<string>> PublishedAsync(ScratchDatabase database, string query = PublishedParts)
+    /// <summary>What is kept of the campaign counts published, the parts or what the screens told, read by the superuser, whom the row policy does not hold to a domain declared.</summary>
+    internal static async Task<IReadOnlyList<string>> PublishedAsync(ScratchDatabase database, bool told = false)
     {
         await using var connection = await Sql.OpenAsync(database.SuperuserConnectionString);
-        await using var command = new NpgsqlCommand(query, connection);
+        await using var command = new NpgsqlCommand(Published, connection);
         await using var reader = await command.ExecuteReaderAsync(Token);
-        List<string> parts = [];
+        List<string> published = [];
         while (await reader.ReadAsync(Token))
         {
-            parts.Add(reader.GetString(0));
+            published.Add(reader.GetString(told ? 1 : 0));
         }
 
-        return parts;
+        return published;
     }
 }

@@ -51,6 +51,26 @@ public sealed partial class ProgressScreensRouteTests
         Assert.Contains($"<h1>Andamento de {First}</h1>", evaluating, StringComparison.Ordinal);
     }
 
+    // docs/requisitos/029-metrica-sem-texto.md: the metrics of a domain are of who holds the evaluation in it; another function in another domain neither gives nor takes that.
+    [DatabaseFact]
+    public async Task ArbitrationReachesNoProgressAndTheEvaluationOfTheSamePersonDoes()
+    {
+        await using var world = await EmptyingWorld.CreateAsync();
+        var person = await world.EvaluatorAsync("zqx-arbitra", Second);
+        await SeededGrants.GrantAsync(world.Database, person, First, PersonFunctions.Arbitration);
+        await using var host = await StartAsync(world);
+
+        var (missing, missingBody) = await AnswerOfAsync(host, $"{Missing}?{DomainPicker.Field}={First}", person);
+        var (arbitrating, arbitratingBody) = await AnswerOfAsync(host, $"{ScreenPaths.Progress}?{DomainPicker.Field}={First}", person);
+        var before = await world.StoredAsync(MetricsEvents);
+        var evaluating = await PageAsync(host, $"{ScreenPaths.Progress}?{DomainPicker.Field}={Second}", person);
+
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound), (missing, arbitrating));
+        Assert.Equal(WithoutAddress(missingBody), WithoutAddress(arbitratingBody));
+        Assert.Equal(["0"], before);
+        Assert.Contains($"<h1>Andamento de {Second}</h1>", evaluating, StringComparison.Ordinal);
+    }
+
     [DatabaseFact]
     public async Task MetricsWithoutGrantAreDeniedWithoutSayingIfThereIsMaterial()
     {

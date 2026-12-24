@@ -56,10 +56,19 @@ public sealed class ReportAcrossCampaignsTests
     /// <summary>A conversation of two items, the first of the first person and the one reported of the second.</summary>
     private static async Task<ReportedWorld> ConversationAsync()
     {
-        var people = await AssignmentWorld.CreateAsync();
-        var (_, items) = await people.MaterialAsync("conversation", 2);
-        _ = (await people.AssignAsync(items[0], people.First), await people.AssignAsync(items[1], people.Second));
-        return new ReportedWorld(people, items[1]);
+        var world = new ReportedWorld { People = await AssignmentWorld.CreateAsync() };
+        try
+        {
+            var (_, items) = await world.People.MaterialAsync("conversation", 2);
+            _ = (await world.People.AssignAsync(items[0], world.People.First), await world.People.AssignAsync(items[1], world.People.Second));
+            world.Item = items[1];
+            return world;
+        }
+        catch
+        {
+            await world.DisposeAsync();
+            throw;
+        }
     }
 
     private static async Task<ReportRequest> RequestAsync(ReportedWorld world, int start, int end) =>

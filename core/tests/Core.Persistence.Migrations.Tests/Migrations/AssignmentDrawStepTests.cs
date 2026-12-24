@@ -30,24 +30,22 @@ public sealed class AssignmentDrawStepTests
     public async Task OldAssignmentsAreEnded()
     {
         await using var database = await MigratedAsync();
+        await using var ended = new NpgsqlCommand(
+            "SELECT string_agg(concat_ws(':', person_id, item_id, coalesce(removed_by::text, '-'), CASE WHEN removed_at > now() - interval '1 hour' THEN 'ended' "
+            + "ELSE to_char(removed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') END), ',' ORDER BY person_id, item_id) FROM content.assignment WHERE campaign_id IS NULL");
 
-        Assert.Equal(
-            "1:7:-:ended,1:8:2:2026-01-02,2:7:-:ended",
-            await ReadAsync(
-                database,
-                "SELECT string_agg(concat_ws(':', person_id, item_id, coalesce(removed_by::text, '-'), CASE WHEN removed_at > now() - interval '1 hour' THEN 'ended' "
-                + "ELSE to_char(removed_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') END), ',' ORDER BY person_id, item_id) FROM content.assignment WHERE campaign_id IS NULL"));
+        Assert.Equal("1:7:-:ended,1:8:2:2026-01-02,2:7:-:ended", await ReadAsync(database, ended));
     }
 
     [DatabaseFact]
     public async Task PeopleOfTheCampaignOfBeforeGetACode()
     {
         await using var database = await MigratedAsync();
+        await using var codes = new NpgsqlCommand("SELECT count(DISTINCT label) || ':' || bool_and(label ~ '^[A-HJ-NP-Z2-9]{3}-[A-HJ-NP-Z2-9]{3}$') FROM content.campaign_person");
+        await using var pairable = new NpgsqlCommand("SELECT string_agg(pairable::text, ',') FROM content.campaign");
 
-        Assert.Equal(
-            "2:true",
-            await ReadAsync(database, "SELECT count(DISTINCT label) || ':' || bool_and(label ~ '^[A-HJ-NP-Z2-9]{3}-[A-HJ-NP-Z2-9]{3}$') FROM content.campaign_person"));
-        Assert.Equal("0", await ReadAsync(database, "SELECT string_agg(pairable::text, ',') FROM content.campaign"));
+        Assert.Equal("2:true", await ReadAsync(database, codes));
+        Assert.Equal("0", await ReadAsync(database, pairable));
     }
 
     private static async Task<ScratchDatabase> MigratedAsync()
@@ -61,10 +59,10 @@ public sealed class AssignmentDrawStepTests
     }
 
     // Read as the superuser, past the row policy of the domain.
-    private static async Task<string?> ReadAsync(ScratchDatabase database, string statement)
+    private static async Task<string?> ReadAsync(ScratchDatabase database, NpgsqlCommand command)
     {
         await using var connection = await Sql.OpenAsync(database.SuperuserConnectionString);
-        await using var command = new NpgsqlCommand(statement, connection);
+        command.Connection = connection;
         return await command.ExecuteScalarAsync(TestContext.Current.CancellationToken) as string;
     }
 }

@@ -15,7 +15,12 @@ internal sealed record ToldNumber(string Name, double Moment, Func<Standing, boo
     internal long Items { get; init; }
 
     /// <summary>The screen that tells it.</summary>
-    internal Visited Screen => Name.StartsWith("opinion", StringComparison.Ordinal) ? Visited.Opinion : Name is "measured" or "diverged" or "of one reading" or "undecided" or "repeated" ? Visited.Agreement : Visited.Progress;
+    internal Visited Screen => Name switch
+    {
+        "measured" or "diverged" or "of one reading" or "undecided" or "repeated" => Visited.Agreement,
+        _ when Name.StartsWith("opinion", StringComparison.Ordinal) => Visited.Opinion,
+        _ => Visited.Progress,
+    };
 }
 
 /// <summary>A sum or difference that gives a small group back, how many items it gives, how many of them are not of a group within it that is no longer looked for, and whether the group only takes in, or is within, one of as many items that is no longer looked for: then it says no more than that nobody else is in it.</summary>
@@ -150,9 +155,9 @@ internal static class ScreensAttack
             [.. Enumerable.Range(0, counted.Length).Select(way => takes(way) ? (sbyte)1 : (sbyte)0).Chunk(Vector<sbyte>.Count).Select(some => new Vector<sbyte>([.. some, .. new sbyte[Vector<sbyte>.Count - some.Length]]))];
 
         IEnumerable<int> WaysOf(Vector<sbyte>[] ways) => Enumerable.Range(0, counted.Length).Where(way => Takes(ways, way));
-        bool Takes(Vector<sbyte>[] ways, int way) => ways[way / Vector<sbyte>.Count][way % Vector<sbyte>.Count] != 0;
+        static bool Takes(Vector<sbyte>[] ways, int way) => ways[way / Vector<sbyte>.Count][way % Vector<sbyte>.Count] != 0;
         long Told((int Index, int Item)[] sum) => sum.Sum(term => term.Item * numbers[term.Index].Told);
-        string Key(IEnumerable<int> group) => string.Join(',', group.Order());
+        static string Key(IEnumerable<int> group) => string.Join(',', group.Order());
         string Said((int Index, int Item)[] sum) => string.Join(' ', sum.Select(term => $"{(term.Item > 0 ? '+' : '-')} {numbers[term.Index].Told} {numbers[term.Index].Name} at {numbers[term.Index].Moment:F3}")) + $" = {Told(sum)}";
     }
 }

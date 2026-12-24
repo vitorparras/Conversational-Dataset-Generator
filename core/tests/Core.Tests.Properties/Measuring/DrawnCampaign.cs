@@ -91,9 +91,9 @@ internal sealed record DrawnCampaign(IReadOnlyList<DrawnItem> Items, bool Everyo
         // The draws that already chose something else choose whether it is left out, and why.
         var reason = 1 + (draw[5] < 0.7 ? 0 : 1);
         var (undecided, diverged) = (draw[3] < rates[1], draw[2] < rates[0]);
-        var kind = ofTwo
-            ? new Standing(true, 0, undecided, diverged, draw[4] < rates[2], (diverged ? draw[3] < 0.2 : undecided) ? reason : 0)
-            : default(Standing) with { Reason = undecided ? reason : 0 };
+        var leftOut = ofTwo && diverged ? draw[3] < 0.2 : undecided;
+        var why = leftOut ? reason : 0;
+        var kind = ofTwo ? new Standing(true, 0, undecided, diverged, draw[4] < rates[2], why) : default(Standing) with { Reason = why };
         return new DrawnItem(kind, draw[0], second, second - (rates[4] * Math.Log(1 - (draw[5] * 0.999))));
     }
 

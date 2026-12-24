@@ -99,6 +99,29 @@ public sealed class MeasurementRouteTests
         Assert.Equal(HttpStatusCode.NotFound, (await AnswerAsync(host, HttpMethod.Post, ScreenPaths.MeasurementNew, evaluator, new Dictionary<string, string> { [MeasurementScreen.CampaignField] = "zqx" })).Status);
     }
 
+    // docs/requisitos/029-metrica-sem-texto.md: no function but the evaluation of the domain reaches its metrics, not even the arbitration of the same domain.
+    [DatabaseFact]
+    public async Task ArbitrationOfTheSameDomainIsAnsweredAsIfThereWereNoAgreement()
+    {
+        await using var world = await ReadAlikeAsync();
+        await using var host = await StartAsync(world);
+        var evaluator = await EvaluatorAsync(world);
+        var arbiter = await PersonAsync(world, "zqx-arbitra", PersonFunctions.Arbitration);
+        var campaign = await CampaignAsync(world);
+        var form = new Dictionary<string, string> { [MeasurementScreen.CampaignField] = campaign };
+
+        var missing = await AnswerAsync(host, HttpMethod.Get, Missing, arbiter);
+        var listed = await AnswerAsync(host, HttpMethod.Get, ScreenPaths.Measurement, arbiter);
+        var read = await AnswerAsync(host, HttpMethod.Get, $"{ScreenPaths.Measurement}/{campaign}", arbiter);
+        var measured = await AnswerAsync(host, HttpMethod.Post, ScreenPaths.MeasurementNew, arbiter, form);
+
+        Assert.Equal(Enumerable.Repeat(HttpStatusCode.NotFound, 4), [missing.Status, listed.Status, read.Status, measured.Status]);
+        Assert.Equal((missing.Location, missing.Page), (listed.Location, listed.Page));
+        Assert.Equal((missing.Location, missing.Page), (read.Location, read.Page));
+        Assert.Equal((string.Empty, "0"), (await world.ScalarAsync(Readings), await world.ScalarAsync(Kept)));
+        Assert.Equal(HttpStatusCode.OK, (await AnswerAsync(host, HttpMethod.Get, ScreenPaths.Measurement, evaluator)).Status);
+    }
+
     [DatabaseFact]
     public async Task DomainWithNoCampaignSaysSoAndOneWithNoLimitReadsNothing()
     {
@@ -143,12 +166,15 @@ public sealed class MeasurementRouteTests
         return world;
     }
 
-    private static async Task<long> EvaluatorAsync(ReversalScreensWorld world)
+    private static Task<long> EvaluatorAsync(ReversalScreensWorld world) => PersonAsync(world, Evaluator, ProgressScreen.Evaluation);
+
+    /// <summary>A new person who holds the function given in the domain of the campaign, and no other.</summary>
+    private static async Task<long> PersonAsync(ReversalScreensWorld world, string name, string function)
     {
-        await world.Submissions.Database.RunAsOwnerAsync($"INSERT INTO public.person (name, function_name) VALUES ('{Evaluator}', 'Avaliação')");
-        var evaluator = await NumberAsync(world, $"SELECT id::text FROM public.person WHERE name = '{Evaluator}'");
-        await SeededGrants.GrantAsync(world.Submissions.Database, evaluator, SubmissionWorld.NameOf(SubmissionWorld.Domain), "Avaliação");
-        return evaluator;
+        await world.Submissions.Database.RunAsOwnerAsync($"INSERT INTO public.person (name, function_name) VALUES ('{name}', '{function}')");
+        var person = await NumberAsync(world, $"SELECT id::text FROM public.person WHERE name = '{name}'");
+        await SeededGrants.GrantAsync(world.Submissions.Database, person, SubmissionWorld.NameOf(SubmissionWorld.Domain), function);
+        return person;
     }
 
     private static Task<string> CampaignAsync(ReversalScreensWorld world) => world.ScalarAsync("SELECT max(id)::text FROM content.campaign");

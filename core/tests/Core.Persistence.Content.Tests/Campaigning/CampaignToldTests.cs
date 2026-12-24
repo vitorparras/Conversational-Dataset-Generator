@@ -9,7 +9,6 @@ namespace Core.Persistence.Tests.Campaigning;
 [Trait("Category", "Database")]
 public sealed class CampaignToldTests
 {
-    private const string Told = "SELECT coalesce(told::text, '') FROM content.published_count WHERE campaign_id IS NOT NULL";
     private const CampaignNumbers Everything = CampaignNumbers.Decided | CampaignNumbers.Waiting | CampaignNumbers.Twice | CampaignNumbers.Items | CampaignNumbers.Rest;
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -81,5 +80,5 @@ public sealed class CampaignToldTests
         Assert.True(others[^1].Told.HasFlag(CampaignNumbers.Open));
     }
 
-    private static async Task<string> ToldAsync(MeasurementCase ready) => Assert.Single(await CampaignProgressTests.PublishedAsync(ready.World.Content.Database, Told));
+    private static async Task<string> ToldAsync(MeasurementCase ready) => Assert.Single(await CampaignProgressTests.PublishedAsync(ready.World.Content.Database, told: true));
 }

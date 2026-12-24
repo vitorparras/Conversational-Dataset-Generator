@@ -8,17 +8,22 @@ namespace Core.Agreement.Tests;
 internal static class KnownAnswers
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web) { Converters = { new JsonStringEnumConverter() } };
-    private static readonly Lazy<IReadOnlyList<KnownCase>> Cases = new(Read);
+    private static readonly Lazy<IReadOnlyList<KnownCase>> Known = new(Read);
 
-    public static IEnumerable<string> Names => Cases.Value.Select(known => known.Name);
+    public static IEnumerable<string> Names => Known.Value.Select(known => known.Name);
 
-    public static KnownCase Of(string name) => Cases.Value.Single(known => known.Name == name);
+    public static KnownCase Of(string name) => Known.Value.Single(known => known.Name == name);
 
     /// <summary>The exact fraction a text such as 2/3 or 4 stands for.</summary>
     public static Fraction? Exact(string? text)
     {
-        var parts = text?.Split('/').Select(part => BigInteger.Parse(part, System.Globalization.CultureInfo.InvariantCulture)).ToList();
-        return parts is null ? null : Fraction.Of(parts[0], parts.Count == 1 ? BigInteger.One : parts[1]);
+        if (text is null)
+        {
+            return null;
+        }
+
+        var parts = text.Split('/').Select(part => BigInteger.Parse(part, System.Globalization.CultureInfo.InvariantCulture)).ToList();
+        return Fraction.Of(parts[0], parts.Count == 1 ? BigInteger.One : parts[1]);
     }
 
     private static IReadOnlyList<KnownCase> Read()

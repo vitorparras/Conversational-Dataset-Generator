@@ -23,6 +23,10 @@ class Verdict:
 
 SECONDS_PER_MINUTE = 60
 WHOLE = 100
+#: Above these minutes a module is told of, without failing: on a slower machine of CI the same
+#: mutants pass the ceiling.
+NEAR = 17
+SPLIT = "docs/operacao/039-repartir-a-mutacao.md"
 
 
 @dataclass(frozen=True)
@@ -131,6 +135,9 @@ def judge_module(result: ModuleResult, policy: MutationPolicy) -> Verdict:
     places = (f"  sobrevivente: {place(m)} — {m.change}" for m in survived)
     spent = f"  tempo: {minutes(result.seconds)} de {policy.minutes} min de teto"
     notes = (f"{name}: {counts} ({share(len(survived), generated)})", *places, *outside(by), spent)
+    if result.seconds > NEAR * SECONDS_PER_MINUTE:
+        near = f"{minutes(result.seconds)}, acima de {NEAR}; meça de novo como diz {SPLIT}"
+        notes = (*notes, f"{name}: {near}")
     failures = [f"{name}: {problem}" for problem in result.problems]
     if by[MutantStatus.UNCHECKED]:
         failures.append(f"{name}: {len(by[MutantStatus.UNCHECKED])} mutantes não verificados")

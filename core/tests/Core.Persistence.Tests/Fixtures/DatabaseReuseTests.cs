@@ -14,6 +14,13 @@ public sealed class DatabaseReuseTests
     }
 
     [Fact]
+    public void TheServerSkipsTheDiskOnlyForTheTokenOfTheStep()
+    {
+        Assert.DoesNotContain(DatabaseReuse.ServerCommand(token: null), argument => argument.Contains("fsync", StringComparison.Ordinal));
+        Assert.Contains("fsync=off", DatabaseReuse.ServerCommand(Token));
+    }
+
+    [Fact]
     public void ARoleHasTheSamePasswordInEveryServerOfTheRun() =>
         Assert.Equal(DatabaseReuse.Password(Token, "owner"), DatabaseReuse.Password(Token, "owner"));
 

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import heapq
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from functools import lru_cache
 
@@ -54,12 +55,14 @@ def split_module(module: str | None) -> tuple[str | None, Part | None, str | Non
 
 @dataclass(frozen=True, order=True)
 class Slice:
-    """The characters ``start`` to ``end`` of a file, as Stryker counts them."""
+    """The characters ``start`` to ``end`` of a file, as Stryker counts them, minus the nodes inside
+    each of ``pieces``: the spans a member was cut into (`mutation_inside`), slices of their own."""
 
     file: str
     start: int
     end: int
     weight: int = 1
+    pieces: tuple[tuple[int, int], ...] = ()
 
 
 def dealt(slices: list[Slice], part: Part) -> list[Slice]:
@@ -138,10 +141,33 @@ def bare(slices: list[Slice]) -> bool:
 
 def share(slices: list[Slice], part: Part) -> tuple[str, ...]:
     """The mutate patterns of one part: the slices of a file in a pattern of its own with one span
-    each, and a whole file as its bare path."""
+    each, and a whole file as its bare path; then the pieces of its members that other parts run,
+    as excluded."""
     mine = dealt(slices, part)
     files = dict.fromkeys(piece.file for piece in mine)
-    return tuple(pattern(file, [piece for piece in mine if piece.file == file]) for file in files)
+    held = {file: [piece for piece in mine if piece.file == file] for file in files}
+    away = {file: elsewhere(pieces) for file, pieces in held.items()}
+    return (
+        *(pattern(file, joined(pieces)) for file, pieces in held.items()),
+        *(f"!{file}{ranges(spans)}" for file, spans in away.items() if spans),
+    )
+
+
+def elsewhere(mine: list[Slice]) -> list[tuple[int, int]]:
+    """The pieces of the members in ``mine`` that are not in it themselves."""
+    here = {(piece.start, piece.end) for piece in mine}
+    return [span for member in mine for span in member.pieces if span not in here]
+
+
+def joined(mine: list[Slice]) -> list[Slice]:
+    """``mine`` without the pieces whose member is there too, which already holds them."""
+    within = {span for member in mine for span in member.pieces}
+    return [piece for piece in mine if (piece.start, piece.end) not in within]
+
+
+def ranges(spans: Iterable[Iterable[int]]) -> str:
+    """The spans as a pattern writes them: ``{0..120}{300..480}``."""
+    return "".join("{{{}..{}}}".format(*span) for span in spans)
 
 
 def pattern(file: str, pieces: list[Slice]) -> str:
@@ -155,7 +181,7 @@ def pattern(file: str, pieces: list[Slice]) -> str:
             spans.append([piece.start, piece.end])
     if spans == [[0, UNBOUNDED]]:
         return file
-    return file + "".join(f"{{{start}..{end}}}" for start, end in spans)
+    return file + ranges(spans)
 
 
 def parts_of(count: int) -> tuple[Part | None, ...]:

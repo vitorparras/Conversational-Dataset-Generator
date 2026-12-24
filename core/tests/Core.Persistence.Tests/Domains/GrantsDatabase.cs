@@ -12,7 +12,7 @@ namespace Core.Persistence.Tests.Domains;
 /// <summary>What the tests of the grants share: a domain and a person made by the production pieces, the registry as the owner and as the application, and a grant already expired.</summary>
 internal static class GrantsDatabase
 {
-    private static readonly DerivationLabels Custody = DerivationLabels.Of(Enumerable.Range(1, 400).SelectMany(DomainCreation.LabelsOf));
+    private static DerivationLabels Custody => DerivationLabels.Of(Enumerable.Range(1, 400).SelectMany(DomainCreation.LabelsOf));
 
     internal static async Task<NpgsqlDataSource> OwnerAsync(this PeopleDatabase database) =>
         NpgsqlDataSource.Create((await database.ScratchAsync()).OwnerConnectionString);

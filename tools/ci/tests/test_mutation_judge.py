@@ -61,6 +61,20 @@ class MutationJudgeTests(unittest.TestCase):
 
         self.assertEqual(verdict.notes[1], "  sobrevivente: a.cs:7 — Equality mutation: `a != b`")
 
+    def test_a_part_over_seventeen_minutes_is_told_and_does_not_fail(self) -> None:
+        part = replace(module(5, 0), area=replace(AREA, name="Registro, parte 2/3"), part=True)
+
+        for seconds, told in ((17 * 60.0, False), (17 * 60.0 + 6, True)):
+            with self.subTest(seconds=seconds):
+                verdict = judge_module(replace(part, seconds=seconds), POLICY)
+
+                expected = (
+                    "Registro, parte 2/3 (`Core.Platform.Logging`): 17,1 min, acima de 17;"
+                    " meça de novo como diz docs/operacao/039-repartir-a-mutacao.md"
+                )
+                self.assertEqual(verdict.failures, ())
+                self.assertEqual(expected in verdict.notes, told)
+
     def test_an_unchecked_mutant_fails(self) -> None:
         verdict = judge_module(module(5, 0, UNCHECKED), POLICY)
 

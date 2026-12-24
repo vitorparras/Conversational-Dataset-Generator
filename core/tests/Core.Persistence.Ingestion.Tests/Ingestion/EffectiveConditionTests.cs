@@ -21,7 +21,7 @@ public sealed class EffectiveConditionTests
     private static readonly Gen<(int Size, int[] Ranks, int[] Keys)> Sets = Gen.Int[1, MostConditions].SelectMany(size =>
         Gen.Int[0, size - 1].Array[1, MostItems].SelectMany(ranks => Gen.Int.Array[ranks.Length].Select(keys => (size, ranks, keys))));
 
-    private static readonly OriginConditions Known = OriginConditions.Of(["restrita", "intermediaria", "permissiva"]);
+    private static OriginConditions Known => OriginConditions.Of(["restrita", "intermediaria", "permissiva"]);
 
     [Fact]
     [Trait("Kind", "Property")]

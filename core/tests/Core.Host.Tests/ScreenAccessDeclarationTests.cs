@@ -113,6 +113,16 @@ public sealed class ScreenAccessDeclarationTests
         Assert.Equal(("Relatos", 31), Assert.Single(declared, route => route.Access?.Caption is not null).Access is { } access ? (access.Caption, access.Place) : default);
     }
 
+    // docs/requisitos/029-metrica-sem-texto.md: the service refuses the other functions too, with the same page, so only the declaration tells that the gate still does.
+    [Fact]
+    public void MeasurementScreensRequireEvaluationOnly()
+    {
+        var declared = MappedRoutes.Read().Where(route => route.Pattern.StartsWith(ScreenPaths.Measurement, StringComparison.Ordinal)).ToList();
+
+        Assert.Equal(["GET /concordancia", "GET /concordancia/{id:long}", "POST /concordancia/medir"], declared.Select(route => route.ToString()).Order(StringComparer.Ordinal));
+        Assert.All(declared, route => Assert.Equal(["Avaliação"], FunctionsOf(route)));
+    }
+
     [Fact]
     public async Task EventsScreenRequiresAuditOnly()
     {

@@ -45,9 +45,19 @@ public sealed class CampaignOpinionTests
     [Fact]
     public void TheLastTwoOpinionsAreWeighed()
     {
-        KeptOpinion[] given = [.. new[] { 20, 30, 40 }.Select(count => new KeptOpinion(CampaignOpinion.Judge(Of(count)), new string('a', 64), DateTimeOffset.UnixEpoch))];
+        int[] counts = [20, 30, 40];
+        KeptOpinion[] given = [.. counts.Select(count => new KeptOpinion(CampaignOpinion.Judge(Of(count)), new string('a', 64), DateTimeOffset.UnixEpoch))];
 
         Assert.Equal([30, 40], CampaignOpinion.Telling(given, OpinionCase.Limit).Select(screen => screen.At.Decided));
+    }
+
+    [Fact]
+    public void OpinionKeptBeforeItSaidWhereTheCampaignWasIsNotWeighed()
+    {
+        var after = new KeptOpinion(CampaignOpinion.Judge(Of(60) with { Given = [OpinionCase.OfBefore] }), new string('b', 64), DateTimeOffset.UnixEpoch);
+
+        Assert.Empty(CampaignOpinion.Telling([OpinionCase.OfBefore], OpinionCase.Limit));
+        Assert.Equal([60], CampaignOpinion.Telling([OpinionCase.OfBefore, after], OpinionCase.Limit).Select(screen => screen.At.Decided));
     }
 
     private static CampaignStanding Of(int settled) => new(Closed: true, [.. OpinionCase.Settled(1, settled)], Measured: true)

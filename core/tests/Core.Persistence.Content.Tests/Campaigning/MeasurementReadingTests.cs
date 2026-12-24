@@ -105,6 +105,22 @@ public sealed class MeasurementReadingTests
         Assert.Equal((1, 0, 1), (counted.Items, counted.SingleReading, counted.WholeMaterial));
     }
 
+    // As the migration 202612221800-told-counts left the ones already kept.
+    [DatabaseFact]
+    public async Task MeasurementKeptBeforeItSaidWhereTheCampaignWasIsRead()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = await ready.OpenAsync();
+        await ready.AgreeAsync(0, 1);
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id));
+        var kept = Assert.Single(await ready.KeptAsync(campaign.Id));
+        Assert.NotNull(kept.Beside);
+
+        _ = await ready.World.Content.AsSuperuserInDomainAsync(1, "ALTER TABLE content.measurement DISABLE TRIGGER USER; UPDATE content.measurement SET beside = NULL");
+
+        Assert.Equal(kept with { Beside = null }, Assert.Single(await ready.KeptAsync(campaign.Id)));
+    }
+
     [DatabaseFact]
     public async Task WhoDoesNotEvaluateReadsNoMeasurementAndLeavesNoReading()
     {

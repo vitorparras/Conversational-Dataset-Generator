@@ -23,7 +23,7 @@ public sealed class ContentArgumentGuardTests
         using var dataSource = Unreachable();
 
         Assert.Equal(
-            ["dataSource", "time", "comparison", "dataSource", "dataSource", "time", "drawing", "dataSource", "time", "drawing", "dataSource", "time", "dataSource", "time", "measuring", "telling", "dataSource", "dataSource"],
+            ["dataSource", "time", "comparison", "dataSource", "dataSource", "time", "drawing", "dataSource", "time", "drawing", "dataSource", "dataSource", "time", "dataSource", "time", "measuring", "telling", "dataSource", "dataSource"],
             [
                 Assert.Throws<ArgumentNullException>(() => new Annotations(null!, TimeProvider.System, SeededAnnotations.Alike)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Annotations(dataSource, null!, SeededAnnotations.Alike)).ParamName,
@@ -35,6 +35,7 @@ public sealed class ContentArgumentGuardTests
                 Assert.Throws<ArgumentNullException>(() => new CampaignAssignments(null!, TimeProvider.System, CampaignCase.Drawing)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new CampaignAssignments(dataSource, null!, CampaignCase.Drawing)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new CampaignAssignments(dataSource, TimeProvider.System, null!)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new CampaignPairings(null!)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Divergences(null!, TimeProvider.System)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Divergences(dataSource, null!)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new Measurements(null!, TimeProvider.System, Nothing, NothingTold)).ParamName,

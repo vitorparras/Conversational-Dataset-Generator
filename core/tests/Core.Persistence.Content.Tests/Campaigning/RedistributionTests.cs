@@ -58,6 +58,21 @@ public sealed class RedistributionTests
     }
 
     [DatabaseFact]
+    public async Task OnlyWhoReceivesAnItemHasAnAssignmentWrittenInTheChain()
+    {
+        await using var left = await RedistributionCase.CreateAsync(moreItems: 1);
+        var campaign = await left.OpenAsync(0);
+        await LeaveAsync(left);
+        Assert.Equal(CampaignOutcome.Done, (await left.RedistributeAsync(campaign)).Outcome);
+
+        // One item each: the one left goes to one of the two who stayed, and the other gets nothing.
+        var received = await left.ReadAsync($"SELECT string_agg(person_id::text, ',') FROM content.assignment WHERE seed <> '{await left.SeedAsync(campaign)}'");
+        Assert.Equal(
+            [$"campaign|{campaign}|assignment_made|administrative_act|pessoa/{received}|{left.Ready.World.Curator}"],
+            (await left.EventsAsync("assignment_made")).Skip(left.People.Count));
+    }
+
+    [DatabaseFact]
     public async Task RedistributionKeepsWhatWasDecided()
     {
         await using var left = await RedistributionCase.CreateAsync();

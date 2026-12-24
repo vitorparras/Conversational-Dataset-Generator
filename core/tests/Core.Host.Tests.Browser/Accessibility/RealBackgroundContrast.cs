@@ -25,7 +25,7 @@ internal static class RealBackgroundContrast
           const waiting = () => [...document.querySelectorAll('[data-region][aria-busy="true"]')];
           for (let left = unfinished(), regions = waiting(); left.length + regions.length > 0; left = unfinished(), regions = waiting()) {
             const remaining = deadline - performance.now();
-            if (remaining <= 0) { throw new Error(`Still animating after ${limit} ms: ${[...regions.map(region => `region ${region.id}`), ...left.map(animation => animation.animationName || animation.transitionProperty)].join(', ')}`); }
+            if (remaining <= 0) { throw new Error(`Not settled after ${limit} ms: ${[...regions.map(region => `region ${region.id}`), ...left.map(animation => animation.animationName || animation.transitionProperty)].join(', ')}`); }
             await Promise.race([Promise.allSettled(left.map(animation => animation.finished)), new Promise(resume => setTimeout(resume, remaining))]);
             await new Promise(requestAnimationFrame);
           }

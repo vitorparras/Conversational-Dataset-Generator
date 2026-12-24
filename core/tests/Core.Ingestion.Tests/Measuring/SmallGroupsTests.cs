@@ -187,6 +187,32 @@ public sealed class SmallGroupsTests
         Assert.False(new SmallGroups(everyoneTwice: true, 5).GivenBackBy([agreement], new CampaignScreen(now with { Told = CampaignNumbers.Twice | CampaignNumbers.Items })));
     }
 
+    // One more measured, and as many alike as before: the measurements say that the last item diverged. The progress alone gives back no more than that; put beside the one before it, it says what the same
+    // item went from.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SameItemTheMeasurementsGiveBackIsAnotherGroupOnceItIsWhatLeftACount(bool readBefore)
+    {
+        var before = new ToldCampaign(15, 21, 18, 54);
+        var now = new ToldCampaign(16, 21, 19, 54);
+        CampaignScreen[] agreement = [new(before, new MeasuredCounts(18, 10, 21, 0, 0, EveryReplicated: false)), new(now, new MeasuredCounts(19, 10, 21, 0, 0, EveryReplicated: false))];
+        CampaignScreen[] progress = readBefore ? [new(before with { Told = Everything })] : [];
+
+        Assert.Equal(readBefore, new SmallGroups(everyoneTwice: true, 3).GivenBackBy([.. progress, .. agreement], new CampaignScreen(now with { Told = Everything })));
+    }
+
+    // The progress told now came after the measurement of the same counts: the order in which it would give a small group back is not one of those it may have come in.
+    [Fact]
+    public void ScreenThatTellsNowIsWeighedOnlyAsTheLastOfItsCounts()
+    {
+        var before = new ToldCampaign(13, 16, 17, 53);
+        var now = new ToldCampaign(13, 15, 18, 53);
+        CampaignScreen[] agreement = [new(before, new MeasuredCounts(17, 12, 16, 0, 0, EveryReplicated: false)), new(now, new MeasuredCounts(18, 13, 15, 0, 0, EveryReplicated: false))];
+
+        Assert.False(new SmallGroups(everyoneTwice: true, 5).GivenBackBy(agreement, new CampaignScreen(now with { Told = Everything })));
+    }
+
     // Of 133, 75 of one reading, 20 repeated and 15 measured leave 23: with 22 missing, 1 was measured and read by nobody else since. The progress and the opinions came after the measurement, on the same
     // counts, and whoever weighs them may not know it.
     [Theory]

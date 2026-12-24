@@ -19,8 +19,7 @@ people in them, and the people who run such an installation, annotate and audit 
 The [roadmap](docs/roadmap/README.md) has ten phases. Phases 1 and 2 are complete: the core in
 .NET, the language service in Python, encryption done by the application and an immutable custody
 chain. Ingestion, sanitization and pseudonymization (phases 3 to 5) are in the code. Access
-control and annotation (phases 6 and 7) are complete. Agreement and export (phases 8 and 9) do not
-exist yet.
+control, annotation and agreement (phases 6 to 8) are complete. Export (phase 9) does not exist yet.
 
 What holds on `main` today:
 - The core serves only over HTTPS, and its database connection is encrypted with the server
@@ -37,8 +36,8 @@ What holds on `main` today:
 
 This README states only what the code and `docs/` prove today; anything else is a plan.
 
-- **No dataset comes out of it yet.** Without agreement and export, the tool receives, cleans and
-  pseudonymizes material, records its annotation, and stops there.
+- **No dataset comes out of it yet.** Without export, the tool receives, cleans and pseudonymizes
+  material, records its annotation, measures the agreement, and stops there.
 - **The machine suggests, a person decides.** Automatic recognition can miss or mistake a name, and
   a suggestion never counts as a person's decision
   ([requirement 010](docs/requisitos/010-sugestao-nao-e-anotacao.md)).

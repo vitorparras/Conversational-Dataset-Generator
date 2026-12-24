@@ -36,6 +36,25 @@ não autoriza conclusão alguma: mede conformidade com a sugestão ou com o cole
 6. Mudar a taxonomia havendo anotação feita é bloqueado até existir a decisão que a decisão
    [0004](../decisoes/0004-taxonomia-configuravel.md) exige para esse caso.
 
+## Resultado
+
+Fase concluída em **[a preencher: data]**, com a régua pesada verde em **[a preencher: execução
+manual e commit]** e os alertas do CodeQL, do Dependabot e do SonarCloud zerados
+**[a preencher: conferir nesse commit]**.
+
+- Medição final da campanha encerrada (#1540): **[a preencher]**.
+- Divergências abertas, vistas pelo andamento junto da concordância (#1549): **[a preencher]**.
+- Item esvaziado entre uma tela e outra do andamento (#1550): **[a preencher]**.
+
+**Antes do uso real, a #1499 tem de estar concluída** ([fase 9](009-exportacao.md)): gravar um
+verbete confere o exemplo contra todos os itens do domínio, e os 10 segundos aceitos para isso
+cobrem cerca de 670 itens, número estimado e não medido. O volume esperado é de
+milhares por domínio.
+
+Ficam também para a fase 9 a tela de marcar o trecho (#1474), sem a qual a medição guardada deixa as
+anotações de trecho fora, contadas; o item não decidível na exportação (#1506); o tempo do envio de
+lote grande (#1518); e a medida dos acertos da conferência de nome (#1536).
+
 ## O que destrava
 
 A exportação pode declarar a qualidade do que exporta. Dataset anotado sem medida de concordância é

@@ -1,5 +1,6 @@
 using Core.Host.Tests.Browser.Fixtures;
 using Core.Host.Tests.Browser.Trial;
+using Deque.AxeCore.Commons;
 using Deque.AxeCore.Playwright;
 using Microsoft.Playwright;
 using Xunit.Sdk;
@@ -16,11 +17,19 @@ public sealed class RegionSettlingTests(BrowserFixture browser)
     {
         var answer = new TaskCompletionSource();
         await using var tab = await AskedAgainAsync(answer.Task);
-        await Expect(tab.Page.Locator("#lista")).ToHaveCSSAsync("opacity", "0.6");
+        AxeResult faded;
+        PlaywrightException failure;
+        try
+        {
+            await Expect(tab.Page.Locator("#lista")).ToHaveCSSAsync("opacity", "0.6");
+            faded = await tab.Page.RunAxe();
+            failure = await Assert.ThrowsAsync<PlaywrightException>(() => RealBackgroundContrast.SettleAsync(tab.Page, 500));
+        }
+        finally
+        {
+            answer.SetResult();
+        }
 
-        var faded = await tab.Page.RunAxe();
-        var failure = await Assert.ThrowsAsync<PlaywrightException>(() => RealBackgroundContrast.SettleAsync(tab.Page, 500));
-        answer.SetResult();
         await AccessibilityCheck.AssertNoViolationsAsync(tab.Page);
 
         var contrast = Assert.Single(faded.Violations, violation => violation.Id == "color-contrast");
@@ -33,9 +42,15 @@ public sealed class RegionSettlingTests(BrowserFixture browser)
     {
         var answer = new TaskCompletionSource();
         await using var tab = await AskedAgainAsync(answer.Task);
-        _ = await tab.Page.EvaluateAsync(
-            "() => { for (const name of ['--accent', '--accent-hover']) { document.documentElement.style.setProperty(name, '#8a97a5'); } }");
-        answer.SetResult();
+        try
+        {
+            _ = await tab.Page.EvaluateAsync(
+                "() => { for (const name of ['--accent', '--accent-hover']) { document.documentElement.style.setProperty(name, '#8a97a5'); } }");
+        }
+        finally
+        {
+            answer.SetResult();
+        }
 
         var failure = await Assert.ThrowsAnyAsync<XunitException>(() => AccessibilityCheck.AssertNoViolationsAsync(tab.Page));
 

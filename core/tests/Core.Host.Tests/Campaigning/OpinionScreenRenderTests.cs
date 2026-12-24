@@ -177,6 +177,17 @@ public sealed class OpinionScreenRenderTests
     }
 
     [Fact]
+    public async Task OpinionKeptBeforeItSaidWhereTheCampaignWasShowsItsNumbers()
+    {
+        var read = new OpinionReading(OpinionOutcome.Done) { Campaign = new OpinionCampaign(12, 2), Kept = [OfBefore], IsCurrent = true, ByTheEvaluation = true };
+
+        var page = await PageAsync(OpinionView.Of(read, Limit));
+
+        Assert.Contains(OpinionScreen.Ready, StatusOf(page), StringComparison.Ordinal);
+        Assert.Equal(("50", "50 (100%)", "10"), (FactOf(page, "Itens"), FactOf(page, "Em dupla"), FactOf(page, "Divergências resolvidas")));
+    }
+
+    [Fact]
     public async Task BeforeTheFirstOpinionOnlyTheEvaluationIsOfferedOne()
     {
         var read = new OpinionReading(OpinionOutcome.Done) { Campaign = new OpinionCampaign(12, 2), ByTheEvaluation = true };

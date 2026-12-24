@@ -1,7 +1,9 @@
 # 0096 — A medição final da campanha encerrada é aceita, e o alfa se esconde se ela mudou pouco
 
-> Decisão vigente. 2026-12-23. Substitui a 0088 e a 0093 só quanto à medição final da campanha
-> encerrada, e a 0088 e a 0094 só nos casos raros da seção "O que as telas somadas ainda devolvem".
+> Decisão substituída por [0098](0098-item-esvaziado-e-proporcao-no-andamento.md) quanto a quem
+> valem as medidas das telas somadas e ao que mais elas devolvem. 2026-12-23. Substitui a 0088 e a
+> 0093 só quanto à medição final da campanha encerrada, e a 0088 e a 0094 só nos casos raros da
+> seção "O que as telas somadas ainda devolvem".
 
 ## Contexto
 

@@ -1,0 +1,80 @@
+# 0098 — As telas pesam o item esvaziado, e o andamento não diz a proporção declarada
+
+> Decisão vigente. 2026-12-24. Substitui a 0096 só quanto à seção "O que as telas somadas ainda
+> devolvem": a quem valem as medidas dela e o que mais ainda sobra.
+
+## Contexto
+
+A [0088](0088-contagem-escondida-entre-leituras.md) esconde a contagem pequena que as telas somadas
+devolvem, e a [0096](0096-medicao-final-da-campanha-encerrada.md) aceita o que sobra. Três caminhos
+ficaram fora dessa conta:
+
+- **O item esvaziado.** Ele sai do total, e a regra não o pesava. Com limite 10, de 281 itens 20 são
+  esvaziados, e o andamento mostra 261 itens e 260 decididos: falta 1.
+- **As poucas divergências que a concordância mostra.** Com limite 5, 60 itens lidos por dois, 4
+  divergentes e 56 decididos por todos: 60 - 56 = 4, então nenhuma das 4 foi resolvida.
+- **A proporção declarada para mais de uma leitura.** Com limite 3 e 40 itens, o andamento mostrava
+  26 decididos por todos, nenhum esperando outra leitura, 6 com mais de uma e "declarado: 20%".
+  Vinte por cento de 40 são 8, e 8 - 6 = 2 são da dupla e ninguém leu.
+
+## Decisão
+
+**Pese a saída do item esvaziado, esconda a conta que diz que as poucas divergências conhecidas
+seguem todas abertas, e não mostre no andamento a proporção declarada.** O total de cada momento é
+um número próprio, e a ordem em que a regra percorre os casos não muda a resposta. Quem cura segue
+vendo a proporção na tela da campanha.
+
+## O que foi medido
+
+Campanhas sorteadas de 40 a 400 itens, com limites 2, 3, 5 e 10. **Não é dado real.** Todas estas
+medidas, e as da 0096, valem para quem **não sabe a proporção**.
+
+| Mudança | Campanhas | Devolviam | Ainda devolvem | Escondem algum número a mais |
+|---|---|---|---|---|
+| Item esvaziado, com esvaziados | 9.524 | 708 (7,4%) | 2 | 789 (8,3%) |
+| Item esvaziado, sem nenhum | 4.738 | 0 | 0 | 0 |
+| Divergências abertas, com esvaziados | 9.187 | 100 (1,1%) | 6 | 106 (1,2%) |
+| Divergências abertas, sem esvaziados | 9.614 | 120 (1,2%) | 8 | 122 (1,3%) |
+
+"Decididos por todos" some em 0,2% das campanhas com esvaziados e em 0,4% das sem, por causa das
+divergências abertas; a medição inteira, em 0,3% e 0,2%.
+
+**Em outras 884 das 9.524, a tela só passa a mostrar mais.** A regra anterior escondia sem precisar:
+tomava a queda do total por números que não fecham. A nova foi atacada também nessas, com as mesmas
+somas, e nenhuma devolveu um grupo pequeno.
+
+**A proporção** acrescentava algo em 191 de 2.554 campanhas (7,5%), e em 152 de 1.707 visitas (8,9%)
+com mais de dois terços lidos e ainda não tudo. Tirá-la não esconde contagem nenhuma.
+
+## O que ainda sobra
+
+- **Quem sabe a proporção por outra pessoa, ou adivinha uma redonda, como 20% ou 30%, ainda faz a
+  conta.** Nenhuma tela impede isso.
+- **O item esvaziado antes do primeiro total que as telas ainda mostram.** A medição o conta e o
+  total não, e os números não fecham. Com limite 3: 61 itens, menos 53 decididos e 7 do resto, dá 1
+  esperando outra leitura. Foram 2 de 9.524 e, em outra rodada, 3 de 8.272. A regra anterior
+  mostrava o mesmo nos cinco.
+- **O zero de um motivo no parecer.** Nas 14 campanhas que sobram com as divergências, a soma usa
+  esse zero: diz que nenhuma delas saiu por aquele motivo, e não que todas seguem abertas.
+
+## Alternativas recusadas
+
+- **Supor sempre um item esvaziado antes da primeira tela.** Devolve um grupo pequeno em 610 de
+  3.126 campanhas sem nenhum esvaziado (19,5%).
+- **Pesar com e sem essa suposição.** Baixa de 3 para 1 em 8.272 e esconde números em mais 4,3%
+  delas, e em 3,5% das sem esvaziados.
+- **Esconder tudo o que se descobre de um grupo já conhecido.** Esconde números em 27,2%
+  de 4.738.
+- **Manter a proporção e pesar o tamanho da dupla.** Esconde números em 14,6%, some com a última
+  medição em 16,1% das que a mostravam, e ainda deixa 2.
+
+## Consequências
+
+Quem avalia vê no andamento quantos itens têm mais de uma leitura, o total e a porcentagem dos dois,
+e não com que proporção a campanha abriu. **Piora:** números que apareciam passam a se esconder, nas
+partes da tabela, e quem avalia não compara mais o feito com o declarado sem perguntar a quem cura.
+
+## O que reabre esta decisão
+
+A proporção aparecer noutra tela de quem avalia, uma medida em dado real passar das destas tabelas,
+ou um caso em que as telas somadas devolvam um grupo pequeno fora dos três que sobram e dos da 0096.

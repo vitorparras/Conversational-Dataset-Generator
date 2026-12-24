@@ -1,3 +1,4 @@
+using System.Globalization;
 using Core.Agreement;
 using Core.Tests.Support.Harness;
 using CsCheck;
@@ -42,6 +43,49 @@ public sealed class CampaignScreensPropertyTests
         });
 
         Assert.True(close > 0, "No campaign drawn told a last measurement a few items after the one before it.");
+    }
+
+    /// <summary>A campaign drawn once whose measurements told of two divergences more, and whose progress, read again, told that both were still open.</summary>
+    [Fact]
+    public void ProgressReadAgainForTheOpinionDoesNotSayHowManyDivergencesAreStillOpen() =>
+        DrawnCampaign.Closing.Sample(campaign => Assert.False(GivenBackByAnswers(campaign, limit: 3, terms: 4, byAYes: false)), iter: 1, seed: "4in1-zkWr4i6", threads: 1);
+
+    /// <summary>
+    /// Campaigns drawn once, item by item: how many, of how many people, undecided (u), diverged (d) or repeated (r), the reason, and how far each was read at each moment. In the first four the last opinion
+    /// told how many were missing, which with the measurement and the progress of the same counts gave a few read by nobody else. In the last the two measurements alone tell of 3 items more.
+    /// </summary>
+    [Theory]
+    [InlineData(
+        3, 0.502, "Agreement@0.393 Agreement@0.502 Progress@0.549 Opinion@0.555 Progress@0.889 Opinion@0.889",
+        "7x2dr0:33333 3x2d0:33333 5x2d1:33333 6x20:22222 1x2dr0:00000 1x20:00000 4x2r0:22222 9x2dr1:33333 1x2d0:00000 1x2dr1:00000 1x20:02222 1x2dr1:03333 5x10:01111 70x10:11111 18x10:00000")]
+    [InlineData(
+        5, 0.578, "Agreement@0.286 Agreement@0.578 Progress@0.727 Opinion@0.778 Progress@1.000 Opinion@1.000",
+        "12x2d0:33333 1x2u2:02222 8x2u1:22222 6x20:22222 3x2ud2:33333 1x20:02222 8x2ud1:33333 2x2ud1:00000 3x2d0:00000 1x2d1:03333 1x20:00000 1x2u1:00000 1x2d0:23333 1x2d1:33333 1x2d0:03333 16x10:11111 3x12:11111 4x11:01111 15x11:11111 6x10:00000 2x12:00000 2x11:00000 1x10:01111")]
+    [InlineData(
+        2, 0.795, "Agreement@0.551 Progress@0.551 Agreement@0.795 Progress@1.000 Opinion@1.076 Opinion@1.079",
+        "6x2dr1:33333 3x2r0:22222 4x2d1:33333 4x2dr0:33333 1x2r0:02222 2x2d0:33333 1x2d1:03333 1x2r0:00000 72x10:11111 4x10:01111 9x10:00000")]
+    [InlineData(
+        5, 0.667, "Agreement@0.231 Agreement@0.667 Progress@0.841 Opinion@0.908 Progress@1.000 Opinion@1.000",
+        "2x2d1:33333 3x2d0:33333 4x2ud1:33333 1x2ud1:03333 1x20:00000 1x2u1:22222 1x20:02222 2x2d0:00000 1x2ud2:23333 1x20:22222 1x2d0:03333 1x2d1:00000 1x2u1:00000 1x2ud1:23333 19x10:11111 7x12:11111 12x11:11111 1x12:00000 2x10:00000 3x10:01111 2x11:01111")]
+    [InlineData(
+        5, 1.000, "Progress@0.970 Agreement@0.970 Progress@0.970 Opinion@1.000 Agreement@1.060 Opinion@1.060",
+        "27x2r0:222 3x20:022 10x2dr0:333 25x20:222 20x2dr1:333 9x2d0:333 3x2d0:222 23x2d1:333 3x2dr2:222 2x2dr0:223 2x2dr1:022 1x2dr2:333 1x2dr2:223 1x2dr0:222 115x10:111 14x10:011")]
+    public void CampaignDrawnOnceGivesNoOtherSmallGroupBack(int limit, double closed, string screens, string items)
+    {
+        (double Moment, Visited)[] visits = [.. screens.Split(' ').Select(visit => visit.Split('@')).Select(visit => (double.Parse(visit[1], CultureInfo.InvariantCulture), Enum.Parse<Visited>(visit[0])))];
+        double[] moments = [.. visits.Select(visit => visit.Moment).Distinct()];
+
+        var answered = GivenBackByAnswers(new DrawnCampaign([.. items.Split(' ').SelectMany(Alike)], EveryoneTwice: false, visits) { Closed = closed }, limit, terms: 4, byAYes: false);
+
+        Assert.False(answered);
+
+        IEnumerable<DrawnItem> Alike(string written)
+        {
+            var (kind, stages) = (written[..written.IndexOf(':', StringComparison.Ordinal)], written[(written.IndexOf(':', StringComparison.Ordinal) + 1)..]);
+            var (count, traits) = (int.Parse(kind.Split('x')[0], CultureInfo.InvariantCulture), kind.Split('x')[1]);
+            double Reaches(char stage) => stages.Zip(moments).Where(reached => reached.First >= stage).Select(reached => reached.Second).FirstOrDefault(double.PositiveInfinity);
+            return Enumerable.Repeat(new DrawnItem(new Standing(traits[0] == '2', 0, traits.Contains('u'), traits.Contains('d'), traits.Contains('r'), traits[^1] - '0'), Reaches('1'), Reaches('2'), Reaches('3')), count);
+        }
     }
 
     /// <summary>Told the few items the last measurement has more, no category and no person says which they are.</summary>

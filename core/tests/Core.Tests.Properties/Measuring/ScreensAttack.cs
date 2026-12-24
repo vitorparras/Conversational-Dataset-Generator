@@ -56,7 +56,8 @@ internal static class ScreensAttack
 
         numbers = [.. numbers.OrderByDescending(number => number.Told)];
         double[] moments = [.. numbers.Select(number => number.Moment).Distinct().Order()];
-        long[] items = [.. moments.Select(moment => numbers.First(number => number.Moment == moment).Items)];
+        var itemsAt = numbers.ToLookup(number => number.Moment, number => number.Items);
+        long[] items = [.. moments.Select(moment => itemsAt[moment].First())];
         var ways = Standing.Ways(moments.Length, everyoneTwice, [.. Enumerable.Range(1, moments.Length - 1).Where(at => items[at] < items[at - 1])]);
         int[][] counted =
         [

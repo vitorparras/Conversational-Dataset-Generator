@@ -145,6 +145,9 @@ public sealed class CampaignScreensPropertyTests
     [InlineData(
         5, 0.5071401347413282, "Progress@0.4753043416087708 Agreement@0.47787343865687515 Agreement@0.7700390207464187 Opinion@0.7817364109069215 Progress@0.7817364109069215 Opinion@0.8768916173418362",
         "4x20:00aaa 7x20:22222 21x20:11111 1x2d2:22333 25x20:00000 5x20:00111 3x20:11222 1x2d0:00000 1x2d0:00111 1x2d0:00aaa 1x20:222cc 2x2ud2:00000 1x2u1:11111 1x2d0:11111 1x20:22ccc 1x2u1:00000 1x20:0000a")]
+    [InlineData(
+        3, double.PositiveInfinity, "Progress@0.2797998490477247 Progress@0.2846961432827446 Agreement@0.2846961432827446 Progress@0.2846961432827446 Agreement@0.2846961432827446",
+        "32x20:11 96x20:00 9x20:22 2x2d0:22 10x2d0:00 6x2r0:00 2x2d0:11 1x2r0:11 1x2d2:00 1x2d1:11 1x2dr0:11")]
     public void CampaignDrawnOnceDoesNotTellThatItsFewDivergencesAreAllOpen(int limit, double closed, string screens, string items)
     {
         List<PassedOver> kinds = [];

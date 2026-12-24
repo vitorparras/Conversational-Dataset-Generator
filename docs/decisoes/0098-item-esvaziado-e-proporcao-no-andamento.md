@@ -39,6 +39,10 @@ medidas, e as da 0096, valem para quem **não sabe a proporção**.
 "Decididos por todos" some em 0,2% das campanhas com esvaziados e em 0,4% das sem, por causa das
 divergências abertas; a medição inteira, em 0,3% e 0,2%.
 
+**O caso mais raro achado** foi um em 21.907 campanhas abertas, sem parecer e sem esvaziados. Com
+limite 3, o andamento dizia 9 decididos por todos, e a concordância, logo depois, 11 itens medidos:
+11 - 9 = 2 são as divergências, ainda abertas. A conta das divergências abertas o esconde.
+
 **Em outras 884 das 9.524, a tela só passa a mostrar mais.** A regra anterior escondia sem precisar:
 tomava a queda do total por números que não fecham. A nova foi atacada também nessas, com as mesmas
 somas, e nenhuma devolveu um grupo pequeno.

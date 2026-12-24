@@ -6,7 +6,7 @@ internal enum PassedOver
     /// <summary>Nothing: what was found is a leak.</summary>
     None,
 
-    /// <summary>That nobody else went the ways of a few already told. Open in issue #1549: when it closes, this leaves or changes.</summary>
+    /// <summary>That nobody else went the ways of a few already told, save when it says that the few divergences the agreement tells are all still open. Accepted in decision 0098.</summary>
     StillTheSameFew,
 
     /// <summary>One item that comes only by taking some screens of the same counts as of one moment and others as of two. Accepted in decision 0096.</summary>
@@ -14,6 +14,9 @@ internal enum PassedOver
 
     /// <summary>The very items a yes of an opinion before already gave back, the screens of the same counts being of one moment. Accepted in decision 0096, from what decision 0094 leaves to the yes.</summary>
     AlreadyByAYes,
+
+    /// <summary>What comes only when an item somebody had read was emptied before the first total still told: a measurement counts it, no total fell, and the rule takes the screens as not agreeing. Accepted in decision 0098.</summary>
+    EmptiedUnseen,
 }
 
 /// <summary>Reads the numbers of the screens as the rule does, to tell what it is known not to hide from a leak.</summary>
@@ -25,6 +28,13 @@ internal static class ScreensRead
     /// <param name="campaign">The campaign they tell of.</param>
     /// <param name="attack">The sums to try.</param>
     internal static PassedOver KindOf(IReadOnlyList<GivenBack> found, IReadOnlyList<ToldNumber> numbers, DrawnCampaign campaign, Func<IReadOnlyList<ToldNumber>, IReadOnlyList<GivenBack>> attack)
+    {
+        var kind = KindOfWhole(found, numbers, campaign, attack);
+        var first = numbers.Where(number => number.Screen is not Visited.Agreement).Select(number => number.Moment).DefaultIfEmpty(double.NegativeInfinity).Min();
+        return kind is PassedOver.None && campaign.At(first).Any(item => item is { Gone: true, Stage: > 0 }) ? PassedOver.EmptiedUnseen : kind;
+    }
+
+    private static PassedOver KindOfWhole(IReadOnlyList<GivenBack> found, IReadOnlyList<ToldNumber> numbers, DrawnCampaign campaign, Func<IReadOnlyList<ToldNumber>, IReadOnlyList<GivenBack>> attack)
     {
         if (found.All(one => one.StillTheSameFew))
         {

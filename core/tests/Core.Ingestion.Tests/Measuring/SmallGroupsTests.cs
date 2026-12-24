@@ -37,6 +37,21 @@ public sealed class SmallGroupsTests
         Assert.Equal(new MeasuredCounts(measured, 10, 0, leftOut, leftOut, EveryReplicated: false), told);
     }
 
+    // Of 60 read by two, the agreement tells the 4 that diverged: less 56 decided, they are all still open; with one resolved, 3 are; with all of them, none is.
+    [Theory]
+    [InlineData(56, false)]
+    [InlineData(57, false)]
+    [InlineData(60, true)]
+    public void DecidedDoNotTellThatTheFewDivergencesOfTheAgreementAreStillOpen(int decided, bool shows)
+    {
+        var now = new ToldCampaign(decided, 0, 60, 60);
+        var agreement = new CampaignScreen(now, new MeasuredCounts(60, 4, 0, 0, 0, EveryReplicated: false));
+
+        var told = ProgressCut.Of(now, null, [agreement], new SmallGroups(everyoneTwice: true, 5));
+
+        Assert.Equal(shows, told.HasFlag(CampaignNumbers.Decided));
+    }
+
     // The items read twice and not measured are the ones somebody did not decide, too few for the agreement to tell them.
     [Theory]
     [InlineData(60, true)]

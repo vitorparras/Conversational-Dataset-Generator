@@ -59,10 +59,11 @@ public sealed class SmallGroups
             paths.Add(key, every);
         }
 
-        var ways = every.Select(path => numbers.Select(number => number.Counts(path[number.Moment]) ? 1d : 0d).ToArray()).DistinctBy(way => new string([.. way.Select(counted => counted > 0 ? '1' : '0')])).ToArray();
+        // Ways no count tells apart are one.
+        var ways = every.GroupBy(path => string.Concat(numbers.Select(number => number.Counts(path[number.Moment]) ? '1' : '0'))).ToArray();
 
-        // One row for each count told: one or zero for each way an item may go, by whether it is counted, and at the end the count. Ways no count tells apart are one.
-        double[][] rows = [.. numbers.Select((number, row) => (double[])[.. ways.Select(way => way[row]), number.Told])];
+        // One row for each count told: one or zero for each way an item may go, by whether it is counted, and at the end the count.
+        double[][] rows = [.. numbers.Select((number, row) => (double[])[.. ways.Select(way => way.Key[row] - '0'), number.Told])];
         var all = Weigh(rows);
         if (all is { LeavesSmall: false, Groups: [] })
         {
@@ -76,8 +77,14 @@ public sealed class SmallGroups
         }
 
         // The same group only: one already given back that takes in ways the other screens leave open is another, even of the same count.
-        var known = Weigh([.. rows.Where((_, row) => numbers[row].Weighed)]).Groups.Concat(before.Groups).Select(group => string.Join(',', group.Intersect(all.Open))).ToHashSet();
-        return all.Groups.Exists(group => !known.Contains(string.Join(',', group)));
+        int[][] given = [.. Weigh([.. rows.Where((_, row) => numbers[row].Weighed)]).Groups, .. before.Groups];
+        var known = given.Select(group => string.Join(',', group.Intersect(all.Open))).ToHashSet();
+
+        // Of the few divergences the agreement gives back, that none was resolved is news: it says how many are open.
+        var whole = given.Select(group => string.Join(',', group)).ToHashSet();
+        return all.Groups.Exists(group => !known.Contains(string.Join(',', group)) || (!whole.Contains(string.Join(',', group)) && AreOpen(group)));
+
+        bool AreOpen(int[] group) => Enumerable.Range(0, screens.Length).Any(at => Array.TrueForAll(group, way => ways[way].All(path => path[at].IsOpen)));
     }
 
     /// <summary>The small groups some counts give back, each by its ways, the ways left open and whether a count is left that no group explains. No item went the ways of a group of none.</summary>

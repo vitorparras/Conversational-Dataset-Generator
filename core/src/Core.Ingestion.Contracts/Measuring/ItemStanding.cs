@@ -19,6 +19,8 @@ internal readonly record struct ItemStanding(ItemStage Stage, bool Undecided = f
 
     public bool IsLeftOut => IsDecided && Left;
 
+    public bool IsOpen => Stage is ItemStage.Compared && Diverged;
+
     /// <summary>
     /// Every way an item may go over so many moments, one standing for each: the stages never go back, and what is told of the readings is of the item from the start.
     /// </summary>

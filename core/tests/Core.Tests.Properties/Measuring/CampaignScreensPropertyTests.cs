@@ -44,6 +44,28 @@ public sealed class CampaignScreensPropertyTests
         Assert.True(close > 0, "No campaign drawn told a last measurement a few items after the one before it.");
     }
 
+    // Drawn once: 126 less 72 missing are 54 read, 59 less 24 waiting are 35 of them of one person, and of the 19 of two people 17 are measured, so 2 are not. The yes of the opinion before gave the same 2.
+    [Theory]
+    [InlineData(3)]
+    [InlineData(5)]
+    public void TwoItemsOnlyPassWhenTheYesOfTheOpinionBeforeGaveTheSame(int limit)
+    {
+        const double YesBefore = 0.898;
+        var campaign = WrittenCampaign.Read(
+            0.616, "Agreement@0.511 Agreement@0.679 Progress@0.735 Opinion@0.898 Opinion@1.047 Progress@1.191",
+            "3x20:011111 1x2d0:011111 9x20:111111 8x2d0:000000 8x20:000000 6x20:122222 7x20:222222 1x2d0:133333 7x2d0:111111 3x2d0:333333 1x2ud2:111111 1x2ud1:000000 1x2ud1:333333 1x2u1:000000 1x2u1:222222 1x2ud1:011111 1x2d1:000000 1x2d1:111111 1x2ud2:000000 1x2d2:111111 31x10:111111 1x11:000000 27x10:000000 1x12:111111 2x10:011111 1x11:111111");
+
+        Assert.Equal([PassedOver.AlreadyByAYes], KindsOf(_ => true));
+        Assert.Equal([PassedOver.None], KindsOf(number => !number.IsYes || number.Moment != YesBefore));
+
+        HashSet<PassedOver> KindsOf(Func<ToldNumber, bool> heard)
+        {
+            HashSet<PassedOver> kinds = [];
+            _ = GivenBackByAnswers(campaign, limit, terms: 4, byAYes: false, (kind, _) => kinds.Add(kind), heard);
+            return kinds;
+        }
+    }
+
     /// <summary>
     /// Campaigns drawn once, item by item: how many, of how many people, undecided (u), diverged (d) or repeated (r), the reason, and how far each was read at each moment. The rule hides none of these, and
     /// each keeps the kind it is of. In the first five the last opinion told how many were missing, which gave as many as the yes of the one before. In the last, of none of the kinds, the two measurements
@@ -270,12 +292,13 @@ public sealed class CampaignScreensPropertyTests
     /// <summary>Fails when the screens give a small group back, save one that a yes of the opinion gives back with what was told before it: the opinion never hides an answer.</summary>
     /// <param name="byAYes">Whether to look also for what a yes gives back, which fails nothing by itself.</param>
     /// <param name="passes">Told of which kind each find is, and of its sums; without it, every find fails.</param>
+    /// <param name="heard">Which numbers are known; without it, all.</param>
     /// <returns>Whether a yes gave one back, when looked for.</returns>
-    private static bool GivenBackByAnswers(DrawnCampaign campaign, int limit, int terms, bool byAYes = true, Action<PassedOver, string>? passes = null)
+    private static bool GivenBackByAnswers(DrawnCampaign campaign, int limit, int terms, bool byAYes = true, Action<PassedOver, string>? passes = null, Func<ToldNumber, bool>? heard = null)
     {
         HashSet<(string, double)> told = [];
         var byAnswers = false;
-        foreach (var numbers in new WatchedCampaign(campaign, limit).Visits())
+        foreach (var numbers in new WatchedCampaign(campaign, limit).Visits().Select(visit => visit.Where(heard ?? (_ => true)).ToArray()))
         {
             // Told by fewer terms, a group the agreement gives back alone may look like another: what the shorter sums find is tried again with all of them.
             IReadOnlyList<GivenBack> Attack(IReadOnlyList<ToldNumber> all)

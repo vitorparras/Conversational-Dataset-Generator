@@ -12,7 +12,7 @@ internal enum PassedOver
     /// <summary>One item that comes only by taking some screens of the same counts as of one moment and others as of two. Accepted in decision 0096.</summary>
     MomentsMixed,
 
-    /// <summary>One item, as a yes of the opinion already gave one back, the screens of the same counts being of one moment. Accepted in decision 0096, from what decision 0094 leaves to the yes.</summary>
+    /// <summary>The very items a yes of an opinion before already gave back, the screens of the same counts being of one moment. Accepted in decision 0096, from what decision 0094 leaves to the yes.</summary>
     AlreadyByAYes,
 }
 
@@ -31,12 +31,6 @@ internal static class ScreensRead
             return PassedOver.StillTheSameFew;
         }
 
-        // More than one item that was not known is not what decision 0096 accepts.
-        if (found.Any(one => !one.StillTheSameFew && one.New > 1))
-        {
-            return PassedOver.None;
-        }
-
         double[] moments = [.. numbers.Select(number => number.Moment).Distinct().Order()];
         var first = moments.ToDictionary(moment => moment, moment => moments.First(other => CountsAt(other) == CountsAt(moment)));
         ToldNumber[] together = [.. numbers.Select(number => number with { Moment = first[number.Moment] })];
@@ -48,13 +42,18 @@ internal static class ScreensRead
 
         if (attack(apart).All(one => one.StillTheSameFew))
         {
-            return PassedOver.MomentsMixed;
+            // More than one item that was not known is not what decision 0096 accepts of these.
+            return found.All(one => one.StillTheSameFew || one.New == 1) ? PassedOver.MomentsMixed : PassedOver.None;
         }
 
-        // What the screens before told, and the yes, which only here is still looked for.
-        ToldNumber[] before = [.. together.Where(number => number.Settled).Select(number => number with { Settled = !number.IsYes })];
-        var byAYes = attack(before).Select(one => one.Told).ToHashSet();
-        return found.All(one => one.StillTheSameFew || byAYes.Contains(one.Told)) ? PassedOver.AlreadyByAYes : PassedOver.None;
+        // What the screens before told, and the yes of an opinion before the last, which only here is still looked for.
+        ToldNumber[] before = [.. together.Where((number, at) => number.Settled && (!number.IsYes || numbers[at].Moment < moments[^1])).Select(number => number with { Settled = !number.IsYes })];
+        var byAYes = attack(before).Select(one => (one.Told, ItemsOf(one))).ToHashSet();
+        return found.All(one => one.StillTheSameFew || byAYes.Contains((one.Told, ItemsOf(one)))) ? PassedOver.AlreadyByAYes : PassedOver.None;
+
+        // The items of the campaign that make the group: each number is true of them, so the group is the ones the sum counts once.
+        string ItemsOf(GivenBack one) =>
+            string.Join(',', campaign.Items.Index().Where(item => one.Terms.Sum(term => term.Number.Counts(item.Item.At(term.Number.Moment)) ? term.Item : 0) == 1).Select(item => item.Index));
 
         (int, int, int) CountsAt(double moment)
         {

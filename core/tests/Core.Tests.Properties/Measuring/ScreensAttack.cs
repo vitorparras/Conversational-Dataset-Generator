@@ -16,7 +16,11 @@ internal sealed record ToldNumber(string Name, double Moment, Func<Standing, boo
 }
 
 /// <summary>A sum or difference that gives a small group back, how many items it gives, how many of them are not of a group within it that is no longer looked for, and whether the group only takes in, or is within, one of as many items that is no longer looked for: then it says no more than that nobody else is in it.</summary>
-internal sealed record GivenBack(string Said, long Told, long New, bool StillTheSameFew);
+internal sealed record GivenBack(string Said, long Told, long New, bool StillTheSameFew)
+{
+    /// <summary>The numbers it takes, and whether it adds or subtracts each.</summary>
+    internal IReadOnlyList<(ToldNumber Number, int Item)> Terms { get; init; } = [];
+}
 
 /// <summary>
 /// Someone who sees the numbers of the screens and tries every sum and difference of a few of them. The one worth something counts, whichever way each item went, each one once or not at all, and comes to
@@ -57,7 +61,7 @@ internal static class ScreensAttack
         ];
 
         GivenBack Given((int Index, int Item)[] sum, HashSet<int> group) =>
-            new(Said(sum), Told(sum), Told(sum) - settled.Where(one => one.Ways.IsSubsetOf(group)).Select(one => one.Told).DefaultIfEmpty().Max(), IsStill(Told(sum), group));
+            new(Said(sum), Told(sum), Told(sum) - settled.Where(one => one.Ways.IsSubsetOf(group)).Select(one => one.Told).DefaultIfEmpty().Max(), IsStill(Told(sum), group)) { Terms = [.. sum.Select(term => (numbers[term.Index], term.Item))] };
 
         bool IsStill(long told, HashSet<int> group) => settled.Any(one => one.Told == told && (one.Ways.IsSubsetOf(group) || group.IsSubsetOf(one.Ways)));
 

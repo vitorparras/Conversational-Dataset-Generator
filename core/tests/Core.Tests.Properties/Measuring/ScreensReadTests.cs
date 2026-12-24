@@ -15,7 +15,7 @@ public sealed class ScreensReadTests
     [InlineData(nameof(PassedOver.AlreadyByAYes), new long[] { -2, 1 }, new long[0], new long[] { 1 }, new long[] { 1 })]
     [InlineData(nameof(PassedOver.None), new long[] { 1 }, new long[0], new long[] { 1 }, new long[0])]
     [InlineData(nameof(PassedOver.None), new long[] { 1 }, new long[0], new long[] { 1 }, new long[] { 2 })]
-    [InlineData(nameof(PassedOver.None), new long[] { 2 }, new long[0], new long[] { 2 }, new long[] { 2 })]
+    [InlineData(nameof(PassedOver.AlreadyByAYes), new long[] { 2 }, new long[0], new long[] { 2 }, new long[] { 2 })]
     public void LeakAmongWhatIsKnownIsStillALeak(string kind, long[] found, long[] together, long[] apart, long[] byAYes)
     {
         Queue<long[]> tried = new([together, apart, byAYes]);
@@ -23,6 +23,25 @@ public sealed class ScreensReadTests
         var read = ScreensRead.KindOf(GivenBackOf(found), Told, OpinionAlone, _ => GivenBackOf(tried.Dequeue()));
 
         Assert.Equal(kind, read.ToString());
+    }
+
+    // The yes gave the item of one person, and the sums give the one of two: as many, and not the same.
+    [Theory]
+    [Trait("Kind", "Property")]
+    [InlineData(nameof(PassedOver.AlreadyByAYes), false)]
+    [InlineData(nameof(PassedOver.None), true)]
+    public void AsManyItemsOtherThanTheOnesOfTheYesAreALeak(string kind, bool others)
+    {
+        var alone = new Standing(OfTwo: false, Stage: 0, Undecided: false, Diverged: false, Repeated: false, Reason: 0);
+        DrawnItem[] items = [new(alone, 0, 0, 0), new(alone with { OfTwo = true }, 0, 0, 0)];
+        GivenBack[] given = [OneOf(ofTwo: false)], found = [OneOf(ofTwo: others)];
+        Queue<GivenBack[]> tried = new([[], found, given]);
+
+        var read = ScreensRead.KindOf(found, Told, new DrawnCampaign(items, EveryoneTwice: false, [(Moment, Visited.Opinion)]), _ => tried.Dequeue());
+
+        Assert.Equal(kind, read.ToString());
+
+        static GivenBack OneOf(bool ofTwo) => GivenBackOf([1])[0] with { Terms = [(new ToldNumber("decided", Moment, item => item.OfTwo == ofTwo, 1, Weighed: false), 1)] };
     }
 
     [Fact]

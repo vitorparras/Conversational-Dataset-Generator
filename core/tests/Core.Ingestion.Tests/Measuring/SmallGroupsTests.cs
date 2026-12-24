@@ -151,6 +151,64 @@ public sealed class SmallGroupsTests
         Assert.True(groups.GivenBackBy([before, last], new CampaignScreen(last.At with { Told = CampaignNumbers.Twice | CampaignNumbers.Items })));
     }
 
+    // Of 217, 138 of one reading, 50 read twice and 31 neither decided nor waiting are 2 too many: the divergences still open. The measurements told of 2 more, 32 less 30, but not that nobody had resolved them.
+    [Fact]
+    public void SameItemsTheMeasurementsGiveBackAreAnotherGroupOnceTheirDivergencesAreKnownToBeOpen()
+    {
+        var before = new ToldCampaign(175, 6, 47, 217, Everything);
+        var now = new ToldCampaign(180, 6, 50, 217);
+        CampaignScreen[] agreement = [new(before, new MeasuredCounts(47, 30, 134, 0, 0, EveryReplicated: false)), new(now, new MeasuredCounts(50, 32, 138, 0, 0, EveryReplicated: false))];
+        var groups = new SmallGroups(everyoneTwice: false, 3);
+
+        Assert.True(groups.GivenBackBy([new CampaignScreen(before), .. agreement], new CampaignScreen(now with { Told = Everything })));
+        Assert.False(groups.GivenBackBy([new CampaignScreen(before), .. agreement], new CampaignScreen(now with { Told = ProgressCut.Of(now, before, agreement, groups) })));
+    }
+
+    // Of 291, 61 read twice, 163 of one reading and 73 neither decided nor waiting were 6 divergences open; 63, 166 and 69 are 7. The measurements told of 1 more, 40 less 39, but not that nobody had resolved it.
+    [Fact]
+    public void SameItemTheMeasurementsGiveBackIsAnotherGroupOnceItIsWhatTheOpenDivergencesGrewBy()
+    {
+        var before = new ToldCampaign(216, 2, 61, 291, Everything);
+        var now = new ToldCampaign(220, 2, 63, 291);
+        CampaignScreen[] agreement = [new(before, new MeasuredCounts(61, 39, 163, 0, 0, EveryReplicated: false)), new(now, new MeasuredCounts(63, 40, 166, 0, 0, EveryReplicated: false))];
+        var groups = new SmallGroups(everyoneTwice: false, 2);
+
+        Assert.True(groups.GivenBackBy([new CampaignScreen(before), .. agreement], new CampaignScreen(now with { Told = Everything })));
+        Assert.False(groups.GivenBackBy([new CampaignScreen(before), .. agreement], new CampaignScreen(now with { Told = ProgressCut.Of(now, before, agreement, groups) })));
+    }
+
+    // Of 43, 39 measured leave 4 not read by two. The progress read right after says the same: the 4 stay as they were, and a count that did not change gives nothing back.
+    [Fact]
+    public void ProgressThatSaysWhatTheMeasurementSaidGivesNothingBack()
+    {
+        var now = new ToldCampaign(38, 1, 39, 43);
+        CampaignScreen agreement = new(now, new MeasuredCounts(39, 21, null, 0, 0, EveryReplicated: false));
+
+        Assert.False(new SmallGroups(everyoneTwice: true, 5).GivenBackBy([agreement], new CampaignScreen(now with { Told = CampaignNumbers.Twice | CampaignNumbers.Items })));
+    }
+
+    // Of 133, 75 of one reading, 20 repeated and 15 measured leave 23: with 22 missing, 1 was measured and read by nobody else since. The progress and the opinions came after the measurement, on the same
+    // counts, and whoever weighs them may not know it.
+    [Theory]
+    [InlineData(0, 1, 2, 3)]
+    [InlineData(1, 0, 2, 3)]
+    [InlineData(1, 2, 0, 3)]
+    [InlineData(1, 2, 3, 0)]
+    public void ScreensOfTheSameCountsAreWeighedInEveryOrderTheyMayHaveCome(params int[] order)
+    {
+        var now = new ToldCampaign(111, 0, 36, 133) { Resolved = 10, LeftOut = 15 };
+        CampaignScreen[] told =
+        [
+            new(now with { Told = CampaignNumbers.Decided | CampaignNumbers.Waiting | CampaignNumbers.Items | CampaignNumbers.Rest }),
+            new(new ToldCampaign(104, 0, 34, 133), new MeasuredCounts(14, 8, 70, 0, 20, EveryReplicated: false)),
+            new(now, new MeasuredCounts(15, 8, 75, null, null, EveryReplicated: false)),
+            new(now with { Told = CampaignNumbers.Open }),
+        ];
+        var opinion = now with { Told = CampaignNumbers.Missing | CampaignNumbers.Open | CampaignNumbers.LeftOut };
+
+        Assert.Equal(OpinionCut.Most, OpinionCut.Of(opinion, [.. order.Select(at => told[at])], new SmallGroups(everyoneTwice: false, 3)));
+    }
+
     // Of 100, 60 measured and 37 of one reading leave 3 nobody read: the agreement and the total say so by themselves, and the read twice add nothing to it.
     [Fact]
     public void WhatTheAgreementAndTheTotalGiveBackHidesNothingOfTheProgress()

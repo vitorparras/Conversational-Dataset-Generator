@@ -40,8 +40,11 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   números das telas, no mesmo momento ou entre duas publicações, devolve quantos itens tem um grupo
   de um até o limite do recorte pequeno menos um. Exemplo, com limite 5: 62 itens com mais de uma
   leitura e 40 de uma leitura só, menos 60 decididos por todos e 38 esperando outra leitura, são as
-  4 divergências abertas. A diferença zero não esconde nada, nem a que não conta item: 60 decididos
-  e 62 itens medidos ficam a 2, mas os decididos incluem itens de uma pessoa só. Entre duas medições
+  4 divergências abertas. Vale também quando as medições já dizem que 4 itens novos divergiram, e a
+  conta só acrescenta que todos seguem abertos, ou que as abertas cresceram desses 4. A diferença
+  zero não esconde nada, nem a que não conta item: 60 decididos e 62 itens medidos ficam a 2, mas os
+  decididos incluem itens de uma pessoa só. Telas de contagens iguais são pesadas em toda ordem em
+  que podem ter saído, porque a medição não guarda qual saiu antes. Entre duas medições
   da mesma campanha valem a [0093](../decisoes/0093-medicoes-seguidas-podem-devolver-contagem.md) e,
   na final, a [0096](../decisoes/0096-medicao-final-da-campanha-encerrada.md).
   A regra supõe que nenhum item foi esvaziado entre os dois momentos: os esvaziados ficam fora da

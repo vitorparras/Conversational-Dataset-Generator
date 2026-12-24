@@ -8,6 +8,10 @@ public sealed record CampaignScreen(ToldCampaign At, MeasuredCounts? Measured = 
     /// <summary>Each count told, with the items it counts, and whether it is of the agreement alone, or the total of the campaign: those among themselves are weighed when a measurement is kept.</summary>
     internal IEnumerable<(Func<ItemStanding, bool> Counts, long Told, bool Weighed)> Numbers() => Measured is { } measured ? Of(measured) : OfTheCampaign();
 
+    /// <summary>What each count of the campaign counts, whether a screen tells it or hides it.</summary>
+    internal static IReadOnlyList<Func<ItemStanding, bool>> Counted { get; } =
+        [.. new CampaignScreen(new ToldCampaign(0, 0, 0, 0, (CampaignNumbers)~0)).OfTheCampaign().Select(number => number.Counts)];
+
     private static IEnumerable<(Func<ItemStanding, bool> Counts, long Told, bool Weighed)> Of(MeasuredCounts measured)
     {
         bool IsMeasured(ItemStanding item) => item.IsTwice && (measured.EveryReplicated || !item.Repeated);

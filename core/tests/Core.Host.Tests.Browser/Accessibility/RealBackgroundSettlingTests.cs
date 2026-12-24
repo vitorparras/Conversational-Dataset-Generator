@@ -32,6 +32,6 @@ public sealed class RealBackgroundSettlingTests(BrowserFixture browser)
 
         var failure = await Assert.ThrowsAsync<PlaywrightException>(() => RealBackgroundContrast.SettleAsync(tab.Page, 200));
 
-        Assert.Contains("Still animating after 200 ms: zqx", failure.Message, StringComparison.Ordinal);
+        Assert.Contains("Not settled after 200 ms: zqx", failure.Message, StringComparison.Ordinal);
     }
 }

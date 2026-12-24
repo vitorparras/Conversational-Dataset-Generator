@@ -126,6 +126,25 @@ public sealed class CampaignTests
     }
 
     [DatabaseFact]
+    public async Task CampaignWithEveryItemEmptiedShowsNoProgressAndStillCloses()
+    {
+        await using var ready = await CampaignCase.CreateAsync();
+        _ = await ready.OpenedAsync();
+        foreach (var comment in ready.Comments)
+        {
+            var emptied = await ready.World.Content.Emptier.EmptyAsync(
+                new ItemEmptying(ContentActor.Person(ready.World.Curator), 1, comment, EmptyingMotive.ContractRequirement, "PROT-2026/0042"), Token);
+            Assert.Equal(EmptyingOutcome.Emptied, emptied.Outcome);
+        }
+
+        var latest = await ready.LatestAsync();
+
+        Assert.Equal((2, new CampaignProgress(0, 0)), (latest.Items, latest.Progress));
+        Assert.Equal(CampaignOutcome.Done, await ready.CloseAsync(latest.Id));
+        Assert.Equal(0, (await ready.LatestAsync()).LackedAtClosing);
+    }
+
+    [DatabaseFact]
     public async Task ClosingBeforeTheStopStaysWrittenWhoeverLeavesLater()
     {
         await using var ready = await CampaignCase.CreateAsync();

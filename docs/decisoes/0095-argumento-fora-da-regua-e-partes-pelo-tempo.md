@@ -128,7 +128,8 @@ No mesmo commit, sem e com a exclusão, pela conta da régua:
 O arquivo é `core/src/Core.Persistence/Content/Measuring/Measurements.cs`.
 O tempo esgotado conta como morto, e o mesmo mutante ora esgota, ora termina vivo. O do sorteio é
 o da linha 44 de `core/src/Core.Ingestion/Sanitizing/NumberShapes.cs`: quem o matou foi um teste de
-propriedade, cuja semente muda a cada execução.
+propriedade, cuja semente muda a cada execução. `IdentifierStepTests` passou a conferir um valor
+fixo que o mata, e o veredito dele deixa de depender do sorteio.
 
 A exclusão também muda o que o Stryker faz com a remoção de um bloco. Ele a ignora quando outro
 mutante dentro do bloco já o cobre; sem o do argumento, sete blocos ficam sem nenhum e passam a

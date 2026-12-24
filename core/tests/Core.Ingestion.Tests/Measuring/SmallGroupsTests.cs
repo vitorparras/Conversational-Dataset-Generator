@@ -173,25 +173,41 @@ public sealed class SmallGroupsTests
         Assert.Equal(givesBack, new SmallGroups(everyoneTwice: false, 5).GivenBackBy([agreement], new CampaignScreen(now)));
     }
 
-    // No item leaves a campaign on its way, so no group explains two totals: only how few they are apart hides them.
+    // The items emptied explain two totals, and the total only moves by the limit at least: the rule of the successive counts keeps the ones closer, and not this one.
     [Theory]
     [InlineData(200, false)]
-    [InlineData(204, true)]
+    [InlineData(204, false)]
     [InlineData(205, false)]
-    public void TotalsThatNoGroupExplainsAreHiddenByHowFewTheyAreApart(int before, bool givesBack)
+    public void TotalsThatFellAreNotHiddenByHowManyWereEmptied(int before, bool givesBack)
     {
         var now = new ToldCampaign(100, 0, 60, 200, CampaignNumbers.Items);
 
         Assert.Equal(givesBack, new SmallGroups(everyoneTwice: false, 5).GivenBackBy([new CampaignScreen(now with { Items = before })], new CampaignScreen(now)));
     }
 
-    // The one item somebody waited for lost its text, and the limit rose since it was told: a campaign with nothing left has no group to give back.
-    [Fact]
-    public void CampaignLeftWithNothingGivesNoGroupBack()
+    // 20 of 281 were emptied: what is left to decide is the difference to the total of now, and not to the one of before.
+    [Theory]
+    [InlineData(260, true)]
+    [InlineData(252, true)]
+    [InlineData(251, false)]
+    [InlineData(261, false)]
+    public void DecidedAreWeighedAgainstTheTotalLeftAfterItemsWereEmptied(int decided, bool givesBack)
     {
-        var before = new CampaignScreen(new ToldCampaign(0, 1, 0, 1, CampaignNumbers.Waiting));
+        var before = new CampaignScreen(new ToldCampaign(200, 0, 100, 281, CampaignNumbers.Items));
+        var after = new CampaignScreen(new ToldCampaign(decided, 0, 100, 261, CampaignNumbers.Items | CampaignNumbers.Decided));
 
-        Assert.False(new SmallGroups(everyoneTwice: false, 5).GivenBackBy([before], new CampaignScreen(new ToldCampaign(0, 0, 0, 0, CampaignNumbers.Items))));
+        Assert.Equal(givesBack, new SmallGroups(everyoneTwice: false, 10).GivenBackBy([before], after));
+    }
+
+    // 20 of the 48 measured were emptied: the campaign counts them no more, and the two screens still agree.
+    [Fact]
+    public void MeasurementStillCountsTheItemsEmptied()
+    {
+        var before = new CampaignScreen(new ToldCampaign(48, 0, 48, 60, CampaignNumbers.Items | CampaignNumbers.Twice));
+        var after = new CampaignScreen(new ToldCampaign(28, 0, 28, 40, CampaignNumbers.Items | CampaignNumbers.Twice));
+        var measured = new CampaignScreen(new ToldCampaign(28, 0, 28, 40), new MeasuredCounts(48, 20, 0, 0, 0, EveryReplicated: false));
+
+        Assert.False(new SmallGroups(everyoneTwice: true, 10).GivenBackBy([before, after], measured));
     }
 
     [Fact]

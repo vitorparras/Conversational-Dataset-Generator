@@ -54,12 +54,12 @@ internal static class ScreensRead
 
         // The items of the campaign that make the group: each number is true of them, so the group is the ones the sum counts once.
         string ItemsOf(GivenBack one) =>
-            string.Join(',', campaign.Items.Index().Where(item => one.Terms.Sum(term => term.Number.Counts(item.Item.At(term.Number.Moment)) ? term.Item : 0) == 1).Select(item => item.Index));
+            string.Join(',', campaign.Items.Index().Where(item => one.TimesOf(item.Item) == 1).Select(item => item.Index));
 
-        (int, int, int) CountsAt(double moment)
+        (int, int, int, int) CountsAt(double moment)
         {
             var items = campaign.At(moment);
-            return (items.Count(item => item.Decided), items.Count(item => item.Waiting), items.Count(item => item.Twice));
+            return (items.Count(item => item.Decided), items.Count(item => item.Waiting), items.Count(item => !item.Gone && item.Twice), items.Count(item => !item.Gone));
         }
 
         // The place of its screen among the visits; the opinion reads the progress again just before it.

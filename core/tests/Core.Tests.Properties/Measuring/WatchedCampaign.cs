@@ -33,8 +33,9 @@ internal sealed class WatchedCampaign(DrawnCampaign campaign, int limit)
 
             yield return
             [
-                .. _readings.TakeLast(2).SelectMany(Numbers), .. Shown().SelectMany(one => Numbers(one.Moment, one.Shown!.Measured!)),
-                .. Enumerable.Range(0, _opinions.Count).TakeLast(2).SelectMany(NumbersOfOpinion),
+                .. _readings.TakeLast(2).SelectMany(Numbers).Concat(Shown().SelectMany(one => Numbers(one.Moment, one.Shown!.Measured!)))
+                    .Concat(Enumerable.Range(0, _opinions.Count).TakeLast(2).SelectMany(NumbersOfOpinion))
+                    .Select(number => number with { Items = campaign.At(number.Moment).Count(item => !item.Gone) }),
             ];
         }
     }
@@ -46,9 +47,9 @@ internal sealed class WatchedCampaign(DrawnCampaign campaign, int limit)
         {
             ("decided", CampaignNumbers.Decided, item => item.Decided, told.Decided),
             ("waiting", CampaignNumbers.Waiting, item => item.Waiting, told.Waiting),
-            ("read twice", CampaignNumbers.Twice, item => item.Twice, told.Twice),
-            ("rest", CampaignNumbers.Rest, item => !item.Decided && !item.Waiting, told.Rest),
-            ("items", CampaignNumbers.Items, _ => true, told.Items),
+            ("read twice", CampaignNumbers.Twice, item => !item.Gone && item.Twice, told.Twice),
+            ("rest", CampaignNumbers.Rest, item => !item.Gone && !item.Decided && !item.Waiting, told.Rest),
+            ("items", CampaignNumbers.Items, item => !item.Gone, told.Items),
         }.Where(one => told.Told.HasFlag(one.Number)).Select(one => new ToldNumber(one.Name, moment, one.Counts, one.Told, one.Number is CampaignNumbers.Items));
     }
 
@@ -72,10 +73,10 @@ internal sealed class WatchedCampaign(DrawnCampaign campaign, int limit)
         [
             .. new (string Name, Func<Standing, bool> Counts, long? Told)[]
             {
-                ("opinion missing", item => item.Stage == 0 || item.Waiting, opinion.EveryReading ? 0 : shown.Missing),
+                ("opinion missing", item => !item.Gone && (item.Stage == 0 || item.Waiting), opinion.EveryReading ? 0 : shown.Missing),
                 ("opinion open", item => item.Open, opinion.NoneOpen ? 0 : shown.Open),
-                ("opinion resolved", item => item is { Stage: 3, Reason: 0 }, opinion.IsReady ? shown.Resolved : null),
-                ("opinion items", item => !item.LeftOut, opinion.IsReady ? shown.Items : null),
+                ("opinion resolved", item => item is { Stage: 3, Reason: 0, Gone: false }, opinion.IsReady ? shown.Resolved : null),
+                ("opinion items", item => !item.Gone && !item.LeftOut, opinion.IsReady ? shown.Items : null),
             }.Concat(Enumerable.Range(1, Standing.Reasons).Select(reason =>
                 (Name: $"opinion reason {reason}", Counts: (Func<Standing, bool>)(item => item.LeftOut && item.Reason == reason), Told: reasons.TryGetValue(CodeOf(reason), out var told) ? told : (long?)0)))
                 .Where(one => one.Told is not null).Select(one => new ToldNumber(one.Name, _opinions[at].Moment, one.Counts, one.Told!.Value, false)
@@ -137,6 +138,7 @@ internal sealed class WatchedCampaign(DrawnCampaign campaign, int limit)
 
     private static StandingItem ItemOf(Standing item, int at) => new(at, item.OfTwo ? 2 : 1, Math.Min(item.Stage, 2))
     {
+        Emptied = item.Gone,
         Diverged = item.Twice && item.Diverged,
         Chosen = item.Stage == 3 ? item.Reason == 0 : null,
         Decided = item.Diverged || item.Reason == 0,
@@ -156,7 +158,7 @@ internal sealed class WatchedCampaign(DrawnCampaign campaign, int limit)
         };
     }
 
-    private static ToldCampaign StateOf(IReadOnlyList<Standing> items) => new(items.Count(item => item.Decided), items.Count(item => item.Waiting), items.Count(item => item.Twice), items.Count);
+    private static ToldCampaign StateOf(IReadOnlyList<Standing> items) => new(items.Count(item => item.Decided), items.Count(item => item.Waiting), items.Count(item => !item.Gone && item.Twice), items.Count(item => !item.Gone));
 
     private static IReadOnlyList<long> PartsOf(ToldCampaign campaign) => CampaignParts.Of(campaign.Decided, campaign.Waiting, campaign.Twice, campaign.Items);
 }

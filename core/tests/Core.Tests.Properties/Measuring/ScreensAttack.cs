@@ -11,6 +11,9 @@ internal sealed record ToldNumber(string Name, double Moment, Func<Standing, boo
     /// <summary>Whether it is the zero a yes of the opinion says.</summary>
     internal bool IsYes { get; init; }
 
+    /// <summary>How many items the campaign had at that moment.</summary>
+    internal long Items { get; init; }
+
     /// <summary>The screen that tells it.</summary>
     internal Visited Screen => Name.StartsWith("opinion", StringComparison.Ordinal) ? Visited.Opinion : Name is "measured" or "diverged" or "of one reading" or "undecided" or "repeated" ? Visited.Agreement : Visited.Progress;
 }
@@ -20,6 +23,12 @@ internal sealed record GivenBack(string Said, long Told, long New, bool StillThe
 {
     /// <summary>The numbers it takes, and whether it adds or subtracts each.</summary>
     internal IReadOnlyList<(ToldNumber Number, int Item)> Terms { get; init; } = [];
+
+    /// <summary>Whether the sum counts each item of the campaign once or not at all: a measurement still counts the items emptied before it, and who does not know of them takes the sum for a group it is not.</summary>
+    internal bool IsTrueOf(DrawnCampaign campaign) => campaign.Items.All(item => TimesOf(item) is 0 or 1);
+
+    /// <summary>How many times the sum counts an item.</summary>
+    internal int TimesOf(DrawnItem item) => Terms.Sum(term => term.Number.Counts(item.At(term.Number.Moment)) ? term.Item : 0);
 }
 
 /// <summary>
@@ -35,9 +44,15 @@ internal static class ScreensAttack
     /// <param name="terms">How many numbers a sum takes at most.</param>
     internal static IReadOnlyList<GivenBack> Of(IReadOnlyList<ToldNumber> numbers, bool everyoneTwice, int limit, int terms)
     {
+        if (numbers is [])
+        {
+            return [];
+        }
+
         numbers = [.. numbers.OrderByDescending(number => number.Told)];
         double[] moments = [.. numbers.Select(number => number.Moment).Distinct().Order()];
-        var ways = Standing.Ways(moments.Length, everyoneTwice);
+        long[] items = [.. moments.Select(moment => numbers.First(number => number.Moment == moment).Items)];
+        var ways = Standing.Ways(moments.Length, everyoneTwice, [.. Enumerable.Range(1, moments.Length - 1).Where(at => items[at] < items[at - 1])]);
         int[][] counted =
         [
             .. ways.Select(way => numbers.Select(number => number.Counts(way[Array.IndexOf(moments, number.Moment)]) ? 1 : 0).ToArray()).DistinctBy(string.Concat),

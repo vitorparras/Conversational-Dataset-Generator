@@ -12,7 +12,7 @@ public sealed class SmallGroups
     private readonly bool everyoneTwice;
 
     // Every candidate of a screen is weighed over the same ways.
-    private readonly Dictionary<int, IReadOnlyList<ItemStanding[]>> paths = [];
+    private readonly Dictionary<string, IReadOnlyList<ItemStanding[]>> paths = [];
 
     /// <summary>The groups of a campaign.</summary>
     /// <param name="everyoneTwice">Whether every item of the campaign is of two people.</param>
@@ -50,10 +50,13 @@ public sealed class SmallGroups
     private bool GivenBackBy(CampaignScreen[] screens, int[] moments, CampaignScreen last)
     {
         var numbers = screens.SelectMany((screen, at) => screen.Numbers().Select(number => (Moment: moments[at], number.Counts, number.Told, number.Weighed, Before: !ReferenceEquals(screen, last)))).ToArray();
-        if (!paths.TryGetValue(screens.Length, out var every))
+        // An item leaves the campaign only when its text is emptied, and the total of the campaign falls with it.
+        int[] fewer = [.. Enumerable.Range(1, screens.Length - 1).Where(at => screens[at].At.Items < screens[at - 1].At.Items)];
+        var key = string.Join(',', fewer.Prepend(screens.Length));
+        if (!paths.TryGetValue(key, out var every))
         {
-            every = ItemStanding.Paths(screens.Length, everyoneTwice);
-            paths.Add(screens.Length, every);
+            every = ItemStanding.Paths(screens.Length, everyoneTwice, fewer);
+            paths.Add(key, every);
         }
 
         var ways = every.Select(path => numbers.Select(number => number.Counts(path[number.Moment]) ? 1d : 0d).ToArray()).DistinctBy(way => new string([.. way.Select(counted => counted > 0 ? '1' : '0')])).ToArray();
@@ -103,31 +106,28 @@ public sealed class SmallGroups
 
     private static ToldCampaign MomentOf(CampaignScreen screen) => screen.At with { Told = CampaignNumbers.None, Open = 0, Resolved = 0, LeftOut = 0 };
 
-    /// <summary>The rows reduced to one leading column each, and the counts left by the ones the others already gave.</summary>
+    /// <summary>The rows reduced to one leading column each, and the counts left by the ones the rows before them already gave: the order of the ways changes neither.</summary>
     private static (double[][] Basis, double[] Left) Reduced(double[][] rows)
     {
-        double[][] reduced = [.. rows.Select(row => row.ToArray())];
-        var done = 0;
-        for (var column = 0; reduced.Length > done && column < reduced[0].Length - 1; column++)
+        List<(double[] Row, int Lead)> basis = [];
+        List<double> left = [];
+        foreach (var row in rows)
         {
-            var pivot = Enumerable.Range(done, reduced.Length - done).MaxBy(row => Math.Abs(reduced[row][column]));
-            if (IsZero(reduced[pivot][column]))
+            double[] rest = [.. row];
+            basis.ForEach(one => Subtract(rest, one.Row, rest[one.Lead]));
+            var lead = Enumerable.Range(0, rest.Length - 1).MaxBy(column => Math.Abs(rest[column]));
+            if (IsZero(rest[lead]))
             {
+                left.Add(rest[^1]);
                 continue;
             }
 
-            (reduced[done], reduced[pivot]) = (reduced[pivot], reduced[done]);
-            var lead = reduced[done][column];
-            reduced[done] = [.. reduced[done].Select(value => value / lead)];
-            foreach (var row in Enumerable.Range(0, reduced.Length).Where(row => row != done && !IsZero(reduced[row][column])))
-            {
-                Subtract(reduced[row], reduced[done], reduced[row][column]);
-            }
-
-            done++;
+            rest = [.. rest.Select(value => value / rest[lead])];
+            basis.ForEach(one => Subtract(one.Row, rest, one.Row[lead]));
+            basis.Add((rest, lead));
         }
 
-        return (reduced[..done], [.. reduced[done..].Select(row => row[^1])]);
+        return ([.. basis.Select(one => one.Row)], [.. left]);
     }
 
     private static void Subtract(double[] row, double[] other, double times)

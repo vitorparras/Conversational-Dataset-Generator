@@ -310,14 +310,14 @@ public sealed class CampaignScreensPropertyTests
             ToldNumber[] Settling(bool withTheYes) => [.. numbers.Select(number => number with { Settled = told.Contains((number.Name, number.Moment)) || (withTheYes && number.IsYes) })];
 
             var given = Settling(withTheYes: true);
-            if (Attack(given) is not [] and var found)
+            if (Attack(given).Where(one => one.IsTrueOf(campaign)).ToArray() is not [] and var found)
             {
                 var said = string.Join('\n', found.Select(one => one.Said));
                 Assert.True(passes is not null, said);
                 passes!(ScreensRead.KindOf(found, given, campaign, Attack), said);
             }
 
-            byAnswers |= byAYes && numbers.Any(number => number.IsYes) && Attack(Settling(withTheYes: false)) is not [];
+            byAnswers |= byAYes && numbers.Any(number => number.IsYes) && Attack(Settling(withTheYes: false)).Any(one => one.IsTrueOf(campaign));
             told.UnionWith(numbers.Select(number => (number.Name, number.Moment)));
         }
 

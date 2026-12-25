@@ -56,10 +56,18 @@ com mais de dois terços lidos e ainda não tudo. Tirá-la não esconde contagem
   conta.** Nenhuma tela impede isso.
 - **O item esvaziado antes do primeiro total que as telas ainda mostram.** A medição o conta e o
   total não, e os números não fecham. Com limite 3: 61 itens, menos 53 decididos e 7 do resto, dá 1
-  esperando outra leitura. Foram 2 de 9.524 e, em outra rodada, 3 de 8.272. A regra anterior
-  mostrava o mesmo nos cinco.
+  esperando outra leitura. Foram 1 de 9.524 e, em outra rodada, 3 de 8.272. A outra das 2 da tabela
+  é de causa não determinada, e com a regra inteira desta decisão não devolve mais nada. A regra
+  anterior mostrava o mesmo nos cinco.
 - **O zero de um motivo no parecer.** Nas 14 campanhas que sobram com as divergências, a soma usa
   esse zero: diz que nenhuma delas saiu por aquele motivo, e não que todas seguem abertas.
+- **A medição repetida logo depois do "sim".** Com limite 3 ou 5: 43 itens, menos 16 de uma leitura,
+  14 do resto e 11 medidos, dão 2, mensagens repetidas. O "sim, nenhuma divergência aberta" do
+  parecer já dava os mesmos 2 com a medição anterior, como a
+  [0094](0094-resposta-do-parecer-pode-devolver-contagem.md) aceita; a nova só repete as contagens.
+  O caso geral deu 0 de 19.000 abertas com parecer. A forma que o provoca, até 80 itens, muitas
+  repetidas e um parecer entre duas medições quase seguidas, deu 20 de 5.500. **São até 3 itens**; a
+  0096 só tinha visto 1 ou 2. Em todos os casos o "sim" já dava os mesmos.
 
 ## Alternativas recusadas
 
@@ -81,4 +89,5 @@ partes da tabela, e quem avalia não compara mais o feito com o declarado sem pe
 ## O que reabre esta decisão
 
 A proporção aparecer noutra tela de quem avalia, uma medida em dado real passar das destas tabelas,
-ou um caso em que as telas somadas devolvam um grupo pequeno fora dos três que sobram e dos da 0096.
+ou um caso em que as telas somadas devolvam um grupo pequeno fora dos quatro que sobram e dos da
+0096.

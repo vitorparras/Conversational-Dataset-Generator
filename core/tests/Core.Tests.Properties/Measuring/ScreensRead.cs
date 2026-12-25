@@ -12,7 +12,7 @@ internal enum PassedOver
     /// <summary>One item that comes only by taking some screens of the same counts as of one moment and others as of two. Accepted in decision 0096.</summary>
     MomentsMixed,
 
-    /// <summary>The very items a yes of an opinion before already gave back, the screens of the same counts being of one moment. Accepted in decision 0096, from what decision 0094 leaves to the yes.</summary>
+    /// <summary>The very items a yes of the opinion already gave back on a screen before, the screens of the same counts being of one moment. Accepted in decision 0096, from what decision 0094 leaves to the yes.</summary>
     AlreadyByAYes,
 
     /// <summary>What comes only when an item somebody had read was emptied before the first total still told: a measurement counts it, no total fell, and the rule takes the screens as not agreeing. Accepted in decision 0098.</summary>
@@ -51,14 +51,14 @@ internal static class ScreensRead
             return PassedOver.None;
         }
 
-        if (attack(apart).All(one => one.StillTheSameFew))
+        // More than one item that was not known is not what decision 0096 accepts of these, unless a yes had given them.
+        if (attack(apart).All(one => one.StillTheSameFew) && found.All(one => one.StillTheSameFew || one.New == 1))
         {
-            // More than one item that was not known is not what decision 0096 accepts of these.
-            return found.All(one => one.StillTheSameFew || one.New == 1) ? PassedOver.MomentsMixed : PassedOver.None;
+            return PassedOver.MomentsMixed;
         }
 
-        // What the screens before told, and the yes of an opinion before the last, which only here is still looked for.
-        ToldNumber[] before = [.. together.Where((number, at) => number.Settled && (!number.IsYes || numbers[at].Moment < moments[^1])).Select(number => number with { Settled = !number.IsYes })];
+        // What the screens before told, with their yes, which only here is still looked for.
+        ToldNumber[] before = [.. together.Where(number => number.ToldBefore).Select(number => number with { Settled = !number.IsYes })];
         var byAYes = attack(before).Select(one => (one.Told, ItemsOf(one))).ToHashSet();
         return found.All(one => one.StillTheSameFew || byAYes.Contains((one.Told, ItemsOf(one)))) ? PassedOver.AlreadyByAYes : PassedOver.None;
 

@@ -8,6 +8,9 @@ internal sealed record ToldNumber(string Name, double Moment, Func<Standing, boo
     /// <summary>Whether what it gives back together with others of these is no longer looked for.</summary>
     internal bool Settled { get; init; }
 
+    /// <summary>Whether a screen before the one last seen told it, be it of the same moment.</summary>
+    internal bool ToldBefore { get; init; }
+
     /// <summary>Whether it is the zero a yes of the opinion says.</summary>
     internal bool IsYes { get; init; }
 

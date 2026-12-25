@@ -16,6 +16,7 @@ public sealed class ScreensReadTests
     [InlineData(nameof(PassedOver.None), new long[] { 1 }, new long[0], new long[] { 1 }, new long[0])]
     [InlineData(nameof(PassedOver.None), new long[] { 1 }, new long[0], new long[] { 1 }, new long[] { 2 })]
     [InlineData(nameof(PassedOver.AlreadyByAYes), new long[] { 2 }, new long[0], new long[] { 2 }, new long[] { 2 })]
+    [InlineData(nameof(PassedOver.AlreadyByAYes), new long[] { 2 }, new long[0], new long[0], new long[] { 2 })]
     public void LeakAmongWhatIsKnownIsStillALeak(string kind, long[] found, long[] together, long[] apart, long[] byAYes)
     {
         Queue<long[]> tried = new([together, apart, byAYes]);
@@ -42,6 +43,25 @@ public sealed class ScreensReadTests
         Assert.Equal(kind, read.ToString());
 
         static GivenBack OneOf(bool ofTwo) => GivenBackOf([1])[0] with { Terms = [(new ToldNumber("decided", Moment, item => item.OfTwo == ofTwo, 1, Weighed: false), 1)] };
+    }
+
+    // The moment of the yes does not say whether a screen told it before: one of the very moment of the last may have come before it.
+    [Theory]
+    [Trait("Kind", "Property")]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OnlyTheYesOfAScreenBeforeIsStillLookedFor(bool before)
+    {
+        List<IReadOnlyList<ToldNumber>> tried = [];
+        ToldNumber yes = new("opinion open", Moment, item => item.Open, 0, Weighed: false) { IsYes = true, Settled = true, ToldBefore = before };
+
+        _ = ScreensRead.KindOf(GivenBackOf([1]), [yes], OpinionAlone, numbers =>
+        {
+            tried.Add(numbers);
+            return tried.Count == 2 ? GivenBackOf([1]) : [];
+        });
+
+        Assert.Equal(before ? [false] : [], tried[2].Select(number => number.Settled));
     }
 
     [Fact]

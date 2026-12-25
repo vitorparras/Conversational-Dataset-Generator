@@ -230,6 +230,48 @@ public sealed class CampaignScreensPropertyTests
         });
     }
 
+    // Drawn once: 43 items less 16 of one person, the 14 of the rest and the 11 measured are 2, repeated ones two people read. The yes of the opinion, that no divergence is open, gave them with the measurement
+    // before; the one after it has the same counts and gives the very same 2. Without the yes, the 3 that diverged may be open, and no sum counts a group.
+    [Theory]
+    [InlineData(3)]
+    [InlineData(5)]
+    public void MeasurementOfTheSameCountsOnlyGivesWhatTheYesOfTheOpinionAtItsMomentGave(int limit)
+    {
+        var campaign = WrittenCampaign.Read(
+            double.PositiveInfinity,
+            "Agreement@0.6112183017615981 Progress@0.6305733259933272 Opinion@0.6305733259933272 Agreement@0.6305733259933272 Progress@0.6305733259933272 Opinion@0.6305733259933272",
+            "5x20:00 1x2d0:00 3x2d0:33 8x20:22 2x2r0:22 2x2dr0:00 1x2r0:00 16x10:11 4x10:00 1x12:00");
+
+        Assert.Equal([PassedOver.AlreadyByAYes], KindsOf(campaign, limit));
+        Assert.Equal([PassedOver.None], KindsOf(campaign, limit, number => !number.IsYes));
+    }
+
+    // The same campaign, and 2 items of one person read after the measurement: as many as the yes gave, and not the same. The rule hides the 31 decided that would tell them; told here, they are a leak.
+    [Fact]
+    public void AsManyItemsAsTheYesGaveAreStillALeakWhenTheyAreOthers()
+    {
+        const string Screens = "Agreement@0.61 Progress@0.63 Opinion@0.63 Agreement@0.63 Progress@0.70", Items = "5x20:000 1x2d0:000 3x2d0:333 8x20:222 2x2r0:222 2x2dr0:000 1x2r0:000 16x10:111 1x12:000 ";
+
+        Assert.Equal([PassedOver.AlreadyByAYes], KindsOf(WrittenCampaign.Read(double.PositiveInfinity, Screens, Items + "4x10:000"), limit: 3, LeftToldWithTheLimitThree, hiding: false));
+        Assert.Equal([PassedOver.AlreadyByAYes, PassedOver.None], KindsOf(WrittenCampaign.Read(double.PositiveInfinity, Screens, Items + "2x10:000 2x10:001"), limit: 3, LeftToldWithTheLimitThree, hiding: false));
+    }
+
+    // Told the 72 missing of the last opinion, which the rule hides: 126 less them are 54 read, 59 less 24 waiting are 35 of them of one person, and of the 19 of two people 17 are measured, so 2 are not. The
+    // yes of the first opinion had given the same 2; heard only from the last one, with the 72, it did not come before them.
+    [Fact]
+    public void ItemsTheYesGivesOnlyAfterwardsAreStillALeak()
+    {
+        const double AfterTheFirstYes = 1;
+        var campaign = WrittenCampaign.Read(
+            0.616, "Agreement@0.511 Agreement@0.679 Progress@0.735 Opinion@0.898 Opinion@1.047 Progress@1.191",
+            "3x20:011111 1x2d0:011111 9x20:111111 8x2d0:000000 8x20:000000 6x20:122222 7x20:222222 1x2d0:133333 7x2d0:111111 3x2d0:333333 1x2ud2:111111 1x2ud1:000000 1x2ud1:333333 1x2u1:000000 1x2u1:222222 1x2ud1:011111 1x2d1:000000 1x2d1:111111 1x2ud2:000000 1x2d2:111111 31x10:111111 1x11:000000 27x10:000000 1x12:111111 2x10:011111 1x11:111111");
+
+        Assert.Equal([PassedOver.AlreadyByAYes], KindsOf(campaign, limit: 3, Heard, hiding: false));
+        Assert.Equal([PassedOver.None], KindsOf(campaign, limit: 3, number => Heard(number) && (!number.IsYes || number.Moment > AfterTheFirstYes), hiding: false));
+
+        static bool Heard(ToldNumber number) => LeftToldWithTheLimitThree(number) || (number.Name == "opinion missing" && number.Moment > AfterTheFirstYes);
+    }
+
     // Of four, two read by two when the progress told, and three measured after it: the difference is one item read since, or two and one of the first undecided, and the screens tell the same of both.
     [Fact]
     [Trait("Kind", "Property")]
@@ -308,9 +350,10 @@ public sealed class CampaignScreensPropertyTests
         Assert.False(answered);
     }
 
-    // Of 200 campaigns a round. Drawn 22,277 closed and 29,609 open with this rule, what came the most, always with the limit 3: StillTheSameFew in 2 of 5,097 closed, so three in a round come by chance
-    // less than once in 10,000 rounds, and two would come three times in 1,000; AlreadyByAYes in 1 of the same, so two come less than once in 1,000. MomentsMixed came once, in 1,446 with the limit 2,
-    // and never with the limits of these tests. EmptiedUnseen came in 3 of 14,966 with items emptied, so two come less than once in 1,000.
+    // Of 200 campaigns a round. Drawn 22,277 closed and 29,609 open, the screens of the same counts not yet weighed in every order, what came the most, always with the limit 3: StillTheSameFew in 2
+    // of 5,097 closed, so three in a round come by chance less than once in 10,000 rounds, and two would come three times in 1,000. AlreadyByAYes in 1 of the same, and in none of 16,000 open with
+    // every order weighed. MomentsMixed came once, in 1,446 with the limit 2, and never with the limits of these tests. EmptiedUnseen came in 2 of 14,966 with items emptied, so two come less than
+    // once in 1,000.
     private static int MostPassedOver(PassedOver kind) => kind is PassedOver.StillTheSameFew ? 2 : 1;
 
     /// <summary>Fails when the screens of a drawn campaign give a small group back, save the kinds the rule is known not to hide, and when one of them comes more often than it was measured to.</summary>
@@ -338,28 +381,42 @@ public sealed class CampaignScreensPropertyTests
         }
     }
 
+    /// <summary>The numbers the rule leaves told, with the limit 3, in the campaigns of the two tests that tell one more.</summary>
+    private static bool LeftToldWithTheLimitThree(ToldNumber number) =>
+        number.Name is not ("read twice" or "undecided" or "repeated" or "opinion missing" or "opinion reason 1" or "opinion reason 2");
+
+    private static HashSet<PassedOver> KindsOf(DrawnCampaign campaign, int limit, Func<ToldNumber, bool>? heard = null, bool hiding = true)
+    {
+        HashSet<PassedOver> kinds = [];
+        _ = GivenBackByAnswers(campaign, limit, terms: 4, byAYes: false, (kind, _) => kinds.Add(kind), heard, hiding);
+        return kinds;
+    }
+
     /// <summary>Fails when the screens give a small group back, save one that a yes of the opinion gives back with what was told before it: the opinion never hides an answer.</summary>
     /// <param name="byAYes">Whether to look also for what a yes gives back, which fails nothing by itself.</param>
     /// <param name="passes">Told of which kind each find is, and of its sums; without it, every find fails.</param>
-    /// <param name="heard">Which numbers are known; without it, all.</param>
+    /// <param name="heard">Which of the numbers told are looked at; without it, all of them.</param>
+    /// <param name="hiding">Whether the rule hides what it hides; when not, every number is told.</param>
     /// <returns>Whether a yes gave one back, when looked for.</returns>
-    private static bool GivenBackByAnswers(DrawnCampaign campaign, int limit, int terms, bool byAYes = true, Action<PassedOver, string>? passes = null, Func<ToldNumber, bool>? heard = null)
+    private static bool GivenBackByAnswers(DrawnCampaign campaign, int limit, int terms, bool byAYes = true, Action<PassedOver, string>? passes = null, Func<ToldNumber, bool>? heard = null, bool hiding = true)
     {
         HashSet<(string, double)> told = [];
         var byAnswers = false;
-        foreach (var numbers in new WatchedCampaign(campaign, limit).Visits().Select(visit => visit.Where(heard ?? (_ => true)).ToArray()))
+        foreach (var all in new WatchedCampaign(campaign, hiding ? limit : 1).Visits())
         {
+            ToldNumber[] numbers = [.. all.Where(heard ?? (_ => true)).Select(number => number with { ToldBefore = told.Contains((number.Name, number.Moment)) })];
+
             // Told by fewer terms, a group the agreement gives back alone may look like another: what the shorter sums find is tried again with all of them.
-            IReadOnlyList<GivenBack> Attack(IReadOnlyList<ToldNumber> all)
+            IReadOnlyList<GivenBack> Attack(IReadOnlyList<ToldNumber> given)
             {
-                var found = ScreensAttack.Of(all, campaign.EveryoneTwice, limit, terms);
-                return found is [] || terms == Terms ? found : ScreensAttack.Of(all, campaign.EveryoneTwice, limit, Terms);
+                var found = ScreensAttack.Of(given, campaign.EveryoneTwice, limit, terms);
+                return found is [] || terms == Terms ? found : ScreensAttack.Of(given, campaign.EveryoneTwice, limit, Terms);
             }
 
-            ToldNumber[] Settling(bool withTheYes) => [.. numbers.Select(number => number with { Settled = told.Contains((number.Name, number.Moment)) || (withTheYes && number.IsYes) })];
+            ToldNumber[] Settling(bool withTheYes) => [.. numbers.Select(number => number with { Settled = number.ToldBefore || (withTheYes && number.IsYes) })];
 
-            var given = Settling(withTheYes: true);
-            if (Attack(given).Where(one => one.IsTrueOf(campaign)).ToArray() is not [] and var found)
+            var settling = Settling(withTheYes: true);
+            if (Attack(settling).Where(one => one.IsTrueOf(campaign)).ToArray() is not [] and var found)
             {
                 var said = string.Join('\n', found.Select(one => one.Said));
                 if (passes is null)
@@ -368,7 +425,7 @@ public sealed class CampaignScreensPropertyTests
                 }
                 else
                 {
-                    passes(ScreensRead.KindOf(found, given, campaign, Attack), said);
+                    passes(ScreensRead.KindOf(found, settling, campaign, Attack), said);
                 }
             }
 

@@ -38,9 +38,10 @@ não autoriza conclusão alguma: mede conformidade com a sugestão ou com o cole
 
 ## Resultado
 
-Fase concluída em **[a preencher: data]**, com a régua pesada verde na execução manual sobre o
-`5cca91df6`, o main final de código: **[a preencher: link e contagem]**. Os alertas do CodeQL, do
-Dependabot e do SonarCloud estão zerados nesse commit.
+Fase concluída em 2026-12-25, com a [régua pesada](https://github.com/vitorparras/Conversational-Dataset-Generator/actions/runs/51802710819)
+verde na execução manual sobre o `5cca91df6`, o main final de código: 218 jobs aprovados, nenhum
+reprovado e 4 pulados, que não valem para execução manual. Os alertas do CodeQL, do Dependabot e do
+SonarCloud estão zerados nesse commit.
 
 - Medição final da campanha encerrada (#1540): é sempre guardada, por menor que seja a diferença
   para a anterior, e o parecer pode ficar pronto. Se a base mudou menos que o limite, o alfa sai
@@ -56,7 +57,7 @@ Dependabot e do SonarCloud estão zerados nesse commit.
   a divisão da [0095](../decisoes/0095-argumento-fora-da-regua-e-partes-pelo-tempo.md). Ela roda
   mutação, segurança e construção, e não os testes comuns nem o navegador. A parte mais longa levou
   19,5 dos 20 minutos do teto, então um corte por tempo ainda pode acontecer. Não substitui a
-  execução manual pedida acima.
+  execução manual citada acima.
 - Medir e emitir parecer não têm limite de repetições. O risco e quando criar o limite estão no
   [modelo de ameaça](../arquitetura/023-modelo-de-ameaca.md).
 - Números que as telas somadas devolviam: corrigidos quatro casos (#1561). O item esvaziado (#1550),

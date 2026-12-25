@@ -110,8 +110,9 @@ deliberada e justificada.
 | [0093](0093-medicoes-seguidas-podem-devolver-contagem.md) | Uma medição pode devolver, em poucos casos, o que a anterior escondeu | Substituída por 0096 na medição final da campanha encerrada |
 | [0094](0094-resposta-do-parecer-pode-devolver-contagem.md) | A resposta do parecer pode devolver, em poucos casos, uma contagem pequena | Substituída por 0096 em casos raros das telas somadas |
 | [0095](0095-argumento-fora-da-regua-e-partes-pelo-tempo.md) | A régua não roda o argumento de `ConfigureAwait` e reparte pelo tempo medido | Decisão vigente |
-| [0096](0096-medicao-final-da-campanha-encerrada.md) | A medição final da campanha encerrada é aceita, e o alfa se esconde se ela mudou pouco | Decisão vigente |
+| [0096](0096-medicao-final-da-campanha-encerrada.md) | A medição final da campanha encerrada é aceita, e o alfa se esconde se ela mudou pouco | Substituída por 0098 quanto a quem valem as medidas das telas somadas e ao que mais elas devolvem |
 | [0097](0097-core-host-com-banco-em-perna-propria.md) | Os testes de `Core.Host` com banco rodam numa perna própria | Decisão vigente |
+| [0098](0098-item-esvaziado-e-proporcao-no-andamento.md) | As telas pesam o item esvaziado, e o andamento não diz a proporção declarada | Decisão vigente |
 
 ## Formato
 

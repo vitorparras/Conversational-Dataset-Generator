@@ -27,7 +27,7 @@ else
         var day = ReversalMark.DayOf(last.Kept.MeasuredAt);
         @if (Result == TooSoon)
         {
-            <Notice>poucos itens novos desde @day; a medição anterior continua valendo.</Notice>
+            <Notice>nenhum ou poucos itens novos desde @day; a medição anterior continua valendo.</Notice>
         }
         else if (Result == Measured)
         {

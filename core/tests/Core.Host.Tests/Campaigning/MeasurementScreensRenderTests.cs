@@ -256,7 +256,7 @@ public sealed partial class MeasurementScreensRenderTests
         var counts = new ToldCampaign(twice, 0, twice, 100);
         CampaignScreen[] agreement = [.. measured.Select(items => new CampaignScreen(new ToldCampaign(items, 0, items, 100), new MeasuredCounts(items, 0, null, null, null, EveryReplicated: false)))];
         counts = counts with { Told = ProgressCut.Of(counts, null, agreement, new SmallGroups(everyoneTwice: false, Limit)) };
-        var progress = ProgressDesk.CampaignOf(new ProgressCampaign(2, true, 60, counts, DateTimeOffset.UnixEpoch));
+        var progress = ProgressDesk.CampaignOf(new ProgressCampaign(2, true, counts, DateTimeOffset.UnixEpoch));
         var kept = View(Items(1, 60, A, A)).Told[0].Kept with { ReadTwice = (int?)counts.Shown(CampaignNumbers.Twice, twice) };
 
         var page = await PageAsync(typeof(MeasurementScreen), View() with { Told = ToldMeasurement.Of([kept], Limit) });
@@ -294,7 +294,7 @@ public sealed partial class MeasurementScreensRenderTests
 
     [Theory]
     [InlineData(MeasurementScreen.Measured, "a medição foi guardada.")]
-    [InlineData(MeasurementScreen.TooSoon, "poucos itens novos desde 10/12/2026; a medição anterior continua valendo.")]
+    [InlineData(MeasurementScreen.TooSoon, "nenhum ou poucos itens novos desde 10/12/2026; a medição anterior continua valendo.")]
     [InlineData("zqx", null)]
     public async Task WhatBecameOfTheRequestIsSaid(string result, string? said)
     {

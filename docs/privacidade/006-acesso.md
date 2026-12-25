@@ -10,7 +10,7 @@ função, nunca global: quem anota num domínio não alcança outro.
 |---|---|
 | Anotação | Texto pseudonimizado dos domínios concedidos; grava anotação |
 | Arbitragem | O mesmo, mais as anotações divergentes do item e a resolução |
-| Curadoria do acervo | O mesmo, mais texto bruto e sanitizado do próprio domínio, ingestão, aprovação de lote e exportação |
+| Curadoria do acervo | O mesmo, mais texto bruto e sanitizado do próprio domínio, contagens da campanha, ingestão, aprovação de lote e exportação |
 | Avaliação | Contagens, métricas e estado de campanha. **Nenhum conteúdo** |
 | Auditoria | Registro de eventos e de acesso. **Nenhum conteúdo** |
 | Administração técnica | Operação do sistema. **Nenhum conteúdo** |

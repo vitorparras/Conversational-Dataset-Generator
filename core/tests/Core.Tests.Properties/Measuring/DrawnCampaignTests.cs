@@ -17,6 +17,7 @@ public sealed class DrawnCampaignTests
 
         ComesFromTheWhole(0, 1, drawn.SelectMany(campaign => campaign.Items).Select(item => item.First));
         ComesFromTheWhole(0.15, 1.6, drawn.SelectMany(campaign => campaign.Visits.Select(visit => visit.Moment).Distinct()));
+        Assert.Distinct(drawn.Select(campaign => campaign.Diverging));
         ComesFromTheWhole(0.03, 0.35, drawn.Select(campaign => campaign.Items.Where(item => item.Kind.OfTwo).ToArray()).Where(pairs => pairs.Length >= 100).Select(pairs => pairs.Average(item => item.Kind.Diverged ? 1d : 0)));
     }
 

@@ -22,7 +22,9 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
 - O andamento mostra itens por condição, do domínio ou de um lote (`?lote=N`), e lotes por estado,
   só do domínio. No domínio, mostra também a campanha aberta, ou a última encerrada: os itens
   decididos por todos, os que esperam outra leitura e os que têm mais de uma, com o total e a
-  porcentagem declarada. Sem campanha, diz que não há.
+  porcentagem dele. A proporção declarada na abertura não aparece: com ela, a conta diria quantos
+  itens da dupla ninguém leu ([0098](../decisoes/0098-item-esvaziado-e-proporcao-no-andamento.md)).
+  Sem campanha, diz que não há.
 - Os números do andamento são os últimos publicados, com a data, pela
   [0088](../decisoes/0088-contagem-escondida-entre-leituras.md). As partes de cada lote são
   os itens com texto, os esvaziados e os com pedido de reversão; o domínio soma o que os lotes
@@ -44,8 +46,11 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   e 62 itens medidos ficam a 2, mas os decididos incluem itens de uma pessoa só. Entre duas medições
   da mesma campanha valem a [0093](../decisoes/0093-medicoes-seguidas-podem-devolver-contagem.md) e,
   na final, a [0096](../decisoes/0096-medicao-final-da-campanha-encerrada.md).
-  A regra supõe que nenhum item foi esvaziado entre os dois momentos: os esvaziados ficam fora da
-  conta.
+  O item esvaziado entra na conta: sai do total, que é um número de cada momento, e a medição que
+  já o contava segue contando. De 281 itens para 261, com 260 decididos, os decididos se escondem
+  com limite 10. Telas de mesmas contagens são pesadas em toda ordem em que podem ter saído,
+  porque a medição não guarda qual saiu antes. O que ainda sobra está na
+  [0098](../decisoes/0098-item-esvaziado-e-proporcao-no-andamento.md).
 - A tela que publica por último esconde o seu número. O andamento escolhe o que mostra quando
   publica, contra a sua publicação anterior, as duas últimas medições que a concordância mostra e os
   dois últimos pareceres, e guarda a escolha com as contagens até publicar de novo. Procura manter
@@ -55,7 +60,7 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
 
 | Contagem do andamento | Contra N | O que a conta devolveria |
 |---|---|---|
-| Decididos por todos | Sozinha, com todos os itens lidos por duas pessoas; senão, na soma | As divergências abertas |
+| Decididos por todos | Sozinha, com todos os itens lidos por duas pessoas; senão, na soma | As divergências abertas, e também que as poucas que a concordância mostra seguem todas abertas |
 | Esperando outra leitura | Na soma, com "De uma leitura só" | As divergências abertas |
 | Com mais de uma leitura | Sozinha | Os itens que alguém não decidiu e os repetidos |
 | Total da campanha | Na soma, com "De uma leitura só" | Os itens sem leitura |
@@ -66,6 +71,7 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   pessoas aparecem pelo código da campanha, e nenhuma visão diz que o número aprova ou reprova.
   O aviso do que houve com a medição pedida, mesmo recusada, vem acima do resumo, na mesma página.
   Por poucos itens novos, só a campanha aberta recusa; a que já é das leituras atuais não se repete.
+  O aviso é um só, "nenhum ou poucos itens novos desde" o dia da anterior, e não diz qual dos dois.
   Na final com poucos itens novos, o alfa sai escondido no resumo, em "Medições anteriores" e no
   parecer, e a parcial fica. Se, com o que o andamento e o parecer já mostraram, ela
   devolveria poucos itens, nenhum número dela aparece, e a tela diz por quê.

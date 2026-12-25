@@ -10,7 +10,7 @@ internal static class WrittenCampaign
     {
         double[] moments = [.. campaign.Visits.Select(visit => visit.Moment).Distinct()];
         var visits = campaign.Visits.Select(visit => $"{visit.Screen}@{Written(visit.Moment)}");
-        var items = campaign.Items.GroupBy(item => KindOf(item.Kind) + ":" + string.Concat(moments.Select(moment => item.At(moment).Stage))).Select(alike => $"{alike.Count()}x{alike.Key}");
+        var items = campaign.Items.GroupBy(item => KindOf(item.Kind) + ":" + string.Concat(moments.Select(item.At).Select(one => (char)((one.Gone ? 'a' : '0') + one.Stage)))).Select(alike => $"{alike.Count()}x{alike.Key}");
         return $"{(double.IsFinite(campaign.Closed) ? Written(campaign.Closed) : "double.PositiveInfinity")}, \"{string.Join(' ', visits)}\", \"{string.Join(' ', items)}\"";
 
         static string Written(double moment) => moment.ToString("R", CultureInfo.InvariantCulture);
@@ -29,8 +29,8 @@ internal static class WrittenCampaign
         {
             var (kind, stages) = (written[..written.IndexOf(':', StringComparison.Ordinal)], written[(written.IndexOf(':', StringComparison.Ordinal) + 1)..]);
             var (count, traits) = (int.Parse(kind.Split('x')[0], CultureInfo.InvariantCulture), kind.Split('x')[1]);
-            double Reaches(char stage) => stages.Zip(moments).Where(reached => reached.First >= stage).Select(reached => reached.Second).FirstOrDefault(double.PositiveInfinity);
-            return Enumerable.Repeat(new DrawnItem(new Standing(traits[0] == '2', 0, traits.Contains('u'), traits.Contains('d'), traits.Contains('r'), traits[^1] - '0'), Reaches('1'), Reaches('2'), Reaches('3')), count);
+            double Reaches(char stage) => stages.Zip(moments).Where(reached => (reached.First >= 'a' ? reached.First - 'a' + '0' : reached.First) >= stage).Select(reached => reached.Second).FirstOrDefault(double.PositiveInfinity);
+            return Enumerable.Repeat(new DrawnItem(new Standing(traits[0] == '2', 0, traits.Contains('u'), traits.Contains('d'), traits.Contains('r'), traits[^1] - '0'), Reaches('1'), Reaches('2'), Reaches('3')) { Emptied = stages.Zip(moments).Where(reached => reached.First >= 'a').Select(reached => reached.Second).FirstOrDefault(double.PositiveInfinity) }, count);
         }
     }
 }

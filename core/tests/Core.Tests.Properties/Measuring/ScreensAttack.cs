@@ -8,8 +8,14 @@ internal sealed record ToldNumber(string Name, double Moment, Func<Standing, boo
     /// <summary>Whether what it gives back together with others of these is no longer looked for.</summary>
     internal bool Settled { get; init; }
 
+    /// <summary>Whether a screen before the one last seen told it, be it of the same moment.</summary>
+    internal bool ToldBefore { get; init; }
+
     /// <summary>Whether it is the zero a yes of the opinion says.</summary>
     internal bool IsYes { get; init; }
+
+    /// <summary>How many items the campaign had at that moment.</summary>
+    internal long Items { get; init; }
 
     /// <summary>The screen that tells it.</summary>
     internal Visited Screen => Name switch
@@ -20,11 +26,17 @@ internal sealed record ToldNumber(string Name, double Moment, Func<Standing, boo
     };
 }
 
-/// <summary>A sum or difference that gives a small group back, how many items it gives, how many of them are not of a group within it that is no longer looked for, and whether the group only takes in, or is within, one of as many items that is no longer looked for: then it says no more than that nobody else is in it.</summary>
+/// <summary>A sum or difference that gives a small group back, how many items it gives, how many of them are not of a group within it that is no longer looked for, and whether the group only takes in, or is within, one of as many items that is no longer looked for, without telling that they are all open: then it says no more than that nobody else is in it.</summary>
 internal sealed record GivenBack(string Said, long Told, long New, bool StillTheSameFew)
 {
     /// <summary>The numbers it takes, and whether it adds or subtracts each.</summary>
     internal IReadOnlyList<(ToldNumber Number, int Item)> Terms { get; init; } = [];
+
+    /// <summary>Whether the sum counts each item of the campaign once or not at all: a measurement still counts the items emptied before it, and who does not know of them takes the sum for a group it is not.</summary>
+    internal bool IsTrueOf(DrawnCampaign campaign) => campaign.Items.All(item => TimesOf(item) is 0 or 1);
+
+    /// <summary>How many times the sum counts an item.</summary>
+    internal int TimesOf(DrawnItem item) => Terms.Sum(term => term.Number.Counts(item.At(term.Number.Moment)) ? term.Item : 0);
 }
 
 /// <summary>
@@ -33,20 +45,31 @@ internal sealed record GivenBack(string Said, long Told, long New, bool StillThe
 /// </summary>
 internal static class ScreensAttack
 {
+    /// <summary>Whether a sum or difference gives back a small group that is true of the campaign. It stops at the first one, since a leak may come in tens of thousands of sums.</summary>
+    internal static bool Gives(IReadOnlyList<ToldNumber> numbers, DrawnCampaign campaign, int limit, int terms) => Each(numbers, campaign.EveryoneTwice, limit, terms).Any(one => one.IsTrueOf(campaign));
+
     /// <summary>The sums and differences that give a small group back, except a group the agreement gives back alone, which the measurements in a row weigh among themselves.</summary>
     /// <param name="numbers">What the screens tell.</param>
     /// <param name="everyoneTwice">Whether every item of the campaign is of two people.</param>
     /// <param name="limit">The limit of the small slice.</param>
     /// <param name="terms">How many numbers a sum takes at most.</param>
-    internal static IReadOnlyList<GivenBack> Of(IReadOnlyList<ToldNumber> numbers, bool everyoneTwice, int limit, int terms)
+    internal static IReadOnlyList<GivenBack> Of(IReadOnlyList<ToldNumber> numbers, bool everyoneTwice, int limit, int terms) => [.. Each(numbers, everyoneTwice, limit, terms)];
+
+    private static IEnumerable<GivenBack> Each(IReadOnlyList<ToldNumber> numbers, bool everyoneTwice, int limit, int terms)
     {
+        if (numbers is [])
+        {
+            return [];
+        }
+
         numbers = [.. numbers.OrderByDescending(number => number.Told)];
         double[] moments = [.. numbers.Select(number => number.Moment).Distinct().Order()];
-        var ways = Standing.Ways(moments.Length, everyoneTwice);
-        int[][] counted =
-        [
-            .. ways.Select(way => numbers.Select(number => number.Counts(way[Array.IndexOf(moments, number.Moment)]) ? 1 : 0).ToArray()).DistinctBy(string.Concat),
-        ];
+        var itemsAt = numbers.ToLookup(number => number.Moment, number => number.Items);
+        long[] items = [.. moments.Select(moment => itemsAt[moment].First())];
+        var ways = Standing.Ways(moments.Length, everyoneTwice, [.. Enumerable.Range(1, moments.Length - 1).Where(at => items[at] < items[at - 1])]);
+        // Ways no count tells apart are one.
+        var alike = ways.Select(way => (Way: way, Counts: numbers.Select(number => number.Counts(way[Array.IndexOf(moments, number.Moment)]) ? 1 : 0).ToArray())).GroupBy(one => string.Concat(one.Counts)).ToArray();
+        int[][] counted = [.. alike.Select(same => same.First().Counts)];
         Vector<sbyte>[][] columns = [.. numbers.Select((_, number) => Packed(way => counted[way][number] == 1))];
         List<(int Index, int Item)[]> sums = [];
         List<(int Index, int Item)> taken = [];
@@ -54,27 +77,39 @@ internal static class ScreensAttack
         int[] weighed = [.. numbers.Index().Where(number => number.Item.Weighed).Select(number => number.Index)];
         var open = Open(sums);
         int[] agreed = [.. WaysOf(Open(sums.Where(sum => sum.All(term => numbers[term.Index].Weighed))))];
+        (long Told, HashSet<int> Ways, HashSet<int> Whole)[] settled = [.. Settled()];
         var known = AgreementAlone.GroupsOf([.. weighed.Select(number => agreed.Select(way => counted[way][number]).ToArray())], agreed.Length)
-            .Select(group => Key(agreed.Where((way, column) => group[column] == 1 && Takes(open, way))))
-            .ToHashSet();
-        (long Told, HashSet<int> Ways)[] settled = [.. Settled()];
-        known.UnionWith(settled.Select(group => Key(group.Ways)));
-        return
-        [
-            .. sums.Where(sum => Told(sum) > 0).Select(sum => (Sum: sum, Group: Group(sum, open))).Where(sum => sum.Group is not null && !known.Contains(Key(WaysOf(sum.Group))))
-                .Select(sum => Given(sum.Sum, [.. WaysOf(sum.Group!)])),
-        ];
+            .Select(group => agreed.Where((_, column) => group[column] == 1).ToHashSet())
+            .Concat(settled.Select(group => group.Whole))
+            .ToLookup(whole => Key(whole.Where(way => Takes(open, way))));
+        return sums.Where(sum => Told(sum) > 0).Select(sum => (Sum: sum, Group: Group(sum, open))).Where(sum => sum.Group is not null)
+            .Select(sum => (sum.Sum, Group: WaysOf(sum.Group!).ToHashSet())).Where(sum => !IsKnown(sum.Group)).Select(sum => Given(sum.Sum, sum.Group));
 
         GivenBack Given((int Index, int Item)[] sum, HashSet<int> group) =>
             new(Said(sum), Told(sum), Told(sum) - settled.Where(one => one.Ways.IsSubsetOf(group)).Select(one => one.Told).DefaultIfEmpty().Max(), IsStill(Told(sum), group)) { Terms = [.. sum.Select(term => (numbers[term.Index], term.Item))] };
 
-        bool IsStill(long told, HashSet<int> group) => settled.Any(one => one.Told == told && (one.Ways.IsSubsetOf(group) || group.IsSubsetOf(one.Ways)));
+        bool IsStill(long told, HashSet<int> group) =>
+            settled.Any(one => one.Told == told && (one.Ways.IsSubsetOf(group) || group.IsSubsetOf(one.Ways)) && !TellsOpen(group, one.Whole));
 
-        IEnumerable<(long Told, HashSet<int> Ways)> Settled()
+        bool IsKnown(HashSet<int> group) => known[Key(group)].Any(whole => !TellsOpen(group, whole));
+
+        // That none of a few known divergences was resolved is news.
+        bool TellsOpen(HashSet<int> group, HashSet<int> whole) => Enumerable.Range(0, moments.Length).Any(at => AreOpen(group, at) && !AreOpen(whole, at));
+
+        bool AreOpen(HashSet<int> group, int at) => group.All(way => alike[way].All(one => one.Way[at].Open));
+
+        IEnumerable<(long Told, HashSet<int> Ways, HashSet<int> Whole)> Settled()
         {
             (int Index, int Item)[][] before = [.. sums.Where(sum => sum.All(term => numbers[term.Index].Settled))];
             var left = Open(before);
-            return before.Select(sum => (Sum: sum, Group: Group(sum, left))).Where(sum => sum.Group is not null).Select(sum => (Told(sum.Sum), WaysOf(sum.Group!).Where(way => Takes(open, way)).ToHashSet()));
+            foreach (var sum in before)
+            {
+                if (Group(sum, left) is { } group)
+                {
+                    var whole = WaysOf(group).ToHashSet();
+                    yield return (Told(sum), [.. whole.Where(way => Takes(open, way))], whole);
+                }
+            }
         }
 
         // A group of none leaves its ways out, and with fewer ways other sums become groups.

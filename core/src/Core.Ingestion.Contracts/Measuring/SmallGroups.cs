@@ -12,7 +12,7 @@ public sealed class SmallGroups
     private readonly bool everyoneTwice;
 
     // Every candidate of a screen is weighed over the same ways.
-    private readonly Dictionary<int, IReadOnlyList<ItemStanding[]>> paths = [];
+    private readonly Dictionary<string, IReadOnlyList<ItemStanding[]>> paths = [];
 
     /// <summary>The groups of a campaign.</summary>
     /// <param name="everyoneTwice">Whether every item of the campaign is of two people.</param>
@@ -31,7 +31,7 @@ public sealed class SmallGroups
     /// Whether a screen, put together with the others, gives back the count of a small group. What the agreement and the total of the campaign give back by themselves is weighed elsewhere, and what the
     /// others already give back no longer depends on the screen: neither is of it.
     /// </summary>
-    /// <param name="others">What each screen before it told; the ones of the same counts are taken in the order given.</param>
+    /// <param name="others">What each screen before it told; the ones of each kind in the order they came.</param>
     /// <param name="screen">What the screen would tell.</param>
     public bool GivenBackBy(IReadOnlyCollection<CampaignScreen> others, CampaignScreen screen)
     {
@@ -44,22 +44,36 @@ public sealed class SmallGroups
 
         // Two screens of the same counts may be of one moment, or of two with some items gone each way: whoever reads them may take them as either.
         int[] together = [.. apart.Select(at => Array.FindIndex(ordered, one => MomentOf(one) == MomentOf(ordered[at])))];
-        return GivenBackBy(ordered, together, screen) || (!together.SequenceEqual(apart) && GivenBackBy(ordered, apart, screen));
+        return GivenBackBy(ordered, together, screen) || (!together.SequenceEqual(apart) && Orders(ordered, screen).Any(order => GivenBackBy(order, apart, screen)));
     }
+
+    /// <summary>
+    /// Every order the screens may have come in: what is kept of a measurement does not say which other screens of its counts came before it. The ones of one kind stay as given, and the last one last.
+    /// </summary>
+    private static IEnumerable<CampaignScreen[]> Orders(CampaignScreen[] left, CampaignScreen last) =>
+        left is [] ? [[]] : left.TakeWhile(one => MomentOf(one) == MomentOf(left[0])).DistinctBy(KindOf).Where(one => !ReferenceEquals(one, last) || ReferenceEquals(one, left[0]))
+            .SelectMany(one => Orders([.. left.Where(other => !ReferenceEquals(other, one))], last).Select(rest => (CampaignScreen[])[one, .. rest]));
+
+    // The agreement measures, and only the opinion tells the counts from the missing on.
+    private static (bool Measures, bool Answers) KindOf(CampaignScreen screen) => (screen.Measured is not null, screen.At.Told >= CampaignNumbers.Missing);
 
     private bool GivenBackBy(CampaignScreen[] screens, int[] moments, CampaignScreen last)
     {
         var numbers = screens.SelectMany((screen, at) => screen.Numbers().Select(number => (Moment: moments[at], number.Counts, number.Told, number.Weighed, Before: !ReferenceEquals(screen, last)))).ToArray();
-        if (!paths.TryGetValue(screens.Length, out var every))
+        // An item leaves the campaign only when its text is emptied, and the total of the campaign falls with it.
+        int[] fewer = [.. Enumerable.Range(1, screens.Length - 1).Where(at => screens[at].At.Items < screens[at - 1].At.Items)];
+        var key = string.Join(',', fewer.Prepend(screens.Length));
+        if (!paths.TryGetValue(key, out var every))
         {
-            every = ItemStanding.Paths(screens.Length, everyoneTwice);
-            paths.Add(screens.Length, every);
+            every = ItemStanding.Paths(screens.Length, everyoneTwice, fewer);
+            paths.Add(key, every);
         }
 
-        var ways = every.Select(path => numbers.Select(number => number.Counts(path[number.Moment]) ? 1d : 0d).ToArray()).DistinctBy(way => new string([.. way.Select(counted => counted > 0 ? '1' : '0')])).ToArray();
+        // Ways no count tells apart are one.
+        var ways = every.GroupBy(path => string.Concat(numbers.Select(number => number.Counts(path[number.Moment]) ? '1' : '0'))).ToArray();
 
-        // One row for each count told: one or zero for each way an item may go, by whether it is counted, and at the end the count. Ways no count tells apart are one.
-        double[][] rows = [.. numbers.Select((number, row) => (double[])[.. ways.Select(way => way[row]), number.Told])];
+        // One row for each count told: one or zero for each way an item may go, by whether it is counted, and at the end the count.
+        double[][] rows = [.. numbers.Select((number, row) => (double[])[.. ways.Select(way => way.Key[row] - '0'), number.Told])];
         var all = Weigh(rows);
         if (all is { LeavesSmall: false, Groups: [] })
         {
@@ -73,8 +87,14 @@ public sealed class SmallGroups
         }
 
         // The same group only: one already given back that takes in ways the other screens leave open is another, even of the same count.
-        var known = Weigh([.. rows.Where((_, row) => numbers[row].Weighed)]).Groups.Concat(before.Groups).Select(group => string.Join(',', group.Intersect(all.Open))).ToHashSet();
-        return all.Groups.Exists(group => !known.Contains(string.Join(',', group)));
+        int[][] given = [.. Weigh([.. rows.Where((_, row) => numbers[row].Weighed)]).Groups, .. before.Groups];
+        var known = given.Select(group => string.Join(',', group.Intersect(all.Open))).ToHashSet();
+
+        // Of the few divergences the agreement gives back, that none was resolved is news: it says how many are open.
+        var whole = given.Select(group => string.Join(',', group)).ToHashSet();
+        return all.Groups.Exists(group => !known.Contains(string.Join(',', group)) || (!whole.Contains(string.Join(',', group)) && AreOpen(group)));
+
+        bool AreOpen(int[] group) => Enumerable.Range(0, screens.Length).Any(at => Array.TrueForAll(group, way => ways[way].All(path => path[at].IsOpen)));
     }
 
     /// <summary>The small groups some counts give back, each by its ways, the ways left open and whether a count is left that no group explains. No item went the ways of a group of none.</summary>
@@ -103,31 +123,28 @@ public sealed class SmallGroups
 
     private static ToldCampaign MomentOf(CampaignScreen screen) => screen.At with { Told = CampaignNumbers.None, Open = 0, Resolved = 0, LeftOut = 0 };
 
-    /// <summary>The rows reduced to one leading column each, and the counts left by the ones the others already gave.</summary>
+    /// <summary>The rows reduced to one leading column each, and the counts left by the ones the rows before them already gave: the order of the ways changes neither.</summary>
     private static (double[][] Basis, double[] Left) Reduced(double[][] rows)
     {
-        double[][] reduced = [.. rows.Select(row => row.ToArray())];
-        var done = 0;
-        for (var column = 0; reduced.Length > done && column < reduced[0].Length - 1; column++)
+        List<(double[] Row, int Lead)> basis = [];
+        List<double> left = [];
+        foreach (var row in rows)
         {
-            var pivot = Enumerable.Range(done, reduced.Length - done).MaxBy(row => Math.Abs(reduced[row][column]));
-            if (IsZero(reduced[pivot][column]))
+            double[] rest = [.. row];
+            basis.ForEach(one => Subtract(rest, one.Row, rest[one.Lead]));
+            var lead = Enumerable.Range(0, rest.Length - 1).MaxBy(column => Math.Abs(rest[column]));
+            if (IsZero(rest[lead]))
             {
+                left.Add(rest[^1]);
                 continue;
             }
 
-            (reduced[done], reduced[pivot]) = (reduced[pivot], reduced[done]);
-            var lead = reduced[done][column];
-            reduced[done] = [.. reduced[done].Select(value => value / lead)];
-            foreach (var row in Enumerable.Range(0, reduced.Length).Where(row => row != done && !IsZero(reduced[row][column])))
-            {
-                Subtract(reduced[row], reduced[done], reduced[row][column]);
-            }
-
-            done++;
+            rest = [.. rest.Select(value => value / rest[lead])];
+            basis.ForEach(one => Subtract(one.Row, rest, one.Row[lead]));
+            basis.Add((rest, lead));
         }
 
-        return (reduced[..done], [.. reduced[done..].Select(row => row[^1])]);
+        return ([.. basis.Select(one => one.Row)], [.. left]);
     }
 
     private static void Subtract(double[] row, double[] other, double times)

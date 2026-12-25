@@ -42,6 +42,10 @@ medidas, e as da 0096, valem para quem **não sabe a proporção**.
 | Divergências abertas, sem esvaziados | 9.614 | 120 (1,2%) | 8 | 122 (1,3%) |
 | Todas as ordens, sem esvaziados | 32.477 | 2 | 0 | 80 (0,2%) |
 
+**Com a regra inteira, 9,2% (±0,3) das campanhas sorteadas com item esvaziado perdem algum número**,
+na mesma mistura em que só a parte do esvaziado dava 8,3%. A medição inteira some em 0,4%, e outras
+9,2% só passam a mostrar mais.
+
 "Decididos por todos" some em 0,2% das campanhas com esvaziados e em 0,4% das sem, por causa das
 divergências abertas; a medição inteira, em 0,3% e 0,2%.
 

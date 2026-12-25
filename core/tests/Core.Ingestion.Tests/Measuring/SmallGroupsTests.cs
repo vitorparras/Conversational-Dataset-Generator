@@ -168,6 +168,17 @@ public sealed class SmallGroupsTests
         Assert.Equal(given, new SmallGroups(everyoneTwice: false, 5).GivenBackBy([new CampaignScreen(now)], agreement));
     }
 
+    // The 3 measured beyond the 10 read twice were left over by the screens before, so the last one, which says no more of them, hides nothing for their sake.
+    [Fact]
+    public void FewTheScreensBeforeAlreadyLeftOverAreNotGivenBackAgain()
+    {
+        var now = new ToldCampaign(50, 0, 10, 100, CampaignNumbers.Twice | CampaignNumbers.Items);
+        var agreement = new CampaignScreen(now, new MeasuredCounts(13, 10, null, null, null, EveryReplicated: false));
+        var before = new CampaignScreen(now with { Decided = 51 });
+
+        Assert.False(new SmallGroups(everyoneTwice: false, 5).GivenBackBy([agreement, before], new CampaignScreen(now with { Decided = 52 })));
+    }
+
     // Of 106, 34 read twice less 32 measured are 2. With 72 of one reading the agreement and the total gave the same 2 already; with 79, of whom 7 were emptied before, they gave 3, the ones that are not
     // of one reading nor of the 24 that agree: one small group known either way, and only the first time the same.
     [Theory]

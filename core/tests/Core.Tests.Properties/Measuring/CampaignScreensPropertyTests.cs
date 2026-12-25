@@ -125,7 +125,7 @@ public sealed class CampaignScreensPropertyTests
     [InlineData(
         nameof(PassedOver.StillTheSameFew), 3, 0.420, "Progress@0.330 Agreement@0.384 Progress@0.384 Opinion@0.384 Agreement@0.690 Opinion@0.777",
         "45x20:0000 20x20:2222 12x2d0:0000 1x2d1:2333 2x2d0:1133 6x2d1:0000 1x2u2:2222 1x2u1:2222 1x2d2:0000 5x20:1222 3x2u1:0000 6x2d0:3333 1x2u2:0000 3x20:0011 1x20:0222 1x2d0:2333 2x2d0:1333 1x20:0111 1x2d1:3333 1x20:0122 1x20:0022 3x12:0000 77x10:1111 11x11:0000 159x10:0000 4x10:0011 9x10:0111 1x11:1111 2x12:1111")]
-    public void CampaignDrawnOnceIsOfTheKindTheRuleIsKnownNotToHide(string kind, int limit, double closed, string screens, string items)
+    public void CampaignDrawnOnceKeepsTheKindItIsOf(string kind, int limit, double closed, string screens, string items)
     {
         HashSet<string> kinds = [];
 
@@ -278,15 +278,16 @@ public sealed class CampaignScreensPropertyTests
     [InlineData(3)]
     [InlineData(5)]
     public void FewTheAgreementGaveWithTheTotalAreTheSameOnTheProgressAfterIt(int limit) =>
-        Assert.Empty(KindsOf(WrittenCampaign.Read(double.PositiveInfinity, "Agreement@0.26998980350829105 Agreement@0.9734962338325698 Progress@0.9893065530775821 Progress@1.3299638181899285 Progress@1.4624684608363696", "60x20:02222 29x20:12222 7x2d0:13333 1x2u1:22222 5x2u1:02222 1x2d2:13333 2x20:01122 10x2d0:02233 2x2d0:01133 12x2d0:03333 4x2d0:02223 7x20:01222 1x2d0:02333 1x2d1:13333 1x2d0:01233 3x2r0:12222 2x20:22222 2x2u2:02222 1x20:00022 1x2ud1:01233 1x2u1:01222 2x2d0:02222 1x2u2:01122 1x2dr0:12233 1x2u2:00022 1x2d0:01222 1x2d1:01233 1x2ur2:02222 1x2r0:02222 1x2d0:12233 1x2ud1:02233"), limit));
+        Assert.Equal([PassedOver.SameByALongerSum], KindsOf(WrittenCampaign.Read(double.PositiveInfinity, "Agreement@0.26998980350829105 Agreement@0.9734962338325698 Progress@0.9893065530775821 Progress@1.3299638181899285 Progress@1.4624684608363696", "60x20:02222 29x20:12222 7x2d0:13333 1x2u1:22222 5x2u1:02222 1x2d2:13333 2x20:01122 10x2d0:02233 2x2d0:01133 12x2d0:03333 4x2d0:02223 7x20:01222 1x2d0:02333 1x2d1:13333 1x2d0:01233 3x2r0:12222 2x20:22222 2x2u2:02222 1x20:00022 1x2ud1:01233 1x2u1:01222 2x2d0:02222 1x2u2:01122 1x2dr0:12233 1x2u2:00022 1x2d0:01222 1x2d1:01233 1x2ur2:02222 1x2r0:02222 1x2d0:12233 1x2ud1:02233"), limit));
 
-    // The two screens of that campaign that tell the same 2, with every number told. In the second case 2 items are waiting: as many, and not the same. In the last one the agreement only comes after.
+    // The two screens of that campaign that tell the same 2, with every number told. In the second case 2 items are waiting: as many, and not the same. In the third one more was read once and emptied before the progress, which is not why the 2 come. In the last one the agreement only comes after.
     [Theory]
     [InlineData(false, "Agreement@0.973 Progress@0.989", "91x20:22 19x2d0:33 6x2u1:22 1x2d2:33 2x20:11 17x2d0:22 2x2d0:11 7x20:12 1x2d0:23 1x2d1:33 2x2d0:12 4x2r0:22 2x2u2:22 1x20:00 1x2ud1:12 1x2u1:12 1x2u2:11 1x2dr0:22 1x2u2:00 1x2d1:12 1x2ur2:22 1x2ud1:22")]
     [InlineData(true, "Agreement@0.973 Progress@0.989", "91x20:22 19x2d0:33 6x2u1:22 1x2d2:33 2x20:11 17x2d0:22 4x2d0:12 7x20:12 1x2d0:23 1x2d1:33 4x2r0:22 2x2u2:22 1x20:00 1x2ud1:12 1x2u1:12 1x2u2:12 1x2dr0:22 1x2u2:00 1x2d1:12 1x2ur2:22 1x2ud1:22")]
+    [InlineData(true, "Agreement@0.973 Progress@0.989", "91x20:22 19x2d0:33 6x2u1:22 1x2d2:33 2x20:11 17x2d0:22 4x2d0:12 7x20:12 1x2d0:23 1x2d1:33 4x2r0:22 2x2u2:22 1x20:00 1x2ud1:12 1x2u1:12 1x2u2:12 1x2dr0:22 1x2u2:00 1x2d1:12 1x2ur2:22 1x2ud1:22 1x20:1b")]
     [InlineData(true, "Progress@0.973 Agreement@0.989", "91x20:22 19x2d0:33 6x2u1:22 1x2d2:33 2x20:11 17x2d0:22 2x2d0:11 7x20:12 1x2d0:23 1x2d1:33 2x2d0:12 4x2r0:22 2x2u2:22 1x20:00 1x2ud1:12 1x2u1:12 1x2u2:11 1x2dr0:22 1x2u2:00 1x2d1:12 1x2ur2:22 1x2ud1:22")]
     public void FewTheAgreementGaveOnlyPassWhenTheyAreTheSameAndItCameBefore(bool leaks, string screens, string items) =>
-        Assert.Equal(leaks ? [PassedOver.None] : [], KindsOf(WrittenCampaign.Read(double.PositiveInfinity, screens, items), limit: 3, hiding: false));
+        Assert.Equal([leaks ? PassedOver.None : PassedOver.SameByALongerSum], KindsOf(WrittenCampaign.Read(double.PositiveInfinity, screens, items), limit: 3, hiding: false));
 
     // Of four, two read by two when the progress told, and three measured after it: the difference is one item read since, or two and one of the first undecided, and the screens tell the same of both.
     [Fact]
@@ -366,10 +367,9 @@ public sealed class CampaignScreensPropertyTests
         Assert.False(answered);
     }
 
-    // Of 200 campaigns a round. Drawn 22,277 closed and 29,609 open, the screens of the same counts not yet weighed in every order, what came the most, always with the limit 3: StillTheSameFew in 2
-    // of 5,097 closed, so three in a round come by chance less than once in 10,000 rounds, and two would come three times in 1,000. AlreadyByAYes in 1 of the same, and in none of 16,000 open with
-    // every order weighed. MomentsMixed came once, in 1,446 with the limit 2, and never with the limits of these tests. EmptiedUnseen came in 2 of 14,966 with items emptied, so two come less than
-    // once in 1,000.
+    // Of 200 campaigns a round. Drawn 22,277 closed and 29,609 open, by a rule that hid no more than this one, what came the most, always with the limit 3: StillTheSameFew in 2 of
+    // 5,097 closed, so three in a round come by chance less than once in 10,000 rounds, and two would come three times in 1,000. AlreadyByAYes in 1 of the same. MomentsMixed came once, in 1,446 with
+    // the limit 2, and never with the limits of these tests. EmptiedUnseen came in 2 of 14,966 with items emptied, so two come less than once in 1,000. SameByALongerSum came in none of 96,000.
     private static int MostPassedOver(PassedOver kind) => kind is PassedOver.StillTheSameFew ? 2 : 1;
 
     /// <summary>Fails when the screens of a drawn campaign give a small group back, save the kinds the rule is known not to hide, and when one of them comes more often than it was measured to.</summary>
@@ -418,7 +418,7 @@ public sealed class CampaignScreensPropertyTests
     {
         HashSet<(string, double)> told = [];
         var byAnswers = false;
-        foreach (var all in new WatchedCampaign(campaign, hiding ? limit : 1).Visits())
+        foreach (var (visit, all) in new WatchedCampaign(campaign, hiding ? limit : 1).Visits().Index())
         {
             ToldNumber[] numbers = [.. all.Where(heard ?? (_ => true)).Select(number => number with { ToldBefore = told.Contains((number.Name, number.Moment)) })];
 
@@ -433,14 +433,15 @@ public sealed class CampaignScreensPropertyTests
 
             var settling = Settling(withTheYes: true);
             GivenBack[] found = [.. Attack(settling).Where(one => one.IsTrueOf(campaign))];
-            var kind = passes is null || found is [] ? PassedOver.None : ScreensRead.KindOf(found, settling, campaign, Attack);
+            var kind = passes is null || found is [] ? PassedOver.None : ScreensRead.KindOf(found, settling, campaign, Attack, Leaks);
+            var said = string.Join('\n', found.Select(one => one.Said));
+
             // What nothing explains may be a group already given back that only a longer sum tells to be the same. It passes only when the longer sums find no group at all.
-            if (passes is not null && found is not [] && kind is PassedOver.None)
+            if (passes is not null && found is not [] && kind is PassedOver.None && !ScreensAttack.Gives(settling, campaign, limit, TermsToConfirm))
             {
-                found = [.. ScreensAttack.Of(settling, campaign.EveryoneTwice, limit, TermsToConfirm).Where(one => one.IsTrueOf(campaign))];
+                kind = PassedOver.SameByALongerSum;
             }
 
-            var said = string.Join('\n', found.Select(one => one.Said));
             if (passes is null)
             {
                 Assert.True(found is [], said);
@@ -452,6 +453,13 @@ public sealed class CampaignScreensPropertyTests
 
             byAnswers |= byAYes && numbers.Any(number => number.IsYes) && Attack(Settling(withTheYes: false)).Any(one => one.IsTrueOf(campaign));
             told.UnionWith(numbers.Select(number => (number.Name, number.Moment)));
+
+            bool Leaks(DrawnCampaign other)
+            {
+                HashSet<PassedOver> kinds = [];
+                _ = GivenBackByAnswers(other with { Visits = [.. campaign.Visits.Take(visit + 1)] }, limit, terms, byAYes: false, (kind, _) => kinds.Add(kind), heard, hiding);
+                return kinds.Contains(PassedOver.None);
+            }
         }
 
         return byAnswers;

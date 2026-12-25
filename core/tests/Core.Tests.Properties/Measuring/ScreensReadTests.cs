@@ -21,7 +21,7 @@ public sealed class ScreensReadTests
     {
         Queue<long[]> tried = new([together, apart, byAYes]);
 
-        var read = ScreensRead.KindOf(GivenBackOf(found), Told, OpinionAlone, _ => GivenBackOf(tried.Dequeue()));
+        var read = ScreensRead.KindOf(GivenBackOf(found), Told, OpinionAlone, _ => GivenBackOf(tried.Dequeue()), NoneLeaks);
 
         Assert.Equal(kind, read.ToString());
     }
@@ -38,7 +38,7 @@ public sealed class ScreensReadTests
         GivenBack[] given = [OneOf(ofTwo: false)], found = [OneOf(ofTwo: others)];
         Queue<GivenBack[]> tried = new([[], found, given]);
 
-        var read = ScreensRead.KindOf(found, Told, new DrawnCampaign(items, EveryoneTwice: false, [(Moment, Visited.Opinion)]), _ => tried.Dequeue());
+        var read = ScreensRead.KindOf(found, Told, new DrawnCampaign(items, EveryoneTwice: false, [(Moment, Visited.Opinion)]), _ => tried.Dequeue(), NoneLeaks);
 
         Assert.Equal(kind, read.ToString());
 
@@ -59,7 +59,7 @@ public sealed class ScreensReadTests
         {
             tried.Add(numbers);
             return tried.Count == 2 ? GivenBackOf([1]) : [];
-        });
+        }, NoneLeaks);
 
         Assert.Equal(before ? [false] : [], tried[2].Select(number => number.Settled));
     }
@@ -74,9 +74,29 @@ public sealed class ScreensReadTests
         {
             tried.Add(numbers);
             return [];
-        });
+        }, NoneLeaks);
 
         Assert.Equal([("decided", 0d), ("opinion ready", 1d)], tried[1].Select(number => (number.Name, number.Moment)));
+    }
+
+    // Read by one person and emptied before the opinion, the first total: it is the cause only when, without it, the screens leak nothing.
+    [Theory]
+    [Trait("Kind", "Property")]
+    [InlineData(nameof(PassedOver.EmptiedUnseen), false)]
+    [InlineData(nameof(PassedOver.None), true)]
+    public void EmptiedItemOnlyExplainsWhatDoesNotComeWithoutIt(string kind, bool leaksWithoutIt)
+    {
+        var read = new DrawnItem(default, 0, 0, 0);
+        List<DrawnItem> left = [];
+
+        var known = ScreensRead.KindOf(GivenBackOf([2]), Told, OpinionAlone with { Items = [read, read with { Emptied = Moment / 2 }] }, _ => [], without =>
+        {
+            left.AddRange(without.Items);
+            return leaksWithoutIt;
+        });
+
+        Assert.Equal(kind, known.ToString());
+        Assert.Equal([read], left);
     }
 
     // Of 60 read twice, 4 diverged and 56 are decided: the 4 left are the same 4, and that none of them was resolved is news.
@@ -97,6 +117,8 @@ public sealed class ScreensReadTests
 
         Assert.Equal([(4, false)], found.Select(one => (one.Told, one.StillTheSameFew)));
     }
+
+    private static bool NoneLeaks(DrawnCampaign without) => false;
 
     private static ToldNumber[] Told => [new("opinion ready", Moment, item => item.Decided, 1, Weighed: false), new("decided", Moment, item => item.Decided, 1, Weighed: false)];
 

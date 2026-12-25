@@ -15,8 +15,11 @@ internal enum PassedOver
     /// <summary>The very items a yes of the opinion already gave back on a screen before, the screens of the same counts being of one moment. Accepted in decision 0096, from what decision 0094 leaves to the yes.</summary>
     AlreadyByAYes,
 
-    /// <summary>What comes only when an item somebody had read was emptied before the first total still told: a measurement counts it, no total fell, and the rule takes the screens as not agreeing. Accepted in decision 0098.</summary>
+    /// <summary>What comes only when an item somebody had read was emptied before the first total still told: a measurement counts it, no total fell, and the rule takes the screens as not agreeing. Without such items the screens give nothing back. Accepted in decision 0098.</summary>
     EmptiedUnseen,
+
+    /// <summary>The very items a screen already told gave back, which only a sum longer than the ones tried tells: with the longer ones too, no group is given back.</summary>
+    SameByALongerSum,
 }
 
 /// <summary>Reads the numbers of the screens as the rule does, to tell what it is known not to hide from a leak.</summary>
@@ -27,11 +30,16 @@ internal static class ScreensRead
     /// <param name="numbers">What the screens tell.</param>
     /// <param name="campaign">The campaign they tell of.</param>
     /// <param name="attack">The sums to try.</param>
-    internal static PassedOver KindOf(IReadOnlyList<GivenBack> found, IReadOnlyList<ToldNumber> numbers, DrawnCampaign campaign, Func<IReadOnlyList<ToldNumber>, IReadOnlyList<GivenBack>> attack)
+    /// <param name="leaks">Whether the screens of another campaign, visited as this one, leak.</param>
+    internal static PassedOver KindOf(
+        IReadOnlyList<GivenBack> found, IReadOnlyList<ToldNumber> numbers, DrawnCampaign campaign, Func<IReadOnlyList<ToldNumber>, IReadOnlyList<GivenBack>> attack, Func<DrawnCampaign, bool> leaks)
     {
         var kind = KindOfWhole(found, numbers, campaign, attack);
         var first = numbers.Where(number => number.Screen is not Visited.Agreement).Select(number => number.Moment).DefaultIfEmpty(double.NegativeInfinity).Min();
-        return kind is PassedOver.None && campaign.At(first).Any(item => item is { Gone: true, Stage: > 0 }) ? PassedOver.EmptiedUnseen : kind;
+        DrawnItem[] seen = [.. campaign.Items.Where(item => item.At(first) is not { Gone: true, Stage: > 0 })];
+
+        // The rule run again without them tells whether they are the cause.
+        return kind is PassedOver.None && seen.Length < campaign.Items.Count && !leaks(campaign with { Items = seen }) ? PassedOver.EmptiedUnseen : kind;
     }
 
     private static PassedOver KindOfWhole(IReadOnlyList<GivenBack> found, IReadOnlyList<ToldNumber> numbers, DrawnCampaign campaign, Func<IReadOnlyList<ToldNumber>, IReadOnlyList<GivenBack>> attack)

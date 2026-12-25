@@ -3,8 +3,9 @@
 > Descrição. 2026-10-04.
 > Estado no código: a ingestão, a sanitização e a pseudonimização estão em
 > `core/src/Core.Ingestion/` e a reversão, em `core/src/Core.Persistence/Content/Reversal/`;
-> a anotação está em `core/src/Core.Annotation/` e `core/src/Core.Host/Marking/`. Validação e
-> exportação não existem. Ver a [concordância](../roadmap/008-concordancia.md) em diante.
+> a anotação está em `core/src/Core.Annotation/` e `core/src/Core.Host/Marking/`, e a
+> validação, em `core/src/Core.Agreement/` e `core/src/Core.Persistence/Content/Measuring/`. A
+> [exportação](../roadmap/009-exportacao.md) não existe.
 
 Do arquivo bruto ao dataset exportado há oito etapas. Cada uma tem um antes e um depois
 verificáveis, e nenhuma delas descarta o que a anterior produziu.
@@ -31,9 +32,9 @@ sem carregar relação analítica, e credencial ou segredo. Fica o registro ling
 de estudo. O texto bruto continua existindo, cifrado, e é contra ele que se confere depois o que a
 sanitização fez.
 
-**Pseudonimização.** O que resta apontando para pessoas é trocado por rótulos estáveis, e a
+**Pseudonimização.** O que resta apontando para pessoas é trocado por marcadores estáveis, e a
 correspondência vai para o mapa de reversão, cifrado com chave e finalidade próprias. Estável é a
-palavra que importa: a mesma pessoa é o mesmo rótulo em toda a conversa, e só nela
+palavra que importa: a mesma pessoa é o mesmo marcador em toda a conversa, e só nela
 ([0057](../decisoes/0057-escopo-do-marcador-e-a-conversa.md)), porque é isso que a mantém legível.
 
 **Anotação.** Pessoas atribuem categorias da taxonomia do domínio

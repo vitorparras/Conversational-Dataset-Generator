@@ -31,15 +31,15 @@ que ainda não foi declarada concluída.
    que a define. O acervo deixa de ser pasta de arquivos.
 4. [Sanitização](004-sanitizacao.md) (no código) — o resíduo sai, o sinal linguístico fica. O
    invariante é verificado por propriedade, não por exemplo.
-5. [Pseudonimização](005-pseudonimizacao.md) (no código) — identidade substituída por rótulo
+5. [Pseudonimização](005-pseudonimizacao.md) (no código) — identidade substituída por marcador
    estável, mapa de reversão cifrado, reversão restrita. É aqui que o texto passa a poder ficar em
    claro.
 6. [Acesso](006-acesso.md) (concluída) — papel, domínio e registro. Antes de o acervo se abrir a
    mais de uma pessoa, a negação precisa vir do banco.
 7. [Anotação](007-anotacao.md) (concluída) — taxonomia carregada na inicialização, procedência da
    sugestão e a tela onde o trabalho humano acontece.
-8. [Concordância](008-concordancia.md) — mais de uma anotação sobre o mesmo item, a medida da
-   divergência e a arbitragem que a resolve.
+8. [Concordância](008-concordancia.md) (no código) — mais de uma anotação sobre o mesmo item, a
+   medida da divergência e a arbitragem que a resolve.
 9. [Exportação](009-exportacao.md) — dataset com o recorte declarado e as métricas recalculáveis
    por quem o recebe.
 10. [Isolamento e máquina nova](010-isolamento-e-maquina-nova.md) — o isolamento exercido com dois domínios

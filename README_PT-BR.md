@@ -19,8 +19,8 @@ que estão nelas, e quem opera essa instalação, anota e audita.
 O [roadmap](docs/roadmap/README.md) tem dez fases. As fases 1 e 2 estão concluídas: o núcleo em
 .NET, o serviço de linguagem em Python, a cifra feita pela aplicação e a cadeia de custódia
 imutável. Ingestão, sanitização e pseudonimização (fases 3 a 5) estão no código. O controle de
-acesso e a anotação (fases 6 e 7) estão concluídos. Concordância e exportação (8 e 9) ainda não
-existem.
+acesso e a anotação (fases 6 e 7) estão concluídos. A concordância (fase 8) está no código. A
+exportação (fase 9) ainda não existe.
 
 O que vale no `main` hoje:
 - O núcleo só serve por HTTPS, e a conexão dele com o banco é cifrada, com o certificado do
@@ -36,8 +36,8 @@ O que vale no `main` hoje:
 
 Este README diz só o que o código e `docs/` provam hoje; o resto é plano.
 
-- **Ainda não sai dataset.** Sem concordância e exportação, a ferramenta recebe, limpa e
-  pseudonimiza o material, grava a anotação dele, e para aí.
+- **Ainda não sai dataset.** Sem exportação, a ferramenta recebe, limpa e pseudonimiza o material,
+  grava a anotação dele, mede a concordância, e para aí.
 - **A máquina sugere, a pessoa decide.** O reconhecimento automático pode deixar passar ou errar um
   nome, e a sugestão nunca conta como decisão de pessoa
   ([requisito 010](docs/requisitos/010-sugestao-nao-e-anotacao.md)).

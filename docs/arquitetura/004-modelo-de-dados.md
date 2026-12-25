@@ -33,7 +33,7 @@ resolvem sempre para o mesmo texto ou falham à vista — ver [anotação](008-m
 trecho é o que a pessoa marca sobre o texto que lê: os que o material já traz são conferidos na
 entrada e não são guardados, porque contam posições de um texto que a limpeza muda.
 
-O **participante** é quem fala, já pseudonimizado: um rótulo estável dentro da conversa, que não a
+O **participante** é quem fala, já pseudonimizado: um marcador estável dentro da conversa, que não a
 atravessa ([0057](../decisoes/0057-escopo-do-marcador-e-a-conversa.md)). A ligação com a pessoa real
 não está aqui; está no **mapa de reversão**, cifrado e separado, a única entidade do modelo cujo
 acesso revela identidade ([0003](../decisoes/0003-cifra-em-repouso.md)).

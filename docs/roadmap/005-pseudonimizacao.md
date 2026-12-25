@@ -7,7 +7,7 @@ fecha o raciocínio da decisão [0003](../decisoes/0003-cifra-em-repouso.md): o 
 sanitizado sensível é a ligação com a identidade real, e essa ligação passa a existir num único
 lugar — cifrado, e cujo acesso é auditado.
 
-Entram a substituição por rótulo estável, o mapa de reversão cifrado e a reversão como operação
+Entram a substituição por marcador estável, o mapa de reversão cifrado e a reversão como operação
 restrita. **O reconhecimento das ocorrências não entra aqui:** ele acontece na entrada, sobre o
 texto como chegou, e esta fase aplica o que foi decidido lá — é o que a
 [arquitetura do módulo](../arquitetura/007-modulo-pseudonimizacao.md) e a
@@ -33,7 +33,7 @@ finalidade própria que o mapa exige.
 ## Critério de término
 
 1. [006](../requisitos/006-pseudonimizacao-preserva-contexto.md) é verificado por propriedade:
-   mesmo referente, mesmo rótulo; referentes distintos, rótulos distintos.
+   mesmo referente, mesmo marcador; referentes distintos, marcadores distintos.
 2. [007](../requisitos/007-reversao-restrita-e-auditada.md) é verificado, inclusive a parte que não
    se apaga — o registro da reversão sobrevive à tentativa de removê-lo.
 3. O mapa de reversão está coberto por

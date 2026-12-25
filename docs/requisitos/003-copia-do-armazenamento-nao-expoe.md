@@ -18,7 +18,7 @@ o conjunto, lê-se sem o segredo, e procura-se qualquer trecho do que foi submet
 ## Critérios de aceitação
 
 - Dado um despejo completo do armazenamento, quando alguém o lê sem o segredo de cifra, então nem o
-  texto anterior à sanitização nem o mapa que liga rótulo a identidade são legíveis.
+  texto anterior à sanitização nem o mapa que liga marcador a identidade são legíveis.
 - Dado o armazenamento e a máquina que o hospeda, quando ambos estão comprometidos mas o segredo
   não, então o resultado continua ilegível.
 - Dado o segredo ausente, errado ou inacessível, quando o sistema inicia, então ele falha

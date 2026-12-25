@@ -38,7 +38,7 @@ implementar.
 |---|---|
 | O alcance do termo ingestão | [dado pessoal](../privacidade/001-dado-pessoal.md) |
 | Qual dos textos intermediários fica em claro | [0030](../decisoes/0030-qual-texto-fica-em-claro.md) |
-| O piso do escopo do rótulo | [requisito 006](../requisitos/006-pseudonimizacao-preserva-contexto.md) |
+| O piso do escopo do marcador | [requisito 006](../requisitos/006-pseudonimizacao-preserva-contexto.md) |
 | O que a revisão humana do lote alcança | [requisito 035](../requisitos/035-revisao-do-lote-por-amostra.md) |
 | Até quando o texto bruto é recuperável | [0034](../decisoes/0034-bruto-sem-prazo-proprio.md) |
 

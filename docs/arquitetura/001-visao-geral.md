@@ -2,7 +2,7 @@
 
 > Descrição. 2026-10-04.
 > Estado no código: existem o serviço (`language-service/src/language_service`) e o núcleo
-> (`core/src`), com a sequência até a anotação; validação e exportação não existem. Ver o
+> (`core/src`), com a sequência até a validação; a exportação não existe. Ver o
 > [roadmap](../roadmap/README.md).
 
 O sistema é um pipeline com pessoas no meio. O material entra bruto, atravessa transformações

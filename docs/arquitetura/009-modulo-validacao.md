@@ -8,7 +8,8 @@
 > `content.measurement`, sem a fronteira. `core/src/Core.Persistence/Content/Opinions` emite o
 > parecer e o guarda em `content.readiness_opinion`, pela regra de `core/src/Core.Agreement`. As
 > telas são a [concordância e o parecer](019-telas-campanha-avaliacao-e-parecer.md).
-> O resto vem com a [concordância](../roadmap/008-concordancia.md).
+> A tela de marcar o trecho, sem a qual a fronteira fica fora do que se guarda, vem com a
+> [exportação](../roadmap/009-exportacao.md).
 
 Este módulo responde a uma pergunta: este recorte de anotação está bom o suficiente para sair? Ele
 não melhora nada — mede, aponta divergência, e deixa a decisão para quem tem autoridade sobre o

@@ -189,6 +189,13 @@ com o limiar, na [0060](../decisoes/0060-correferencia-na-resposta-da-fronteira.
   os valores possíveis e concluir qual deles faria o número sumir. O teste
   `NoSumOrDifferenceOfTheScreensGivesASmallGroupBack` confere a conta com os números que aparecem,
   e não essa dedução.
+- **Medir e emitir parecer muitas vezes seguidas.** Nenhum dos dois tem limite de repetições. Só a
+  Avaliação do domínio os alcança, e a repetição não mostra texto. Mas pode deixar o sistema lento,
+  encher a cadeia e a lista de pareceres e fazer o ato de outra pessoa falhar depois de dez
+  tentativas de gravar na cadeia. Na campanha aberta, a medição próxima da última é recusada,
+  mas só depois de ler a campanha e sem deixar evento. O risco é baixo com a instalação só em rede
+  interna, pela leitura do código e sem teste de carga. O limite tem de existir antes de abrir o
+  sistema para fora dela (#1563, [fase 9](../roadmap/009-exportacao.md)).
 - **Classificação da quebra.** Com a cadeia quebrada a gravação é recusada, mas separar acidente
   de adulteração, como manda a [verificação](../privacidade/005-verificacao-da-custodia.md),
   ainda não existe no código.

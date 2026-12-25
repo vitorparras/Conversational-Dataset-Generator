@@ -8,7 +8,7 @@ namespace Core.Tests.Properties.Measuring;
 /// <summary>What holds between the screens that tell the counts of a campaign: no sum or difference of the numbers of the progress, of the agreement and of the opinion gives back how many items a small group has.</summary>
 public sealed class CampaignScreensPropertyTests
 {
-    private const int Terms = 5;
+    private const int Terms = 5, TermsToConfirm = 6;
     private const double Start = 0.25, Before = 0.5, Moment = 1, After = 2;
 
     [Theory]
@@ -272,6 +272,22 @@ public sealed class CampaignScreensPropertyTests
         static bool Heard(ToldNumber number) => LeftToldWithTheLimitThree(number) || (number.Name == "opinion missing" && number.Moment > AfterTheFirstYes);
     }
 
+    // Drawn once: 164 items less 157 read twice and 5 waiting are 2 nobody read. The agreement, just before, gave the very same 2 with the total, 164 less the 130 measured, 17 of one reading, 9 undecided and
+    // 6 repeated; that nobody read them in between, 157 and 5 less these four, is a sum of six numbers.
+    [Theory]
+    [InlineData(3)]
+    [InlineData(5)]
+    public void FewTheAgreementGaveWithTheTotalAreTheSameOnTheProgressAfterIt(int limit) =>
+        Assert.Empty(KindsOf(WrittenCampaign.Read(double.PositiveInfinity, "Agreement@0.26998980350829105 Agreement@0.9734962338325698 Progress@0.9893065530775821 Progress@1.3299638181899285 Progress@1.4624684608363696", "60x20:02222 29x20:12222 7x2d0:13333 1x2u1:22222 5x2u1:02222 1x2d2:13333 2x20:01122 10x2d0:02233 2x2d0:01133 12x2d0:03333 4x2d0:02223 7x20:01222 1x2d0:02333 1x2d1:13333 1x2d0:01233 3x2r0:12222 2x20:22222 2x2u2:02222 1x20:00022 1x2ud1:01233 1x2u1:01222 2x2d0:02222 1x2u2:01122 1x2dr0:12233 1x2u2:00022 1x2d0:01222 1x2d1:01233 1x2ur2:02222 1x2r0:02222 1x2d0:12233 1x2ud1:02233"), limit));
+
+    // The two screens of that campaign that tell the same 2, with every number told. In the second case 2 items are waiting: as many, and not the same. In the last one the agreement only comes after.
+    [Theory]
+    [InlineData(false, "Agreement@0.973 Progress@0.989", "91x20:22 19x2d0:33 6x2u1:22 1x2d2:33 2x20:11 17x2d0:22 2x2d0:11 7x20:12 1x2d0:23 1x2d1:33 2x2d0:12 4x2r0:22 2x2u2:22 1x20:00 1x2ud1:12 1x2u1:12 1x2u2:11 1x2dr0:22 1x2u2:00 1x2d1:12 1x2ur2:22 1x2ud1:22")]
+    [InlineData(true, "Agreement@0.973 Progress@0.989", "91x20:22 19x2d0:33 6x2u1:22 1x2d2:33 2x20:11 17x2d0:22 4x2d0:12 7x20:12 1x2d0:23 1x2d1:33 4x2r0:22 2x2u2:22 1x20:00 1x2ud1:12 1x2u1:12 1x2u2:12 1x2dr0:22 1x2u2:00 1x2d1:12 1x2ur2:22 1x2ud1:22")]
+    [InlineData(true, "Progress@0.973 Agreement@0.989", "91x20:22 19x2d0:33 6x2u1:22 1x2d2:33 2x20:11 17x2d0:22 2x2d0:11 7x20:12 1x2d0:23 1x2d1:33 2x2d0:12 4x2r0:22 2x2u2:22 1x20:00 1x2ud1:12 1x2u1:12 1x2u2:11 1x2dr0:22 1x2u2:00 1x2d1:12 1x2ur2:22 1x2ud1:22")]
+    public void FewTheAgreementGaveOnlyPassWhenTheyAreTheSameAndItCameBefore(bool leaks, string screens, string items) =>
+        Assert.Equal(leaks ? [PassedOver.None] : [], KindsOf(WrittenCampaign.Read(double.PositiveInfinity, screens, items), limit: 3, hiding: false));
+
     // Of four, two read by two when the progress told, and three measured after it: the difference is one item read since, or two and one of the first undecided, and the screens tell the same of both.
     [Fact]
     [Trait("Kind", "Property")]
@@ -416,17 +432,22 @@ public sealed class CampaignScreensPropertyTests
             ToldNumber[] Settling(bool withTheYes) => [.. numbers.Select(number => number with { Settled = number.ToldBefore || (withTheYes && number.IsYes) })];
 
             var settling = Settling(withTheYes: true);
-            if (Attack(settling).Where(one => one.IsTrueOf(campaign)).ToArray() is not [] and var found)
+            GivenBack[] found = [.. Attack(settling).Where(one => one.IsTrueOf(campaign))];
+            var kind = passes is null || found is [] ? PassedOver.None : ScreensRead.KindOf(found, settling, campaign, Attack);
+            // What nothing explains may be a group already given back that only a longer sum tells to be the same. It passes only when the longer sums find no group at all.
+            if (passes is not null && found is not [] && kind is PassedOver.None)
             {
-                var said = string.Join('\n', found.Select(one => one.Said));
-                if (passes is null)
-                {
-                    Assert.Fail(said);
-                }
-                else
-                {
-                    passes(ScreensRead.KindOf(found, settling, campaign, Attack), said);
-                }
+                found = [.. ScreensAttack.Of(settling, campaign.EveryoneTwice, limit, TermsToConfirm).Where(one => one.IsTrueOf(campaign))];
+            }
+
+            var said = string.Join('\n', found.Select(one => one.Said));
+            if (passes is null)
+            {
+                Assert.True(found is [], said);
+            }
+            else if (found is not [])
+            {
+                passes(kind, said);
             }
 
             byAnswers |= byAYes && numbers.Any(number => number.IsYes) && Attack(Settling(withTheYes: false)).Any(one => one.IsTrueOf(campaign));

@@ -38,7 +38,7 @@ que ainda não foi declarada concluída.
    mais de uma pessoa, a negação precisa vir do banco.
 7. [Anotação](007-anotacao.md) (concluída) — taxonomia carregada na inicialização, procedência da
    sugestão e a tela onde o trabalho humano acontece.
-8. [Concordância](008-concordancia.md) (concluída) — mais de uma anotação sobre o mesmo item, a
+8. [Concordância](008-concordancia.md) (no código) — mais de uma anotação sobre o mesmo item, a
    medida da divergência e a arbitragem que a resolve.
 9. [Exportação](009-exportacao.md) — dataset com o recorte declarado e as métricas recalculáveis
    por quem o recebe.

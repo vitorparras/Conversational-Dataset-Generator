@@ -38,15 +38,18 @@ não autoriza conclusão alguma: mede conformidade com a sugestão ou com o cole
 
 ## Resultado
 
-Fase concluída em 2026-12-25, com a [régua pesada](https://github.com/vitorparras/Conversational-Dataset-Generator/actions/runs/51802710819)
+Código e verificação entregues em 2026-12-25, com a [régua pesada](https://github.com/vitorparras/Conversational-Dataset-Generator/actions/runs/51802710819)
 verde na execução manual sobre o `5cca91df6`, o main final de código: 218 jobs aprovados, nenhum
 reprovado e 4 pulados, que não valem para execução manual. Os alertas do CodeQL, do Dependabot e do
-SonarCloud estão zerados nesse commit.
+SonarCloud estão zerados nesse commit. A fase só será declarada concluída depois da
+[revisão de segurança](../operacao/063-revisao-de-seguranca-da-fase.md), ainda pendente.
 
 - Medição final da campanha encerrada (#1540): é sempre guardada, por menor que seja a diferença
   para a anterior, e o parecer pode ficar pronto. Se a base mudou menos que o limite, o alfa sai
   escondido. A [0096](../decisoes/0096-medicao-final-da-campanha-encerrada.md) diz o que ainda se
-  descobre por ela, e em que casos raros as três telas somadas devolvem 1 ou 2 itens.
+  descobre por ela. Em casos raros, as três telas somadas ainda devolvem até 3 itens, ou de 1 a 4
+  quando um item lido foi esvaziado; a conta de cada caso está na
+  [0098](../decisoes/0098-item-esvaziado-e-proporcao-no-andamento.md).
 - Quem alcança a medição e o Andamento de um domínio: só quem tem a Avaliação nele, como diz o
   [029](../requisitos/029-metrica-sem-texto.md). A recusa à Arbitragem do mesmo domínio tem teste nas
   duas telas (#1556) e no parecer (#1555), e a função que as rotas da medição e do parecer pedem tem

@@ -38,9 +38,9 @@ não autoriza conclusão alguma: mede conformidade com a sugestão ou com o cole
 
 ## Resultado
 
-Fase concluída em **[a preencher: data]**, com a régua pesada verde em **[a preencher: execução
-manual e commit]** e os alertas do CodeQL, do Dependabot e do SonarCloud zerados
-**[a preencher: conferir nesse commit]**.
+Fase concluída em **[a preencher: data]**, com a régua pesada verde na execução manual sobre o
+`5cca91df6`, o main final de código: **[a preencher: link e contagem]**. Os alertas do CodeQL, do
+Dependabot e do SonarCloud estão zerados nesse commit.
 
 - Medição final da campanha encerrada (#1540): é sempre guardada, por menor que seja a diferença
   para a anterior, e o parecer pode ficar pronto. Se a base mudou menos que o limite, o alfa sai
@@ -59,9 +59,10 @@ manual e commit]** e os alertas do CodeQL, do Dependabot e do SonarCloud zerados
   execução manual pedida acima.
 - Medir e emitir parecer não têm limite de repetições. O risco e quando criar o limite estão no
   [modelo de ameaça](../arquitetura/023-modelo-de-ameaca.md).
-- Divergências abertas, vistas pelo andamento junto da concordância (#1549): **[a preencher]**.
-- Item esvaziado entre uma tela e outra do andamento (#1550): **[a preencher]**.
-- Divergência repetida, contada no parecer e não na medição (#1558): **[a preencher]**.
+- Números que as telas somadas devolviam: corrigidos quatro casos (#1561). O item esvaziado (#1550),
+  as poucas divergências ainda abertas (#1549) e a repetida que divergiu e já fora resolvida (#1558)
+  passam a se esconder. O andamento deixa de mostrar a proporção declarada (#1554). O custo e o que
+  ainda sobra estão na [0098](../decisoes/0098-item-esvaziado-e-proporcao-no-andamento.md).
 
 **Antes do uso real, a #1499 tem de estar concluída** ([fase 9](009-exportacao.md)): gravar um
 verbete confere o exemplo contra todos os itens do domínio, e os 10 segundos aceitos para isso

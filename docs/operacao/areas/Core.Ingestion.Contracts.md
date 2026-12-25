@@ -16,9 +16,6 @@
   Mutantes equivalentes: em `DateShift.Draw`, o sinal trocado, porque os dois sentidos saem com a
   mesma chance; em `SmallGroups`, não guardar os caminhos já montados e a ordem das linhas em
   `Groups`, que só mudam o tempo, e a comparação com ou sem o igual em `IsZero`, `IsSmall` e
-  `Take`, porque a conta não cai na margem exata. Em `SmallGroups.Weigh`, a negação ao listar os
-  caminhos de cada grupo não mudou a resposta em 605.930 comparações com contagens sorteadas, a
-  maior parte com itens esvaziados entre as telas: é simulação, não prova, e o programa que as
-  sorteou não está no repositório. Fica vivo, sem ser equivalente,
-  `Repeated` sem a negação em `CampaignScreen`: com itens esvaziados entre as telas, a resposta já
-  depende da ordem em que os caminhos são montados, e um teste só fixaria essa ordem (issue #1550)
+  `Take`, porque a conta não cai na margem exata; em `CampaignScreen`, `Repeated` sem a negação,
+  porque só ali ele é lido, todo caminho lido por dois tem o par com ele trocado e a resposta não
+  depende da ordem em que os caminhos são montados

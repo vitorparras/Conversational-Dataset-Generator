@@ -6,6 +6,7 @@ namespace Core.Ingestion.Tests.Measuring;
 public sealed class SmallGroupsTests
 {
     private const CampaignNumbers Everything = CampaignNumbers.Decided | CampaignNumbers.Waiting | CampaignNumbers.Twice | CampaignNumbers.Items | CampaignNumbers.Rest;
+    private const CampaignNumbers TotalAndRead = CampaignNumbers.Items | CampaignNumbers.Decided | CampaignNumbers.Twice;
 
     // Every item is of two people, who read it; ten of the readings diverged, and the measured that are not decided are divergences still open.
     [Theory]
@@ -153,6 +154,33 @@ public sealed class SmallGroupsTests
         Assert.False(groups.GivenBackBy([now], agreement));
     }
 
+    // The 10 read twice are the 10 that diverged: the measured beyond them did not, and were emptied before the total was told, which a measurement still counts. No way is left to be theirs.
+    [Theory]
+    [InlineData(10, false)]
+    [InlineData(13, true)]
+    [InlineData(14, true)]
+    [InlineData(15, false)]
+    public void FewLeftOverThatNoWayExplainsAreGivenBack(int measured, bool given)
+    {
+        var now = new ToldCampaign(50, 0, 10, 100, CampaignNumbers.Twice | CampaignNumbers.Items);
+        var agreement = new CampaignScreen(now, new MeasuredCounts(measured, 10, null, null, null, EveryReplicated: false));
+
+        Assert.Equal(given, new SmallGroups(everyoneTwice: false, 5).GivenBackBy([new CampaignScreen(now)], agreement));
+    }
+
+    // Of 106, 34 read twice less 32 measured are 2. With 72 of one reading the agreement and the total gave the same 2 already; with 79, of whom 7 were emptied before, they gave 3, the ones that are not
+    // of one reading nor of the 24 that agree: one small group known either way, and only the first time the same.
+    [Theory]
+    [InlineData(72, false)]
+    [InlineData(79, true)]
+    public void SmallGroupIsKnownAlreadyOnlyWhenItIsTheSame(int ofOneReading, bool given)
+    {
+        var before = new CampaignScreen(new ToldCampaign(106, 0, 34, 106, Everything));
+        var agreement = new CampaignScreen(new ToldCampaign(102, 0, 32, 102), new MeasuredCounts(32, 8, ofOneReading, null, null, EveryReplicated: false));
+
+        Assert.Equal(given, new SmallGroups(everyoneTwice: false, 5).GivenBackBy([before], agreement));
+    }
+
     // Of 68, 47 of one reading and 8 measured; 11 were undecided the time before, and how many are now is hidden, for it moved too little. The 21 read twice, less the 8 and the 11, are the 2 it moved by.
     // The agreement alone gives 2 as well, but of the items undecided, repeated or not read yet.
     [Fact]
@@ -212,6 +240,38 @@ public sealed class SmallGroupsTests
         var after = new CampaignScreen(new ToldCampaign(decided, 0, 100, 261, CampaignNumbers.Items | CampaignNumbers.Decided));
 
         Assert.Equal(givesBack, new SmallGroups(everyoneTwice: false, 10).GivenBackBy([before], after));
+    }
+
+    // 23 measured were emptied before the first total, and the counts do not match. Of the 80, 17 were emptied since, and of the 43 that diverged 27 at most are left: 16 of the 17, which leave 1.
+    // Which counts are set aside for not matching is not to depend on the order the ways of the items are listed in.
+    [Fact]
+    public void CountsThatDoNotMatchStillGiveBackTheOneTheyLeave()
+    {
+        var before = new CampaignScreen(new ToldCampaign(24, 16, 44, 80, TotalAndRead));
+        var after = new CampaignScreen(new ToldCampaign(7, 16, 27, 63, TotalAndRead));
+        var agreement = new CampaignScreen(after.At with { Told = CampaignNumbers.None }, new MeasuredCounts(50, 43, 16, 0, 17, EveryReplicated: false));
+
+        Assert.True(new SmallGroups(everyoneTwice: true, 5).GivenBackBy([before, agreement], after));
+    }
+
+    // Of the 92, two people read 52 at first and all of them, 42 and 50, in the end, when 50 were emptied: some were read and emptied between the two screens, and nothing small is left.
+    [Fact]
+    public void ItemReadAndEmptiedBetweenTwoScreensLeavesNoSmallGroup()
+    {
+        var before = new CampaignScreen(new ToldCampaign(37, 18, 52, 92, TotalAndRead));
+        var after = new CampaignScreen(new ToldCampaign(5, 0, 42, 42, TotalAndRead));
+        var agreement = new CampaignScreen(after.At with { Told = CampaignNumbers.None }, new MeasuredCounts(42, 33, 0, 0, 50, EveryReplicated: false));
+
+        Assert.False(new SmallGroups(everyoneTwice: true, 5).GivenBackBy([before, after], agreement));
+    }
+
+    // The one item somebody waited for lost its text, and the limit rose since it was told: a campaign with nothing left has no group to give back.
+    [Fact]
+    public void CampaignLeftWithNothingGivesNoGroupBack()
+    {
+        var before = new CampaignScreen(new ToldCampaign(0, 1, 0, 1, CampaignNumbers.Waiting));
+
+        Assert.False(new SmallGroups(everyoneTwice: false, 5).GivenBackBy([before], new CampaignScreen(new ToldCampaign(0, 0, 0, 0, CampaignNumbers.Items))));
     }
 
     // 20 of the 48 measured were emptied: the campaign counts them no more, and the two screens still agree.

@@ -6,8 +6,8 @@
 ## Contexto
 
 A [0088](0088-contagem-escondida-entre-leituras.md) esconde a contagem pequena que as telas somadas
-devolvem, e a [0096](0096-medicao-final-da-campanha-encerrada.md) aceita o que sobra. Três caminhos
-ficaram fora dessa conta:
+devolvem, e a [0096](0096-medicao-final-da-campanha-encerrada.md) aceita o que sobra. Quatro
+caminhos ficaram fora dessa conta:
 
 - **O item esvaziado.** Ele sai do total, e a regra não o pesava. Com limite 10, de 281 itens 20 são
   esvaziados, e o andamento mostra 261 itens e 260 decididos: falta 1.
@@ -16,6 +16,9 @@ ficaram fora dessa conta:
 - **A proporção declarada para mais de uma leitura.** Com limite 3 e 40 itens, o andamento mostrava
   26 decididos por todos, nenhum esperando outra leitura, 6 com mais de uma e "declarado: 20%".
   Vinte por cento de 40 são 8, e 8 - 6 = 2 são da dupla e ninguém leu.
+- **A ordem das telas de mesmas contagens.** A medição guarda o que as outras diziam, e não qual
+  saiu antes; a regra pesava uma ordem só. Com limite 3, o parecer dizia 4 resolvidas e a
+  concordância 3 divergentes: 4 - 3 = 1, uma mensagem repetida que divergiu e já fora resolvida.
 
 ## Decisão
 
@@ -23,6 +26,8 @@ ficaram fora dessa conta:
 seguem todas abertas, e não mostre no andamento a proporção declarada.** O total de cada momento é
 um número próprio, e a ordem em que a regra percorre os casos não muda a resposta. Quem cura segue
 vendo a proporção na tela da campanha.
+
+**Pese as telas de mesmas contagens em toda ordem em que podem ter saído.**
 
 ## O que foi medido
 
@@ -35,6 +40,7 @@ medidas, e as da 0096, valem para quem **não sabe a proporção**.
 | Item esvaziado, sem nenhum | 4.738 | 0 | 0 | 0 |
 | Divergências abertas, com esvaziados | 9.187 | 100 (1,1%) | 6 | 106 (1,2%) |
 | Divergências abertas, sem esvaziados | 9.614 | 120 (1,2%) | 8 | 122 (1,3%) |
+| Todas as ordens, sem esvaziados | 32.477 | 2 | 0 | 80 (0,2%) |
 
 "Decididos por todos" some em 0,2% das campanhas com esvaziados e em 0,4% das sem, por causa das
 divergências abertas; a medição inteira, em 0,3% e 0,2%.
@@ -42,6 +48,11 @@ divergências abertas; a medição inteira, em 0,3% e 0,2%.
 **O caso mais raro achado** foi um em 21.907 campanhas abertas, sem parecer e sem esvaziados. Com
 limite 3, o andamento dizia 9 decididos por todos, e a concordância, logo depois, 11 itens medidos:
 11 - 9 = 2 são as divergências, ainda abertas. A conta das divergências abertas o esconde.
+
+**Com todas as ordens** somem quase sempre "Esperando outra leitura" e "Resto" do andamento. A
+campanha das 4 resolvidas veio do teste, e não deste sorteio; nela somem as resolvidas e o total do
+parecer. Abrir a concordância com 50 medições guardadas passa de 45 para 97 milésimos de
+segundo no pior caso sorteado.
 
 **Em outras 884 das 9.524, a tela só passa a mostrar mais.** A regra anterior escondia sem precisar:
 tomava a queda do total por números que não fecham. A nova foi atacada também nessas, com as mesmas
@@ -85,6 +96,8 @@ com mais de dois terços lidos e ainda não tudo. Tirá-la não esconde contagem
   de 4.738.
 - **Manter a proporção e pesar o tamanho da dupla.** Esconde números em 14,6%, some com a última
   medição em 16,1% das que a mostravam, e ainda deixa 2.
+- **Pesar só a ordem em que as telas saíram.** Esconderia números em 5 das 32.477 em vez de 80, mas
+  exige guardar a hora de cada tela junto da medição.
 
 ## Consequências
 

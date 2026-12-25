@@ -31,7 +31,7 @@ public sealed class SmallGroups
     /// Whether a screen, put together with the others, gives back the count of a small group. What the agreement and the total of the campaign give back by themselves is weighed elsewhere, and what the
     /// others already give back no longer depends on the screen: neither is of it.
     /// </summary>
-    /// <param name="others">What each screen before it told; the ones of the same counts are taken in the order given.</param>
+    /// <param name="others">What each screen before it told; the ones of each kind in the order they came.</param>
     /// <param name="screen">What the screen would tell.</param>
     public bool GivenBackBy(IReadOnlyCollection<CampaignScreen> others, CampaignScreen screen)
     {
@@ -44,8 +44,18 @@ public sealed class SmallGroups
 
         // Two screens of the same counts may be of one moment, or of two with some items gone each way: whoever reads them may take them as either.
         int[] together = [.. apart.Select(at => Array.FindIndex(ordered, one => MomentOf(one) == MomentOf(ordered[at])))];
-        return GivenBackBy(ordered, together, screen) || (!together.SequenceEqual(apart) && GivenBackBy(ordered, apart, screen));
+        return GivenBackBy(ordered, together, screen) || (!together.SequenceEqual(apart) && Orders(ordered, screen).Any(order => GivenBackBy(order, apart, screen)));
     }
+
+    /// <summary>
+    /// Every order the screens may have come in: what is kept of a measurement does not say which other screens of its counts came before it. The ones of one kind stay as given, and the last one last.
+    /// </summary>
+    private static IEnumerable<CampaignScreen[]> Orders(CampaignScreen[] left, CampaignScreen last) =>
+        left is [] ? [[]] : left.TakeWhile(one => MomentOf(one) == MomentOf(left[0])).DistinctBy(KindOf).Where(one => !ReferenceEquals(one, last) || ReferenceEquals(one, left[0]))
+            .SelectMany(one => Orders([.. left.Where(other => !ReferenceEquals(other, one))], last).Select(rest => (CampaignScreen[])[one, .. rest]));
+
+    // The agreement measures, and only the opinion tells the counts from the missing on.
+    private static (bool Measures, bool Answers) KindOf(CampaignScreen screen) => (screen.Measured is not null, screen.At.Told >= CampaignNumbers.Missing);
 
     private bool GivenBackBy(CampaignScreen[] screens, int[] moments, CampaignScreen last)
     {

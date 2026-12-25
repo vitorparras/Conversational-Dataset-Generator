@@ -48,7 +48,8 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   na final, a [0096](../decisoes/0096-medicao-final-da-campanha-encerrada.md).
   O item esvaziado entra na conta: sai do total, que é um número de cada momento, e a medição que
   já o contava segue contando. De 281 itens para 261, com 260 decididos, os decididos se escondem
-  com limite 10. O que ainda sobra está na
+  com limite 10. Telas de mesmas contagens são pesadas em toda ordem em que podem ter saído,
+  porque a medição não guarda qual saiu antes. O que ainda sobra está na
   [0098](../decisoes/0098-item-esvaziado-e-proporcao-no-andamento.md).
 - A tela que publica por último esconde o seu número. O andamento escolhe o que mostra quando
   publica, contra a sua publicação anterior, as duas últimas medições que a concordância mostra e os

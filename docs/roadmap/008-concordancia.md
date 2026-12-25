@@ -52,6 +52,13 @@ manual e commit]** e os alertas do CodeQL, do Dependabot e do SonarCloud zerados
   teste próprio (#1559).
 - Analisadores nos testes: 25 achados, todos corrigidos no código dos testes, sem supressão nova
   (#1555), como pede a [0076](../decisoes/0076-analisadores-nos-testes-ao-fim-da-fase.md).
+- Régua noturna: passou em 25/12 no main (`6fa130894`, execução 51777958388), a primeira noite com
+  a divisão da [0095](../decisoes/0095-argumento-fora-da-regua-e-partes-pelo-tempo.md). Ela roda
+  mutação, segurança e construção, e não os testes comuns nem o navegador. A parte mais longa levou
+  19,5 dos 20 minutos do teto, então um corte por tempo ainda pode acontecer. Não substitui a
+  execução manual pedida acima.
+- Medir e emitir parecer não têm limite de repetições. O risco e quando criar o limite estão no
+  [modelo de ameaça](../arquitetura/023-modelo-de-ameaca.md).
 - Divergências abertas, vistas pelo andamento junto da concordância (#1549): **[a preencher]**.
 - Item esvaziado entre uma tela e outra do andamento (#1550): **[a preencher]**.
 - Divergência repetida, contada no parecer e não na medição (#1558): **[a preencher]**.

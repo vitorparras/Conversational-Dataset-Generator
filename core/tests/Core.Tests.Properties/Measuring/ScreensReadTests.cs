@@ -79,6 +79,25 @@ public sealed class ScreensReadTests
         Assert.Equal([("decided", 0d), ("opinion ready", 1d)], tried[1].Select(number => (number.Name, number.Moment)));
     }
 
+    // Of 60 read twice, 4 diverged and 56 are decided: the 4 left are the same 4, and that none of them was resolved is news.
+    [Fact]
+    [Trait("Kind", "Property")]
+    public void FewDivergencesToldToBeAllOpenAreNotStillTheSameFew()
+    {
+        ToldNumber[] numbers =
+        [
+            new("read twice", Moment, item => item.Twice, 60, Weighed: false),
+            new("decided", Moment, item => item.Decided, 56, Weighed: false),
+            new("diverged", Moment, item => item.Measured && item.Diverged, 4, Weighed: true) { Settled = true },
+            new("undecided", Moment, item => item.LeftUndecided, 0, Weighed: true) { Settled = true },
+            new("repeated", Moment, item => item.StoodFor, 0, Weighed: true) { Settled = true },
+        ];
+
+        var found = ScreensAttack.Of(numbers, everyoneTwice: true, limit: 5, terms: 2);
+
+        Assert.Equal([(4, false)], found.Select(one => (one.Told, one.StillTheSameFew)));
+    }
+
     private static ToldNumber[] Told => [new("opinion ready", Moment, item => item.Decided, 1, Weighed: false), new("decided", Moment, item => item.Decided, 1, Weighed: false)];
 
     private static DrawnCampaign OpinionAlone => new([], EveryoneTwice: true, [(Moment, Visited.Opinion)]);

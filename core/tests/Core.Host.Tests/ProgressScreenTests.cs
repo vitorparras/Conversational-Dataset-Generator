@@ -44,25 +44,28 @@ public sealed class ProgressScreenTests
     [Fact]
     public async Task ProgressTellsTheShareWithItsTotal()
     {
-        var campaign = new ProgressScreen.CampaignView(1, true, 20, SmallSliceRule.WithTotalKnown([512, 20, 708], 5), SmallSliceRule.WithTotalKnown([214, 1026], 5), 1240);
+        var campaign = new ProgressScreen.CampaignView(1, true, SmallSliceRule.WithTotalKnown([512, 20, 708], 5), SmallSliceRule.WithTotalKnown([214, 1026], 5), 1240);
 
         var page = await RenderAsync(new SlicedCounts([1240, 0, 0], 1240), null, batch: null, campaign: campaign);
 
         Assert.Contains("<caption id=\"campanha-legenda\">Campanha 1</caption>", page, StringComparison.Ordinal);
         Assert.Matches("""<th data-header="O quê" scope="row" role="rowheader" class="data-table__plain">Decididos por todos</th>\s*<td data-header="Itens" role="cell">512</td>""", page);
         Assert.Matches("""<th data-header="O quê" scope="row" role="rowheader" class="data-table__plain">Esperando outra leitura</th>\s*<td data-header="Itens" role="cell">20</td>""", page);
-        Assert.Contains("<td data-header=\"Itens\" role=\"cell\">214 de 1.240 (17%); declarado: 20%</td>", page, StringComparison.Ordinal);
+        Assert.Contains("<td data-header=\"Itens\" role=\"cell\">214 de 1.240 (17%)</td>", page, StringComparison.Ordinal);
         Assert.DoesNotContain("Nenhuma campanha", page, StringComparison.Ordinal);
+
+        // With the share declared, the counts say how many items nobody read.
+        Assert.DoesNotContain("declarad", page, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]
-    public async Task ShareHiddenKeepsItsTotalAndTheShareDeclaredWithNoPercent()
+    public async Task ShareHiddenKeepsItsTotalWithNoPercent()
     {
-        var campaign = new ProgressScreen.CampaignView(2, false, 30, SmallSliceRule.WithTotalKnown([0, 0, 40], 5), SmallSliceRule.WithTotalKnown([3, 37], 5), 40);
+        var campaign = new ProgressScreen.CampaignView(2, false, SmallSliceRule.WithTotalKnown([0, 0, 40], 5), SmallSliceRule.WithTotalKnown([3, 37], 5), 40);
 
         var page = await RenderAsync(new SlicedCounts([40, 0, 0], 40), null, batch: null, campaign: campaign);
 
-        Assert.Contains($"•••</span>{ProgressScreen.Hidden}</span> de 40; declarado: 30%</td>", page, StringComparison.Ordinal);
+        Assert.Contains($"•••</span>{ProgressScreen.Hidden}</span> de 40</td>", page, StringComparison.Ordinal);
         Assert.Contains("campanha 2 encerrada", page, StringComparison.Ordinal);
     }
 
@@ -81,7 +84,7 @@ public sealed class ProgressScreenTests
     [Fact]
     public async Task ProgressSaysTheDateOfTheNumbers()
     {
-        var campaign = new ProgressScreen.CampaignView(1, true, 20, SmallSliceRule.WithTotalKnown([512, 20, 708], 5), SmallSliceRule.WithTotalKnown([214, 1026], 5), 1240);
+        var campaign = new ProgressScreen.CampaignView(1, true, SmallSliceRule.WithTotalKnown([512, 20, 708], 5), SmallSliceRule.WithTotalKnown([214, 1026], 5), 1240);
 
         var page = await RenderAsync(new SlicedCounts([1240, 0, 0], 1240), null, batch: null, campaign: campaign, publishedAt: new DateTimeOffset(2026, 12, 16, 9, 30, 0, TimeSpan.Zero));
 
@@ -112,11 +115,11 @@ public sealed class ProgressScreenTests
     {
         var page = await RenderAsync(new SlicedCounts([100, 0, 0], 100), null, batch: null, campaign: TwentyReadTwiceBeside(measured));
 
-        Assert.Contains("<td data-header=\"Itens\" role=\"cell\">20 de 100 (20%); declarado: 20%</td>", page, StringComparison.Ordinal);
+        Assert.Contains("<td data-header=\"Itens\" role=\"cell\">20 de 100 (20%)</td>", page, StringComparison.Ordinal);
     }
 
     // Apart by one, or by the limit less one, from any count measured: subtracting the agreement screen from this one would give back the few between, so the count hides along, with its
-    // percent, and the total and the share declared stay.
+    // percent, and the total stays.
     [Theory]
     [InlineData(19)]
     [InlineData(16)]
@@ -125,7 +128,7 @@ public sealed class ProgressScreenTests
     {
         var page = await RenderAsync(new SlicedCounts([100, 0, 0], 100), null, batch: null, campaign: TwentyReadTwiceBeside(measured));
 
-        Assert.Matches($"""Com mais de uma leitura</th>\s*<td data-header="Itens" role="cell"><span class="mark mark--hidden"><span class="mark__shape" aria-hidden="true">•••</span>{ProgressScreen.Hidden}</span> de 100; declarado: 20%</td>""", page);
+        Assert.Matches($"""Com mais de uma leitura</th>\s*<td data-header="Itens" role="cell"><span class="mark mark--hidden"><span class="mark__shape" aria-hidden="true">•••</span>{ProgressScreen.Hidden}</span> de 100</td>""", page);
     }
 
     [Fact]
@@ -135,9 +138,9 @@ public sealed class ProgressScreenTests
 
         var page = await RenderAsync(new SlicedCounts([3, 0, 0], 3), null, batch: null, campaign: campaign);
 
-        // Three items, below the limit of five: the total the share is of hides like any count too small, and the share declared stays.
+        // Three items, below the limit of five: the total the share is of hides like any count too small.
         Assert.Null(campaign.Items);
-        Assert.Contains("<td data-header=\"Itens\" role=\"cell\">0; declarado: 20%</td>", page, StringComparison.Ordinal);
+        Assert.Matches("""Com mais de uma leitura</th>\s*<td data-header="Itens" role="cell">0</td>""", page);
         Assert.DoesNotContain(" de 3", page, StringComparison.Ordinal);
     }
 
@@ -162,7 +165,7 @@ public sealed class ProgressScreenTests
         CampaignOf(new ToldCampaign(50, 0, 20, 100), [.. measured.Select(items => new CampaignScreen(new ToldCampaign(30 + items, 0, items, 100), new MeasuredCounts(items, 0, null, null, null, EveryReplicated: false)))]);
 
     private static ProgressScreen.CampaignView CampaignOf(ToldCampaign counts, params CampaignScreen[] measured) =>
-        ProgressDesk.CampaignOf(new ProgressCampaign(1, true, 20, counts with { Told = ProgressCut.Of(counts, null, measured, new SmallGroups(everyoneTwice: false, 5)) }, Day(16)));
+        ProgressDesk.CampaignOf(new ProgressCampaign(1, true, counts with { Told = ProgressCut.Of(counts, null, measured, new SmallGroups(everyoneTwice: false, 5)) }, Day(16)));
 
     private static async Task<string> RenderAsync(SlicedCounts items, SlicedCounts? batches, long? batch, ProgressScreen.CampaignView? campaign = null, DateTimeOffset? publishedAt = null, DateTimeOffset? publishedSince = null)
     {

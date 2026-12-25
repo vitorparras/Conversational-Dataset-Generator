@@ -6,14 +6,20 @@ internal enum PassedOver
     /// <summary>Nothing: what was found is a leak.</summary>
     None,
 
-    /// <summary>That nobody else went the ways of a few already told. Open in issue #1549: when it closes, this leaves or changes.</summary>
+    /// <summary>That nobody else went the ways of a few already told, save when it says that the few divergences the agreement tells are all still open. Accepted in decision 0098.</summary>
     StillTheSameFew,
 
     /// <summary>One item that comes only by taking some screens of the same counts as of one moment and others as of two. Accepted in decision 0096.</summary>
     MomentsMixed,
 
-    /// <summary>The very items a yes of an opinion before already gave back, the screens of the same counts being of one moment. Accepted in decision 0096, from what decision 0094 leaves to the yes.</summary>
+    /// <summary>The very items a yes of the opinion already gave back on a screen before, the screens of the same counts being of one moment. Accepted in decision 0096, from what decision 0094 leaves to the yes.</summary>
     AlreadyByAYes,
+
+    /// <summary>What comes only when an item somebody had read was emptied before the first total still told: a measurement counts it, no total fell, and the rule takes the screens as not agreeing. Without such items the screens give nothing back. Accepted in decision 0098.</summary>
+    EmptiedUnseen,
+
+    /// <summary>The very items a screen already told gave back, which only a sum longer than the ones tried tells: with the longer ones too, no group is given back.</summary>
+    SameByALongerSum,
 }
 
 /// <summary>Reads the numbers of the screens as the rule does, to tell what it is known not to hide from a leak.</summary>
@@ -24,7 +30,19 @@ internal static class ScreensRead
     /// <param name="numbers">What the screens tell.</param>
     /// <param name="campaign">The campaign they tell of.</param>
     /// <param name="attack">The sums to try.</param>
-    internal static PassedOver KindOf(IReadOnlyList<GivenBack> found, IReadOnlyList<ToldNumber> numbers, DrawnCampaign campaign, Func<IReadOnlyList<ToldNumber>, IReadOnlyList<GivenBack>> attack)
+    /// <param name="leaks">Whether the screens of another campaign, visited as this one, leak.</param>
+    internal static PassedOver KindOf(
+        IReadOnlyList<GivenBack> found, IReadOnlyList<ToldNumber> numbers, DrawnCampaign campaign, Func<IReadOnlyList<ToldNumber>, IReadOnlyList<GivenBack>> attack, Func<DrawnCampaign, bool> leaks)
+    {
+        var kind = KindOfWhole(found, numbers, campaign, attack);
+        var first = numbers.Where(number => number.Screen is not Visited.Agreement).Select(number => number.Moment).DefaultIfEmpty(double.NegativeInfinity).Min();
+        DrawnItem[] seen = [.. campaign.Items.Where(item => item.At(first) is not { Gone: true, Stage: > 0 })];
+
+        // The rule run again without them tells whether they are the cause.
+        return kind is PassedOver.None && seen.Length < campaign.Items.Count && !leaks(campaign with { Items = seen }) ? PassedOver.EmptiedUnseen : kind;
+    }
+
+    private static PassedOver KindOfWhole(IReadOnlyList<GivenBack> found, IReadOnlyList<ToldNumber> numbers, DrawnCampaign campaign, Func<IReadOnlyList<ToldNumber>, IReadOnlyList<GivenBack>> attack)
     {
         if (found.All(one => one.StillTheSameFew))
         {
@@ -41,25 +59,25 @@ internal static class ScreensRead
             return PassedOver.None;
         }
 
-        if (attack(apart).All(one => one.StillTheSameFew))
+        // More than one item that was not known is not what decision 0096 accepts of these, unless a yes had given them.
+        if (attack(apart).All(one => one.StillTheSameFew) && found.All(one => one.StillTheSameFew || one.New == 1))
         {
-            // More than one item that was not known is not what decision 0096 accepts of these.
-            return found.All(one => one.StillTheSameFew || one.New == 1) ? PassedOver.MomentsMixed : PassedOver.None;
+            return PassedOver.MomentsMixed;
         }
 
-        // What the screens before told, and the yes of an opinion before the last, which only here is still looked for.
-        ToldNumber[] before = [.. together.Where((number, at) => number.Settled && (!number.IsYes || numbers[at].Moment < moments[^1])).Select(number => number with { Settled = !number.IsYes })];
+        // What the screens before told, with their yes, which only here is still looked for.
+        ToldNumber[] before = [.. together.Where(number => number.ToldBefore).Select(number => number with { Settled = !number.IsYes })];
         var byAYes = attack(before).Select(one => (one.Told, ItemsOf(one))).ToHashSet();
         return found.All(one => one.StillTheSameFew || byAYes.Contains((one.Told, ItemsOf(one)))) ? PassedOver.AlreadyByAYes : PassedOver.None;
 
         // The items of the campaign that make the group: each number is true of them, so the group is the ones the sum counts once.
         string ItemsOf(GivenBack one) =>
-            string.Join(',', campaign.Items.Index().Where(item => one.Terms.Sum(term => term.Number.Counts(item.Item.At(term.Number.Moment)) ? term.Item : 0) == 1).Select(item => item.Index));
+            string.Join(',', campaign.Items.Index().Where(item => one.TimesOf(item.Item) == 1).Select(item => item.Index));
 
-        (int, int, int) CountsAt(double moment)
+        (int, int, int, int) CountsAt(double moment)
         {
             var items = campaign.At(moment);
-            return (items.Count(item => item.Decided), items.Count(item => item.Waiting), items.Count(item => item.Twice));
+            return (items.Count(item => item.Decided), items.Count(item => item.Waiting), items.Count(item => !item.Gone && item.Twice), items.Count(item => !item.Gone));
         }
 
         // The place of its screen among the visits; the opinion reads the progress again just before it.

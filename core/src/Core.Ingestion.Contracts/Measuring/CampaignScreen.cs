@@ -32,11 +32,11 @@ public sealed record CampaignScreen(ToldCampaign At, MeasuredCounts? Measured = 
             (item => !item.IsDecided && !item.IsWaiting, At.Rest, CampaignNumbers.Rest),
             (_ => true, At.Items, CampaignNumbers.Items),
             (item => item.IsWaiting || item.Stage is ItemStage.Unread, At.Waiting + At.Rest - At.Open, CampaignNumbers.Missing),
-            (item => item is { Stage: ItemStage.Compared, Diverged: true }, At.Open, CampaignNumbers.Open),
+            (item => item.IsOpen, At.Open, CampaignNumbers.Open),
             (item => item is { Stage: ItemStage.Resolved, Left: false }, At.Resolved, CampaignNumbers.Resolved),
             (item => !item.IsLeftOut, At.Items - At.LeftOut, CampaignNumbers.Kept),
             (item => item.IsLeftOut, At.LeftOut, CampaignNumbers.LeftOut),
         ];
-        return all.Where(number => At.Told.HasFlag(number.Number)).Select(number => (number.Counts, number.Told, number.Number is CampaignNumbers.Items));
+        return all.Where(number => At.Told.HasFlag(number.Number)).Select(number => ((Func<ItemStanding, bool>)(item => !item.Emptied && number.Counts(item)), number.Told, number.Number is CampaignNumbers.Items));
     }
 }

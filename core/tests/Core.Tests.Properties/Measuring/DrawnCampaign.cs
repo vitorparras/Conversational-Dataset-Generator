@@ -27,8 +27,21 @@ internal sealed record DrawnCampaign(IReadOnlyList<DrawnItem> Items, bool Everyo
         from judged in Even(0, 0.3)
         select campaign.ClosedAfter(more, last, judged);
 
+    /// <summary>The same campaigns with the text of some items emptied, one by one or all at once, from the first visit on or, of the closed ones, only after they are closed.</summary>
+    internal static Gen<DrawnCampaign> Emptied(Gen<DrawnCampaign> campaigns, bool afterClosed = false) =>
+        from campaign in campaigns
+        from many in Gen.OneOf(1, 3, 8, 20, 40)
+        from which in Gen.Int[0, campaign.Items.Count - 1].Array[many]
+        from times in Even(afterClosed ? campaign.Closed : campaign.Visits[0].Moment, campaign.Visits[^1].Moment).Array[many]
+        from together in Gen.Bool
+        let gone = which.Zip(times).GroupBy(one => one.First).ToDictionary(one => one.Key, one => together ? times[0] : one.First().Second)
+        select campaign with { Items = [.. campaign.Items.Select((item, at) => gone.TryGetValue(at, out var time) ? item with { Emptied = time } : item)] };
+
     /// <summary>When it is closed: from then on nothing more is read, a divergence may still be resolved and a measurement is never too close to the last.</summary>
     internal double Closed { get; init; } = double.PositiveInfinity;
+
+    /// <summary>The share of its pairs drawn to diverge; how many did is around it.</summary>
+    internal double Diverging { get; private init; }
 
     internal IReadOnlyList<Standing> At(double moment) => [.. Items.Select(item => item.At(moment))];
 
@@ -59,7 +72,7 @@ internal sealed record DrawnCampaign(IReadOnlyList<DrawnItem> Items, bool Everyo
         from resolves in Gen.OneOf(0.05, 0.3)
         from items in ItemsOf(count, pairPercent, [diverged, undecided, repeated, soon, resolves])
         from visits in VisitsOf(screens, until)
-        select new DrawnCampaign(items, pairPercent == 100, visits);
+        select new DrawnCampaign(items, pairPercent == 100, visits) { Diverging = diverged };
 
     // In any order, one often at the very moment of the one before it, which is when the screens tell the same items.
     private static Gen<(double Moment, Visited Screen)[]> VisitsOf(Visited[] screens, double until) =>

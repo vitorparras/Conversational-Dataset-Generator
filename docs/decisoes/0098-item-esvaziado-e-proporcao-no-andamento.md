@@ -54,11 +54,17 @@ com mais de dois terços lidos e ainda não tudo. Tirá-la não esconde contagem
 
 - **Quem sabe a proporção por outra pessoa, ou adivinha uma redonda, como 20% ou 30%, ainda faz a
   conta.** Nenhuma tela impede isso.
-- **O item esvaziado antes do primeiro total que as telas ainda mostram.** A medição o conta e o
-  total não, e os números não fecham. Com limite 3: 61 itens, menos 53 decididos e 7 do resto, dá 1
-  esperando outra leitura. Foram 1 de 9.524 e, em outra rodada, 3 de 8.272. A outra das 2 da tabela
-  é de causa não determinada, e com a regra inteira desta decisão não devolve mais nada. A regra
-  anterior mostrava o mesmo nos cinco.
+- **O item lido e esvaziado antes do primeiro total que as telas mostram.** A medição o conta e
+  o total não, os números não fecham, e a regra não esconde o que eles devolvem. Com limite 3: 61
+  itens, menos 53 decididos e 7 do resto, dá 1 esperando outra leitura. **O que se descobre pode ser
+  de itens vivos, e não do esvaziado:** nas medidas foram de 1 a 4, sempre menos que o limite. Sem o
+  item esvaziado, as mesmas telas não devolvem nada.
+  - **Frequência:** 2 de 15.000 campanhas sorteadas com esvaziados, uma delas com 3 itens vivos. Com
+    a regra ainda incompleta foram 1 de 9.524 e 3 de 8.272, três delas com itens vivos. A outra das
+    2 da tabela é de causa não determinada, e com a regra inteira não devolve mais nada. A regra
+    anterior mostrava o mesmo nos cinco dessas duas rodadas.
+  - **Quanto custaria fechar:** a saída medida esconde números em mais 4,3% das campanhas com
+    esvaziados e em 3,5% das sem, e ainda deixa 1 das 3. Está nas alternativas recusadas.
 - **O zero de um motivo no parecer.** Nas 14 campanhas que sobram com as divergências, a soma usa
   esse zero: diz que nenhuma delas saiu por aquele motivo, e não que todas seguem abertas.
 - **A medição repetida logo depois do "sim".** Com limite 3 ou 5: 43 itens, menos 16 de uma leitura,

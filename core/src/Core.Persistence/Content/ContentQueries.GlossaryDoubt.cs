@@ -7,13 +7,15 @@ public static partial class ContentQueries
     internal const string InsertGlossaryDoubt =
         "INSERT INTO content.glossary_doubt (domain_id, item_id, term, dek_epoch, dek_wrapped, raised_by) VALUES (@domain, @item, @term, @epoch, @wrapped, @person)";
 
-    /// <summary>The doubts of the domain declared that no entry answered and whose term did not go with the text, the newest first.</summary>
+    /// <summary>The doubts of the domain declared that no entry answered, but for one refused, and whose term did not go with the text, the newest first.</summary>
     internal const string ReadOpenGlossaryDoubts =
-        "SELECT id, item_id, raised_at, term, dek_epoch, dek_wrapped FROM content.glossary_doubt WHERE answered_by IS NULL AND dek_epoch IS NOT NULL ORDER BY id DESC";
+        "SELECT id, item_id, raised_at, term, dek_epoch, dek_wrapped FROM content.glossary_doubt "
+        + "WHERE (answered_by IS NULL OR EXISTS (SELECT 1 FROM content.glossary_entry r WHERE r.id = answered_by AND r.state = 'refused')) AND dek_epoch IS NOT NULL ORDER BY id DESC";
 
     /// <summary>Answers the doubts given with the entry, a row for each one it closed; one answered meanwhile, or whose term went with the text, stays as it is.</summary>
     internal const string CloseGlossaryDoubts =
-        "UPDATE content.glossary_doubt SET answered_by = @entry WHERE id = ANY(@doubts) AND answered_by IS NULL AND dek_epoch IS NOT NULL RETURNING id";
+        "UPDATE content.glossary_doubt SET answered_by = @entry WHERE id = ANY(@doubts) "
+        + "AND (answered_by IS NULL OR EXISTS (SELECT 1 FROM content.glossary_entry r WHERE r.id = answered_by AND r.state = 'refused')) AND dek_epoch IS NOT NULL RETURNING id";
 
     /// <summary>Every doubt of the domain declared, as it is stored, for the copy.</summary>
     internal const string ReadCopyGlossaryDoubt = "SELECT pg_catalog.to_jsonb(t)::text FROM content.glossary_doubt t ORDER BY id";

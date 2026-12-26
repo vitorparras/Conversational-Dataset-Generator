@@ -77,7 +77,7 @@ public sealed class GlossaryEntriesTests
         var refused = await world.Glossary.RecordAsync(
             1, Curator, new GlossaryDraft(term, meaning, context, example) { CommonMeaning = common, Distinction = distinction }, Token);
 
-        Assert.Equal((new GlossaryRecording(GlossaryOutcome.Incomplete), 0L), (refused, await world.InDomainAsync(1, Count)));
+        Assert.Equal((new GlossaryRecording(GlossaryOutcome.Incomplete), 0L), (refused, await world.AsSuperuserInDomainAsync(1, Count)));
     }
 
     [DatabaseTheory]
@@ -117,7 +117,7 @@ public sealed class GlossaryEntriesTests
 
         var refused = await world.Glossary.RecordAsync(1, annotates, First, Token);
 
-        Assert.Equal((new GlossaryRecording(GlossaryOutcome.NotCuration), 0L), (refused, await world.InDomainAsync(1, Count)));
+        Assert.Equal((new GlossaryRecording(GlossaryOutcome.NotCuration), 0L), (refused, await world.AsSuperuserInDomainAsync(1, Count)));
     }
 
     [DatabaseTheory]
@@ -163,7 +163,7 @@ public sealed class GlossaryEntriesTests
 
         var refused = await world.Glossary.RecordAsync(1, Curator, First with { Replaces = replaced }, Token);
 
-        Assert.Equal((GlossaryOutcome.NotInForce, 2L), (refused.Outcome, await world.InDomainAsync(1, Count)));
+        Assert.Equal((GlossaryOutcome.NotInForce, 2L), (refused.Outcome, await world.AsSuperuserInDomainAsync(1, Count)));
     }
 
     [DatabaseFact]
@@ -241,7 +241,7 @@ public sealed class GlossaryEntriesTests
             world.Glossary.RecordAsync(1, Curator, Second with { Replaces = 1 }, Token), world.Glossary.RecordAsync(1, Curator, Second with { Replaces = 1 }, Token));
 
         Assert.Equal([GlossaryOutcome.Recorded, GlossaryOutcome.NotInForce], recordings.Select(recording => recording.Outcome).Order());
-        Assert.Equal(2L, await world.InDomainAsync(1, Count));
+        Assert.Equal(2L, await world.AsSuperuserInDomainAsync(1, Count));
     }
 
     [DatabaseFact]
@@ -250,7 +250,7 @@ public sealed class GlossaryEntriesTests
         await using var world = await ContentWorld.CreateAsync();
         _ = await InsertByHandAsync(world, Curator, Curator);
 
-        Assert.Null(await world.Glossary.ReadAsync(world.Actor, 1, Token));
+        Assert.Null(await world.Glossary.ReadAsync(ContentActor.Person(Curator), 1, Token));
     }
 
     [DatabaseFact]
@@ -261,7 +261,7 @@ public sealed class GlossaryEntriesTests
 
         _ = await Assert.ThrowsAsync<CustodyChainBrokenException>(() => world.Glossary.RecordAsync(1, Curator, First, Token));
 
-        Assert.Equal(0L, await world.InDomainAsync(1, Count));
+        Assert.Equal(0L, await world.AsSuperuserInDomainAsync(1, Count));
     }
 
     private static Task<object?> InsertByHandAsync(ContentWorld world, long actor, long author, bool common = false, bool distinction = false) =>
@@ -277,8 +277,12 @@ public sealed class GlossaryEntriesTests
 
     private static async Task<DateTimeOffset> MomentAsync(ContentWorld world) => new((DateTime)(await world.ScalarAsync("SELECT clock_timestamp()"))!);
 
-    private static async Task RecordedAsync(ContentWorld world, GlossaryDraft draft) =>
+    /// <summary>The entry recorded and checked, so that it holds and who annotates sees it.</summary>
+    private static async Task RecordedAsync(ContentWorld world, GlossaryDraft draft)
+    {
         Assert.Equal(new GlossaryRecording(GlossaryOutcome.Recorded), await world.Glossary.RecordAsync(1, Curator, draft, Token));
+        await world.CheckGlossaryAsync();
+    }
 
     private static async Task<IReadOnlyList<GlossaryEntry>> ReadAsync(ContentWorld world)
     {

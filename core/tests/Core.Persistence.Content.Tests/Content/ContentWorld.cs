@@ -77,6 +77,9 @@ internal sealed class ContentWorld : IAsyncDisposable
     /// <summary>The glossary, sealed with the custody of the world.</summary>
     public GlossaryEntries Glossary => GlossaryWith(custody);
 
+    /// <summary>The queue of the entries still to be checked against the material, over the custody of the world.</summary>
+    public GlossaryChecking Checking => CheckingWith(custody);
+
     /// <summary>The doubts about a term, sealed with the custody of the world.</summary>
     public GlossaryDoubts Doubts => DoubtsWith(custody);
 
@@ -100,7 +103,10 @@ internal sealed class ContentWorld : IAsyncDisposable
     public ProtectedContentReader ReaderWith(SyntheticCustody other) => new(DataSource, other.Content, new CustodyChain(DataSource));
 
     /// <summary>The glossary of the world's database, sealed and opened with the custody given instead of the world's own.</summary>
-    public GlossaryEntries GlossaryWith(SyntheticCustody other) => new(DataSource, other.Content, new ExampleCheck(DataSource, ReaderWith(other)));
+    public GlossaryEntries GlossaryWith(SyntheticCustody other) => new(DataSource, other.Content);
+
+    /// <summary>The queue of the entries still to be checked against the material, opened with the custody given instead of the world's own.</summary>
+    public GlossaryChecking CheckingWith(SyntheticCustody other) => new(DataSource, other.Content, new ExampleCheck(DataSource, ReaderWith(other)));
 
     /// <summary>The doubts of the world's database, sealed and opened with the custody given instead of the world's own.</summary>
     public GlossaryDoubts DoubtsWith(SyntheticCustody other) => new(DataSource, other.Content, TimeProvider.System);
@@ -211,6 +217,14 @@ internal sealed class ContentWorld : IAsyncDisposable
     /// </summary>
     public Task<object?> AsSuperuserInDomainAsync(int domainId, string statement, params (string Name, object Value)[] parameters) =>
         InDomainAsync(Database.SuperuserConnectionString, Actor, domainId, (null, statement), parameters);
+
+    /// <summary>Checks every entry of the domain that waits, as the service does, until none does.</summary>
+    public async Task CheckGlossaryAsync(int domainId = 1)
+    {
+        while (await Checking.StepAsync(domainId, TestContext.Current.CancellationToken) is not null)
+        {
+        }
+    }
 
     /// <summary>The first value of the first row of the statement, as the owner.</summary>
     [SuppressMessage("Security", "CA2100", Justification = "The statements are literals of the calling tests, never input.")]

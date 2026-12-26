@@ -184,8 +184,11 @@ public sealed class ExampleWithholdingTests
     private static TaxonomyExamples Taxonomy =>
         new(SeededAnnotations.Version, [new CategoryExample("zqx-cat-a", "exemplo zqx da categoria"), new CategoryExample("zqx-cat-b", "exemplo zqx ausente"), new CategoryExample("zqx-cat-b", " ")]);
 
-    private static async Task WriteAsync(ContentWorld world, string example) =>
+    private static async Task WriteAsync(ContentWorld world, string example)
+    {
         Assert.Equal(GlossaryOutcome.Recorded, (await world.Glossary.RecordAsync(1, Curator, new GlossaryDraft("termo", "sentido", "contexto", example), Token)).Outcome);
+        await world.CheckGlossaryAsync();
+    }
 
     private static Task WithholdAsync(ContentWorld world, TaxonomyExamples? taxonomy, params string[] texts) =>
         new ExampleWithholding(world.DataSource, world.Content).WithholdAsync(1, taxonomy, texts, Token);

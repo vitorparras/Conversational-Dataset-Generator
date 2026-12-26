@@ -731,6 +731,16 @@ public sealed record CustodyEvent
         };
     }
 
+    /// <summary>The event of an attempt to start the language service again, written by the system when it ends: its number and whether the service came back.</summary>
+    /// <param name="attempt">The number of the attempt, from one.</param>
+    /// <param name="back">Whether the service answered.</param>
+    public static CustodyEvent LanguageServiceRestart(int attempt, bool back)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(attempt);
+        var step = back ? CustodyStep.LanguageServiceRestarted : CustodyStep.LanguageServiceNotRestarted;
+        return new CustodyEvent(CustodyAuthor.System, new CustodyItem(CustodyItemKind.LanguageService, attempt), step, CustodyReason.AdministrativeAct);
+    }
+
     private static CustodyEvent AboutCampaign(long personId, long campaignId, CustodyStep step) =>
         new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Campaign, campaignId), step, CustodyReason.AdministrativeAct);
 

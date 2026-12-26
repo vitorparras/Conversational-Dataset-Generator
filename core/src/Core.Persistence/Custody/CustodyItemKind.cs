@@ -68,4 +68,7 @@ public enum CustodyItemKind
 
     /// <summary>An opinion on the set of a campaign, by its identifier: what its giving is about.</summary>
     ReadinessOpinion,
+
+    /// <summary>The language service, by the number of the attempt to start it again.</summary>
+    LanguageService,
 }

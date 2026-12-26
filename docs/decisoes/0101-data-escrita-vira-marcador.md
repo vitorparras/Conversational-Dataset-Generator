@@ -19,8 +19,9 @@ anotado e o exportado são o mesmo.
 - **Fica:** "ontem", dia da semana, hora, dia, mês ou ano sozinho, preço e "24/7".
 - **Na dúvida, sai:** a fração que também é dia e mês, como "7/10", é trocada. Com ponto ou traço,
   dia e mês sem ano só saem com dois algarismos cada, como "12.03", porque "9.5" é decimal e "1-5" é
-  intervalo; e não saem ao lado de moeda, unidade, hora ou parte do dia, como em "R$ 10.12", "às
-  08.10" e "08.10 da manhã". A fração também fica ao lado de moeda ou unidade, como "10/12 reais".
+  intervalo; e não saem ao lado de moeda ou unidade, nem quando se leem como a própria hora, como em
+  "R$ 10.12", "às 08.10" e "08.10 da manhã". A fração também fica junto do preço ou da unidade, como
+  "10/12 reais".
 
 A regra está em `WrittenDates`, e o passo é `WrittenDateStep`.
 
@@ -41,8 +42,10 @@ A regra está em `WrittenDates`, e o passo é `WrittenDateStep`.
   primeiro dia de "3 e 4 de março"; mês em outra língua, em algarismo romano ou com erro de grafia;
   dia e mês, sem ano, separados só por espaço, quebra de linha, vírgula, ponto e vírgula ou dois
   pontos finais, como "12 03" e "12, março"; data sem separador, como "120324"; mês e ano curto que
-  também são outra coisa, como "3/24", "03-24" e "mar 24". O feriado e o evento ficam para a
-  auditoria de resíduo.
+  também são outra coisa, como "3/24", "03-24" e "mar 24"; a data com ponto ou traço logo depois da
+  moeda, como "R$ 200 - 12-03". O feriado e o evento ficam para a auditoria de resíduo.
+- **O que estraga sem ser data:** o preço sem moeda, "5,10-12,90", vira "5,[data],90"; "R$ 5 de 10",
+  "R$ [data]"; e o horário sem "das", "8/9:30", "[data]:30".
 - Desfazer custa caro: a reexecução muda texto que já pode ter sido anotado.
 
 ## O que reabre

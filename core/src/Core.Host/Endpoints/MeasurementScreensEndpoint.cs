@@ -55,6 +55,11 @@ internal static class MeasurementScreensEndpoint
             }
 
             ScreenResult.TryAgainAt(context, ScreenPaths.MeasurementOf(campaign));
+            if (Repetition.Refused(context, sources.Limits!.Measuring, ScreenPaths.MeasurementOf(campaign)) is { } refused)
+            {
+                return refused;
+            }
+
             var measured = await acting.Measurements.MeasureAsync(acting.Act, new MeasurementRequest([campaign], EveryReplicated: false, acting.Limit), context.RequestAborted);
             return measured.Outcome switch
             {
@@ -82,6 +87,7 @@ internal static class MeasurementScreensEndpoint
                 return ScreenResult.Of(context, typeof(MeasurementSeriesScreen), MeasurementSeriesScreen.Title, parameters);
             case "" or MeasurementScreen.Where or MeasurementScreen.Readers or MeasurementScreen.Earlier:
                 parameters[nameof(MeasurementScreen.Result)] = context.Request.Query[MeasurementScreen.ResultKey].ToString();
+                parameters[nameof(MeasurementScreen.Wait)] = Repetition.WaitOf(context);
                 return ScreenResult.Of(context, typeof(MeasurementScreen), MeasurementScreen.Title, parameters);
             default:
                 return ScreenResult.NotFound(context);

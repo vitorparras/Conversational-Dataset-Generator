@@ -81,7 +81,7 @@ public sealed class SealVerificationLimitTests
     [Fact]
     public void SessionIsAdmittedOnceAndThenToldWhatIsLeftOfTheWindowUntilItEndsExactlyAtItsLength()
     {
-        var limit = new VerificationLimit();
+        var limit = new RepetitionLimit();
         var start = new DateTimeOffset(2031, 3, 4, 5, 6, 7, TimeSpan.Zero);
 
         var first = limit.Admit("a", start);
@@ -96,7 +96,7 @@ public sealed class SealVerificationLimitTests
     [Fact]
     public void SessionAdmittedAtTheEndOfTheWindowStartsAnotherWindowFromThatMoment()
     {
-        var limit = new VerificationLimit();
+        var limit = new RepetitionLimit();
         var start = new DateTimeOffset(2031, 3, 4, 5, 6, 7, TimeSpan.Zero);
         _ = limit.Admit("a", start);
         _ = limit.Admit("a", start + Window);

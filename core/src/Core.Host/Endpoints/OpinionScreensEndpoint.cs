@@ -48,7 +48,7 @@ internal static class OpinionScreensEndpoint
             view = view with { Measured = ToldMeasurement.Of(series.Measurements, acting.Limit) is [var last, ..] ? last.Shown : null };
         }
 
-        return ScreenResult.Of(context, typeof(OpinionScreen), OpinionScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal) { [nameof(OpinionScreen.View)] = view });
+        return ScreenResult.Of(context, typeof(OpinionScreen), OpinionScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal) { [nameof(OpinionScreen.View)] = view, [nameof(OpinionScreen.Wait)] = Repetition.WaitOf(context) });
     });
 
     private static Task<IResult> IssueAsync(HttpContext context, [AsParameters] OpinionSources sources)
@@ -59,7 +59,7 @@ internal static class OpinionScreensEndpoint
             var typed = (await RequestReader.FormAsync(context))?[OpinionScreen.CampaignField].ToString();
             return !long.TryParse(typed, NumberStyles.None, CultureInfo.InvariantCulture, out var campaign)
                 ? ScreenResult.NotFound(context)
-                : await acting.Opinions.IssueAsync(acting.Act, campaign, acting.Limit, context.RequestAborted) switch
+                : Repetition.Refused(context, sources.Limits!.Issuing, ScreenPaths.Opinion) ?? await acting.Opinions.IssueAsync(acting.Act, campaign, acting.Limit, context.RequestAborted) switch
                 {
                     OpinionOutcome.Done => PageRedirect.Of(context, ScreenPaths.Opinion),
                     OpinionOutcome.NotRecorded => ScreenResult.Unavailable(context),

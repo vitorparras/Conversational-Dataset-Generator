@@ -61,8 +61,8 @@ SonarCloud estão zerados nesse commit. A fase só será declarada concluída de
   mutação, segurança e construção, e não os testes comuns nem o navegador. A parte mais longa levou
   19,5 dos 20 minutos do teto, então um corte por tempo ainda pode acontecer. Não substitui a
   execução manual citada acima.
-- Medir e emitir parecer não têm limite de repetições. O risco e quando criar o limite estão no
-  [modelo de ameaça](../arquitetura/023-modelo-de-ameaca.md).
+- Medir e emitir parecer fecharam a fase sem limite de repetições. O limite veio na fase 9 (#1563) e
+  está no [modelo de ameaça](../arquitetura/023-modelo-de-ameaca.md).
 - Números que as telas somadas devolviam: corrigidos quatro casos (#1561). O item esvaziado (#1550),
   as poucas divergências ainda abertas (#1549) e a repetida que divergiu e já fora resolvida (#1558)
   passam a se esconder. O andamento deixa de mostrar a proporção declarada (#1554). O custo e o que

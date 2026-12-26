@@ -349,6 +349,19 @@ public sealed class TaxonomyStartTests : IDisposable
         Assert.Equal(TaxonomyConfiguration.FolderPath, result.ExpectedSource);
     }
 
+    /// <summary>The digest is of the bytes of the file, so the text kept beside it goes back to the same bytes, whatever the end of line.</summary>
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public async Task DocumentInForceIsTheFileByteByByte(string endOfLine)
+    {
+        Write(DomainA, Rehearsal(DomainA).ReplaceLineEndings(endOfLine) + endOfLine);
+
+        var (_, inForce, _) = await RunAsync(DomainA, DomainB);
+
+        Assert.Equal(await File.ReadAllBytesAsync(Path.Combine(folder, FileA), TestContext.Current.CancellationToken), Encoding.UTF8.GetBytes(inForce.Of(1)!.Document));
+    }
+
     [Fact]
     public async Task TaxonomyInForceSaysVersionFileAndDigest()
     {

@@ -4,14 +4,15 @@
 
 O backup deste sistema carrega mais do que parece. O texto bruto e o mapa de reversão saem cifrados,
 porque a aplicação os cifra antes de gravar, mas o texto sanitizado, as anotações, as métricas e o
-registro de auditoria estão em claro no banco — e saem em claro na cópia. O conjunto de backup é
-material sensível do acervo, não arquivo de infraestrutura.
+registro de auditoria estão em claro no banco — e saem em claro na cópia. O arquivo de cada versão
+da taxonomia também sai em claro ([0099](../decisoes/0099-o-banco-guarda-o-arquivo-da-taxonomia.md)).
+O conjunto de backup é material sensível do acervo, não arquivo de infraestrutura.
 
 ## O que é salvo
 
 - Os dados do banco, na cópia abaixo, com o registro de auditoria e a cadeia de custódia
-- O arquivo de taxonomia de cada domínio, na versão em uso — sem ele, as anotações restauradas
-  apontam para rótulos que ninguém sabe mais o que significam
+- O arquivo de taxonomia de cada domínio, na versão em uso — sem ele, o núcleo não sobe. A cópia do
+  banco leva o texto de cada versão gravada, menos o da antiga que ainda não o recebeu
 - O topo da cópia, que o `copy-data` imprime, anotado **fora** do conjunto, como o
   registro externo que a [cadeia de custódia](../privacidade/004-cadeia-de-custodia.md) exige
 

@@ -2,7 +2,7 @@
 -- The digest the row already has proves the text, so no session writes another in its place. A version recorded before this has none until a start loads its own file.
 ALTER TABLE content.taxonomy_version
     ADD COLUMN document text,
-    ADD CONSTRAINT taxonomy_version_document CHECK (encode(sha256(convert_to(document, 'UTF8')), 'hex') = digest);
+    ADD CONSTRAINT taxonomy_version_document CHECK (pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(document, 'UTF8')), 'hex') = digest);
 
 GRANT INSERT (document), UPDATE (document) ON content.taxonomy_version TO app;
 

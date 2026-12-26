@@ -1,7 +1,9 @@
 # 010 — Módulo de exportação
 
 > Descrição. 2026-10-04.
-> Estado no código: o módulo não existe em `core/src`. Ver a [exportação](../roadmap/009-exportacao.md).
+> Estado no código: `core/src/Core.Export` só diz o que sairia de uma campanha e tudo o que impede a
+> saída, sobre o que `core/src/Core.Persistence/Content/Exporting/` lê. Pedido, conteúdo, arquivo e
+> entrega não existem. Ver a [exportação](../roadmap/009-exportacao.md).
 
 A exportação é a única porta de saída, e o que ela produz não volta: ninguém corrige um dataset que
 já está em outra máquina. É o que torna este o módulo mais conservador do pipeline.
@@ -27,6 +29,16 @@ alcance do sistema — e com a custódia.
 Quem exporta diz qual recorte quer, e o módulo confere que o que saiu é o que foi pedido. A
 diferença aparece no caso ruim: um filtro que silenciosamente deixou de fora metade de um domínio
 produz dataset válido e errado, indistinguível de um correto pela aparência do arquivo.
+
+O recorte é sempre uma campanha inteira, e a conta para na primeira etapa que reprova: parecer
+ausente, de outro conjunto ou que não diz pronto; relato aberto ou texto retido; rótulo fora da versão
+ou leituras de versões diferentes, com o nome de cada um. Só então vêm, juntas, a condição de uso e
+os limites de suficiência que o domínio declara
+([060](../operacao/060-configuracao-do-nucleo.md)), cada recusa com o valor medido. A condição do
+conjunto é a mais restrita entre as do que sai, e material mais restrito do que o contrato cobre
+recusa o todo ou, a pedido, fica fora e é contado. Item esvaziado ou que ninguém pôde decidir fica
+fora com o motivo contado, e item com duas categorias conta nas duas. O resumo do recorte muda com
+qualquer texto, leitura, condição, versão ou limite do que sairia.
 
 ## Nenhum texto bruto sai
 

@@ -73,6 +73,7 @@ internal static class HostConfiguration
                 migrating ? DraftConfiguration.SectionWhenMigrating : DraftConfiguration.Section,
                 migrating ? AdmissionConfiguration.SectionWhenMigrating : AdmissionConfiguration.Section,
                 migrating ? MetricsConfiguration.SectionWhenMigrating : MetricsConfiguration.Section,
+                ReleaseConfiguration.Section,
                 ReplicationConfiguration.Section,
                 migrating ? TaxonomyConfiguration.SectionWhenMigrating : TaxonomyConfiguration.Section,
                 migrating ? VerificationConfiguration.SectionWhenMigrating : VerificationConfiguration.Section,

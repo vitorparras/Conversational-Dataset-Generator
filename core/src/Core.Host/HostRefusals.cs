@@ -25,6 +25,7 @@ internal static class HostRefusals
         .. ChangeDeadlineConfiguration.Refusals(values),
         .. AdmissionConfiguration.Refusals(values),
         .. MetricsConfiguration.Refusals(values),
+        .. ReleaseConfiguration.Refusals(values),
         .. ReplicationConfiguration.Refusals(values),
         .. TaxonomyConfiguration.Refusals(values),
         .. VerificationConfiguration.Refusals(values),

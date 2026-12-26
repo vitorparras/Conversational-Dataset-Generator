@@ -22,7 +22,7 @@ public sealed class GlossaryRotationTests
     public async Task RotationOfTheEpochCarriesTheEntryToTheNewestEpoch()
     {
         await using var world = await ContentWorld.CreateAsync();
-        _ = await world.Glossary.RecordAsync(1, 3, Draft, Token);
+        await RecordedAsync(world);
         using var epochs = SyntheticCustody.HoldingEpochs([1, 2], ContentWorld.Labels);
         using var onlyTheNewest = SyntheticCustody.Holding(2, ContentWorld.Labels);
 
@@ -40,7 +40,7 @@ public sealed class GlossaryRotationTests
         using var custody = SyntheticCustody.HoldingEpochs([1], [.. ContentWorld.Labels, "texto-bruto/1/v2"]);
         var rewrap = new DomainRewrap(world.DataSource, 500);
         var without = await rewrap.StatusAsync(1, custody.Labels, Token);
-        _ = await world.Glossary.RecordAsync(1, 3, Draft, Token);
+        await RecordedAsync(world);
 
         var behind = await rewrap.StatusAsync(1, custody.Labels, Token);
         var rewrapped = await rewrap.RewrapAsync(1, custody.Keys, custody.Labels, Token);
@@ -57,10 +57,16 @@ public sealed class GlossaryRotationTests
         await using var world = await ContentWorld.CreateAsync();
         var before = await world.InDomainAsync(1, ContentQueries.ReadEpochsInUse);
 
-        _ = await world.Glossary.RecordAsync(1, 3, Draft, Token);
+        await RecordedAsync(world);
 
         Assert.Null(before);
         Assert.Equal(1, await world.InDomainAsync(1, ContentQueries.ReadEpochsInUse));
+    }
+
+    private static async Task RecordedAsync(ContentWorld world)
+    {
+        Assert.Equal(GlossaryOutcome.Recorded, (await world.Glossary.RecordAsync(1, 3, Draft, Token)).Outcome);
+        await world.CheckGlossaryAsync();
     }
 
     private static async Task AssertReadsAsync(ContentWorld world, SyntheticCustody custody)

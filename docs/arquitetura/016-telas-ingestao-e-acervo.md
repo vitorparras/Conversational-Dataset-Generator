@@ -48,12 +48,22 @@ na versão que a função alcança ([006](../privacidade/006-acesso.md)).
 - O mesmo verbete novo, ou a mesma decisão nova, enviado mais de uma vez pela mesma pessoa grava uma
   linha só enquanto ela está em vigor, mesmo em envios simultâneos; a tela responde como gravado. No
   verbete que responde a uma dúvida, o segundo envio é recusado, porque o primeiro já a encerrou.
-- Antes de gravar o verbete, o sistema procura o exemplo inteiro no texto original e no
-  pseudonimizado dos itens do domínio, inclusive os de lote em revisão, sem diferenciar maiúsculas,
-  espaços nem o acento escrito à parte da letra, e registra cada leitura como sua. O que encontra
-  recusa o verbete sem dizer em que item, e a cadeia guarda quem pediu, em que domínio e quando, sem
-  o exemplo nem o item. Item que não abre também recusa, e a tela diz só quantos foram. Trecho
-  alterado ou cortado não é encontrado.
+  Enquanto o verbete espera a conferência ou vale, o reenvio não abre outra.
+- O verbete grava na hora e só vale depois de conferido. Em segundo plano, um por vez em cada
+  domínio, o sistema procura o exemplo inteiro no texto original e no pseudonimizado dos itens do
+  domínio, inclusive os de lote em revisão, sem diferenciar maiúsculas, espaços nem o acento escrito
+  à parte da letra, e registra cada leitura como sua. Trecho alterado ou cortado não é encontrado.
+- Na K3, a Curadoria vê "Em conferência", com quantos itens já foram, "Valendo" ou "Recusado". O
+  exemplo encontrado recusa o verbete sem dizer em que item, e a cadeia guarda quem o escreveu, em
+  que domínio e quando, sem o exemplo nem o item. Item que não abre também recusa, e a tela diz só
+  quantos foram. "Trocar o exemplo" abre o formulário com os outros textos do verbete recusado.
+- As outras funções só veem o verbete que vale. Na troca de um verbete, o anterior vale até o novo
+  ser conferido, e continua valendo se o novo for recusado. A dúvida respondida por um verbete
+  recusado volta a ficar aberta.
+- O andamento fica no banco: se o sistema parar, a conferência segue de onde estava. O item que
+  chega durante ela também é conferido. Verbete cujo exemplo não abre por defeito segura os
+  seguintes do domínio, e o log diz o domínio e o tipo da falha; com a perda da chave declarada, ele
+  é recusado e a fila segue.
 - O material que entra depois é comparado com os exemplos já escritos, do glossário e da taxonomia
   em vigor. O que aparece nele some da K3 e da N2, e só a Curadoria lê, no lugar, "Exemplo retirado:
   aparece no material." O material entra do mesmo jeito, salvo se um exemplo do glossário não
@@ -64,11 +74,12 @@ na versão que a função alcança ([006](../privacidade/006-acesso.md)).
 - A versão da taxonomia que volta a valer depois de outra é conferida na partida, contra o material
   que entrou enquanto ela estava fora, como diz a [064](../operacao/064-arquivo-da-taxonomia.md).
   Essa partida leva cerca de 15 ms por item do domínio, e as seguintes não repetem a conferência.
-- O tempo aceitável para gravar um verbete é de 10 segundos. Com essa busca, a gravação leva
-  cerca de 15 ms por item, medidos com 100 itens (1,5 s) e com 1.002 (14,8 s) na #1411. Por essa
-  proporção, os 10 segundos cobrem cerca de 670 itens, número estimado e não medido diretamente. No
-  domínio maior, a gravação passa desse tempo até a busca ir para uma fila, na #1499. A medida é de
-  quando cada leitura entrava sozinha na cadeia; hoje entram juntas, até 500 itens por vez.
+- O tempo aceitável para gravar um verbete, ou para enviar 500 conversas, é de 10 segundos. Os dois
+  ainda não foram medidos com a conferência em segundo plano: o programa está em
+  `core/tests/Core.Host.Tests/GlossaryAndSubmissionMeasurementTests.cs`, com o comando no alto, e
+  roda à mão, fora da CI. A medida da #1411, com a busca dentro da gravação e cada leitura sozinha
+  na cadeia, deu 1,5 s com 100 itens e 14,8 s com 1.002; hoje as leituras entram juntas, até 500
+  itens por vez.
 - Quem abre bloco, anota ou envia lote durante a busca espera o registro em curso terminar, e o
   sistema faz até dez tentativas, com uma espera curta e sorteada entre elas. Se ainda assim
   colidir, a tela pede para repetir, e nada se perde.

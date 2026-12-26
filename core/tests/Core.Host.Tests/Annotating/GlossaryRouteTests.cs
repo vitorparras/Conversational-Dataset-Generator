@@ -10,7 +10,7 @@ using Core.Persistence.Tests.Fixtures;
 namespace Core.Host.Tests.Annotating;
 
 /// <summary>
-/// The glossary behind the real gates and the real routes: only the curation of the domain records an entry, an example that occurs in the material refuses it without saying where, the
+/// The glossary behind the real gates and the real routes: only the curation of the domain records an entry, which who annotates sees once it was checked, an example that occurs in the material refuses it without saying where, the
 /// taxonomy shows each entry with its date and the one that replaced it, and who annotates consults and searches it beside an item assigned to them without opening its text.
 /// </summary>
 [Trait("Category", "Database")]
@@ -44,8 +44,42 @@ public sealed class GlossaryRouteTests
         Assert.Equal(HttpStatusCode.SeeOther, recorded.Status);
         Assert.Matches($"^{ScreenPaths.Glossary}\\?registrado=[0-9a-f]{{64}}$", recorded.Location);
         Assert.Equal("1", await world.ScalarAsync(Count));
-        Assert.DoesNotContain("Verbete registrado", form.Page, StringComparison.Ordinal);
-        Assert.Contains("Verbete registrado", after.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain(GlossaryEntryScreen.RecordedSaid, form.Page, StringComparison.Ordinal);
+        Assert.Contains(GlossaryEntryScreen.RecordedSaid, after.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task EntryBeingCheckedIsShownToTheCurationAloneWithHowFarItWent()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+
+        _ = await world.PostAsync(ScreenPaths.Glossary, Typed(1));
+        var (waiting, unseen) = (await world.GetAsync(ScreenPaths.Codebook), await world.GetAsync(ScreenPaths.Codebook, ReversalScreensWorld.Annotator));
+        await world.CheckGlossaryAsync();
+        var (holding, seen) = (await world.GetAsync(ScreenPaths.Codebook), await world.GetAsync(ScreenPaths.Codebook, ReversalScreensWorld.Annotator));
+
+        Assert.Contains("Em conferência: ainda não começou", waiting.Page, StringComparison.Ordinal);
+        Assert.Contains("Nenhum verbete registrado.", unseen.Page, StringComparison.Ordinal);
+        Assert.Contains("Valendo", holding.Page, StringComparison.Ordinal);
+        Assert.Contains("zqx-sentido-1", seen.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain("Valendo", seen.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task EntryWithAChangeBeingCheckedStillHoldsAndIsNotOfferedToBeReplaced()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        await RecordAsync(world, Typed(1));
+
+        _ = await world.PostAsync(ScreenPaths.Glossary, Typed(2, replaces: "1"));
+        var annotating = await world.GetAsync(ScreenPaths.Codebook, ReversalScreensWorld.Annotator);
+        var curating = await world.GetAsync(ScreenPaths.Codebook);
+        var form = await world.GetAsync(ScreenPaths.Glossary);
+
+        Assert.Contains("zqx-sentido-1", annotating.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain("zqx-sentido-2", annotating.Page, StringComparison.Ordinal);
+        Assert.Contains(GlossaryCheckMark.HoldsMeanwhile, curating.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain("<option value=\"1\"", form.Page, StringComparison.Ordinal);
     }
 
     [DatabaseTheory]
@@ -101,7 +135,7 @@ public sealed class GlossaryRouteTests
         Assert.All([again, unreadable], refused =>
         {
             Assert.Equal(HttpStatusCode.OK, refused.Status);
-            Assert.Contains("Este verbete já não está em vigor; escolha outro ou nenhum.", refused.Page, StringComparison.Ordinal);
+            Assert.Contains("Este verbete já não está em vigor, ou uma mudança dele está em conferência; escolha outro ou nenhum.", refused.Page, StringComparison.Ordinal);
             Assert.Contains("zqx-contexto-3", refused.Page, StringComparison.Ordinal);
         });
         Assert.DoesNotContain("<option value=\"1\"", again.Page, StringComparison.Ordinal);
@@ -116,14 +150,21 @@ public sealed class GlossaryRouteTests
         var typed = Typed(1);
         typed[GlossaryEntryScreen.ExampleField] = "ZQX  secao unica";
 
-        var refused = await world.PostAsync(ScreenPaths.Glossary, typed);
+        await RecordAsync(world, typed);
+        var refused = await world.GetAsync(ScreenPaths.Codebook);
+        var annotating = await world.GetAsync(ScreenPaths.Codebook, ReversalScreensWorld.Annotator);
+        var form = await world.GetAsync(GlossaryCheckMark.AddressOf(1));
 
-        Assert.Equal(HttpStatusCode.OK, refused.Status);
-        Assert.Contains($"<p id=\"{GlossaryEntryScreen.ExampleField}-erro\" class=\"field__error\" role=\"alert\">Este exemplo ocorre no material do domínio; escreva um exemplo sintético.</p>", refused.Page, StringComparison.Ordinal);
-        Assert.Contains("zqx-contexto-1", refused.Page, StringComparison.Ordinal);
-        Assert.DoesNotContain("que segue", refused.Page, StringComparison.Ordinal);
-        Assert.DoesNotContain($"/itens/{items[0].ToString(CultureInfo.InvariantCulture)}", refused.Page, StringComparison.Ordinal);
-        Assert.Equal("0", await world.ScalarAsync(Count));
+        Assert.Contains(GlossaryCheckMark.ExampleFound, refused.Page, StringComparison.Ordinal);
+        Assert.Contains($"href=\"{GlossaryCheckMark.AddressOf(1)}\"", refused.Page, StringComparison.Ordinal);
+        Assert.Contains("Nenhum verbete registrado.", annotating.Page, StringComparison.Ordinal);
+        Assert.Contains($"<p id=\"{GlossaryEntryScreen.ExampleField}-erro\" class=\"field__error\" role=\"alert\">", form.Page, StringComparison.Ordinal);
+        Assert.Contains("zqx-contexto-1", form.Page, StringComparison.Ordinal);
+        Assert.All([refused.Page, form.Page], page =>
+        {
+            Assert.DoesNotContain("secao unica", page, StringComparison.OrdinalIgnoreCase);
+            Assert.DoesNotContain($"/itens/{items[0].ToString(CultureInfo.InvariantCulture)}", page, StringComparison.Ordinal);
+        });
     }
 
     /// <summary>The example of the glossary comes in the raw text of a submission and the one of the taxonomy in another; each was on its screens before, and is on none after.</summary>
@@ -188,13 +229,14 @@ public sealed class GlossaryRouteTests
             + "UPDATE content.item_text SET raw_text = set_byte(raw_text, length(raw_text) - 1, get_byte(raw_text, length(raw_text) - 1) # 1); "
             + "ALTER TABLE content.item_text ENABLE TRIGGER USER");
 
-        var refused = await world.PostAsync(ScreenPaths.Glossary, Typed(1));
+        await RecordAsync(world, Typed(1));
+        var refused = await world.GetAsync(ScreenPaths.Codebook);
+        var form = await world.GetAsync(GlossaryCheckMark.AddressOf(1));
 
-        Assert.Equal(HttpStatusCode.OK, refused.Status);
         Assert.Contains("2 itens do material não puderam ser abertos", refused.Page, StringComparison.Ordinal);
-        Assert.Contains("zqx-contexto-1", refused.Page, StringComparison.Ordinal);
-        Assert.DoesNotContain("zqx secao", refused.Page, StringComparison.Ordinal);
-        Assert.Equal("0", await world.ScalarAsync(Count));
+        Assert.Contains("zqx-contexto-1", form.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain(GlossaryCheckMark.ExampleFound, refused.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain("zqx secao", refused.Page + form.Page, StringComparison.Ordinal);
     }
 
     [DatabaseFact]
@@ -390,8 +432,12 @@ public sealed class GlossaryRouteTests
         Assert.Contains("Voltar ao texto", shown.Page, StringComparison.Ordinal);
     }
 
-    private static async Task RecordAsync(ReversalScreensWorld world, Dictionary<string, string> typed) =>
+    /// <summary>Records the entry by the form and checks it, as the worker of the host does after it.</summary>
+    private static async Task RecordAsync(ReversalScreensWorld world, Dictionary<string, string> typed)
+    {
         Assert.Equal(HttpStatusCode.SeeOther, (await world.PostAsync(ScreenPaths.Glossary, typed)).Status);
+        await world.CheckGlossaryAsync();
+    }
 
     private static Dictionary<string, string> Typed(int number, string replaces = "") => new(StringComparer.Ordinal)
     {

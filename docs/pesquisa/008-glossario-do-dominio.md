@@ -25,8 +25,9 @@ material sintético — nunca trecho real.
 Quando o termo tem sentido comum e sentido particular, os dois são registrados, e a distinção entre
 eles é o que mais importa: é exatamente onde a interpretação erra.
 
-A Curadoria do acervo registra em `/glossario`; um verbete não muda, outro o substitui. Consulta-se
-na Taxonomia e ao anotar ([016](../arquitetura/016-telas-ingestao-e-acervo.md)).
+A Curadoria do acervo registra em `/glossario`; um verbete não muda, outro o substitui. Ele vale
+depois que o sistema confere que o exemplo não ocorre no material. Consulta-se na Taxonomia e ao
+anotar ([016](../arquitetura/016-telas-ingestao-e-acervo.md)).
 
 ## Como cresce
 

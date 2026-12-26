@@ -11,7 +11,7 @@ using static Core.Persistence.Content.Rerun.RerunRows;
 
 namespace Core.Persistence.Content.Glossary;
 
-/// <summary>The glossary of a domain: it only grows, its texts are sealed, and an entry whose example occurs in the material is not written.</summary>
+/// <summary>The glossary of a domain: it only grows, its texts are sealed, and an entry holds only once its example was looked for in the material and not found.</summary>
 public sealed class GlossaryEntries
 {
     private const int EpochColumn = 8;
@@ -19,6 +19,8 @@ public sealed class GlossaryEntries
     private const int ReplacesColumn = 10;
     private const int ReplacedByColumn = 12;
     private const int WithheldColumn = 14;
+    private const int StateColumn = 15;
+    private const int ChangeColumn = 19;
 
     // Where each text of a row is, in the order it is read.
     private static readonly ProtectedColumn[] Texts =
@@ -29,22 +31,19 @@ public sealed class GlossaryEntries
 
     private readonly NpgsqlDataSource dataSource;
     private readonly ProtectedContent protectedContent;
-    private readonly ExampleCheck example;
 
     /// <summary>The glossary over the database, sealed and opened through the protected content.</summary>
     /// <param name="dataSource">The source of the connections, with the application's credential.</param>
     /// <param name="protectedContent">Seals and opens the texts with the key of their row.</param>
-    /// <param name="example">Looks for the example of an entry in the material before it is written.</param>
-    public GlossaryEntries(NpgsqlDataSource dataSource, ProtectedContent protectedContent, ExampleCheck example)
+    public GlossaryEntries(NpgsqlDataSource dataSource, ProtectedContent protectedContent)
     {
         ArgumentNullException.ThrowIfNull(dataSource);
         ArgumentNullException.ThrowIfNull(protectedContent);
-        ArgumentNullException.ThrowIfNull(example);
-        (this.dataSource, this.protectedContent, this.example) = (dataSource, protectedContent, example);
+        (this.dataSource, this.protectedContent) = (dataSource, protectedContent);
     }
 
     /// <summary>
-    /// Records the entry of the person in the domain, in force from now on, once its example was looked for in the material, and closes every doubt it answers with it, or says why not.
+    /// Records the entry of the person in the domain, which waits for the check of its example to hold, and closes every doubt it answers with it, or says why not.
     /// </summary>
     /// <param name="domainId">The domain the entry is for.</param>
     /// <param name="personId">Who writes it.</param>
@@ -58,8 +57,8 @@ public sealed class GlossaryEntries
     }
 
     /// <summary>
-    /// Every entry of the domain, the newest first; the ones in force are the ones nothing replaced. None when one of them cannot be opened, since a glossary with an entry missing would
-    /// say a term is not in it. An example withheld is not given.
+    /// Every entry of the domain, the newest first, and only the ones that hold for who annotates; the ones in force hold and nothing that holds replaced them. None when one of them cannot be opened,
+    /// since a glossary with an entry missing would say a term is not in it. An example withheld, or found in the material by the check, is not given.
     /// </summary>
     /// <param name="actor">Who reads.</param>
     /// <param name="domainId">The domain of the entries.</param>
@@ -78,29 +77,16 @@ public sealed class GlossaryEntries
         }
     }
 
-    // Who does not curate the domain has nothing of it opened; the insertion asks again, since the function may change while the material is read.
     private async Task<GlossaryRecording> RecordCompleteAsync(int domainId, long personId, GlossaryDraft draft, CancellationToken cancellationToken)
     {
-        var allowed = await AsCurationAsync(domainId, personId, writing: null, cancellationToken).ConfigureAwait(false);
-        if (allowed.Outcome != GlossaryOutcome.Recorded)
-        {
-            return allowed;
-        }
-
-        var seen = new HashSet<long>();
-        if (await example.RefusalAsync(domainId, personId, draft.Example!, seen, cancellationToken).ConfigureAwait(false) is { } refusal)
-        {
-            return refusal;
-        }
-
         try
         {
-            return await FreeTextConfirmation.WritingAsync(() => AsCurationAsync(domainId, personId, (draft, seen), cancellationToken), cancellationToken).ConfigureAwait(false);
+            return await FreeTextConfirmation.WritingAsync(() => AsCurationAsync(domainId, personId, draft, cancellationToken), cancellationToken).ConfigureAwait(false);
         }
         catch (PostgresException refused) when (refused.SqlState == PostgresErrorCodes.InsufficientPrivilege)
         {
             // With no grant left the row policy refuses first, by the code a missing privilege also has: only the function, read again, tells them apart.
-            if ((await AsCurationAsync(domainId, personId, writing: null, cancellationToken).ConfigureAwait(false)).Outcome == GlossaryOutcome.Recorded)
+            if ((await AsCurationAsync(domainId, personId, draft: null, cancellationToken).ConfigureAwait(false)).Outcome == GlossaryOutcome.Recorded)
             {
                 throw;
             }
@@ -109,9 +95,8 @@ public sealed class GlossaryEntries
         }
     }
 
-    // Writes the entry while the person curates the domain; without one to write, only says whether they do. The items that came in since the first look are looked in under the turn of the
-    // domain, so that an example is in no item committed before it, and the material that comes in after it finds it written.
-    private async Task<GlossaryRecording> AsCurationAsync(int domainId, long personId, (GlossaryDraft Draft, HashSet<long> Seen)? writing, CancellationToken cancellationToken)
+    // Writes the entry while the person curates the domain; without one to write, only says whether they do.
+    private async Task<GlossaryRecording> AsCurationAsync(int domainId, long personId, GlossaryDraft? draft, CancellationToken cancellationToken)
     {
         var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Person(personId), domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
@@ -121,14 +106,7 @@ public sealed class GlossaryEntries
                 return new GlossaryRecording(GlossaryOutcome.NotCuration);
             }
 
-            if (writing is not var (draft, seen))
-            {
-                return new GlossaryRecording(GlossaryOutcome.Recorded);
-            }
-
-            await ExampleTurn.TakeAsync(transaction.AsCustodyScope(), domainId, cancellationToken).ConfigureAwait(false);
-            return await example.RefusalAsync(domainId, personId, draft.Example!, seen, cancellationToken).ConfigureAwait(false)
-                ?? new GlossaryRecording(await InsertedAsync(transaction, (domainId, personId), draft, cancellationToken).ConfigureAwait(false));
+            return new GlossaryRecording(draft is null ? GlossaryOutcome.Recorded : await InsertedAsync(transaction, (domainId, personId), draft, cancellationToken).ConfigureAwait(false));
         }
     }
 
@@ -143,6 +121,11 @@ public sealed class GlossaryEntries
         {
             var entry = Sealed(by.Domain, by.Person, draft);
             var scope = transaction.AsCustodyScope();
+            if (draft.Replaces is not null && await ScalarAsync(scope, (ContentQueries.ReadGlossaryEntryAccepted, entry), cancellationToken).ConfigureAwait(false) is null)
+            {
+                return GlossaryOutcome.NotInForce;
+            }
+
             var written = await ScalarAsync(scope, (ContentQueries.InsertGlossaryEntry, entry), cancellationToken).ConfigureAwait(false);
             var closed = await RowsAsync(
                 scope, ContentQueries.CloseGlossaryDoubts, [.. entry, new("entry", NpgsqlDbType.Bigint, written)], row => row.GetInt64(0), cancellationToken).ConfigureAwait(false);
@@ -235,6 +218,9 @@ public sealed class GlossaryEntries
             Replaces = Reference(row, ReplacesColumn),
             ReplacedBy = Reference(row, ReplacedByColumn),
             ExampleWithheld = row.GetBoolean(WithheldColumn),
+            Check = new GlossaryEntryCheck(
+                Enum.Parse<GlossaryEntryState>(row.GetString(StateColumn), ignoreCase: true), row.GetInt32(StateColumn + 1), row.GetInt32(StateColumn + 2), row.GetInt32(StateColumn + 3)),
+            ChangeInCheck = row.GetBoolean(ChangeColumn),
         };
 
     // The texts come after the identifier and the moment.
@@ -249,13 +235,15 @@ public sealed class GlossaryEntries
     private GlossaryEntry Opened(int domainId, StoredEntry row)
     {
         var texts = OpenedTexts(domainId, row);
-        return new GlossaryEntry(row.Itself.Id, row.Itself.WrittenAt, texts[0]!, texts[1]!, texts[2]!, row.ExampleWithheld ? string.Empty : texts[3]!)
+        return new GlossaryEntry(row.Itself.Id, row.Itself.WrittenAt, texts[0]!, texts[1]!, texts[2]!, row.ExampleWithheld || row.Check.FoundTheExample ? string.Empty : texts[3]!)
         {
             CommonMeaning = texts[4],
             Distinction = texts[5],
             Replaces = row.Replaces,
             ReplacedBy = row.ReplacedBy,
             ExampleWithheld = row.ExampleWithheld,
+            Check = row.Check,
+            ChangeInCheck = row.ChangeInCheck,
         };
     }
 
@@ -266,5 +254,9 @@ public sealed class GlossaryEntries
         public GlossaryReference? ReplacedBy { get; init; }
 
         public bool ExampleWithheld { get; init; }
+
+        public required GlossaryEntryCheck Check { get; init; }
+
+        public bool ChangeInCheck { get; init; }
     }
 }

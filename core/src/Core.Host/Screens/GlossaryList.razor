@@ -36,6 +36,10 @@ else
                             <StateMark Kind="StateMark.Tone.Waiting">Substituído</StateMark>
                             <span>pelo @Named(next)</span>
                         }
+                        @if (Shown.TellsWithheld)
+                        {
+                            <GlossaryCheckMark Entry="entry" />
+                        }
                     </p>
                     <FactList>
                         <Fact Term="No domínio">@entry.Meaning</Fact>
@@ -45,7 +49,7 @@ else
                             <Fact Term="Distinção">@entry.Distinction</Fact>
                         }
                         <Fact Term="Contexto">@entry.Context</Fact>
-                        @if (!entry.ExampleWithheld)
+                        @if (entry.Example.Length > 0)
                         {
                             <Fact Term="Exemplo sintético">@entry.Example</Fact>
                         }
@@ -79,7 +83,7 @@ else
     /// <param name="Term">What is searched in the entries; none when nothing is.</param>
     public sealed record View(IReadOnlyList<GlossaryEntry>? Entries, bool WithReplaced, string? Term)
     {
-        /// <summary>Whether who reads is told that an example was withheld; whoever does not write the entries sees only that there is none.</summary>
+        /// <summary>Whether who reads is told that an example was withheld and how the check of the entry goes; whoever does not write the entries sees only the ones that hold.</summary>
         public bool TellsWithheld { get; init; }
     }
 
@@ -118,7 +122,11 @@ else
     private string Cleared => $"{CriteriaRegion.Keeping(Opening, Action)}{Anchor}";
 
     protected override void OnParametersSet() =>
-        listed = [.. (Shown.Entries ?? []).Where(entry => (Shown.WithReplaced || entry.ReplacedBy is null) && (Shown.Term is null || Holds(entry, Shown.Term)))];
+        listed = [.. (Shown.Entries ?? []).Where(entry => (Shown.WithReplaced || IsCurrent(entry)) && (Shown.Term is null || Holds(entry, Shown.Term)))];
+
+    // One refused stays until the term is written again: the other entry says how that went.
+    private bool IsCurrent(GlossaryEntry entry) => entry.ReplacedBy is null
+        && (entry.Check.State != GlossaryEntryState.Refused || !Shown.Entries!.Any(other => other.Id > entry.Id && string.Equals(other.Term, entry.Term, StringComparison.OrdinalIgnoreCase)));
 
     // Any text of the entry, whatever its case.
     private static bool Holds(GlossaryEntry entry, string term) =>

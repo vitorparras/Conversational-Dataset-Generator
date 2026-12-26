@@ -54,7 +54,7 @@ public sealed class GlossaryConfirmationTests
             "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason) VALUES (3, false, 'domain', 1, 'glossary_example_refused', 'administrative_act')",
             "SELECT 1");
 
-        Assert.Equal((GlossaryOutcome.Recorded, Confirmed, 1L), (outcome, await world.ScalarAsync(Confirmations), await world.InDomainAsync(1, Count)));
+        Assert.Equal((GlossaryOutcome.Recorded, Confirmed, 1L), (outcome, await world.ScalarAsync(Confirmations), await world.AsSuperuserInDomainAsync(1, Count)));
     }
 
     [DatabaseFact]
@@ -66,7 +66,7 @@ public sealed class GlossaryConfirmationTests
         var refused = await Assert.ThrowsAsync<CustodyChainBrokenException>(() => RecordAsync(world, confirmed: true));
 
         Assert.Equal("A confirmação do texto não entrou na cadeia de custódia; nada foi gravado.", refused.Message);
-        Assert.Equal((0L, 10L), (await world.InDomainAsync(1, Count), await world.ScalarAsync(ReversalReveals.AttemptsInTheChain)));
+        Assert.Equal((0L, 10L), (await world.AsSuperuserInDomainAsync(1, Count), await world.ScalarAsync(ReversalReveals.AttemptsInTheChain)));
     }
 
     private static async Task<GlossaryOutcome> RecordAsync(ContentWorld world, bool confirmed)

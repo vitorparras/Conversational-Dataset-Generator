@@ -3,10 +3,13 @@ namespace Core.Persistence.Content;
 /// <summary>The statements of the examples found in material that came in after they were written: which entry or category each is of, never the example nor the item.</summary>
 public static partial class ContentQueries
 {
-    /// <summary>The entries of the domain declared whose example is still shown, replaced ones too, with the example sealed and the key of the row.</summary>
+    /// <summary>The entries of the domain declared whose example is still shown, replaced ones and ones being checked too, with the example sealed and the key of the row.</summary>
     internal const string ReadExamplesNotWithheld =
         "SELECT e.id, e.example, e.dek_epoch, e.dek_wrapped FROM content.glossary_entry e "
-        + "WHERE NOT EXISTS (SELECT 1 FROM content.example_withheld w WHERE w.glossary_entry_id = e.id) ORDER BY e.id";
+        + "WHERE e.state <> 'refused' AND NOT EXISTS (SELECT 1 FROM content.example_withheld w WHERE w.glossary_entry_id = e.id) ORDER BY e.id";
+
+    /// <summary>The row that withholds the example of the entry given; none while it is shown.</summary>
+    internal const string ReadWithheldOfEntry = "SELECT id FROM content.example_withheld WHERE glossary_entry_id = @entry";
 
     /// <summary>Withholds the example of the entry or of the category given; no row when it is withheld already.</summary>
     internal const string InsertExampleWithheld =

@@ -15,7 +15,7 @@ public enum ClearKind
     /// <summary>An instant.</summary>
     Moment = 2,
 
-    /// <summary>A whole number the table checks: the number of the epoch whose secret wraps the key of a row (decision 0049), or the position and the length of a message, in code points.</summary>
+    /// <summary>A whole number the table checks: the number of the epoch whose secret wraps the key of a row (decision 0049), the position and the length of a message, in code points, or how many items the check of an entry of the glossary went through.</summary>
     Epoch = 4,
 
     /// <summary>The state a batch of ingestion, or an item of a rerun of the sanitization, is in: one of three words the table allows.</summary>

@@ -64,7 +64,6 @@ public sealed class RefusedFieldFocusTests
     [InlineData(GlossaryEntryScreen.Problem.Incomplete, "zqx-comum", null, GlossaryEntryScreen.TermField)]
     [InlineData(GlossaryEntryScreen.Problem.NotInForce, null, null, GlossaryEntryScreen.ReplacesField)]
     [InlineData(GlossaryEntryScreen.Problem.ExampleInTheMaterial, null, null, GlossaryEntryScreen.ExampleField)]
-    [InlineData(GlossaryEntryScreen.Problem.MaterialNotOpened, null, null, GlossaryEntryScreen.TermField)]
     [InlineData(GlossaryEntryScreen.Problem.NotRecorded, null, null, GlossaryEntryScreen.TermField)]
     [InlineData(GlossaryEntryScreen.Problem.NotCuration, null, null, GlossaryEntryScreen.TermField)]
     public Task TheEntryGivesTheFocusToTheFieldRefused(GlossaryEntryScreen.Problem refused, string? common, string? distinction, string field) =>

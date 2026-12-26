@@ -7,6 +7,7 @@ namespace Core.Host.Tests;
 /// The serving host does not start without the folder of the taxonomies (issue 120): the key absent or a path that is not absolute is refused naming the key, and a domain of the
 /// database without its file is refused at the start naming the domain and the key.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class TaxonomyFolderConfigurationTests
 {
     [Fact]
@@ -29,7 +30,6 @@ public sealed class TaxonomyFolderConfigurationTests
         Assert.Contains("'zqx-taxonomia'", exit.Error, StringComparison.Ordinal);
     }
 
-    [Trait("Category", "Database")]
     [DatabaseFact]
     public async Task DomainOfTheDatabaseWithoutItsFileRefusesTheStartNamingIt()
     {

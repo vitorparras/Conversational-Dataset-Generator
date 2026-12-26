@@ -19,6 +19,7 @@ using Core.Persistence.Custody.Chain;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Keys;
+using Core.Tests.Support.Custody;
 using Npgsql;
 
 namespace Core.Host.Tests.Submissions;
@@ -110,6 +111,24 @@ internal sealed class SubmissionWorld : IAsyncDisposable
 
     /// <summary>The bytes of the synthetic key the texts of the world are sealed with.</summary>
     internal static byte[] KeyBytes() => [.. Enumerable.Range(0, MasterKey.Length).Select(index => (byte)(0x5A ^ ((index * 29) + 3)))];
+
+    /// <summary>The host as it is installed, over the database of the world and with the key its texts are sealed with.</summary>
+    internal HostInstallation Installed(Uri address, CustodyFiles custody)
+    {
+        var built = HostInstallation.Built(address);
+        return built with
+        {
+            Environment = MigratedDatabase.VariablesOf(Database),
+            ProvidesMasterKey = false,
+            Arguments =
+            [
+                .. built.Arguments,
+                $"--MasterKey:File={custody.WriteText("key", Convert.ToBase64String(KeyBytes()) + "\n")}",
+                $"--MasterKey:LabelsFile={custody.WriteText("labels", string.Concat(ReversalScreensWorld.Labels.Select(label => label + "\n")))}",
+                $"--MasterKey:EpochsFile={CustodyFiles.Shared.EpochsPath}",
+            ],
+        };
+    }
 
     /// <summary>The path of protected content over a synthetic key that holds the labels given, as the installation would load them.</summary>
     internal static ProtectedContent SealingOf(IReadOnlyList<string> labels)

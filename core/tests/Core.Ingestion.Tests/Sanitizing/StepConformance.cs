@@ -29,6 +29,7 @@ internal static class StepConformance
         ("codificacao", new ConformanceScope("o caractere que a codificação errada leu como sequência latina", IsMisreading)),
         ("artefatos", new ConformanceScope("uma linha inteira, retirada sem escrever nada", IsWholeLineTakenAway)),
         ("identificadores", new ConformanceScope("um identificador trocado pelo marcador [documento] ou [contato]", (_, written) => written is "[documento]" or "[contato]")),
+        ("datas", new ConformanceScope("uma data trocada pelo marcador [data]", (_, written) => written is "[data]")),
         ("destinos", new ConformanceScope("uma ocorrência trocada pelo marcador [dado]", (_, written) => written is "[dado]")),
     ];
 

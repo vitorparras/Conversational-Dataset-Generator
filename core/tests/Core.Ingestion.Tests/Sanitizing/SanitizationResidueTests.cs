@@ -22,7 +22,10 @@ public sealed class SanitizationResidueTests
     private static readonly Gen<Segment> Kept = Gen.OneOf(
         Gen.Select(Gen.Long[0, 99_999_999_999], Gen.Int[0, 99], Gen.OneOf("R$ ", "US$ ", "€ "), Money),
         Gen.Select(Gen.Long[0, 9_999_999_999], Gen.OneOf(" kg", " ml", " litros", " m²", "%", " toneladas"), (amount, unit) => Plain(string.Create(CultureInfo.InvariantCulture, $"{amount}{unit}"))),
-        Gen.Select(Gen.Int[1, 28], Gen.Int[1, 12], Gen.Int[1950, 2049], Gen.Int[0, 23], Gen.Int[0, 59], Gen.Int[0, 2], Date));
+        Gen.Select(Gen.Int[0, 23], Gen.Int[0, 59], (hour, minute) => Plain(string.Create(CultureInfo.InvariantCulture, $"{hour:00}:{minute:00}"))));
+
+    private static readonly Gen<Segment> Dates =
+        Gen.Select(Gen.Int[1, 28], Gen.Int[1, 12], Gen.Int[1950, 2049], Gen.Int[0, 23], Gen.Int[0, 59], Gen.Int[0, 2], Date);
 
     private static readonly Gen<Segment> KeptNames = Gen.Select(Gen.OneOf("Wvkt", "Zqxw"), Gen.Bool, (name, pseudonymized) =>
         new Segment(name, (start, end) => pseudonymized ? Pseudonymized(start, end) : Preserved(start, end), null));
@@ -36,7 +39,7 @@ public sealed class SanitizationResidueTests
 
     private static Gen<Material> WithIdentifiers(bool split) => Gen.Select(
         Gen.Select(SyntheticIdentifiers.Variants(split), Gen.Int[0, 2], Identifier).Array[1, 3],
-        Gen.OneOf(Signal, Kept, Names).Array[0, 6],
+        Gen.OneOf(Signal, Kept, Dates, Names).Array[0, 6],
         Gen.Int[0, int.MaxValue].Array[9],
         (identifiers, others, keys) => Built([.. identifiers.Concat(others).Select((segment, at) => (segment, keys[at])).OrderBy(pair => pair.Item2).Select(pair => pair.segment)]));
 

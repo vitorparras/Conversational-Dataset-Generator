@@ -7,7 +7,7 @@ using static Core.Ingestion.Tests.Sanitizing.Sanitizing;
 namespace Core.Ingestion.Tests.Sanitizing;
 
 /// <summary>
-/// The removal of identifiers and the repair of the encoding read a long run in linear time: a reading eight times as long grows within the ceiling. The growth is read in
+/// The removal of identifiers, the replacement of dates and the repair of the encoding read a long run in linear time: a reading eight times as long grows within the ceiling. The growth is read in
 /// rounds that put a short and a long reading side by side, so that a load on the runner reaches both ends of the same round; the rule of the rounds is held without a clock.
 /// </summary>
 [CollectionDefinition(Clock, DisableParallelization = true)]
@@ -45,6 +45,22 @@ public sealed class IdentifierStepCostTests
         var (shortRun, longRun) = (lead + string.Concat(Enumerable.Repeat(unit, length)), lead + string.Concat(Enumerable.Repeat(unit, 8 * length)));
 
         var growth = Growth(() => Repairing(shortRun), () => Repairing(longRun));
+
+        Told(growth);
+        Assert.InRange(growth, 0, LinearGrowth);
+    }
+
+    [Theory]
+    [InlineData("\u200B", 100_000)]
+    [InlineData("1/", 10_000)]
+    [InlineData("99 ", 10_000)]
+    [InlineData("vinte e ", 5_000)]
+    [InlineData("2024 mar ", 5_000)]
+    public void LongRunOfPiecesOfDatesIsReadInLinearTime(string unit, int length)
+    {
+        var (shortRun, longRun) = (Run(unit, length), Run(unit, 8 * length));
+
+        var growth = Growth(() => Dating(shortRun), () => Dating(longRun));
 
         Told(growth);
         Assert.InRange(growth, 0, LinearGrowth);
@@ -182,6 +198,14 @@ public sealed class IdentifierStepCostTests
     {
         var clock = Started();
         _ = new EncodingRepairStep(Boundaries).Edits(new StepInput(raw, []));
+        return clock.Elapsed.TotalMilliseconds;
+    }
+
+    /// <summary>One reading of the dates of the text given, in milliseconds.</summary>
+    private static double Dating(string raw)
+    {
+        var clock = Started();
+        _ = new WrittenDateStep(Boundaries).Edits(new StepInput(raw, []));
         return clock.Elapsed.TotalMilliseconds;
     }
 

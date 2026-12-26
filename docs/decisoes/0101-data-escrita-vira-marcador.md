@@ -19,7 +19,7 @@ anotado e o exportado são o mesmo.
 - **Fica:** "ontem", dia da semana, hora, dia, mês ou ano sozinho, preço e "24/7".
 - **Na dúvida, sai:** a fração que também é dia e mês, como "7/10", é trocada. Com ponto ou traço,
   dia e mês sem ano só saem com dois algarismos cada, como "12.03", porque "9.5" é decimal e "1-5" é
-  intervalo.
+  intervalo; e não saem ao lado de moeda, unidade ou hora, como em "R$ 10.12" e "às 08.10".
 
 A regra está em `WrittenDates`, e o passo é `WrittenDateStep`.
 
@@ -34,12 +34,12 @@ A regra está em `WrittenDates`, e o passo é `WrittenDateStep`.
 ## Consequências
 
 - A versão da sanitização muda, e o material sanitizado antes volta para a fila da reexecução.
-- Perde-se sinal: a fração, a nota "7/10" e o número de versão escrito como data viram `[data]`. Da
-  mensagem que fala de duas datas não se lê mais o intervalo entre elas.
+- Perde-se sinal: a fração, a nota "7/10", o decimal "10.12" sem unidade e a contagem "nove de dez"
+  viram `[data]`. Da mensagem que fala de duas datas não se lê mais o intervalo entre elas.
 - **O que não alcança:** feriado e evento nomeado, que também ancoram no calendário; ano sozinho; o
   primeiro dia de "3 e 4 de março"; mês em outra língua, em algarismo romano ou com erro de grafia;
-  dia e mês separados só por espaço, como "12 03". O feriado e o evento ficam para a auditoria de
-  resíduo.
+  dia e mês separados só por espaço, como "12 03"; mês de um algarismo com ano de dois, como "3/24".
+  O feriado e o evento ficam para a auditoria de resíduo.
 - Desfazer custa caro: a reexecução muda texto que já pode ter sido anotado.
 
 ## O que reabre

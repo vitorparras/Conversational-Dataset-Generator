@@ -57,6 +57,7 @@ public sealed class WrittenDateLimitTests
     [InlineData("foram 12. 03 zqx")]
     [InlineData("faixa 03-24, 120324")]
     [InlineData("das 10/12:30, 12-03:30, **24**/**7** e 10.12 graus")]
+    [InlineData("das 8h-10.12, das 8 a 10.12, das 10-12 e das 8:05/9:05/10:05")]
     public void WhatIsNotADateStays(string raw) => Assert.Equal(raw, Replaced(raw).Text);
 
     [Theory]
@@ -102,7 +103,35 @@ public sealed class WrittenDateLimitTests
     [InlineData("50 R$ - 12/03 e 50 BRL 12/03", "50 R$ - [data] e 50 BRL [data]")]
     [InlineData("dia 12/03,50 reais", "dia [data],50 reais")]
     [InlineData("às 8 de 10/12", "às 8 de [data]")]
+    [InlineData("às 14h - 12-03", "às 14h - [data]")]
+    [InlineData("às 14h - 12.03", "às 14h - [data]")]
+    [InlineData("das 14h - 12-03, às 14:45 - 12-03", "das 14h - [data], às 14:45 - [data]")]
+    [InlineData("das 25.03 a 28.03", "das [data] a [data]")]
+    [InlineData("das 05.03 a 28.03 e das 28.03 a 02.04", "das [data] a [data] e das [data] a [data]")]
+    [InlineData("das 12-03 a 15-03", "das [data] a [data]")]
+    [InlineData("12/03 mil zqx, 12/03 dias zqx e 12/03 meses zqx", "[data] mil zqx, [data] dias zqx e [data] meses zqx")]
     public void OnlyTheDateLeaves(string raw, string expected) => Assert.Equal(expected, Replaced(raw).Text);
+
+    [Theory]
+    [InlineData("12/03:", "[data]:")]
+    [InlineData("1/3:", "[data]:")]
+    [InlineData("12/24:", "[data]:")]
+    [InlineData("12/03,", "[data],")]
+    [InlineData("3mar", "[data]")]
+    public void NoDateIsLeftInALongChain(string unit, string expected) =>
+        Assert.Equal(string.Concat(Enumerable.Repeat(expected, 40)), Replaced(string.Concat(Enumerable.Repeat(unit, 40))).Text);
+
+    [Theory]
+    [InlineData("a@b.co995\u00B21012", false)]
+    [InlineData("foi ref1012mar2024 zqx", true)]
+    public void TextGluedToAnIdentifierIsReadFurtherByTheWholeListAlsoWithoutTheDate(string raw, bool dated)
+    {
+        var steps = Sanitizer([.. StepConformance.Registered().Where(step => dated || step is not WrittenDateStep)]);
+
+        var once = Sanitized(steps, raw).Text;
+
+        Assert.NotEqual(once, Sanitized(steps, once).Text);
+    }
 
     [Theory]
     [InlineData("12/03/2024.10.12")]

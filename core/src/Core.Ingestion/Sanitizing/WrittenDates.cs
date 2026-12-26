@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 namespace Core.Ingestion.Sanitizing;
 
 /// <summary>Finds the dates written in the text, by their form, over a plain writing of it: no invisible character, lower case, and one sign for each kind of digit, dash, dot and slash.</summary>
-internal static partial class WrittenDates
+internal static class WrittenDates
 {
     private const string Slashes = "\u2215\u2044\u29F8\u2571\uFF0F";
     private const string Dots = "\u00B7\u2022\u2024\u2027\u2219\u22C5\u3002\u30FB\uFE52\uFF0E\uFF65";
@@ -53,13 +53,25 @@ internal static partial class WrittenDates
     private const string PricedRange = $"{Currency}(?:[0-9.,]{{1,9}}[ ]{{0,3}}[-/a][ ]{{0,3}})?{Whole}";
 
     /// <summary>What makes the number after it an hour.</summary>
-    private const string At = @"(?<!\p{L})(?:[aà]s|das|pelas)[ ]{1,3}(?:[0-9.:h]{1,5}[ ]{0,3}[-/ae][ ]{0,3})?|[0-9]h";
+    private const string At = @"(?<!\p{L})(?:[aà]s|das|pelas)[ ]{1,3}";
+
+    /// <summary>What makes the number after it the hour that closes a range, as in "das 8 a 10.12".</summary>
+    private const string AtRange = $@"{At}(?<=das[ ]{{1,3}})(?:2[0-4]|[01]?[0-9])(?:[.:h][0-9]{{0,2}})?(?:[ ]{{1,3}}a[ ]{{1,3}}|[-/])";
+
+    /// <summary>What is no hour even after "às" or "das": a day past the hours, or the first day of a range that ends in another date.</summary>
+    private const string NoHour = $@"(?=(?:2[5-9]|3[01])|{FullDay}(?:\.{FullMonth}(?:[ ]{{1,3}}(?:a|[aà]s|at[eé])[ ]{{1,3}}|[ ]{{0,3}}-[ ]{{0,3}})(?:2[5-9]|3[01])\.|-{FullMonth}[ ]{{1,3}}(?:a|at[eé])[ ]{{1,3}}{FullDay}-){FullMonth}(?![0-9]))";
+
+    /// <summary>What keeps the number after it from being the minutes of an hour, which it is after a colon unless the number before the colon closes another date.</summary>
+    private const string NoMinutes = @"(?<![0-9]h|(?<![0-9]/[0-9]?)[0-9]:)(?!(?<=[0-9]:)[0-9]{1,2}/[0-9]{1,2}:[0-9]{2}(?![0-9/]))";
 
     /// <summary>What makes the number before it the whole part of a price or a quantity.</summary>
     private const string Decimals = $"(?:,[0-9]{{2}}(?!{Hours}){Unit})";
 
     /// <summary>What makes the fraction before it a price or a quantity, without the words that also go on with the sentence.</summary>
     private const string FractionUnit = $"(?:(?![ ]{{0,2}}(?:real|pila|conto)){Unit}|(?<=,[0-9]{{2}}/[0-9]{{2}}){Decimals})";
+
+    /// <summary>The same beside a day and a month, where a word of time or "mil" may also go on with the sentence.</summary>
+    private const string DayMonthUnit = $@"(?:(?![ ]{{0,2}}(?:mil|dias|semanas|meses|anos)(?!\p{{L}})){FractionUnit})";
 
     /// <summary>What closes a range of hours, as in "das 8/9:30".</summary>
     private const string Minutes = @"(?:(?<=(?<!\p{L})(?:[aà]s|das|pelas)[ ]{1,3}[0-9]{1,2}[ ]{0,3}/[ ]{0,3}[0-9]{1,2}):[0-9]{2})";
@@ -97,9 +109,9 @@ internal static partial class WrittenDates
     /// <summary>The dates of two fields in numbers: only the slash joins a day and a month of any width, since a dot or a dash also writes a decimal, an hour or a range.</summary>
     private const string InTwoNumbers = $@"
         (?!24/7/365){Day}[ ]{{0,3}}/\s{{0,3}}{Month}/(?:(?<year>{Year})[0-9]+|[0-9]+)
-        | (?<![0-9][:h]|{Priced})(?!24[\s*]{{0,4}}/[\s*]{{0,4}}7(?![0-9])){Day}[\s*]{{0,4}}/[\s*]{{0,4}}{Month}(?!{FractionUnit}|{Minutes})
-        | (?<![0-9][:h]|{Priced}){FullMonth}/[0-9]{{2}}(?!{FractionUnit}|{Minutes})
-        | (?<![0-9]:|{PricedRange}|{At})(?:(?<![0-9]\.){FullDay}(?:\.|[ ]\.[ ]){FullMonth}(?!\.[0-9])|(?<![0-9][ ]{{0,3}}[-.]){FullDay}[ ]{{0,3}}-[ ]{{0,3}}{FullMonth}(?!\.[0-9]))(?!:[0-9]{{1,2}}(?![0-9h])|{Decimals}|{Unit}|{PartOfDay})
+        | {NoMinutes}(?<!{Priced})(?!24[\s*]{{0,4}}/[\s*]{{0,4}}7(?![0-9])){Day}[\s*]{{0,4}}/[\s*]{{0,4}}{Month}(?!{DayMonthUnit}|{Minutes})
+        | {NoMinutes}(?<!{Priced}){FullMonth}/[0-9]{{2}}(?!{FractionUnit}|{Minutes})
+        | (?<![0-9][:h]|{PricedRange})(?:(?<![0-9]\.)(?:{NoHour}|(?<!{At}|{AtRange})){FullDay}(?:\.|[ ]\.[ ]){FullMonth}|(?<![0-9][-.])(?:{NoHour}|(?<!{At})){FullDay}[ ]{{0,3}}-[ ]{{0,3}}{FullMonth})(?!\.[0-9]|:[0-9]{{1,2}}(?![0-9h])|{Decimals}|{Unit}|{PartOfDay})
         | {FullDay}(?:[ ]{{0,3}}[|_\\][ ]{{0,3}}|//|--){FullMonth}
         | (?<![0-9][.,])(?:{Day}{Of})?{Month}{Of}{Year}
         | {Month}{Split}{Year}
@@ -111,6 +123,12 @@ internal static partial class WrittenDates
         | (?:(?<![0-9]){Day}{Of}|{DayInWords}(?:{Of}|[ ]{{0,3}}/\s{{0,3}}))(?:{Month}(?![0-9]|[oa](?!\p{{L}})|/{Month}(?![0-9]))|{MonthInWords}(?!\p{{L}}))(?:{Of}(?:{LongYear}|{ShortYear}))?(?!\.?[°ºª]|{Unit}|{Of}{Named})
         | (?<![0-9]){Year}(?:{Split}{Named}(?:{Split}{Day}(?![0-9]))?|,?[ ]{{1,3}}{Named}(?<=\p{{L}}{{4}}))
         | (?<!\p{{L}}){Named}(?:[ ]{{1,3}}{Day},?\s{{1,3}}{Year}(?![0-9])|{ToYear}|(?<=\p{{L}}{{4}}|jan|fev|abr|jun|jul|ago|nov){SpacedYear})";
+
+    // Not a generated expression, whose code turns the banned-symbol rule off; and no time limit, which would refuse a text by the load of the machine, since the reading is linear.
+    private static readonly Regex Written = new(
+        $@"(?<![0-9])(?:{InThreeNumbers})(?![0-9])|(?<![0-9])(?:{InTwoNumbers})(?![0-9])|(?:{InWords})",
+        RegexOptions.CultureInvariant | RegexOptions.IgnorePatternWhitespace | RegexOptions.ExplicitCapture | RegexOptions.Compiled,
+        Regex.InfiniteMatchTimeout);
 
     /// <summary>The spans of the dates, read again while any is left, since a date replaced can uncover the one glued to it.</summary>
     internal static List<IdentifierSpan> Find(string[] text)
@@ -154,7 +172,7 @@ internal static partial class WrittenDates
             at = after;
         }
 
-        return Written().Matches(plain.ToString()).Select(match => new IdentifierSpan(positions[match.Index], positions[LastOf(match, notes)] + 1, SanitizationMarker.Date));
+        return Written.Matches(plain.ToString()).Select(match => new IdentifierSpan(positions[match.Index], positions[LastOf(match, notes)] + 1, SanitizationMarker.Date));
     }
 
     /// <summary>The last character of the date: a digit after the four of the year is a note when the reading took notes for digits.</summary>
@@ -181,7 +199,4 @@ internal static partial class WrittenDates
         { Length: 1 } => point[0],
         _ => Other,
     };
-
-    [GeneratedRegex($@"(?<![0-9])(?:{InThreeNumbers})(?![0-9])|(?<![0-9])(?:{InTwoNumbers})(?![0-9])|(?:{InWords})", RegexOptions.CultureInvariant | RegexOptions.IgnorePatternWhitespace | RegexOptions.ExplicitCapture)]
-    private static partial Regex Written();
 }

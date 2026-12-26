@@ -2,12 +2,12 @@ using static Core.Export.Tests.ExportCase;
 
 namespace Core.Export.Tests;
 
-/// <summary>The digest is of what would leave: anything of it changes the digest, and nothing else does.</summary>
+/// <summary>The digest is of what would leave, the readings and the counts of what stays out included: anything of it changes the digest, and nothing else does.</summary>
 public sealed class ExportDigestTests
 {
     private static readonly string Whole = Of(Standing).Digest!;
 
-    public static TheoryData<string> Changes => ["code", "text", "readings", "condition", "out", "version", "items", "category", "ratio"];
+    public static TheoryData<string> Changes => ["code", "text", "readings", "condition", "out", "one more out", "stale spans", "version", "items", "category", "ratio"];
 
     [Theory]
     [MemberData(nameof(Changes))]
@@ -22,18 +22,21 @@ public sealed class ExportDigestTests
     public void OrderTheItemsAreReadInDoesNotChangeIt() => Assert.Equal(Whole, Of(Standing with { Items = [.. Standing.Items.Reverse()] }).Digest);
 
     [Fact]
-    public void WhatStaysOutDoesNotChangeIt()
+    public void ReadingsAndReasonOfAnItemLeftOutChangeItAndItsTextDoesNot()
     {
-        var more = Item("ZQX5", CategoryA) with { LeftOut = "zqx-motivo" };
+        string? With(Func<ExportItem, ExportItem> change) => Of(ExportCase.With(0, item => change(item with { LeftOut = "zqx-motivo" }))).Digest;
+        var before = Assert.IsType<string>(With(item => item));
 
-        Assert.Equal(Whole, Of(Standing with { Items = [.. Standing.Items, more], StaleSpans = 3 }).Digest);
+        Assert.NotEqual(before, With(item => item with { ReadingsDigest = "outra" }));
+        Assert.NotEqual(before, With(item => item with { LeftOut = "zqx-outro" }));
+        Assert.Equal(before, With(item => item with { TextDigest = "outro" }));
     }
 
     [Fact]
     public void ItIsTheOneWorkedOutByHand()
     {
-        var one = Standing with { Items = [Item("ZQX1", CategoryA)] };
-        var expected = System.Security.Cryptography.SHA256.HashData("ZQX1\ttexto-ZQX1\tleituras-ZQX1\tzqx_aberta\nensaio-1\ncdg-dataset/1\n4\t2\t1"u8);
+        var one = Standing with { Items = [Item("ZQX2", CategoryA) with { LeftOut = "zqx-motivo" }, Item("ZQX1", CategoryA)], StaleSpans = 3 };
+        var expected = System.Security.Cryptography.SHA256.HashData("ZQX1\ttexto-ZQX1\tleituras-ZQX1\tzqx_aberta\nZQX2\tzqx-motivo\tleituras-ZQX2\n3\nensaio-1\ncdg-dataset/1\n4\t2\t1"u8);
 
         Assert.Equal(Convert.ToHexStringLower(expected), Of(one).Digest);
     }
@@ -45,6 +48,8 @@ public sealed class ExportDigestTests
         ["readings"] = Of(With(0, item => item with { ReadingsDigest = "outra" })),
         ["condition"] = Of(With(0, item => item with { Condition = Middle })),
         ["out"] = Of(With(0, item => item with { LeftOut = "zqx-motivo" })),
+        ["one more out"] = Of(Standing with { Items = [.. Standing.Items, Item("ZQX5", CategoryA) with { LeftOut = "zqx-motivo" }] }),
+        ["stale spans"] = Of(Standing with { StaleSpans = 1 }),
         ["version"] = Of(Standing with { Version = "ensaio-2", Versions = [VersionOf("ensaio-2")] }),
         ["items"] = Of(Standing, floors: Floors with { Items = 3 }),
         ["category"] = Of(Standing, floors: Floors with { PerCategory = 1 }),

@@ -72,6 +72,19 @@ public sealed class ExportStepsTests
     }
 
     [Fact]
+    public void CategoryNoVersionHasTheDigestOfIsNamed() =>
+        Assert.Equal([CategoryB], OnlyRefusal(Of(Standing with { Versions = [VersionOf(Current, null), VersionOf("ensaio-0", null)] })).Details);
+
+    [Fact]
+    public void ItemsLeftOutForTheSameReasonAreCountedTogether()
+    {
+        string[] reasons = ["zqx-motivo", "zqx-outro", "zqx-motivo"];
+        var staying = reasons.Select((reason, at) => Item($"ZQX{at + 5}", CategoryA) with { LeftOut = reason });
+
+        Assert.Equal([new("zqx-motivo", 2), new("zqx-outro", 1)], Of(Standing with { Items = [.. Standing.Items, .. staying] }).LeftOut);
+    }
+
+    [Fact]
     public void ItemLeftOutIsCountedByReasonAndEntersNoCount()
     {
         var selection = Of(With(0, item => item with { LeftOut = "zqx-motivo" }) with { StaleSpans = 5 }, floors: new ExportFloors(3, 1, 2));

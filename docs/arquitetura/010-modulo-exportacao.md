@@ -38,7 +38,8 @@ de uso e os limites de suficiência que o domínio declara
 conjunto é a mais restrita entre as do que sai, e material mais restrito do que o contrato cobre
 recusa o todo ou, a pedido, fica fora e é contado. Item esvaziado ou que ninguém pôde decidir fica
 fora com o motivo contado, e item com duas categorias conta nas duas. O resumo do recorte muda com
-qualquer texto, leitura, condição, versão ou limite do que sairia.
+qualquer texto, leitura, condição, versão ou limite do que sairia, e com as leituras e as contagens
+do que fica fora.
 
 ## Nenhum texto bruto sai
 

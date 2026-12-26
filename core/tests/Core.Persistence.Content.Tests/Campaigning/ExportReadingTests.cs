@@ -2,6 +2,7 @@ using System.Globalization;
 using Core.Export;
 using Core.Host.Releasing;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Arbitrating;
 using Core.Persistence.Content.Exporting;
 using Core.Persistence.Content.Measuring;
 using Core.Persistence.Content.Opinions;
@@ -123,6 +124,7 @@ public sealed class ExportReadingTests
 
         Assert.Equal(ExportRefusalKind.MixedVersions, refusal.Kind);
         Assert.Equal(["ensaio-0", SeededAnnotations.Version], refusal.Names);
+        Assert.Equal([MeasurementCase.CategoryA, MeasurementCase.CategoryB], refusal.Details);
     }
 
     [DatabaseFact]
@@ -168,15 +170,18 @@ public sealed class ExportReadingTests
         var campaign = (await ready.OpenAsync()).Id;
         await ready.AgreeAsync(0, 1);
         await ready.DivergeAsync(2);
-        var mistaken = await ready.ReadAsync(3, ready.World.First, MeasurementCase.CategoryA);
-        _ = await ready.ReadAsync(3, ready.World.First, MeasurementCase.CategoryB, corrects: mistaken);
-        _ = await ready.ReadAsync(3, ready.World.Second, MeasurementCase.CategoryB);
+        foreach (var person in new[] { ready.World.First, ready.World.Second })
+        {
+            var mistaken = await ready.ReadAsync(3, person, MeasurementCase.CategoryA);
+            _ = await ready.ReadAsync(3, person, MeasurementCase.CategoryB, corrects: mistaken);
+        }
+
         var open = (await SelectionFactsAsync(ready, campaign)).Items.Single(item => item.Standing.Id == ready.Items[2]);
-        await ready.ResolveAsync(1);
+        await ResolveAsync(ready, MeasurementCase.CategoryB);
 
         var facts = await SelectionFactsAsync(ready, campaign);
 
-        Assert.Equal([MeasurementCase.CategoryA], facts.Items.Single(item => item.Standing.Id == ready.Items[2]).Categories);
+        Assert.Equal([MeasurementCase.CategoryB], facts.Items.Single(item => item.Standing.Id == ready.Items[2]).Categories);
         Assert.Equal([MeasurementCase.CategoryB], facts.Items.Single(item => item.Standing.Id == ready.Items[3]).Categories);
         Assert.NotEqual(open.ReadingsDigest, facts.Items.Single(item => item.Standing.Id == ready.Items[2]).ReadingsDigest);
     }
@@ -205,7 +210,7 @@ public sealed class ExportReadingTests
 
         await closed.EmptyAsync(0);
         Assert.Equal(OpinionOutcome.Done, await closed.IssueAsync(left));
-        Assert.NotEqual(digest, (await SelectedAsync(closed, left)).Digest);
+        Assert.NotEqual(digest, Assert.IsType<string>((await SelectedAsync(closed, left)).Digest));
     }
 
     [DatabaseFact]
@@ -250,6 +255,19 @@ public sealed class ExportReadingTests
             _ = await ready.ReadAsync(item, ready.World.First, MeasurementCase.CategoryB);
             _ = await ready.ReadAsync(item, ready.World.Second, MeasurementCase.CategoryB);
         }
+    }
+
+    /// <summary>Resolves the only divergence open by the reading of the category, wherever the draw shows it.</summary>
+    private static async Task ResolveAsync(MeasurementCase ready, string category)
+    {
+        var divergences = new Divergences(ready.World.Content.DataSource, TimeProvider.System);
+        var open = Assert.Single((await divergences.QueueAsync(1, ready.World.Arbiter, new DivergenceRequest(1, 50), Token)).Open);
+        var shown = Assert.IsType<BlindDivergence>(await divergences.ReadAsync(1, open.Id, ready.World.Arbiter, Token));
+        var place = shown.Readings.Index().Single(reading => reading.Item.Categories.Contains(category)).Index + 1;
+
+        var resolved = await divergences.ResolveAsync(new DivergenceResolution(1, ready.World.Arbiter, open.Id, ResolutionMotive.Other) { ChosenReading = place }, Token);
+
+        Assert.Equal(ResolutionOutcome.Resolved, resolved.Outcome);
     }
 
     private static async Task UndecidedAsync(MeasurementCase ready, int item, long person)

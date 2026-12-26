@@ -98,7 +98,7 @@ public static class ExportRule
             Categories = counts,
             Ratio = counts.Count > 0 && counts.Min(category => category.Items) is > 0 and var smallest ? (decimal)counts.Max(category => category.Items) / smallest : null,
             Condition = leaving.Select(item => item.Condition ?? conditions[0]).MinBy(RankOf),
-            Digest = DigestOf(leaving, conditions[0], standing.Version, floors),
+            Digest = DigestOf(leaving, standing, conditions[0], floors),
         };
         return selection with { Refusals = [.. request.LeavesOut ? [] : OfConditions(stricter, conditions[0]), .. OfFloors(selection, floors)] };
     }
@@ -132,10 +132,15 @@ public static class ExportRule
         }
     }
 
-    private static string DigestOf(IEnumerable<ExportItem> leaving, string strictest, string version, ExportFloors floors)
+    // The readings of an item nobody could decide leave without its text, and the counts of what stays out leave too, so both are part of what the digest is of.
+    private static string DigestOf(IEnumerable<ExportItem> leaving, ExportStanding standing, string strictest, ExportFloors floors)
     {
         var limits = string.Create(CultureInfo.InvariantCulture, $"{floors.Items}\t{floors.PerCategory}\t{floors.Ratio}");
-        var lines = leaving.Select(item => string.Join('\t', item.Code, item.TextDigest, item.ReadingsDigest, item.Condition ?? strictest));
-        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', [.. lines, version, Schema, limits]))));
+        var stale = standing.StaleSpans.ToString(CultureInfo.InvariantCulture);
+        var lines = leaving.Concat(standing.Items.Where(item => item.LeftOut is not null)).OrderBy(item => item.Code, StringComparer.Ordinal)
+            .Select(item => item.LeftOut is { } reason
+                ? string.Join('\t', item.Code, reason, item.ReadingsDigest)
+                : string.Join('\t', item.Code, item.TextDigest, item.ReadingsDigest, item.Condition ?? strictest));
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', [.. lines, stale, standing.Version, Schema, limits]))));
     }
 }

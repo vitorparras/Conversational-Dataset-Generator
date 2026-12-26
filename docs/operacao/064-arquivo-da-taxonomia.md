@@ -109,9 +109,14 @@ versão seguinte, troque `changes` pelas mudanças dela, ou tire a chave. Sem an
 nada precisa ser declarado. Sem versão anterior, ou com a última sem resumo e o domínio sem
 anotação, não há com o que comparar: o que `changes` trouxer é gravado sem conferência.
 
-Para comparar, o banco guarda um resumo SHA-256 do texto de cada categoria, e não o texto. A versão
-gravada antes de esse resumo existir o recebe na primeira partida com o próprio arquivo dela. Com a
-cadeia de custódia quebrada, essa partida é recusada até a cadeia ser verificada.
+O banco guarda, com cada versão, o arquivo inteiro como a partida o leu
+([0099](../decisoes/0099-o-banco-guarda-o-arquivo-da-taxonomia.md)) e um resumo SHA-256 do texto de
+cada categoria, que serve para comparar. O que foi escrito no arquivo não sai mais do banco nem das
+cópias, e o exemplo retirado das telas continua lá: não escreva nele nada que precise ser apagado.
+
+A versão gravada antes de o banco guardar o arquivo ou os resumos recebe o que falta na primeira
+partida com o próprio arquivo dela, e só com ele. Antes de trocar o arquivo, suba uma vez com o
+atual. Com a cadeia de custódia quebrada, essa partida é recusada até a cadeia ser verificada.
 
 Só `definition`, `includes` e `excludes` são comparados. Mudança em `parent`, `key`, eixo, valor ou
 motivo não é cobrada. Três mudanças de categoria também passam, e quem mantém o arquivo precisa
@@ -173,5 +178,6 @@ seguinte.
 Até a #1396, valores e motivos eram textos soltos, e o eixo não tinha `label`. A partida recusa esse
 formato pelo caminho, como `$.axes[0].values[0]`. Para atualizar, escreva os rótulos, mantenha os
 identificadores e declare versão nova em `version`. A versão já gravada continua como está, e as
-anotações feitas com ela também: o banco guarda só identificadores, e nunca guardou rótulo. Se o
-domínio já tem anotação, leia antes o limite descrito na [060](060-configuracao-do-nucleo.md).
+anotações feitas com ela também. Dela o banco tem só os identificadores: como o arquivo já não é
+lido, o texto dele não entra. Se o domínio já tem anotação, leia antes o limite descrito na
+[060](060-configuracao-do-nucleo.md).

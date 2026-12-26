@@ -8,8 +8,9 @@ internal static class CampaignDraws
 {
     /// <summary>The arithmetic the opening and the redistribution ask for.</summary>
     internal static readonly CampaignDrawing Drawing = new(
-        CampaignDraw.Of,
+        (seed, people, readers, percent, names) => CampaignDraw.Of(new DrawSeed(seed, names), people, readers, percent),
         CampaignDraw.Pairable,
         CampaignDraw.LargestShare,
-        (seed, person, drawn, percent) => CampaignDraw.Returning(seed, person, [.. drawn.Select(item => new DrawnItem(item.ItemId, item.ReadBefore, item.Replicated))], percent));
+        (seed, person, drawn, percent, names) =>
+            CampaignDraw.Returning(new DrawSeed(seed, names), person, [.. drawn.Select(item => new DrawnItem(item.ItemId, item.ReadBefore, item.Replicated))], percent));
 }

@@ -26,8 +26,8 @@ public static partial class ContentQueries
         + "AND EXISTS (SELECT 1 FROM content.sanitization_rerun_item o WHERE o.rerun_id = q.rerun_id AND o.state <> 'done')) HAVING count(*) > 0";
 
     /// <summary>
-    /// Writes the request, unless it is given the open one, and the version once per domain, and queues in the request every item <see cref="ReadRerunPending"/> counts; answers
-    /// the request.
+    /// Writes the request, unless it is given the open one, and the version once per domain, and queues in the request every item <see cref="ReadRerunPending"/> counts, in the
+    /// order they came in, which is the one the worker takes them in; answers the request.
     /// </summary>
     internal const string InsertSanitizationRerun =
         "WITH version AS (INSERT INTO content.sanitization_version (domain_id, version, steps) SELECT @domain::integer, @version::text, @steps::text WHERE @version::text IS NOT NULL "
@@ -40,7 +40,7 @@ public static partial class ContentQueries
         + "AND (i.sanitization_version IS DISTINCT FROM @version OR NOT EXISTS (SELECT 1 FROM content.reversal_map m "
         + "WHERE m.item_id = i.id AND m.emptied_at IS NULL)) AND NOT EXISTS (SELECT 1 FROM content.sanitization_rerun_item q WHERE q.item_id = i.id "
         + "AND EXISTS (SELECT 1 FROM content.sanitization_rerun_item o WHERE o.rerun_id = q.rerun_id AND o.state <> 'done')) "
-        + "RETURNING rerun_id) SELECT id FROM target";
+        + "ORDER BY i.id RETURNING rerun_id) SELECT id FROM target";
 
     /// <summary>Concludes as superseded the items not concluded of the requests to another version, answering each item and the version its request reran to.</summary>
     internal const string CloseRerunSuperseded =

@@ -13,7 +13,7 @@ public sealed class CampaignGuardsTests
 
     private const string Opening =
         "INSERT INTO content.campaign (domain_id, taxonomy_version, form, pair_percent, repeat_percent, repeat_days, counts_categories, counts_principal, counts_axes, suggestion, stop, "
-        + "floor_percent, pairable, seed, opened_by) SELECT 1, 'ensaio-1', 'comment', 0, 0, 0, true, false, false, false, 'all_decided', 70, 0, repeat('0', 64), id FROM public.person WHERE name = ";
+        + "floor_percent, pairable, drawn_by, seed, opened_by) SELECT 1, 'ensaio-1', 'comment', 0, 0, 0, true, false, false, false, 'all_decided', 70, 0, 'code', repeat('0', 64), id FROM public.person WHERE name = ";
 
     [DatabaseTheory]
     [InlineData("UPDATE content.campaign SET pair_percent = 10")]
@@ -22,6 +22,7 @@ public sealed class CampaignGuardsTests
     [InlineData("UPDATE content.campaign SET stop_on = stop_on + 1")]
     [InlineData("UPDATE content.campaign SET seed = repeat('1', 64)")]
     [InlineData("UPDATE content.campaign SET pairable = pairable + 1")]
+    [InlineData("UPDATE content.campaign SET drawn_by = 'number'")]
     [InlineData("UPDATE content.campaign SET opened_at = opened_at - interval '1 day'")]
     [InlineData("UPDATE content.campaign SET closed_by = opened_by, pair_percent = 10")]
     [InlineData("UPDATE content.campaign SET closed_by = opened_by, closed_at = opened_at")]

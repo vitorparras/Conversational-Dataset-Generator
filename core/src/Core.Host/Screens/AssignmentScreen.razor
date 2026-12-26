@@ -46,7 +46,7 @@
     {
         <p>@(place == 0 ? "Semente" : $"Semente da repartição {place}") <code>@draw.Seed</code>, de <Moment At="draw.At" />.</p>
     }
-    <p>A conta está descrita na documentação do sorteio.</p>
+    <p>A conta usa @(Board.ByCode ? "o código sorteado" : "o número") de cada item e está descrita na documentação do sorteio.</p>
 </details>
 
 @code {

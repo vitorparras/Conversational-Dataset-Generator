@@ -34,12 +34,13 @@ internal sealed record Redistribution(string Seed, int Left, IReadOnlyDictionary
         var left = await RowsAsync(
             scope, ContentQueries.ReadItemsLeft, of, row => (Item: row.GetInt64(0), Lacking: row.GetInt32(1), Barred: row.GetFieldValue<long[]>(2).ToHashSet()), cancellationToken)
             .ConfigureAwait(false);
+        var names = await AssignmentWriting.DrawnNamesAsync(scope, of, cancellationToken).ConfigureAwait(false);
         var seed = SeedOf(draws[0].Seed, draws.Count);
         var given = codes.Keys.ToDictionary(person => person, _ => new List<long>());
         for (var round = 0; left.Any(item => item.Lacking > round); round++)
         {
             var able = left.Where(item => item.Lacking > round && item.Barred.Count < codes.Count).ToDictionary(item => item.Item, item => item.Barred);
-            foreach (var (person, items) in drawing.Split(seed, codes, able.ToDictionary(item => item.Key, IReadOnlySet<long> (item) => item.Value), 0))
+            foreach (var (person, items) in drawing.Split(seed, codes, able.ToDictionary(item => item.Key, IReadOnlySet<long> (item) => item.Value), 0, names))
             {
                 given[person].AddRange(items);
                 foreach (var item in items)

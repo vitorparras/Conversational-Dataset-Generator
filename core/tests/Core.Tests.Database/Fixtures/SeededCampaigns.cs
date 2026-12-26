@@ -32,7 +32,7 @@ internal static class SeededCampaigns
     private static readonly string[] Cover =
     [
         "INSERT INTO content.campaign (domain_id, taxonomy_version, form, pair_percent, repeat_percent, repeat_days, counts_categories, counts_principal, counts_axes, suggestion, stop, "
-        + "floor_percent, pairable, seed, opened_by) SELECT v.domain_id, v.version, 'comment', 100, 0, 0, true, true, true, true, 'all_decided', 0, 0, repeat('0', 64), (SELECT min(id) FROM public.person) "
+        + "floor_percent, pairable, drawn_by, seed, opened_by) SELECT v.domain_id, v.version, 'comment', 100, 0, 0, true, true, true, true, 'all_decided', 0, 0, 'code', repeat('0', 64), (SELECT min(id) FROM public.person) "
         + "FROM content.taxonomy_version v WHERE NOT EXISTS (SELECT 1 FROM content.campaign WHERE closed_at IS NULL) ORDER BY v.id DESC LIMIT 1",
         $"INSERT INTO content.campaign_person (domain_id, campaign_id, person_id, label) SELECT c.domain_id, c.id, p.id, {Label} FROM content.campaign c CROSS JOIN public.person p "
         + "WHERE c.closed_at IS NULL ON CONFLICT (campaign_id, person_id) DO NOTHING",

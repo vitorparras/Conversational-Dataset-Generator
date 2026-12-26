@@ -42,7 +42,7 @@ public sealed class CampaignAssignments
         await using (transaction.ConfigureAwait(false))
         {
             var scope = transaction.AsCustodyScope();
-            if ((await RowsAsync(scope, ContentQueries.ReadLatestCampaign, [], row => new AssignmentBoard(row.GetInt64(0), row.GetInt32(1), row.IsDBNull(14)), cancellationToken).ConfigureAwait(false))
+            if ((await RowsAsync(scope, ContentQueries.ReadLatestCampaign, [], row => new AssignmentBoard(row.GetInt64(0), row.GetInt32(1), row.IsDBNull(14)) { ByCode = row.GetBoolean(18) }, cancellationToken).ConfigureAwait(false))
                 .SingleOrDefault() is not { } latest)
             {
                 return null;

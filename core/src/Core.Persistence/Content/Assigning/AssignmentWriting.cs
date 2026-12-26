@@ -14,6 +14,11 @@ internal static class AssignmentWriting
 {
     internal const NpgsqlDbType IdentifierArray = (NpgsqlDbType)((int)NpgsqlDbType.Array + (int)NpgsqlDbType.Bigint);
 
+    /// <summary>The name each item of the campaign goes by in its draws.</summary>
+    internal static async Task<Dictionary<long, string>> DrawnNamesAsync(CustodyScope scope, Bound[] of, CancellationToken cancellationToken) =>
+        (await RowsAsync(scope, ContentQueries.ReadDrawnNames, of, row => (Item: row.GetInt64(0), Name: row.GetString(1)), cancellationToken).ConfigureAwait(false))
+            .ToDictionary(item => item.Item, item => item.Name);
+
     /// <summary>
     /// Assigns the items of the campaign to the person, in the order given and after the ones they have, and then the ones among them that come back, under the seed they were drawn from; the
     /// answer of the chain.

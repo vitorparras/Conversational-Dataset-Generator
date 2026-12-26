@@ -7,8 +7,11 @@ namespace Core.Agreement.Tests;
 /// <summary>Who annotates what in a campaign (docs/arquitetura/008-modulo-anotacao.md): the pairs, the share of each person and the order each one works in.</summary>
 public sealed class CampaignDrawTests
 {
-    private const string Seed = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
-    private const string OtherSeed = "ff112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
+    private const string SeedValue = "00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff";
+
+    // By their numbers, as the campaigns opened before the items had a code.
+    private static readonly DrawSeed Seed = new(SeedValue, Enumerable.Range(0, 301).ToDictionary(item => (long)item, item => item.ToString(CultureInfo.InvariantCulture)));
+    private static readonly DrawSeed OtherSeed = Seed with { Value = "ff112233445566778899aabbccddeeff00112233445566778899aabbccddeeff" };
 
     [Fact]
     public void SameSeedGivesTheSameDraw()
@@ -166,6 +169,8 @@ public sealed class CampaignDrawTests
     [Fact]
     public void DrawOfNothingGivenIsRefused()
     {
+        Assert.Throws<ArgumentNullException>("seed", () => CampaignDraw.Of(null!, People(3), Unread(1), 0));
+        Assert.Throws<ArgumentNullException>("seed", () => CampaignDraw.Returning(null!, "BBB-222", Drawn(1), 25));
         Assert.Throws<ArgumentNullException>("drawn", () => CampaignDraw.Returning(Seed, "BBB-222", null!, 25));
         Assert.Throws<ArgumentNullException>("readers", () => CampaignDraw.Pairable(3, null!));
     }
@@ -252,5 +257,5 @@ public sealed class CampaignDrawTests
         drawn.Values.SelectMany(own => own).CountBy(item => item).Where(times => times.Value == 2).Select(times => times.Key).Order();
 
     private static string Digest(string purpose, long item) =>
-        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture, $"{Seed}/{purpose}/{item}"))));
+        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture, $"{SeedValue}/{purpose}/{item}"))));
 }

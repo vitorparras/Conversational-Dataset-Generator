@@ -209,7 +209,7 @@ internal static class CompositionRoot
     internal static SampleReviewDesk DeskOf(NpgsqlDataSource source, int? size, CopyClosing closing, Func<CancellationToken, Task<SampleTextAccess>> texts) =>
         new(new(source, size), new(source), closing, new(source), new(source), texts, size);
     internal static SanitizationSteps StepsOf() =>
-        new([new EncodingRepairStep(new TextBoundaries()), new FormatArtifactStep(new TextBoundaries()), new IdentifierStep(new TextBoundaries()), new DestinationsStep()]);
+        new([new EncodingRepairStep(new TextBoundaries()), new FormatArtifactStep(new TextBoundaries()), new IdentifierStep(new TextBoundaries()), new WrittenDateStep(new TextBoundaries()), new DestinationsStep()]);
     /// <summary>The closed forms of identifier and no other step: the text is kept as typed, so a line another step would take away must be looked at too.</summary>
     internal static Sanitizer FormsOf() => new(new([new IdentifierStep(new TextBoundaries())]), new TextBoundaries());
     internal static Ingestion.Pseudonymizing.PseudonymSwap SwapOf() => new(new TextBoundaries(), (elsewhere, known) => new(new Ingestion.Pseudonymizing.MarkerDraw(), elsewhere, known));

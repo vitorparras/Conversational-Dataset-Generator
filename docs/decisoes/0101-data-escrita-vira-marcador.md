@@ -38,8 +38,9 @@ A regra está em `WrittenDates`, e o passo é `WrittenDateStep`.
   viram `[data]`. Da mensagem que fala de duas datas não se lê mais o intervalo entre elas.
 - **O que não alcança:** feriado e evento nomeado, que também ancoram no calendário; ano sozinho; o
   primeiro dia de "3 e 4 de março"; mês em outra língua, em algarismo romano ou com erro de grafia;
-  dia e mês separados só por espaço, como "12 03"; mês de um algarismo com ano de dois, como "3/24".
-  O feriado e o evento ficam para a auditoria de resíduo.
+  dia e mês separados só por espaço ou quebra de linha, como "12 03", ou por dois pontos finais; data
+  sem separador nenhum, como "120324"; mês e ano curto que também são outra coisa, como "3/24",
+  "03-24" e "mar 24". O feriado e o evento ficam para a auditoria de resíduo.
 - Desfazer custa caro: a reexecução muda texto que já pode ter sido anotado.
 
 ## O que reabre

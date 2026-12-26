@@ -44,6 +44,51 @@ public sealed class GlossaryListTests
         Assert.Contains("zqx-contexto-7", page, StringComparison.Ordinal);
     }
 
+    public static TheoryData<GlossaryEntryCheck, bool, string[]> Checks => new()
+    {
+        { new(GlossaryEntryState.Checking, 0, 0, 0), false, ["Em conferência: ainda não começou"] },
+        { new(GlossaryEntryState.Checking, 1500, 12_400, 0), false, ["Em conferência: 1.500 de 12.400 itens"] },
+        { new(GlossaryEntryState.Refused, 10, 10, 0), false, ["Recusado", GlossaryCheckMark.ExampleFound, "/glossario?trocar=7"] },
+        { new(GlossaryEntryState.Refused, 10, 10, 1), false, ["Recusado", "1 item do material não pôde ser aberto,", "/glossario?trocar=7"] },
+        { new(GlossaryEntryState.Refused, 5000, 5000, 1200), false, ["Recusado", "1.200 itens do material não puderam ser abertos,", "/glossario?trocar=7"] },
+        { new(GlossaryEntryState.Holds, 10, 10, 0), false, ["Valendo"] },
+        { new(GlossaryEntryState.Holds, 10, 10, 0), true, ["Valendo", "Mudança em conferência", GlossaryCheckMark.HoldsMeanwhile] },
+    };
+
+    [Theory]
+    [MemberData(nameof(Checks))]
+    public async Task OnlyTheCurationIsToldHowTheCheckGoes(GlossaryEntryCheck check, bool changing, string[] said)
+    {
+        GlossaryEntry[] entries = [Entries[1] with { Id = 7, Check = check, ChangeInCheck = changing }];
+
+        var curating = await ShownAsync(entries, told: true);
+        var annotating = await ShownAsync(entries, told: false);
+
+        Assert.All(said, text => Assert.Contains(text, curating, StringComparison.Ordinal));
+        Assert.All(said, text => Assert.DoesNotContain(text, annotating, StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(GlossaryEntryState.Checking, 1)]
+    [InlineData(GlossaryEntryState.Refused, 0)]
+    [InlineData(GlossaryEntryState.Holds, 0)]
+    public async Task OnlyTheProgressIsALiveRegion(GlossaryEntryState state, int regions)
+    {
+        var page = await ShownAsync([Entries[1] with { Check = new(state, 1, 2, 0) }], told: true);
+
+        Assert.Equal(regions, page.Split("role=\"status\"").Length - 1);
+    }
+
+    [Theory]
+    [InlineData("ZQX-BETA", 1)]
+    [InlineData("zqx-outro", 2)]
+    public async Task RefusedEntryLeavesTheListOnceItsTermIsWrittenAgain(string later, int listed)
+    {
+        GlossaryEntry[] entries = [Entries[1] with { Id = 9, Term = later }, Entries[1] with { Check = new(GlossaryEntryState.Refused, 1, 1, 0) }];
+
+        Assert.Equal(listed, Listed(await ShownAsync(entries, told: true)));
+    }
+
     [Fact]
     public async Task ReplacedEntryIsListedOnlyWhenAskedAndLeadsToTheOneInForce()
     {
@@ -106,6 +151,9 @@ public sealed class GlossaryListTests
     }
 
     private static Task<string> RenderAsync(bool withReplaced, string? term) => ScreenPattern.RenderAsync(typeof(GlossaryList), Given(new GlossaryList.View(Entries, withReplaced, term)));
+
+    private static Task<string> ShownAsync(GlossaryEntry[] entries, bool told) =>
+        ScreenPattern.RenderAsync(typeof(GlossaryList), Given(new GlossaryList.View(entries, WithReplaced: false, Term: null) { TellsWithheld = told }));
 
     private static Dictionary<string, object?> Given(GlossaryList.View shown) => new(StringComparer.Ordinal) { [nameof(GlossaryList.Shown)] = shown, [nameof(GlossaryList.Action)] = "/zqx" };
 

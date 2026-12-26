@@ -18,14 +18,16 @@ public sealed class GlossaryArgumentGuardTests
         var example = new ExampleCheck(dataSource, new ProtectedContentReader(dataSource, content, new CustodyChain(dataSource)));
 
         Assert.Equal(
-            ["dataSource", "protectedContent", "time", "dataSource", "protectedContent", "example"],
+            ["dataSource", "protectedContent", "time", "dataSource", "protectedContent", "dataSource", "protectedContent", "example"],
             [
                 Assert.Throws<ArgumentNullException>(() => new GlossaryDoubts(null!, content, TimeProvider.System)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new GlossaryDoubts(dataSource, null!, TimeProvider.System)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new GlossaryDoubts(dataSource, content, null!)).ParamName,
-                Assert.Throws<ArgumentNullException>(() => new GlossaryEntries(null!, content, example)).ParamName,
-                Assert.Throws<ArgumentNullException>(() => new GlossaryEntries(dataSource, null!, example)).ParamName,
-                Assert.Throws<ArgumentNullException>(() => new GlossaryEntries(dataSource, content, null!)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new GlossaryEntries(null!, content)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new GlossaryEntries(dataSource, null!)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new GlossaryChecking(null!, content, example)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new GlossaryChecking(dataSource, null!, example)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new GlossaryChecking(dataSource, content, null!)).ParamName,
             ]);
     }
 

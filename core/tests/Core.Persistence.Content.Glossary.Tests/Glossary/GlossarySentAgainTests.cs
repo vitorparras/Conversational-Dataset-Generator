@@ -32,7 +32,7 @@ public sealed class GlossarySentAgainTests
             sessions: 2);
 
         Assert.Equal([GlossaryOutcome.Recorded, GlossaryOutcome.AlreadyRecorded], recordings.Select(recording => recording.Outcome).Order());
-        Assert.Equal((1L, confirmations), (await world.InDomainAsync(1, Count), await world.ScalarAsync(Confirmations)));
+        Assert.Equal((1L, confirmations), (await world.AsSuperuserInDomainAsync(1, Count), await world.ScalarAsync(Confirmations)));
     }
 
     [DatabaseFact]
@@ -50,7 +50,7 @@ public sealed class GlossarySentAgainTests
 
         Assert.Single(recordings, recording => recording.Outcome == GlossaryOutcome.Recorded);
         Assert.Single(recordings, recording => recording.Outcome == GlossaryOutcome.DoubtNotOpen);
-        Assert.Equal(1L, await world.InDomainAsync(1, Count));
+        Assert.Equal(1L, await world.AsSuperuserInDomainAsync(1, Count));
     }
 
     [DatabaseFact]
@@ -62,7 +62,7 @@ public sealed class GlossarySentAgainTests
 
         var again = await world.Glossary.RecordAsync(1, Curator, entry with { Term = " zqx-termo ", CommonMeaning = " " }, Token);
 
-        Assert.Equal((GlossaryOutcome.AlreadyRecorded, 1L), (again.Outcome, await world.InDomainAsync(1, Count)));
+        Assert.Equal((GlossaryOutcome.AlreadyRecorded, 1L), (again.Outcome, await world.AsSuperuserInDomainAsync(1, Count)));
     }
 
     [DatabaseTheory]
@@ -83,7 +83,7 @@ public sealed class GlossarySentAgainTests
             Distinction = Of(nameof(Entry.Distinction)),
         });
 
-        Assert.Equal(2L, await world.InDomainAsync(1, Count));
+        Assert.Equal(2L, await world.AsSuperuserInDomainAsync(1, Count));
 
         string Of(string text) => text == changed ? "zqx-mudado" : (string)typeof(GlossaryDraft).GetProperty(text)!.GetValue(Entry)!;
     }
@@ -99,7 +99,7 @@ public sealed class GlossarySentAgainTests
 
         var recorded = await world.Glossary.RecordAsync(1, other, Entry, Token);
 
-        Assert.Equal((GlossaryOutcome.Recorded, 2L), (recorded.Outcome, await world.InDomainAsync(1, Count)));
+        Assert.Equal((GlossaryOutcome.Recorded, 2L), (recorded.Outcome, await world.AsSuperuserInDomainAsync(1, Count)));
     }
 
     [DatabaseFact]
@@ -107,11 +107,13 @@ public sealed class GlossarySentAgainTests
     {
         await using var world = await ContentWorld.CreateAsync();
         await RecordedAsync(world, Entry);
+        await world.CheckGlossaryAsync();
         await RecordedAsync(world, Entry with { Meaning = "zqx-mudado", Replaces = 1 });
+        await world.CheckGlossaryAsync();
 
         await RecordedAsync(world, Entry);
 
-        Assert.Equal(3L, await world.InDomainAsync(1, Count));
+        Assert.Equal(3L, await world.AsSuperuserInDomainAsync(1, Count));
     }
 
     [DatabaseFact]
@@ -126,7 +128,7 @@ public sealed class GlossarySentAgainTests
 
         await RecordedAsync(world, Entry);
 
-        Assert.Equal(2L, await world.InDomainAsync(1, Count));
+        Assert.Equal(2L, await world.AsSuperuserInDomainAsync(1, Count));
     }
 
     private static async Task RecordedAsync(ContentWorld world, GlossaryDraft draft) =>

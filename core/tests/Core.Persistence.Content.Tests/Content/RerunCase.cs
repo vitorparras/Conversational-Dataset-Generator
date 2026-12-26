@@ -77,7 +77,7 @@ internal sealed class RerunCase
     public GlossaryDoubts Doubts => new(application, custody.Content, TimeProvider.System);
 
     /// <summary>The glossary, sealed with the custody of the case.</summary>
-    public GlossaryEntries Glossary => new(application, custody.Content, new ExampleCheck(application, Reader));
+    public GlossaryEntries Glossary => new(application, custody.Content);
 
     /// <summary>The queue of another worker, over the same database and the same clock.</summary>
     public SanitizationReruns OtherQueue() => new(application, Clock);

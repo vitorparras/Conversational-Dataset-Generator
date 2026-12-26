@@ -51,8 +51,33 @@ internal static class GlossaryScreensEndpoint
         }
 
         var doubts = await DoubtsAsync(context, acting, context.Request.Query[DoubtList.DoubtKey]);
+        var asked = CriteriaScreensEndpoint.ReplacedIn(context.Request.Query[GlossaryCheckMark.ExchangeKey]);
+        if (entries.FirstOrDefault(entry => entry.Id == asked && entry.Check.State == GlossaryEntryState.Refused) is { } refused)
+        {
+            return Exchanging(context, (entries, doubts, FreeTextFindings.View.Clean), refused);
+        }
+
         return Asking(context, (entries, doubts, FreeTextFindings.View.Clean), new GlossaryDraft(doubts.Answering?.Term, null, null, null), GlossaryEntryScreen.Problem.None);
     });
+
+    // The form with the texts of an entry the check refused, for another example. The doubt the entry had answered is open again, and goes with the form by its term.
+    private static RazorComponentResult<ScreenFrame> Exchanging(
+        HttpContext context, (IReadOnlyList<GlossaryEntry> Entries, DoubtList.View Doubts, FreeTextFindings.View Check) read, GlossaryEntry refused)
+    {
+        var doubt = read.Doubts.Open?.FirstOrDefault(open => string.Equals(open.Term, refused.Term, StringComparison.OrdinalIgnoreCase));
+        var draft = new GlossaryDraft(refused.Term, refused.Meaning, refused.Context, refused.Example)
+        {
+            CommonMeaning = refused.CommonMeaning,
+            Distinction = refused.Distinction,
+            Replaces = refused.Replaces?.Id,
+        };
+        return Asking(
+            context,
+            read with { Doubts = read.Doubts with { Asked = read.Doubts.Asked ?? doubt?.Records[0].Id } },
+            draft,
+            refused.Check.FoundTheExample ? GlossaryEntryScreen.Problem.ExampleInTheMaterial : GlossaryEntryScreen.Problem.None,
+            exchanged: true);
+    }
 
     private static Task<IResult> RecordAsync(HttpContext context, [FromServices] CodebookDesk? desk, [FromServices] FreeTextCheck texts) => CriteriaScreensEndpoint.ActingAsync(context, desk, async acting =>
     {
@@ -86,7 +111,7 @@ internal static class GlossaryScreensEndpoint
 
         var entries = await acting.Desk.ReadGlossaryAsync(acting.Author, acting.Domain.Id, context.RequestAborted);
         var problem = entries is null ? GlossaryEntryScreen.Problem.NotRecorded : ProblemOf(check, recording?.Outcome);
-        return Asking(context, (entries ?? [], doubts, check ?? FreeTextFindings.View.Clean), draft, problem, recording?.Unopened ?? 0);
+        return Asking(context, (entries ?? [], doubts, check ?? FreeTextFindings.View.Clean), draft, problem);
     });
 
     private static async Task<DoubtList.View> DoubtsAsync(HttpContext context, CriteriaScreensEndpoint.Acting acting, string? asked) => new(
@@ -106,9 +131,7 @@ internal static class GlossaryScreensEndpoint
         ({ Allows: false }, _) => GlossaryEntryScreen.Problem.Unconfirmed,
         (_, null) => GlossaryEntryScreen.Problem.NotRecorded,
         (_, GlossaryOutcome.NotInForce) => GlossaryEntryScreen.Problem.NotInForce,
-        (_, GlossaryOutcome.ExampleInTheMaterial) => GlossaryEntryScreen.Problem.ExampleInTheMaterial,
         (_, GlossaryOutcome.DoubtNotOpen) => GlossaryEntryScreen.Problem.DoubtNotOpen,
-        (_, GlossaryOutcome.MaterialNotOpened) => GlossaryEntryScreen.Problem.MaterialNotOpened,
         _ => GlossaryEntryScreen.Problem.Incomplete,
     };
 
@@ -125,14 +148,14 @@ internal static class GlossaryScreensEndpoint
         (IReadOnlyList<GlossaryEntry> Entries, DoubtList.View Doubts, FreeTextFindings.View Check) read,
         GlossaryDraft draft,
         GlossaryEntryScreen.Problem problem,
-        int unopened = 0)
+        bool exchanged = false)
     {
         var page = ScreenResult.Of(context, typeof(GlossaryEntryScreen), GlossaryEntryScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(GlossaryEntryScreen.Draft)] = draft,
             [nameof(GlossaryEntryScreen.Refused)] = problem,
-            [nameof(GlossaryEntryScreen.Unopened)] = unopened,
-            [nameof(GlossaryEntryScreen.InForce)] = read.Entries.Where(entry => entry.ReplacedBy is null).ToList(),
+            [nameof(GlossaryEntryScreen.Exchanged)] = exchanged,
+            [nameof(GlossaryEntryScreen.InForce)] = read.Entries.Where(entry => entry is { IsInForce: true, ChangeInCheck: false }).ToList(),
             [nameof(GlossaryEntryScreen.Doubts)] = read.Doubts,
             [nameof(GlossaryEntryScreen.Check)] = read.Check,
             [nameof(GlossaryEntryScreen.Recorded)] = ProvenNotice.IsShown(context, ScreenPaths.Glossary, RecordedMark),

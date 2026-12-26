@@ -115,6 +115,7 @@ public sealed class WrittenDateLimitTests
     [Theory]
     [InlineData("12/03:", "[data]:")]
     [InlineData("1/3:", "[data]:")]
+    [InlineData("1/  3:", "[data]:")]
     [InlineData("12/24:", "[data]:")]
     [InlineData("12/03,", "[data],")]
     [InlineData("3mar", "[data]")]

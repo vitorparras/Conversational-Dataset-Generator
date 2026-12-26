@@ -62,7 +62,7 @@ internal static class WrittenDates
     private const string NoHour = $@"(?=(?:2[5-9]|3[01])|{FullDay}(?:\.{FullMonth}(?:[ ]{{1,3}}(?:a|[aà]s|at[eé])[ ]{{1,3}}|[ ]{{0,3}}-[ ]{{0,3}})(?:2[5-9]|3[01])\.|-{FullMonth}[ ]{{1,3}}(?:a|at[eé])[ ]{{1,3}}{FullDay}-){FullMonth}(?![0-9]))";
 
     /// <summary>What keeps the number after it from being the minutes of an hour, which it is after a colon unless the number before the colon closes another date.</summary>
-    private const string NoMinutes = @"(?<![0-9]h|(?<![0-9]/[0-9]?)[0-9]:)(?!(?<=[0-9]:)[0-9]{1,2}/[0-9]{1,2}:[0-9]{2}(?![0-9/]))";
+    private const string NoMinutes = @"(?<![0-9]h|(?<![0-9][\s*]{0,4}/[\s*]{0,4}[0-9]?)[0-9]:)(?!(?<=[0-9]:)[0-9]{1,2}[\s*]{0,4}/[\s*]{0,4}[0-9]{1,2}:[0-9]{2}(?![0-9]|[\s*]{0,4}/))";
 
     /// <summary>What makes the number before it the whole part of a price or a quantity.</summary>
     private const string Decimals = $"(?:,[0-9]{{2}}(?!{Hours}){Unit})";

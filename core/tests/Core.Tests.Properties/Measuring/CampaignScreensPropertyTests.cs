@@ -170,6 +170,20 @@ public sealed class CampaignScreensPropertyTests
         Assert.DoesNotContain(PassedOver.None, kinds);
     }
 
+    // Drawn once: 162 items less the 116 of one reading and the 27 measured are 19 nobody had read, and less the 17 of the rest told with the last opinion, 2 read since.
+    [Theory]
+    [InlineData(3)]
+    [InlineData(5)]
+    public void FewReadBetweenTheMeasurementAndTheLastOpinionAreNotTold(int limit)
+    {
+        var campaign = WrittenCampaign.Read(
+            0.8864011382626569,
+            "Progress@0.2682755241446745 Opinion@0.5543796529558919 Progress@0.6531902378512361 Agreement@0.8820237691084121 Agreement@1.0522009797871896 Opinion@1.0805461011949176",
+            "5x20:000222 4x20:112222 7x20:000111 1x20:022222 1x20:000011 1x2d0:111111 6x20:011222 3x20:122222 1x20:111222 1x20:000122 2x20:001222 1x2u1:000000 4x20:011111 3x20:012222 3x20:111111 1x20:0aaaaa 3x20:000000 1x2d0:222333 1x2d0:122333 1x2d0:000111 32x10:111111 26x10:000111 29x10:011111 1x11:000000 2x11:011111 1x12:111111 1x10:0aaaaa 9x10:001111 1x10:000011 12x10:000000 1x10:00aaaa");
+
+        Assert.Empty(KindsOf(campaign, limit));
+    }
+
     /// <summary>Told the few items the last measurement has more, no category and no person says which they are.</summary>
     [Fact]
     [Trait("Kind", "Property")]

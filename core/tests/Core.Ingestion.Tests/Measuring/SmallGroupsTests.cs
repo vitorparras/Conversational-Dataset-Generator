@@ -298,6 +298,22 @@ public sealed class SmallGroupsTests
         Assert.False(new SmallGroups(everyoneTwice: true, 5).GivenBackBy([before, after], agreement));
     }
 
+    // Of 100, 60 measured and 20 of one reading leave 20 nobody had read, and later 17 are left: 3 read since. The screen of when they were 101 told nothing, so nobody knows by it that one was emptied.
+    [Theory]
+    [InlineData(17, true)]
+    [InlineData(15, false)]
+    public void ScreenThatToldNothingDoesNotKeepASmallGroupFromBeingFound(int left, bool found)
+    {
+        var silent = new CampaignScreen(new ToldCampaign(39, 20, 39, 101));
+        var before = new CampaignScreen(new ToldCampaign(40, 20, 40, 100, CampaignNumbers.Items));
+        var agreement = new CampaignScreen(new ToldCampaign(60, 20, 60, 100), new MeasuredCounts(60, 0, 20, 0, 0, EveryReplicated: false));
+        var after = new CampaignScreen(new ToldCampaign(80 - left, 20, 80 - left, 100, CampaignNumbers.Items | CampaignNumbers.Rest | CampaignNumbers.Open));
+        var groups = new SmallGroups(everyoneTwice: true, 5);
+
+        Assert.Equal(found, groups.GivenBackBy([before, agreement], after));
+        Assert.Equal(found, groups.GivenBackBy([before, agreement, silent], after));
+    }
+
     // The one item somebody waited for lost its text, and the limit rose since it was told: a campaign with nothing left has no group to give back.
     [Fact]
     public void CampaignLeftWithNothingGivesNoGroupBack()

@@ -38,8 +38,11 @@ public sealed class SmallGroups
         ArgumentNullException.ThrowIfNull(others);
         ArgumentNullException.ThrowIfNull(screen);
 
+        // A screen that told nothing says nothing of its moment either, not even that the total fell since.
+        var telling = others.Where(one => one.Numbers().Any());
+
         // Within a campaign no item comes, and the items decided and the ones read twice only grow: that puts the screens in order.
-        CampaignScreen[] ordered = [.. others.Append(screen).OrderByDescending(one => one.At.Items).ThenBy(one => one.At.Decided + one.At.Twice).ThenBy(one => one.At.Waiting)];
+        CampaignScreen[] ordered = [.. telling.Append(screen).OrderByDescending(one => one.At.Items).ThenBy(one => one.At.Decided + one.At.Twice).ThenBy(one => one.At.Waiting)];
         int[] apart = [.. Enumerable.Range(0, ordered.Length)];
 
         // Two screens of the same counts may be of one moment, or of two with some items gone each way: whoever reads them may take them as either.

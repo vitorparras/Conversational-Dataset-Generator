@@ -7,7 +7,7 @@ namespace Core.Host.Endpoints;
 
 /// <summary>
 /// Verifies the chain of custody against the seal whoever operates brings, in its form in text, and says what that verification protects in the situation the installation declared.
-/// A text that is not a seal is refused with 400, and a body above 1 KiB with 413, before anything runs. A session that already asked within the window of <see cref="VerificationLimit" /> is
+/// A text that is not a seal is refused with 400, and a body above 1 KiB with 413, before anything runs. A session that already asked within the window of <see cref="RepetitionLimit" /> is
 /// refused with 429, with the time to wait, before the chain is read. A route of a live session, reached by the functions that reach the reading of the last verification (policy 006).
 /// </summary>
 internal static class SealVerificationEndpoint
@@ -68,7 +68,7 @@ internal static class SealVerificationEndpoint
     private static IResult TooSoon(HttpContext context, int seconds)
     {
         context.Response.Headers.RetryAfter = seconds.ToString(CultureInfo.InvariantCulture);
-        var reason = $"Uma verificação contra o selo por sessão a cada {(int)VerificationLimit.Window.TotalSeconds} segundos; a cadeia não foi lida. Tente de novo em {seconds} segundos.";
+        var reason = $"Uma verificação contra o selo por sessão a cada {(int)RepetitionLimit.Window.TotalSeconds} segundos; a cadeia não foi lida. Tente de novo em {seconds} segundos.";
         return Results.Problem(reason, statusCode: StatusCodes.Status429TooManyRequests, extensions: new Dictionary<string, object?> { [RetryAfterSeconds] = seconds });
     }
 }

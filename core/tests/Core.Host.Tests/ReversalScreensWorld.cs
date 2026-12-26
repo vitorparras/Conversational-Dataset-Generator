@@ -15,6 +15,7 @@ using Core.Host.Tests.Submissions;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Campaigning;
+using Core.Persistence.Content.Glossary;
 using Core.Persistence.Content.Reporting;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Custody;
@@ -155,6 +156,15 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
 
     /// <summary>A pseudonymized item of the domain with one marker of its own, written as the pseudonymization writes it, by the curator of the case.</summary>
     internal Task<(long Item, string Marker)> ItemAsync() => ItemInAsync(SubmissionWorld.Domain);
+
+    /// <summary>Checks every entry of the first domain that waits, as the worker of the host does.</summary>
+    internal async Task CheckGlossaryAsync()
+    {
+        var checking = new GlossaryChecking(Submissions.DataSource, Submissions.Content, CompositionRoot.ExampleCheckOf(Submissions.DataSource, Submissions.Content));
+        while (await checking.StepAsync(SubmissionWorld.Domain, Token) is not null)
+        {
+        }
+    }
 
     /// <summary>A pseudonymized item of the domain in a batch of its own still open, which the stock does not show.</summary>
     internal async Task<long> ItemOfAnOpenBatchAsync()

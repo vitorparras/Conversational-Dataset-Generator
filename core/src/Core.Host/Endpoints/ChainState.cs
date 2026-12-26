@@ -47,7 +47,7 @@ internal static class ChainState
 
     /// <summary>
     /// Verifies the chain for the session given, against the seal when one is brought, and records the verdict with who asked. A session already within the window of
-    /// <see cref="VerificationLimit" /> is refused before the chain is read, with the time to wait. Neither a limit nor a failure is told apart from "not done" by anything but the answer.
+    /// <see cref="RepetitionLimit" /> is refused before the chain is read, with the time to wait. Neither a limit nor a failure is told apart from "not done" by anything but the answer.
     /// </summary>
     internal static async Task<AskedVerification> VerifyAsync(ChainSources sources, string? session, ChainSeal? seal, CancellationToken cancellationToken)
     {

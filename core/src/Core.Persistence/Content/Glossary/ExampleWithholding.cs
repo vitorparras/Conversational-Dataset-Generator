@@ -34,7 +34,7 @@ public sealed class ExampleWithholding
         (this.dataSource, this.protectedContent) = (dataSource, protectedContent);
     }
 
-    /// <summary>Withholds every example of the domain that occurs, whole, in one of the texts, which must be committed already: an entry written meanwhile looks in them itself.</summary>
+    /// <summary>Withholds every example of the domain that occurs, whole, in one of the texts, which must be committed already: the check of an entry written meanwhile looks in them itself.</summary>
     /// <param name="domainId">The domain the material came into.</param>
     /// <param name="taxonomy">The examples of the taxonomy in force in the domain; none when it has no taxonomy.</param>
     /// <param name="texts">The original and the pseudonymized text of each item that came in, open.</param>

@@ -200,8 +200,9 @@ internal static class CompositionRoot
     internal static EpochRotation RotationOf(NpgsqlDataSource dataSource, ItemKeys keys) => new(dataSource, keys);
     internal static ProtectedContent ContentOf(MasterKeyReading reading, IReadOnlySet<string> known) => new(reading.Labels, KeysOf(reading), known);
     internal static Persistence.Content.Criteria.CriterionDecisions CriteriaOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content);
-    internal static Persistence.Content.Glossary.GlossaryEntries GlossaryOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content, ExampleCheckOf(source, content));
+    internal static Persistence.Content.Glossary.GlossaryEntries GlossaryOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content);
     internal static Persistence.Content.Glossary.ExampleCheck ExampleCheckOf(NpgsqlDataSource source, ProtectedContent content) => new(source, ReadingOf(source, content));
+    internal static Persistence.Content.Glossary.GlossaryChecking GlossaryCheckingOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content, ExampleCheckOf(source, content));
     internal static Persistence.Content.Glossary.ExampleWithholding ExampleWithholdingOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content);
     internal static Persistence.Content.Glossary.GlossaryDoubts DoubtsOf(NpgsqlDataSource source, ProtectedContent content, TimeProvider time) => new(source, content, time);
     internal static MaterialReader MaterialReaderOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content);
@@ -332,6 +333,7 @@ internal static class CompositionRoot
             .AddHostedService(provider => provider.GetRequiredService<ChainVerificationService>())
             .AddHostedService(provider => new SealSendingService(provider))
             .AddHostedService(provider => new ConfigurationInForce(provider))
+            .AddHostedService(provider => new GlossaryCheckService(provider))
             .AddHostedService(provider => new RerunService(provider, new SanitizationRerun(new Sanitizer(StepsOf(), new TextBoundaries()))));
         _ = builder.Services.AddSingleton(provider => provider.GetService<ServiceProvider>()?.GetService<TaxonomiesInForce>() ?? new TaxonomiesInForce());
         _ = builder.Services.AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new DomainListing(source) : null!)

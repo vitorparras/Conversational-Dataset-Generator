@@ -305,6 +305,20 @@ public sealed partial class MeasurementScreensRenderTests
         Assert.All(notices, notice => Assert.Contains(said!, notice.TextContent, StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData(43, "Você pediu uma medição há pouco. Tente de novo em 43 segundos.")]
+    [InlineData(1, "Você pediu uma medição há pouco. Tente de novo em 1 segundo.")]
+    public async Task RequestThatCameTooSoonSaysHowLongToWaitMeasuredOrNot(int wait, string said)
+    {
+        foreach (var view in new[] { Whole, new MeasurementView(Campaign, [], Reliable) })
+        {
+            var page = await ScreenPattern.DocumentAsync(typeof(MeasurementScreen), new Dictionary<string, object?> { [nameof(MeasurementScreen.View)] = view, [nameof(MeasurementScreen.Wait)] = wait });
+
+            Assert.EndsWith(said, Assert.Single(page.QuerySelectorAll(".notice")).TextContent.TrimEnd(), StringComparison.Ordinal);
+            Assert.NotNull(page.QuerySelector("button#medir"));
+        }
+    }
+
     [Fact]
     public async Task CampaignNeverMeasuredOffersToMeasureAndTheOneBefore()
     {

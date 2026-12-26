@@ -82,7 +82,9 @@ se apaga; para trocá-la, grava-se outra que aponta a anterior.
 O **verbete** do glossário é de um domínio: o termo, o sentido que ele tem ali, o contexto em que
 aparece e um exemplo sintético; quando o uso comum dá outro sentido ao termo, esse sentido e a
 distinção entre os dois. Guarda quem escreveu e o instante em que o banco o gravou, e cresce e se
-substitui como a decisão de critério.
+substitui como a decisão de critério. Guarda também o estado da conferência do exemplo, que é em
+conferência, valendo ou recusado, e até que item ela foi: é a única parte que muda, e só o sistema
+a muda. O recusado não ocupa o lugar do que ele substituiria.
 
 A **dúvida** de glossário é a palavra que quem anota não entendeu em um item: a palavra cifrada, o
 item, quem registrou e o instante em que o banco a gravou. O verbete escrito a partir dela a

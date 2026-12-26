@@ -1,10 +1,10 @@
 namespace Core.Host;
 
 /// <summary>
-/// How often a session may ask for the verification against the seal, which reads the whole chain: one in each window, counted by the clock of the host and kept in its memory, so a restart
-/// clears it. A session is told how long to wait, and a session that waits does not make another wait.
+/// How often a session may ask for one act that costs the host a long read: once in each window, counted by the clock of the host and kept in its memory, so a restart clears it. Each act has a
+/// limit of its own. A session is told how long to wait, and a session that waits does not make another wait.
 /// </summary>
-internal sealed class VerificationLimit
+internal sealed class RepetitionLimit
 {
     internal static readonly TimeSpan Window = TimeSpan.FromSeconds(60);
 

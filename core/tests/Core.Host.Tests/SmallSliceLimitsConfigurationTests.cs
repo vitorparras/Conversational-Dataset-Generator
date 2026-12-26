@@ -7,6 +7,7 @@ namespace Core.Host.Tests;
 /// The serving host does not start without the limit of the small slice of each domain: the key absent, an entry that is not a name and a whole number from one, or a name repeated are
 /// refused naming the key, and a domain of the database with no entry is refused at the start naming the domain. The migration mode, which shows no count, does not ask for it.
 /// </summary>
+[Trait("Category", "Database")]
 public sealed class SmallSliceLimitsConfigurationTests
 {
     [Fact]
@@ -72,7 +73,6 @@ public sealed class SmallSliceLimitsConfigurationTests
         Assert.Equal(["zqx-c", "zqx-b"], MetricsConfiguration.Missing(["zqx-c", "zqx-a", "zqx-b"], limits));
     }
 
-    [Trait("Category", "Database")]
     [DatabaseFact]
     public async Task SmallSliceLimitIsRequiredPerDomainAtStart()
     {

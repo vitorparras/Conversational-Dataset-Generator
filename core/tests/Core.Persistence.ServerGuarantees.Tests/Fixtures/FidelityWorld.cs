@@ -57,7 +57,10 @@ internal sealed class FidelityWorld : IAsyncDisposable
     public CriterionDecisions Criteria => new(DataSource, custody.Content);
 
     /// <summary>The glossary, sealed with the custody of the world.</summary>
-    public GlossaryEntries Glossary => new(DataSource, custody.Content, new ExampleCheck(DataSource, Reader));
+    public GlossaryEntries Glossary => new(DataSource, custody.Content);
+
+    /// <summary>The queue of the entries still to be checked against the material.</summary>
+    public GlossaryChecking Checking => new(DataSource, custody.Content, new ExampleCheck(DataSource, Reader));
 
     /// <summary>The doubts about a term, sealed with the custody of the world.</summary>
     public GlossaryDoubts Doubts => new(DataSource, custody.Content, TimeProvider.System);

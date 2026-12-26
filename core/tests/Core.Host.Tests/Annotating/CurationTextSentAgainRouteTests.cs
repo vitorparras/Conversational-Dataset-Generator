@@ -80,11 +80,11 @@ public sealed class CurationTextSentAgainRouteTests
         Assert.Equal((HttpStatusCode.SeeOther, "1"), (again.Status, await world.ScalarAsync("SELECT count(*)::text FROM content.glossary_entry")));
         Assert.DoesNotContain(GlossaryEntryScreen.AlreadyInForce, before, StringComparison.Ordinal);
         Assert.Contains(GlossaryEntryScreen.AlreadyInForce, page, StringComparison.Ordinal);
-        Assert.DoesNotContain("Verbete registrado", page, StringComparison.Ordinal);
+        Assert.DoesNotContain(GlossaryEntryScreen.RecordedSaid, page, StringComparison.Ordinal);
         Assert.All(unproven, answer =>
         {
             Assert.Equal(HttpStatusCode.OK, answer.Status);
-            Assert.DoesNotContain("Verbete registrado", answer.Page, StringComparison.Ordinal);
+            Assert.DoesNotContain(GlossaryEntryScreen.RecordedSaid, answer.Page, StringComparison.Ordinal);
             Assert.DoesNotContain(GlossaryEntryScreen.AlreadyInForce, answer.Page, StringComparison.Ordinal);
         });
     }

@@ -11,22 +11,21 @@ namespace Core.Persistence.Tests.Glossary;
 [Trait("Category", "Database")]
 public sealed class ExampleCheckAnswerTests
 {
-    private const long Curator = 3;
     private const string Newer = "ensaio-2";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [DatabaseFact]
-    public async Task TextUnderAKeyDeclaredLostStopsTheExampleFromBeingWritten()
+    public async Task TextUnderAKeyDeclaredLostIsCountedAsNotOpenedForTheExampleOfAnEntry()
     {
         await using var world = await ContentWorld.CreateAsync();
         _ = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("texto bruto sintetico zqx"), Token);
         Assert.True(KeyLossScope.TryRead("texto-bruto/1/v1", out var scope));
         Assert.Equal(CustodyOutcome.Appended, (await new CustodyChain(world.DataSource).AppendAsync(CustodyEvent.KeyLossDeclared(scope!, KeyLossAttempts.SafekeepingCopy), Token)).Outcome);
 
-        var refusal = await new ExampleCheck(world.DataSource, world.Reader).RefusalAsync(1, Curator, "exemplo zqx ausente", [], Token);
+        var after = await new ExampleCheck(world.DataSource, world.Reader).LookOnAsync(1, "exemplo zqx ausente", new(0, 0, 0, 0), Token);
 
-        Assert.Equal(new GlossaryRecording(GlossaryOutcome.MaterialNotOpened, 1), refusal);
+        Assert.Equal((false, true, 1, 1, 1), (after.Found, after.IsWhole, after.Checked, after.Total, after.Unopened));
     }
 
     [DatabaseFact]

@@ -1,3 +1,4 @@
+using Core.Host.Endpoints;
 using Core.Host.Screens;
 using Core.Persistence.Content.Glossary;
 
@@ -41,6 +42,39 @@ public sealed class GlossaryEntryScreenTests
         var notice = Assert.Single(page.QuerySelectorAll(".notice"));
         Assert.Equal("status", notice.GetAttribute("role"));
         Assert.Contains(GlossaryEntryScreen.AlreadyInForce, notice.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task EntryRecordedIsSaidToHoldOnlyAfterItsCheckAndLeadsToWhereItIsFollowed()
+    {
+        var page = await ScreenPattern.DocumentAsync(typeof(GlossaryEntryScreen), new Dictionary<string, object?>
+        {
+            [nameof(GlossaryEntryScreen.Draft)] = new GlossaryDraft(null, null, null, null),
+            [nameof(GlossaryEntryScreen.Refused)] = GlossaryEntryScreen.Problem.None,
+            [nameof(GlossaryEntryScreen.InForce)] = Array.Empty<GlossaryEntry>(),
+            [nameof(GlossaryEntryScreen.Recorded)] = true,
+        });
+
+        var notice = Assert.Single(page.QuerySelectorAll(".notice"));
+        Assert.Equal("status", notice.GetAttribute("role"));
+        Assert.Contains(GlossaryEntryScreen.RecordedSaid, notice.TextContent, StringComparison.Ordinal);
+        Assert.Equal(ScreenPaths.Codebook, notice.QuerySelector("a")?.GetAttribute("href"));
+    }
+
+    [Fact]
+    public async Task EntryRefusedOpensTheFormByItsNameWithItsTextsAndTheExampleToWrite()
+    {
+        var page = await ScreenPattern.DocumentAsync(typeof(GlossaryEntryScreen), new Dictionary<string, object?>
+        {
+            [nameof(GlossaryEntryScreen.Draft)] = new GlossaryDraft("zqx-termo", "zqx-sentido", "zqx-contexto", string.Empty),
+            [nameof(GlossaryEntryScreen.Refused)] = GlossaryEntryScreen.Problem.ExampleInTheMaterial,
+            [nameof(GlossaryEntryScreen.InForce)] = Array.Empty<GlossaryEntry>(),
+            [nameof(GlossaryEntryScreen.Exchanged)] = true,
+        });
+
+        Assert.Equal(GlossaryCheckMark.Exchange, page.QuerySelector("h1")?.TextContent);
+        Assert.Equal("zqx-sentido", page.QuerySelector($"#{GlossaryEntryScreen.MeaningField}")?.TextContent.Trim());
+        Assert.Contains("ocorre no material", page.QuerySelector($"#{GlossaryEntryScreen.ExampleField}-erro")?.TextContent, StringComparison.Ordinal);
     }
 
     [Theory]

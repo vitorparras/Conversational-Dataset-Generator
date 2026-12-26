@@ -27,21 +27,8 @@ public sealed class RerunRestartTests
         var (rerun, concluded, left) = await StoppedHalfwayAsync(world, cancellationToken);
         var address = HostProcess.FreeAddress();
         using var custody = new CustodyFiles();
-        var built = HostInstallation.Built(address);
-        var installation = built with
-        {
-            Environment = MigratedDatabase.VariablesOf(world.Submissions.Database),
-            ProvidesMasterKey = false,
-            Arguments =
-            [
-                .. built.Arguments,
-                $"--MasterKey:File={custody.WriteText("key", Convert.ToBase64String(SubmissionWorld.KeyBytes()) + "\n")}",
-                $"--MasterKey:LabelsFile={custody.WriteText("labels", string.Concat(ReversalScreensWorld.Labels.Select(label => label + "\n")))}",
-                $"--MasterKey:EpochsFile={CustodyFiles.Shared.EpochsPath}",
-            ],
-        };
 
-        using (await HostProcess.StartAsync(installation, address, HostProcess.StartupTimeout, cancellationToken))
+        using (await HostProcess.StartAsync(world.Submissions.Installed(address, custody), address, HostProcess.StartupTimeout, cancellationToken))
         {
             await UntilNothingWaitsAsync(world, rerun);
         }

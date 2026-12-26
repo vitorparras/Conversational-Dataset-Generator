@@ -61,17 +61,16 @@ SonarCloud estão zerados nesse commit. A fase só será declarada concluída de
   mutação, segurança e construção, e não os testes comuns nem o navegador. A parte mais longa levou
   19,5 dos 20 minutos do teto, então um corte por tempo ainda pode acontecer. Não substitui a
   execução manual citada acima.
-- Medir e emitir parecer não têm limite de repetições. O risco e quando criar o limite estão no
-  [modelo de ameaça](../arquitetura/023-modelo-de-ameaca.md).
+- Medir e emitir parecer fecharam a fase sem limite de repetições. O limite veio na fase 9 (#1563) e
+  está no [modelo de ameaça](../arquitetura/023-modelo-de-ameaca.md).
 - Números que as telas somadas devolviam: corrigidos quatro casos (#1561). O item esvaziado (#1550),
   as poucas divergências ainda abertas (#1549) e a repetida que divergiu e já fora resolvida (#1558)
   passam a se esconder. O andamento deixa de mostrar a proporção declarada (#1554). O custo e o que
   ainda sobra estão na [0098](../decisoes/0098-item-esvaziado-e-proporcao-no-andamento.md).
 
-**Antes do uso real, a #1499 tem de estar concluída** ([fase 9](009-exportacao.md)): gravar um
-verbete confere o exemplo contra todos os itens do domínio, e os 10 segundos aceitos para isso
-cobrem cerca de 670 itens, número estimado e não medido. O volume esperado é de
-milhares por domínio.
+**Antes do uso real, a #1499 tem de estar concluída** ([fase 9](009-exportacao.md)): a conferência
+do exemplo do verbete já corre em segundo plano, e falta medir a gravação com 1 mil e 30 mil itens,
+o volume esperado por domínio, contra os 10 segundos aceitos.
 
 Ficam também para a fase 9 a tela de marcar o trecho (#1474), sem a qual a medição guardada deixa as
 anotações de trecho fora, contadas; o item não decidível na exportação (#1506); o tempo do envio de

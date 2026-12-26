@@ -64,6 +64,12 @@ internal static class WrittenDates
     /// <summary>What keeps the number after it from being the minutes of an hour, which it is after a colon unless the number before the colon closes another date.</summary>
     private const string NoMinutes = @"(?<![0-9]h|(?<![0-9][\s*]{0,4}/[\s*]{0,4}[0-9]?)[0-9]:)(?!(?<=[0-9]:)[0-9]{1,2}[\s*]{0,4}/[\s*]{0,4}[0-9]{1,2}:[0-9]{2}(?![0-9]|[\s*]{0,4}/))";
 
+    /// <summary>What makes the number after it the decimals of another, which it is after a comma or a dot unless the number before them closes another date.</summary>
+    private const string Tenths = @"(?<![-/][\s*]{0,4}[0-9]?)[0-9][.,]";
+
+    /// <summary>What closes a range of hours without "das", as in "8/18:30", and no second date after a colon.</summary>
+    private const string EndingHour = @"(?:(?<=[01][0-9]|2[0-3]):[0-5][0-9](?![0-9]|[\s*]{0,4}/))";
+
     /// <summary>What makes the number before it the whole part of a price or a quantity.</summary>
     private const string Decimals = $"(?:,[0-9]{{2}}(?!{Hours}){Unit})";
 
@@ -96,7 +102,10 @@ internal static class WrittenDates
     private const string SpacedYear = $@"[ ]{{1,3}}(?!{FullDay}{ToMonth}{Named}){ShortYear}";
     private const string ShortYearInWords = $@"(?>{Tens}(?:\s{{1,3}}e\s{{1,3}}{Ones})?)(?!\p{{L}}|{Unit})";
 
-    /// <summary>The year after the name of a month; two digits after spaces alone make one only when the month reads as no other word or follows its day.</summary>
+    /// <summary>What begins at two digits and is another date, whose day or month they are, and not the year of the month before them.</summary>
+    private const string OtherDate = $@"(?:{FullDay}{ToMonth}{Named}|{FullDay}{Of}(?:{Month}(?![0-9])|{MonthInWords}(?!\p{{L}}))|{FullMonth}(?:{Of}|{Split}){Year}|{FullDay}[ ]{{1,3}}{Month}[ ]{{1,3}}{Year}|{FullDay}[ ]{{0,3}}(?<own>[-.|_\\])\s{{0,3}}{Month}[ ]{{0,3}}\k<own>\s{{0,3}}(?:[0-9]{{4}}|[0-9]{{2}}(?!{Unit}))(?![0-9])|{FullDay}[\s*]{{0,4}}/[\s*]{{0,4}}{Month}(?![0-9]|{DayMonthUnit})|{FullDay}(?:[ ]{{0,3}}(?:[-|_\\]|--|//)[ ]{{0,3}}|\.|[ ]\.[ ]){FullMonth}(?![0-9]|[ ]{{0,3}}/[ ]{{0,3}}[0-9]))";
+
+    /// <summary>The year after the name of a month.</summary>
     private const string ToYear = $@"(?:(?:{Of}|(?:\s|{Mark}|[,:*~()'’]){{0,4}}){LongYear}|(?:{Of}|[ ]{{0,3}}(?:{Mark}|['’])\s{{0,3}})(?!{FullDay}{Of}{Named}){ShortYear}|{Of}{ShortYearInWords})";
 
     /// <summary>The dates of three fields in numbers.</summary>
@@ -111,8 +120,10 @@ internal static class WrittenDates
         (?!24/7/365){Day}[ ]{{0,3}}/\s{{0,3}}{Month}/(?:(?<year>{Year})[0-9]+|[0-9]+)
         | {NoMinutes}(?<!{Priced})(?!24[\s*]{{0,4}}/[\s*]{{0,4}}7(?![0-9])){Day}[\s*]{{0,4}}/[\s*]{{0,4}}{Month}(?!{DayMonthUnit}|{Minutes})
         | {NoMinutes}(?<!{Priced}){FullMonth}/[0-9]{{2}}(?!{FractionUnit}|{Minutes})
+        | {NoMinutes}(?<!{Priced}|{Tenths}){Month}[\s*]{{0,4}}/[\s*]{{0,4}}(?!{OtherDate})[0-9]{{2}}(?!{FractionUnit}|{Minutes}|{EndingHour})
         | (?<![0-9][:h]|{PricedRange})(?:(?<![0-9]\.)(?:{NoHour}|(?<!{At}|{AtRange})){FullDay}(?:\.|[ ]\.[ ]){FullMonth}|(?<![0-9][-.])(?:{NoHour}|(?<!{At})){FullDay}[ ]{{0,3}}-[ ]{{0,3}}{FullMonth})(?!\.[0-9]|:[0-9]{{1,2}}(?![0-9h])|{Decimals}|{Unit}|{PartOfDay})
         | {FullDay}(?:[ ]{{0,3}}[|_\\][ ]{{0,3}}|//|--){FullMonth}
+        | (?<![0-9][-.:h]|{Tenths}|{At}|{AtRange}|{PricedRange}){FullMonth}(?:[ ]{{0,3}}[-|_\\][ ]{{0,3}}|//|--)(?!{OtherDate})[0-9]{{2}}(?![-.][0-9]|:[0-9]{{1,2}}(?![0-9h])|,[0-9]{{2}}(?!{Hours}|[0-9]|[ ]{{0,3}}[-/])|{Unit}|{PartOfDay})
         | (?<![0-9][.,])(?:{Day}{Of})?{Month}{Of}{Year}
         | {Month}{Split}{Year}
         | {Year}(?:{Split}{FullMonth}|/{Month})";
@@ -122,7 +133,7 @@ internal static class WrittenDates
         (?:(?<![0-9]){Day}{ToMonth}|{DayInWords}(?:{Of}|[ ]{{0,3}}[-/]\s{{0,3}})){Named}(?:{ToYear}|{SpacedYear})?
         | (?:(?<![0-9]){Day}{Of}|{DayInWords}(?:{Of}|[ ]{{0,3}}/\s{{0,3}}))(?:{Month}(?![0-9]|[oa](?!\p{{L}})|/{Month}(?![0-9]))|{MonthInWords}(?!\p{{L}}))(?:{Of}(?:{LongYear}|{ShortYear}))?(?!\.?[°ºª]|{Unit}|{Of}{Named})
         | (?<![0-9]){Year}(?:{Split}{Named}(?:{Split}{Day}(?![0-9]))?|,?[ ]{{1,3}}{Named}(?<=\p{{L}}{{4}}))
-        | (?<!\p{{L}}){Named}(?:[ ]{{1,3}}{Day},?\s{{1,3}}{Year}(?![0-9])|{ToYear}|(?<=\p{{L}}{{4}}|jan|fev|abr|jun|jul|ago|nov){SpacedYear})";
+        | (?<!\p{{L}}){Named}(?:[ ]{{1,3}}{Day},?\s{{1,3}}{Year}(?![0-9])|{ToYear}|(?:(?<=\p{{L}}{{4}}|jan|fev|abr|jun|jul|ago|nov)|(?<!{At}dez)(?![ ]{{1,3}}{OtherDate})){SpacedYear})";
 
     // Not a generated expression, whose code turns the banned-symbol rule off; and no time limit, which would refuse a text by the load of the machine, since the reading is linear.
     private static readonly Regex Written = new(

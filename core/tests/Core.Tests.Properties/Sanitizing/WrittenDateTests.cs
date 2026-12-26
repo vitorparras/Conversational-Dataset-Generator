@@ -16,7 +16,7 @@ public sealed class WrittenDateTests
     /// <summary>The marks between the fields of a date, the usual and the odd, and none that shows.</summary>
     private static readonly Gen<string> Marks = Gen.OneOf("/", "-", ".", " / ", "\u2044", "\u2215", "\u2011", "\u2013", "\u2024", "\u00B7", "/\u200B", "\u2060-", " \u200D/");
 
-    private static readonly Gen<string> Dates = Gen.Select(Gen.Int[1, 31], Gen.Int[1, 12], Gen.Int[1950, 2049], Marks, Gen.Int[0, 8], Date);
+    private static readonly Gen<string> Dates = Gen.Select(Gen.Int[1, 31], Gen.Int[1, 12], Gen.Int[1950, 2049], Marks, Gen.Int[0, 11], Date);
 
     /// <summary>What is no date: words, signal, hours, a year, prices and the days of the week.</summary>
     private static readonly Gen<string> Others = Gen.OneOf(
@@ -63,6 +63,9 @@ public sealed class WrittenDateTests
         5 => string.Create(CultureInfo.InvariantCulture, $"{day} de {Months[month - 1]}"),
         6 => string.Create(CultureInfo.InvariantCulture, $"{day} de {Months[month - 1]} de {year}"),
         7 => string.Create(CultureInfo.InvariantCulture, $"{day:00}{mark}{Months[month - 1][..3]}{mark}{year}"),
+        8 => string.Create(CultureInfo.InvariantCulture, $"{month}/{year % 100:00}"),
+        9 => string.Create(CultureInfo.InvariantCulture, $"{month:00}-{year % 100:00}"),
+        10 => string.Create(CultureInfo.InvariantCulture, $"{Months[month - 1][..3]} {year % 100:00}"),
         _ => string.Create(CultureInfo.InvariantCulture, $"{Months[month - 1]} de {year}"),
     };
 

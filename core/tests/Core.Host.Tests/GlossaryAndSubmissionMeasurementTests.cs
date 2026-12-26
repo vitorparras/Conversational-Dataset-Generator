@@ -4,6 +4,7 @@ using System.Text;
 using Core.Host.Submissions;
 using Core.Host.Tests.Submissions;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Criteria;
 using Core.Persistence.Content.Glossary;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Custody;
@@ -16,7 +17,7 @@ namespace Core.Host.Tests;
 
 /// <summary>
 /// A measurement, run by hand: how long a submission of five hundred items takes with the glossary empty and full, and how long an entry takes to be recorded, checked and sent again
-/// over a domain of the size given. It prints one line per time and judges none. Over the code of production, a throwaway database and synthetic text, with connections pooled as in
+/// over a domain of the size given, and how long a new entry and a new decision of criterion take to be recorded by who has as many in force as given. It prints one line per time and judges none. Over the code of production, a throwaway database and synthetic text, with connections pooled as in
 /// production and without the time of the language service, which another process answers for.
 /// Run: dotnet run --configuration Release --project core/tests/Core.Host.Tests -- --explicit only --filter-class "*GlossaryAndSubmissionMeasurementTests" --show-live-output on
 /// </summary>
@@ -51,12 +52,23 @@ public sealed class GlossaryAndSubmissionMeasurementTests(ITestOutputHelper outp
         return MeasureTheEntryAsync(items, Together, Times);
     }
 
+    [DatabaseTheory(Explicit = true)]
+    [InlineData(10)]
+    [InlineData(100)]
+    [InlineData(1_000)]
+    public Task NewTextOfWhoHasThisManyInForce(int inForce)
+    {
+        AssertOptimized();
+        return MeasureTheNewTextAsync(inForce, Times);
+    }
+
     /// <summary>The one the CI runs, over a handful of items: the program still works when someone needs it.</summary>
     [DatabaseFact]
     public async Task ProgramRunsToItsEndOverAFewItems()
     {
         await MeasureTheSubmissionAsync(entries: 2, together: 2, times: 1);
         await MeasureTheEntryAsync(items: 4, together: 2, times: 1);
+        await MeasureTheNewTextAsync(inForce: 2, times: 1);
     }
 
     private async Task MeasureTheSubmissionAsync(int entries, int together, int times)
@@ -105,6 +117,27 @@ public sealed class GlossaryAndSubmissionMeasurementTests(ITestOutputHelper outp
         for (var time = 1; time <= times; time++)
         {
             await SayTheResendAsync(world, Entry("ausente-1", "zqx exemplo ausente"), $"itens={items};vez={time}");
+        }
+    }
+
+    /// <summary>A new text is the worst case: every one the person has in force is opened to be compared with it. The domain has no item, so the check of the example takes no part in it.</summary>
+    private async Task MeasureTheNewTextAsync(int inForce, int times)
+    {
+        await using var world = await World.CreateAsync();
+        var criteria = new CriterionDecisions(world.Source, world.Content);
+        for (var text = 1; text <= inForce + times; text++)
+        {
+            var name = $"{text}";
+            var (entry, _) = await TimedAsync(world, () => RecordedAsync(world, Entry(name, "zqx exemplo ausente")));
+            Assert.Equal(GlossaryEntryState.Holds, (await CheckAsync(world)).State);
+            var decided = CriterionOutcome.NotCuration;
+            var (criterion, _) = await TimedAsync(world, async () =>
+                decided = await criteria.RecordAsync(SubmissionWorld.Domain, Curator, new CriterionDraft($"zqx-pergunta-{name}", "zqx-decisao", "zqx-motivo"), Token));
+            Assert.Equal(CriterionOutcome.Recorded, decided);
+            if (text > inForce)
+            {
+                Say($"texto-novo;em-vigor={text - 1};verbete={Seconds(entry)};criterio={Seconds(criterion)}");
+            }
         }
     }
 

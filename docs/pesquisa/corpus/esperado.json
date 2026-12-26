@@ -52,7 +52,8 @@
         {"mensagem": "m4", "texto": "😂", "tipo": "sinal", "destino": "preservar"},
         {"mensagem": "m5", "texto": "kkkk", "tipo": "sinal", "destino": "preservar"},
         {"mensagem": "m5", "texto": "NOME_I", "tipo": "PERSON", "destino": "pseudonimizar", "referente": "p2"},
-        {"mensagem": "m5", "texto": "12/03", "tipo": "data", "destino": "remover"}
+        {"mensagem": "m5", "texto": "12/03", "tipo": "data", "destino": "remover"},
+        {"mensagem": "m5", "texto": "mar 24", "tipo": "data", "destino": "remover"}
       ]
     }
   ]

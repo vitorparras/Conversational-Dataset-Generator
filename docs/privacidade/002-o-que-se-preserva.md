@@ -34,7 +34,8 @@ A **referência geográfica genérica** — tipo de lugar. O endereço exato, n�
 A combinação que singulariza um evento. Data exata, local exato e papel, juntos no mesmo trecho,
 identificam mesmo com todos os nomes substituídos; quando os três coexistem, generaliza-se o local.
 
-A data escrita no texto, que vira `[data]` ([0101](../decisoes/0101-data-escrita-vira-marcador.md)).
+A data escrita no texto, inclusive o mês e ano curtos, como "3/24" e "mar 24", que vira `[data]`
+([0101](../decisoes/0101-data-escrita-vira-marcador.md)).
 
 A citação literal e longa de documento, que costuma trazer identificador no meio do texto corrido e
 escapa do detector justamente por não parecer nome.

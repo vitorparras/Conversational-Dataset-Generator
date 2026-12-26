@@ -5,4 +5,5 @@ namespace Core.Annotation;
 /// <param name="File">The name of the file it was read from.</param>
 /// <param name="Digest">The SHA-256 of the file, in lowercase hexadecimal.</param>
 /// <param name="Taxonomy">The taxonomy.</param>
-public sealed record TaxonomyInForce(TaxonomyDomain Domain, string File, string Digest, Taxonomy Taxonomy);
+/// <param name="Document">The text of the file, whole.</param>
+public sealed record TaxonomyInForce(TaxonomyDomain Domain, string File, string Digest, Taxonomy Taxonomy, string Document);

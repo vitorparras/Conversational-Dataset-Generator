@@ -16,14 +16,14 @@ public sealed class TaxonomyRowsTests
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task RowKeepsEveryCategoryWithItsParentEveryAxisValueAndEveryReason()
+    public async Task RowKeepsEveryCategoryWithItsParentEveryAxisValueEveryReasonAndTheFile()
     {
         var kept = await LoadedAsync();
 
         var row = CodebookParts.RowOf(kept.Of(1)!);
 
         Assert.Equal(
-            new TaxonomyVersionRow(1, "zqx-domain-a", "ensaio-1", kept.Of(1)!.Digest, "zqx-cat-a\nzqx-cat-a/zqx-cat-a1\nzqx-cat-b", "zqx-eixo/baixo\nzqx-eixo/alto", "contexto-insuficiente\nfora-da-taxonomia", TaxonomyComparison.DigestsOf(kept.Of(1)!.Taxonomy)),
+            new TaxonomyVersionRow(1, "zqx-domain-a", "ensaio-1", kept.Of(1)!.Digest, "zqx-cat-a\nzqx-cat-a/zqx-cat-a1\nzqx-cat-b", "zqx-eixo/baixo\nzqx-eixo/alto", "contexto-insuficiente\nfora-da-taxonomia", TaxonomyComparison.DigestsOf(kept.Of(1)!.Taxonomy), Document: File.ReadAllText(Path.Combine(TaxonomyFiles.Folder, "zqx-domain-a.json"))),
             row);
     }
 

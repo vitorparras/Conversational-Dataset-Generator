@@ -23,6 +23,7 @@
     <ProjectReference Include="..\Core.Agreement\Core.Agreement.csproj" />
     <ProjectReference Include="..\Core.Annotation\Core.Annotation.csproj" />
     <ProjectReference Include="..\Core.Boundary\Core.Boundary.csproj" />
+    <ProjectReference Include="..\Core.Export\Core.Export.csproj" />
     <ProjectReference Include="..\Core.Ingestion\Core.Ingestion.csproj" />
     <ProjectReference Include="..\Core.Persistence\Core.Persistence.csproj" />
     <ProjectReference Include="..\Core.Platform\Core.Platform.csproj" />

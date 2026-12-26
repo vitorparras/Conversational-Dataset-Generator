@@ -46,6 +46,15 @@ public sealed class WrittenDateLimitTests
     [InlineData("R$ 10,12 de 2024")]
     [InlineData("2 do 5º andar")]
     [InlineData("em 2024 dez pessoas")]
+    [InlineData("R$ 5,10-12,90 e R$ 5,10/12,90")]
+    [InlineData("R$ 10.12-11.12 e R$ 10.12 a 11.12")]
+    [InlineData("nota 7,5/10 e 1.234,10/12")]
+    [InlineData("R$ 10.12/11.12")]
+    [InlineData("14:10/12:30, das 8:05/9:30, 14h10/12")]
+    [InlineData("10.00, 00.10, 32.12, 10.13")]
+    [InlineData("10 - 12 anos, 3 do 10a zqx, 08.10 da manhã, das 10.10 a 11.10")]
+    [InlineData("foram 12. 03 zqx")]
+    [InlineData("faixa 03-24, 120324")]
     public void WhatIsNotADateStays(string raw) => Assert.Equal(raw, Replaced(raw).Text);
 
     [Theory]
@@ -71,6 +80,12 @@ public sealed class WrittenDateLimitTests
     [InlineData("dia 12.03 R$ 50", "dia [data] R$ 50")]
     [InlineData("12/03hoje", "[data]hoje")]
     [InlineData("às 10-12 e 15.03", "às 10-12 e [data]")]
+    [InlineData("12/03/2024-10-12", "[data]-[data]")]
+    [InlineData("12/03,13/03", "[data],[data]")]
+    [InlineData("mar/99 mar/99 mar/99", "[data] [data] [data]")]
+    [InlineData("jan/24 fev/24 mar/24", "[data] [data] [data]")]
+    [InlineData("3 de março-14 de abril", "[data]-[data]")]
+    [InlineData("1 do um1 do um1 do um", "[data][data][data]")]
     public void OnlyTheDateLeaves(string raw, string expected) => Assert.Equal(expected, Replaced(raw).Text);
 
     [Theory]

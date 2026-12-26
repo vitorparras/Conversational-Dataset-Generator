@@ -21,6 +21,8 @@ internal static partial class WrittenDates
     /// <summary>How far a letter of full width stands from the plain one.</summary>
     private const int FullWidth = 0xFEE0;
 
+    private const int MostReads = 16;
+
     private const string Replaced = "[data]";
 
     private const string Day = @"(?:3[01]|[12][0-9]|0?[1-9])(?:[ ]?\.?[°ºª]|[oa](?!\p{L}))?";
@@ -33,11 +35,8 @@ internal static partial class WrittenDates
     /// <summary>One mark between two fields, with the spaces around it.</summary>
     private const string Split = $@"[ ]{{0,3}}{Mark}\s{{0,3}}";
 
-    /// <summary>One or two marks, or spaces alone, which only a year of four digits makes a date.</summary>
-    private const string Loose = $@"(?:[ ]{{0,3}}{Mark}{{1,2}}\s{{0,3}}|[ ]{{1,3}})";
-
-    /// <summary>A digit, or the date already replaced, which keeps what was beside it read as it was.</summary>
-    private const string Figure = @"(?:[0-9]|\[data\])";
+    /// <summary>One or two marks, or spaces and line breaks alone, which only a year of four digits makes a date.</summary>
+    private const string Loose = $@"(?:[ ]{{0,3}}{Mark}{{1,2}}\s{{0,3}}|\s{{1,3}})";
 
     private const string Hours = @"[ ]{0,2}(?:h|hs|hrs?|horas?|min|minutos?)(?!\p{L})";
 
@@ -45,10 +44,14 @@ internal static partial class WrittenDates
     private const string Unit = $@"(?:{Hours}|[ ]{{0,2}}(?:%|r?\p{{Sc}}(?![ ]{{0,2}}[0-9])|(?:mil|real|reais|d[oó]lar(?:es)?|euros?|centavos|brl|usd|eur|pilas?|contos?|k?g|[ckm]?m|ml|l|litros|metros|dias|semanas|meses|anos)(?!\p{{L}})))";
 
     /// <summary>What makes the number after it a price.</summary>
-    private const string Currency = @"(?:\p{Sc}|(?<!\p{L})(?:brl|usd|eur))[ ]{0,3}[-:]?[ ]{0,3}";
+    private const string Currency = @"(?:\p{Sc}|(?<!\p{L})(?:brl|usd|eur))[ ]{0,3}[-:]?[ ]{0,3}(?:[0-9.,]{1,9}[ ]{0,3}[-/a][ ]{0,3})?";
 
     /// <summary>What makes the number after it an hour.</summary>
-    private const string At = @"(?<!\p{L})(?:[aà]s|das|pelas)[ ]{1,3}|[0-9]h";
+    private const string At = @"(?<!\p{L})(?:[aà]s|das|pelas)[ ]{1,3}(?:[0-9.:h]{1,5}[ ]{0,3}[-/ae][ ]{0,3})?|[0-9]h";
+
+    /// <summary>The whole part of a decimal, which makes the number after its comma no day.</summary>
+    private const string Whole = @"(?:(?<![-./0-9])[0-9]{1,3}|\.[0-9]{3}),";
+    private const string PartOfDay = @"[ ]{1,3}da[ ]{1,3}(?:manh[aã]|tarde|noite|madrugada)";
 
     private const string Named = @"(?:janeiro|jan|fevereiro|fev|mar[cç]o|mar|abril|abr|maio|mai|junho|jun|julho|jul|agosto|ago|setembro|set|outubro|out|novembro|nov|dezembro|dez)(?!\p{L})";
     private const string Ones = "(?:um|dois|tr[eê]s|quatro|cinco|seis|sete|oito|nove)";
@@ -65,52 +68,57 @@ internal static partial class WrittenDates
     /// <summary>The year in words, which is none when it goes on as an amount.</summary>
     private const string YearInWords = $@"(?>(?:dois\s{{1,3}}mil|mil\s{{1,3}}novecentos)(?:\s{{1,3}}(?:e\s{{1,3}})?(?:{Teens}|{Tens}|{Ones})(?!\p{{L}})){{0,2}})(?!\p{{L}}|{Unit}|\s{{1,3}}e\s{{1,3}}(?:cem|cento|\p{{L}}{{2,7}}entos))";
     private const string LongYear = $"(?:{Year}(?![0-9])|{YearInWords})";
-    private const string ShortYear = $@"[0-9]{{2}}(?![0-9]|[.,:/]{Figure}|{Unit}|[ ]{{1,3}}da[ ]{{1,3}}(?:manh[aã]|tarde|noite|madrugada)|{ToMonth}{Named})";
+    private const string ShortYear = $@"[0-9]{{2}}(?![0-9]|[.,:/][0-9]|{Unit}|{PartOfDay})";
+    private const string SpacedYear = $@"[ ]{{1,3}}(?!{FullDay}{ToMonth}{Named}){ShortYear}";
     private const string ShortYearInWords = $@"(?>{Tens}(?:\s{{1,3}}e\s{{1,3}}{Ones})?)(?!\p{{L}}|{Unit})";
 
-    /// <summary>The year after the name of a month; two digits after spaces alone make one only when the month is written whole or follows its day.</summary>
-    private const string ToYear = $@"(?:(?:{Of}|(?:\s|{Mark}|[,:*~()'’]){{0,4}}){LongYear}|(?:{Of}|[ ]{{0,3}}(?:{Mark}|['’])\s{{0,3}}){ShortYear}|{Of}{ShortYearInWords})";
+    /// <summary>The year after the name of a month; two digits after spaces alone make one only when the month reads as no other word or follows its day.</summary>
+    private const string ToYear = $@"(?:(?:{Of}|(?:\s|{Mark}|[,:*~()'’]){{0,4}}){LongYear}|(?:{Of}|[ ]{{0,3}}(?:{Mark}|['’])\s{{0,3}})(?!{FullDay}{Of}{Named}){ShortYear}|{Of}{ShortYearInWords})";
 
     /// <summary>The dates of three fields in numbers.</summary>
     private const string InThreeNumbers = $@"
         (?:{Day}{Loose}{Month}|{Month}{Loose}{Day}){Loose}{Year}
         | {Year}{Loose}(?:{Month}{Loose}{Day}|{Day}{Loose}{Month})
-        | {Day}(?<odd>[/,:;*~+=()'’]{{1,3}}){Month}\k<odd>{Year}
+        | {Day}(?<odd>[/,:;*~+=()'’#x]{{1,3}}){Month}\k<odd>{Year}
         | (?:{Day}[ ]{{0,3}}(?<mark>{Mark})\s{{0,3}}{Month}|{Month}[ ]{{0,3}}(?<mark>{Mark})\s{{0,3}}{Day})[ ]{{0,3}}\k<mark>\s{{0,3}}(?:[0-9]{{4}}|[0-9]{{2}}(?!{Unit}))";
 
     /// <summary>The dates of two fields in numbers: only the slash joins a day and a month of any width, since a dot or a dash also writes a decimal, an hour or a range.</summary>
     private const string InTwoNumbers = $@"
         (?!24/7/365){Day}[ ]{{0,3}}/\s{{0,3}}{Month}/(?:(?<year>{Year})[0-9]+|[0-9]+)
-        | (?!24[ ]{{0,3}}/\s{{0,3}}7(?![0-9])){Day}[ ]{{0,3}}/\s{{0,3}}{Month}(?!{Hours})
-        | {FullMonth}/[0-9]{{2}}(?!{Unit})
-        | (?<!{Figure}:|{Currency}|{At})(?:(?<!{Figure}\.){FullDay}\.{FullMonth}(?!\.{Figure})|(?<!{Figure}-){FullDay}-{FullMonth}(?!-{Figure}))(?!:{Figure}|{Unit})
-        | {FullDay}(?:[|_\\]|//){FullMonth}
+        | (?<![0-9][:h]|{Whole}|{Currency}[0-9]{{1,3}}\.)(?!24[ ]{{0,3}}/\s{{0,3}}7(?![0-9])){Day}[ ]{{0,3}}/\s{{0,3}}{Month}(?!{Hours}|:[0-9]{{2}})
+        | (?<![0-9][:h]|{Whole}|{Currency}[0-9]{{1,3}}\.){FullMonth}/[0-9]{{2}}(?!{Unit}|:[0-9]{{2}})
+        | (?<![0-9]:|{Currency}|{At}|{Whole})(?:(?<![0-9]\.){FullDay}(?:\.|[ ]\.[ ]){FullMonth}(?!\.[0-9])|(?<![0-9][ ]{{0,3}}[-.]){FullDay}[ ]{{0,3}}-[ ]{{0,3}}{FullMonth}(?![ ]{{0,3}}-[ ]{{0,3}}[0-9]|\.[0-9]))(?!:[0-9]|,[0-9]{{2}}(?![0-9])|{Unit}|{PartOfDay})
+        | {FullDay}(?:[|_\\]|//|--){FullMonth}
         | (?<![0-9][.,])(?:{Day}{Of})?{Month}{Of}{Year}
+        | {Day}{Of}0[1-9]
         | {Month}{Split}{Year}
-        | {Year}{Split}{FullMonth}";
+        | {Year}(?:{Split}{FullMonth}|/{Month})";
 
     /// <summary>The dates with a field in words, or whose numbers are joined as they are spoken.</summary>
     private const string InWords = $@"
-        (?:(?<![0-9]){Day}{ToMonth}|{DayInWords}(?:{Of}|[ ]{{0,3}}[-/]\s{{0,3}})){Named}(?:{ToYear}|[ ]{{1,3}}{ShortYear})?
-        | (?:(?<![0-9]){Day}|{DayInWords})\s{{1,3}}do\s{{1,3}}(?:{Month}|{MonthInWords})(?:{Of}{LongYear})?(?![0-9]|\.?[°ºª]|\p{{L}}|{Unit})
+        (?:(?<![0-9]){Day}{ToMonth}|{DayInWords}(?:{Of}|[ ]{{0,3}}[-/]\s{{0,3}})){Named}(?:{ToYear}|{SpacedYear})?
+        | (?:(?<![0-9]){Day}\s{{1,3}}do\s{{1,3}}|{DayInWords}(?:\s{{1,3}}do\s{{1,3}}|[ ]{{0,3}}/\s{{0,3}}))(?:{Month}(?![0-9]|[oa](?!\p{{L}}))|{MonthInWords}(?!\p{{L}}))(?:{Of}{LongYear})?(?!\.?[°ºª]|{Unit})
         | (?<![0-9]){Year}(?:{Split}{Named}(?:{Split}{Day}(?![0-9]))?|,?[ ]{{1,3}}{Named}(?<=\p{{L}}{{4}}))
-        | (?<!\p{{L}}){Named}(?:[ ]{{1,3}}{Day},?\s{{1,3}}{Year}(?![0-9])|{ToYear}|(?<=\p{{L}}{{4}})[ ]{{1,3}}{ShortYear})";
+        | (?<!\p{{L}}){Named}(?:[ ]{{1,3}}{Day},?\s{{1,3}}{Year}(?![0-9])|{ToYear}|(?<=\p{{L}}{{4}}|jan|fev|abr|jun|jul|ago|nov){SpacedYear})";
 
-    /// <summary>The spans of the dates, read again until none is left, since a date replaced can uncover the one glued to it.</summary>
+    /// <summary>The spans of the dates, read again while any is left, since a date replaced can uncover the one glued to it.</summary>
     internal static List<IdentifierSpan> Find(string[] text)
     {
         List<IdentifierSpan> found = [];
-        while (true)
+        // shortcut: at most MostReads readings, so that no text costs more than its length; read only around the last dates found if a chain longer than that shows up.
+        for (var reading = 0; reading < MostReads; reading++)
         {
             // A superscript or circled digit is read once as a digit and once as the note glued to the date.
             List<IdentifierSpan> read = [.. FindIn(text, found, notes: false), .. FindIn(text, found, notes: true)];
             if (read.Count == 0)
             {
-                return found;
+                break;
             }
 
             found = IdentifierSpan.Joined([.. found, .. read]);
         }
+
+        return found;
     }
 
     private static IEnumerable<IdentifierSpan> FindIn(string[] text, List<IdentifierSpan> found, bool notes)

@@ -43,6 +43,11 @@ public sealed class WrittenDateStepTests
     [InlineData("12 do 03 de 2024")]
     [InlineData("12 de 03 de 2024")]
     [InlineData("03 de 2024")]
+    [InlineData("31.12")]
+    [InlineData("31-12")]
+    [InlineData("03/1850")]
+    [InlineData("2024/3")]
+    [InlineData("12 de 03")]
     public void DateInNumbersIsReplaced(string date) => Assert.Equal("foi em [data], zqx", Replaced($"foi em {date}, zqx").Text);
 
     [Theory]
@@ -95,6 +100,9 @@ public sealed class WrittenDateStepTests
     [InlineData("2024 março")]
     [InlineData("2024, março")]
     [InlineData("março: 2024")]
+    [InlineData("março de 2100")]
+    [InlineData("jan 24")]
+    [InlineData("vinte e cinco/12")]
     public void DateInWordsIsReplaced(string date) => Assert.Equal("foi em [data], zqx", Replaced($"foi em {date}, zqx").Text);
 
     [Theory]
@@ -210,6 +218,12 @@ public sealed class WrittenDateStepTests
     [InlineData("12\u257103")]
     [InlineData("\uFF4D\uFF41\uFF52/24")]
     [InlineData("12 de \uFF2D\uFF21\uFF32")]
+    [InlineData("12 - 03")]
+    [InlineData("12 . 03")]
+    [InlineData("12--03")]
+    [InlineData("12#03#2024")]
+    [InlineData("12x03x2024")]
+    [InlineData("12\n03\n2024")]
     public void SplitDateIsReplacedAlike(string date) => Assert.Equal("foi em [data], zqx", Replaced($"foi em {date}, zqx").Text);
 
     [Fact]

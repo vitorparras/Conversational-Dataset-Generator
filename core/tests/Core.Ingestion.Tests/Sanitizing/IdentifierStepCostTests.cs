@@ -59,6 +59,9 @@ public sealed class IdentifierStepCostTests
     [InlineData("3mar", 5_000)]
     [InlineData("1/1\u00B2/", 5_000)]
     [InlineData("dois mil e ", 5_000)]
+    [InlineData("mar/99 ", 1_000)]
+    [InlineData("mar de5\u00B2", 1_000)]
+    [InlineData("mar/12 ", 1_000)]
     [InlineData("12 de ", 5_000)]
     public void LongRunOfPiecesOfDatesIsReadInLinearTime(string unit, int length)
     {

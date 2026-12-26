@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -35,8 +36,36 @@ public sealed class CampaignDrawRedoneTests
 
     [Theory]
     [MemberData(nameof(Campaigns))]
-    public void DivisionIsRedoneByWhatTheDocumentSays(int people, int[] readBy, int percent)
+    public void DivisionIsRedoneByWhatTheDocumentSays(int people, int[] readBy, int percent) =>
+        AssertRedone(people, readBy, percent, item => item.ToString(CultureInfo.InvariantCulture));
+
+    [Theory]
+    [MemberData(nameof(Campaigns))]
+    public void DrawIsRedoneFromTheCodes(int people, int[] readBy, int percent) => AssertRedone(people, readBy, percent, CodeOf);
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(10)]
+    [InlineData(100)]
+    public void WhatComesBackIsRedoneFromTheCodes(int percent)
     {
+        var names = Enumerable.Range(1, Items).ToDictionary(item => (long)item, item => CodeOf(item));
+        DrawnItem[] drawn = [.. names.Keys.Select(item => new DrawnItem(item, ReadBefore: item % 5 == 0, Replicated: item % 7 == 0))];
+        var seed = Digest("zqx-semente");
+
+        var returning = CampaignDraw.Returning(new DrawSeed(seed, names), "BBB-222", drawn, percent);
+
+        var free = names.Keys.Where(item => item % 5 != 0 && item % 7 != 0);
+        Assert.Equal(InOrder((seed, names), "return/BBB-222", free).Take((int)Math.Ceiling(percent * Items / 100m)), returning);
+    }
+
+    /// <summary>A code of the form the database draws, in an order that says nothing of the number.</summary>
+    private static string CodeOf(long item) => string.Concat(SHA256.HashData(Encoding.UTF8.GetBytes($"zqx-item-{item}")).Take(16).Select(drawn => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[drawn % 32]));
+
+    private static void AssertRedone(int people, int[] readBy, int percent, Func<long, string> nameOf)
+    {
+        var names = Enumerable.Range(1, Items).ToDictionary(item => (long)item, item => nameOf(item));
+
         // Each item read starts at another person, so that who has read is not always the same.
         var readers = Enumerable.Range(1, Items).ToDictionary(
             item => (long)item, IReadOnlySet<long> (item) => Enumerable.Range(0, item <= readBy.Length ? readBy[item - 1] : 0).Select(step => (long)((item + step) % people) + 1).ToHashSet());
@@ -44,20 +73,20 @@ public sealed class CampaignDrawRedoneTests
 
         foreach (var seed in Enumerable.Range(0, 5).Select(turn => Digest($"zqx-semente-{turn}")))
         {
-            var drawn = CampaignDraw.Of(seed, codes, readers, percent);
+            var drawn = CampaignDraw.Of(new DrawSeed(seed, names), codes, readers, percent);
 
             var byCode = codes.ToDictionary(person => person.Value, person => string.Join(' ', drawn[person.Key]));
-            var expected = Redone(seed, codes, readers, percent).ToDictionary(person => person.Key, person => string.Join(' ', person.Value));
+            var expected = Redone((seed, names), codes, readers, percent).ToDictionary(person => person.Key, person => string.Join(' ', person.Value));
             Assert.Equal(expected.OrderBy(person => person.Key, StringComparer.Ordinal), byCode.OrderBy(person => person.Key, StringComparer.Ordinal));
         }
     }
 
     /// <summary>The list of each code, by the paragraphs of the document, in their order.</summary>
-    private static Dictionary<string, List<long>> Redone(string seed, Dictionary<long, string> codes, Dictionary<long, IReadOnlySet<long>> readers, int percent)
+    private static Dictionary<string, List<long>> Redone((string Seed, Dictionary<long, string> Names) of, Dictionary<long, string> codes, Dictionary<long, IReadOnlySet<long>> readers, int percent)
     {
         var lists = codes.Values.ToDictionary(code => code, _ => new List<long>());
         var together = new Dictionary<string, int>();
-        var inOrder = InOrder(seed, "pair", readers.Keys);
+        var inOrder = InOrder(of, "pair", readers.Keys);
         var toPair = Math.Ceiling(percent * readers.Count / 100m);
         var pairs = new List<long>();
         foreach (var item in inOrder)
@@ -88,14 +117,15 @@ public sealed class CampaignDrawRedoneTests
             }
         }
 
-        return lists.ToDictionary(list => list.Key, list => InOrder(seed, $"order/{list.Key}", list.Value));
+        return lists.ToDictionary(list => list.Key, list => InOrder(of, $"order/{list.Key}", list.Value));
 
         List<string> Unread(long item) => [.. codes.Where(person => !readers[item].Contains(person.Key)).Select(person => person.Value).Order(StringComparer.Ordinal)];
 
         (int Load, int Together) Weight(string first, string second) => (lists[first].Count + lists[second].Count, together.GetValueOrDefault(first + second));
     }
 
-    private static List<long> InOrder(string seed, string use, IEnumerable<long> items) => [.. items.OrderBy(item => Digest($"{seed}/{use}/{item}"), StringComparer.Ordinal)];
+    private static List<long> InOrder((string Seed, Dictionary<long, string> Names) of, string use, IEnumerable<long> items) =>
+        [.. items.OrderBy(item => Digest($"{of.Seed}/{use}/{of.Names[item]}"), StringComparer.Ordinal)];
 
     private static string Digest(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
 }

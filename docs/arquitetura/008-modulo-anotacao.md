@@ -76,21 +76,23 @@ quem, quem recebe cada um dos outros e a ordem de cada pessoa. Todo item sai par
 já lido, a carga difere em no máximo um item. Com itens já lidos, a diferença pode passar disso, e
 às vezes passa do mínimo possível: o sorteio não procura a divisão mais igual. Cada pessoa ganha um
 código sorteado, que vale só naquela campanha e não deriva dela. A conta é do `Core.Agreement`
-(`CampaignDraw`): só usa a semente, os códigos, os itens e quem já leu cada um, e a semente fica
-gravada em cada atribuição, para que qualquer pessoa a refaça por fora. Aceitar lote e conceder
-função não atribuem nada.
+(`CampaignDraw`): só usa a semente, os códigos das pessoas e dos itens e quem já leu cada um, e a
+semente fica gravada em cada atribuição, para que qualquer pessoa a refaça por fora. Aceitar lote e
+conceder função não atribuem nada.
 
 A conta se refaz assim, e as contagens começam do zero a cada conta. O resumo de um item é o
-SHA-256, em hexadecimal minúsculo, do texto UTF-8 `<semente>/<uso>/<número do item>`, e toda ordem
-de itens é a crescente desses resumos. No uso `pair`, a dupla são os primeiros itens que ao menos
-duas pessoas não leram, até a porcentagem de todos os itens, arredondada para cima. Cada um, nessa
-ordem, vai às duas pessoas que não o leram e que somam menos itens recebidos até ali; no empate, às
-duas que menos receberam dupla juntas; persistindo, às duas que vêm antes pela ordem alfabética dos
-códigos, comparado primeiro o menor código de cada dupla e depois o outro. Depois saem os outros
-itens, dos lidos por mais pessoas aos lidos por menos e, entre iguais, na mesma ordem do uso `pair`:
-cada um vai a quem não o leu, ou a qualquer pessoa se todas leram, com menos itens recebidos até
-ali, contados os de dupla, e no empate à primeira pela ordem dos códigos. A lista de cada pessoa
-segue o uso `order/<código>`.
+SHA-256, em hexadecimal minúsculo, do texto UTF-8 `<semente>/<uso>/<código do item>`, e toda ordem
+de itens é a crescente desses resumos. Na campanha aberta antes de os itens terem código, o número
+do item fica no lugar do código, também ao repartir de novo; a tela da atribuição diz qual dos dois
+vale ([0100](../decisoes/0100-codigo-sorteado-por-item.md)). No uso `pair`, a dupla são os primeiros
+itens que ao menos duas pessoas não leram, até a porcentagem de todos os itens, arredondada para
+cima. Cada um, nessa ordem, vai às duas pessoas que não o leram e que somam menos itens recebidos
+até ali; no empate, às duas que menos receberam dupla juntas; persistindo, às duas que vêm antes
+pela ordem alfabética dos códigos, comparado primeiro o menor código de cada dupla e depois o outro.
+Depois saem os outros itens, dos lidos por mais pessoas aos lidos por menos e, entre iguais, na
+mesma ordem do uso `pair`: cada um vai a quem não o leu, ou a qualquer pessoa se todas leram, com
+menos itens recebidos até ali, contados os de dupla, e no empate à primeira pela ordem dos códigos.
+A lista de cada pessoa segue o uso `order/<código>`.
 
 Já leu o item quem tem anotação dele, ou de trecho dele, em qualquer campanha ou no ensaio. A dupla
 sai só dos itens que ao menos duas pessoas da campanha não leram, e vai a duas que não leram; os
@@ -101,12 +103,13 @@ sair.
 
 O mesmo ato sorteia os itens que voltam a cada pessoa para medir se ela concorda consigo: a
 porcentagem declarada, sobre tudo o que saiu para ela, tirada só do que ela nunca leu e do que não é
-replicado. Faltando desses, voltam menos. O item sorteado volta à lista quando passa o intervalo da
-campanha, de 1 a 365 dias, desde a primeira gravação dela; não há tarefa agendada, a lista compara
-as datas. Com 0% de itens que voltam, os dias podem ficar em branco e são guardados como 0;
-escritos, são guardados como foram escritos. A segunda gravação é uma anotação nova, marcada como
-não independente: não corrige a primeira nem abre divergência. O item repartido por alguém ter saído
-não volta.
+replicado. Voltam os primeiros desses na ordem do uso `return/<código da pessoa>`, com a porcentagem
+arredondada para cima. Faltando desses, voltam menos. O item sorteado volta à lista quando passa o
+intervalo da campanha, de 1 a 365 dias, desde a primeira gravação dela; não há tarefa agendada, a
+lista compara as datas. Com 0% de itens que voltam, os dias podem ficar em branco e são guardados
+como 0; escritos, são guardados como foram escritos. A segunda gravação é uma anotação nova, marcada
+como não independente: não corrige a primeira nem abre divergência. O item repartido por alguém ter
+saído não volta.
 
 A revogação, ou a concessão de outra função, remove as atribuições da pessoa. No vencimento o
 domínio se fecha à pessoa na hora, e a rodada diária das concessões remove as atribuições dela,

@@ -8,6 +8,9 @@ namespace Core.Persistence.Content.Assigning;
 /// <param name="Open">Whether it is open.</param>
 public sealed record AssignmentBoard(long Campaign, int Number, bool Open)
 {
+    /// <summary>Whether its items were drawn by their codes; one opened before the items had a code was drawn by their numbers.</summary>
+    public bool ByCode { get; init; }
+
     /// <summary>How many of its items still have their text.</summary>
     public int Items { get; init; }
 

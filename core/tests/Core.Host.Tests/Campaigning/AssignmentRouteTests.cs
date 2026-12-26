@@ -46,6 +46,7 @@ public sealed class AssignmentRouteTests
         Assert.Contains($"{first} não anota mais neste domínio e deixou 3 itens.", shown.Page, StringComparison.Ordinal);
         Assert.Contains("3 itens ficam sem par ou sem leitura", shown.Page, StringComparison.Ordinal);
         Assert.Contains($"<code>{await world.ScalarAsync("SELECT seed FROM content.campaign")}</code>", shown.Page, StringComparison.Ordinal);
+        Assert.Contains("A conta usa o código sorteado de cada item", shown.Page, StringComparison.Ordinal);
         Assert.DoesNotContain("id=\"repartir\"", shown.Page, StringComparison.Ordinal);
         Assert.DoesNotContain("id=\"repartir\"", confirming.Page, StringComparison.Ordinal);
         Assert.Contains("Ninguém que ainda anota pode receber estes itens.", confirming.Page, StringComparison.Ordinal);

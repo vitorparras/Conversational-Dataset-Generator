@@ -118,4 +118,25 @@ public sealed class ExportConditionTests
 
     [Fact]
     public void ContractUnderAnUnknownConditionIsNotJudged() => Assert.Throws<ArgumentException>(() => Of(Standing, new ExportRequest("zqx_outra", LeavesOut: false)));
+
+    [Fact]
+    public void UndecidableItemsAreNamedApartFromTheOnesThatLeaveAndTheEmptiedAndTheStricterAreNot()
+    {
+        var standing = Standing with
+        {
+            Items =
+            [
+                Item("ZQX5", CategoryA) with { LeftOut = "reason:zqx-motivo" },
+                Item("ZQX3", CategoryA) with { LeftOut = "emptied", IsEmptied = true },
+                Item("ZQX4", CategoryB) with { Condition = Strict, LeftOut = "reason:zqx-motivo" },
+                Item("ZQX2", CategoryB) with { LeftOut = "reason:zqx-motivo" },
+                Item("ZQX1", CategoryA),
+            ],
+        };
+
+        var selection = Of(standing, new ExportRequest(Middle, LeavesOut: true));
+
+        Assert.Equal(["ZQX2", "ZQX5"], selection.Undecidable);
+        Assert.Equal(["ZQX1"], selection.Items);
+    }
 }

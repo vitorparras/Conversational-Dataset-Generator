@@ -24,7 +24,9 @@ arquivo original.
 O **item** é a unidade de análise: uma conversa, um comentário, um documento ou uma sequência
 rotulada ([0005](../decisoes/0005-unidades-de-analise.md)). Numa conversa, o código guarda cada
 mensagem como um item e a conversa inteira como o lote que os reúne; anotar a conversa é anotar o
-lote.
+lote. Cada item tem um **código**: dezesseis letras e algarismos sorteados na gravação, únicos no
+domínio, que não mudam e não dizem a ordem nem o lote
+([0100](../decisoes/0100-codigo-sorteado-por-item.md)).
 
 A **parte** é onde a forma se expressa, e é ela que evita quatro modelos paralelos. Numa conversa,
 cada mensagem tem autoria e posição na ordem. Num documento não há autoria por parte, e
@@ -54,9 +56,9 @@ duas, e as duas ficam como estavam.
 A **campanha** é de um domínio: o que se declarou antes de anotar — a forma do material, as pessoas,
 a dupla, a reapresentação, o que conta como divergência e como ela se arbitra, a sugestão, a parada
 e o piso —, a versão da taxonomia e os itens que entraram. Depois de aberta só muda para encerrada,
-com quantos itens faltavam. Guarda o código sorteado de cada pessoa e de quantos itens a dupla pôde
-sair. A anotação aponta a campanha sob a qual foi feita; a que é anterior a qualquer campanha não
-aponta nenhuma.
+com quantos itens faltavam. Guarda o código sorteado de cada pessoa, de quantos itens a dupla pôde
+sair e se o sorteio usou o código ou o número dos itens. A anotação aponta a campanha sob a qual foi
+feita; a que é anterior a qualquer campanha não aponta nenhuma.
 
 A **medição** é de uma campanha: os números da concordância, as convenções com que foram calculados,
 quantas anotações ficaram fora, o resumo criptográfico das leituras, quem mediu e quando. Não muda

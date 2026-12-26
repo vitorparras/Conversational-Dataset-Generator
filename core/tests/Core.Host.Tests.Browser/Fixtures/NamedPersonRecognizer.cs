@@ -17,5 +17,5 @@ internal sealed class NamedPersonRecognizer : IRecognizer
                     .Select(found => new GroupedOccurrence(found.Index, found.Start, found.Start + Name.Length, OccurrenceKinds.Person, "PROPN", "nsubj", found.Index)),
             ],
             [],
-            "zqx-model-named")));
+            "zqx-model@named")));
 }

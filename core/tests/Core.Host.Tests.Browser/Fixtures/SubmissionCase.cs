@@ -94,21 +94,21 @@ internal static class SubmissionCase
     private sealed class CleanRecognizer : IRecognizer
     {
         public Task<RecognitionOutcome> RecognizeAsync(AnalysisRequest request, CancellationToken cancellationToken) =>
-            Task.FromResult(RecognitionOutcome.Analyzed(new AnalysisResponse([], "zqx-model-clean")));
+            Task.FromResult(RecognitionOutcome.Analyzed(new AnalysisResponse([], "zqx-model@clean")));
 
         public Task<ItemRecognitionOutcome> RecognizeItemAsync(ItemAnalysisRequest request, CancellationToken cancellationToken) =>
-            Task.FromResult(ItemRecognitionOutcome.Analyzed(new ItemAnalysisResponse([], AuthorsOf(request), "zqx-model-clean")));
+            Task.FromResult(ItemRecognitionOutcome.Analyzed(new ItemAnalysisResponse([], AuthorsOf(request), "zqx-model@clean")));
     }
 
     /// <summary>A recognizer that finds a person written as a common noun in the first character of every text, which the destinations remove and the sanitized text shows by its marker.</summary>
     internal sealed class FirstCharacterRemoved : IRecognizer
     {
         public Task<RecognitionOutcome> RecognizeAsync(AnalysisRequest request, CancellationToken cancellationToken) =>
-            Task.FromResult(RecognitionOutcome.Analyzed(new AnalysisResponse([new Occurrence(0, 1, OccurrenceKinds.Person, "NOUN", "nsubj")], "zqx-model-removed")));
+            Task.FromResult(RecognitionOutcome.Analyzed(new AnalysisResponse([new Occurrence(0, 1, OccurrenceKinds.Person, "NOUN", "nsubj")], "zqx-model@removed")));
 
         public Task<ItemRecognitionOutcome> RecognizeItemAsync(ItemAnalysisRequest request, CancellationToken cancellationToken) =>
             Task.FromResult(ItemRecognitionOutcome.Analyzed(new ItemAnalysisResponse(
-                [.. request.Texts.Select((_, text) => new GroupedOccurrence(text, 0, 1, OccurrenceKinds.Person, "NOUN", "nsubj", text))], AuthorsOf(request), "zqx-model-removed")));
+                [.. request.Texts.Select((_, text) => new GroupedOccurrence(text, 0, 1, OccurrenceKinds.Person, "NOUN", "nsubj", text))], AuthorsOf(request), "zqx-model@removed")));
     }
 
     /// <summary>Each author of the item in a group of its own, numbered after every group of an occurrence.</summary>

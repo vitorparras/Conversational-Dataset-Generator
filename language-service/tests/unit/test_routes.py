@@ -13,7 +13,7 @@ from support.recognizers import OCCURRENCE, FixedRecognizer
 from support.synthetic import ANALYZE_BODY, SECRET_HEADER
 
 ROUTES = Routes(
-    FixedRecognizer(found=(OCCURRENCE,), model_version="m1"),
+    FixedRecognizer(found=(OCCURRENCE,), model_version="m@1"),
     RequestLog(logging.getLogger("test_routes")),
 )
 
@@ -50,7 +50,7 @@ def test_analyze_carries_what_the_recognizer_found() -> None:
 def test_analyze_carries_the_recognizer_model_version() -> None:
     response = ROUTES.analyze(AnalyzeRequest(**ANALYZE_BODY))
 
-    assert response.model_version == "m1"
+    assert response.model_version == "m@1"
 
 
 def test_analyze_item_carries_the_recognizer_model_version() -> None:
@@ -61,8 +61,8 @@ def test_analyze_item_carries_the_recognizer_model_version() -> None:
         contract_version="2",
     )
 
-    assert ROUTES.analyze_item(request).model_version == "m1"
+    assert ROUTES.analyze_item(request).model_version == "m@1"
 
 
 def test_version_carries_the_recognizer_model_version() -> None:
-    assert ROUTES.version().model_version == "m1"
+    assert ROUTES.version().model_version == "m@1"

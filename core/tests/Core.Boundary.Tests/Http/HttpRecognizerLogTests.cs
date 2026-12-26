@@ -36,7 +36,7 @@ public sealed class HttpRecognizerLogTests : IDisposable
         _ = await recognition.Of(service.Port, Recognition.Generous).RecognizeAsync(request, TestContext.Current.CancellationToken);
 
         var line = Assert.Single(recognition.Log.Lines);
-        Assert.Equal(("zqx-model-1", "2"), (line.Fields["ModelVersion"], line.Fields["Occurrences"]));
+        Assert.Equal(("zqx-model@1", "2"), (line.Fields["ModelVersion"], line.Fields["Occurrences"]));
     }
 
     [Fact]

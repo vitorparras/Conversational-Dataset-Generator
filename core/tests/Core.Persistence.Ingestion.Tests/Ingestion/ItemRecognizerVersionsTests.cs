@@ -15,7 +15,7 @@ namespace Core.Persistence.Tests.Ingestion;
 public sealed class ItemRecognizerVersionsTests
 {
     private const string MoreThanTheMost =
-        "zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx012345678";
+        "zqx@123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx0123456789zqx012345678";
 
     private const string Refusal = "the versions of the recognizer of an item never change after the insert";
 
@@ -28,9 +28,9 @@ public sealed class ItemRecognizerVersionsTests
     {
         await using var world = await IngestionWorld.CreateAsync();
 
-        var item = await AddAsync(world, "zqx-model-7", "2");
+        var item = await AddAsync(world, "zqx-model@7", "2");
 
-        Assert.Equal("zqx-model-7|2", await world.AsSuperuserAsync(Versions, ("id", item)));
+        Assert.Equal("zqx-model@7|2", await world.AsSuperuserAsync(Versions, ("id", item)));
     }
 
     [DatabaseFact]
@@ -44,16 +44,16 @@ public sealed class ItemRecognizerVersionsTests
     }
 
     [DatabaseTheory]
-    [InlineData("UPDATE content.item_text SET model_version = 'zqx-model-8' WHERE id = @id")]
+    [InlineData("UPDATE content.item_text SET model_version = 'zqx-model@8' WHERE id = @id")]
     [InlineData("UPDATE content.item_text SET contract_version = '3' WHERE id = @id")]
     public async Task VersionsNeverChangeAfterTheInsert(string change)
     {
         await using var world = await IngestionWorld.CreateAsync();
-        var item = await AddAsync(world, "zqx-model-7", "2");
+        var item = await AddAsync(world, "zqx-model@7", "2");
 
         var refused = await Assert.ThrowsAsync<PostgresException>(() => world.AsSuperuserAsync(change, ("id", item)));
 
-        Assert.Equal(("CE006", Refusal, "zqx-model-7|2"), (refused.SqlState, refused.MessageText, await world.AsSuperuserAsync(Versions, ("id", item))));
+        Assert.Equal(("CE006", Refusal, "zqx-model@7|2"), (refused.SqlState, refused.MessageText, await world.AsSuperuserAsync(Versions, ("id", item))));
     }
 
     [DatabaseFact]
@@ -62,7 +62,7 @@ public sealed class ItemRecognizerVersionsTests
         await using var world = await IngestionWorld.CreateAsync();
         var item = await AddAsync(world, null, null);
 
-        var refused = await Assert.ThrowsAsync<PostgresException>(() => world.AsSuperuserAsync("UPDATE content.item_text SET model_version = 'zqx-model-7' WHERE id = @id", ("id", item)));
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => world.AsSuperuserAsync("UPDATE content.item_text SET model_version = 'zqx-model@7' WHERE id = @id", ("id", item)));
 
         Assert.Equal(("CE006", Refusal, "-|-"), (refused.SqlState, refused.MessageText, await world.AsSuperuserAsync(Versions, ("id", item))));
     }
@@ -79,7 +79,7 @@ public sealed class ItemRecognizerVersionsTests
     public async Task VersionsOfTheMostCharactersAreKept()
     {
         await using var world = await IngestionWorld.CreateAsync();
-        var (model, contract) = (new string('m', 128), new string('c', 128));
+        var (model, contract) = ("m@" + new string('1', 126), new string('c', 128));
 
         var item = await AddAsync(world, model, contract);
 
@@ -88,10 +88,12 @@ public sealed class ItemRecognizerVersionsTests
 
     [DatabaseTheory]
     [InlineData("", "2")]
+    [InlineData("zqx-model-7", "2")]
+    [InlineData("zqx-model@", "2")]
     [InlineData(MoreThanTheMost, "2")]
-    [InlineData("zqx-model-7", "")]
-    [InlineData("zqx-model-7", MoreThanTheMost)]
-    public async Task VersionEmptyOrPastTheMostCharactersIsRefusedAtTheInsert(string model, string contract)
+    [InlineData("zqx-model@7", "")]
+    [InlineData("zqx-model@7", MoreThanTheMost)]
+    public async Task VersionOutOfShapeIsRefusedAtTheInsert(string model, string contract)
     {
         await using var world = await IngestionWorld.CreateAsync();
 

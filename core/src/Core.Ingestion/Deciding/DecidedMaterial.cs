@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Core.Boundary.Contracts;
 
 namespace Core.Ingestion.Deciding;
@@ -7,7 +8,7 @@ namespace Core.Ingestion.Deciding;
 /// or one of the whole item, with the coreference group of each occurrence and of each author (decision 0060), and an item whose text was not
 /// analysed does not become one, so that an empty list and a service that did not answer never arrive alike.
 /// </summary>
-public sealed record DecidedMaterial
+public sealed partial record DecidedMaterial
 {
     /// <summary>The most characters of a version the item keeps, as its column allows.</summary>
     private const int MostVersionCharacters = 128;
@@ -91,9 +92,12 @@ public sealed record DecidedMaterial
         return DestinationResult.Of(new DecidedMaterial(material, byText, response.AuthorGroups) { ModelVersion = Kept(response.ModelVersion) });
     }
 
-    /// <summary>The version as the answer gave it, or none when it is empty or longer than the item keeps: one not obtained, never one cut.</summary>
+    /// <summary>The version as the answer gave it, or none when it is not a name, an at sign and a version, or is longer than the item keeps: one not obtained, never one cut.</summary>
     /// <param name="version">The version the answer gave.</param>
-    public static string? Kept(string? version) => version is { Length: > 0 and <= MostVersionCharacters } ? version : null;
+    public static string? Kept(string? version) => version is { Length: <= MostVersionCharacters } && VersionForm().IsMatch(version) ? version : null;
+
+    [GeneratedRegex(@"\A[A-Za-z0-9][A-Za-z0-9._-]*@[A-Za-z0-9][A-Za-z0-9._+-]*\z", RegexOptions.CultureInvariant)]
+    private static partial Regex VersionForm();
 
     /// <summary>The version every answer gave, or none when they differ.</summary>
     private static string? Common(IEnumerable<string?> versions) => versions.Distinct(StringComparer.Ordinal).ToList() is [var only] ? Kept(only) : null;

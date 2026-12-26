@@ -4,7 +4,7 @@ Offsets are code points, which is what Python indexes by; the core converts to i
 unknown field in either direction is an error, never something to ignore.
 """
 
-from typing import Final, Literal, Self
+from typing import Annotated, Final, Literal, Self
 
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
@@ -12,6 +12,9 @@ from language_service.recognizers.base import Occurrence, OccurrenceKind
 
 CONTRACT_VERSION: Final = "2"
 REFERENCE_PATTERN: Final = r"^[A-Za-z0-9_-]{1,64}$"
+#: The name of the model, an at sign and its version.
+MODEL_VERSION_PATTERN: Final = r"^[A-Za-z0-9][A-Za-z0-9._-]*@[A-Za-z0-9][A-Za-z0-9._+-]*$"
+ModelVersion = Annotated[str, Field(pattern=MODEL_VERSION_PATTERN, max_length=128)]
 #: The most characters a request carries, across all of its texts: the most bytes the core admits
 #: in a file.
 MOST_CHARACTERS: Final = 16 * 1024 * 1024
@@ -36,7 +39,7 @@ class AnalyzeResponse(Message):
     """An empty list means analysed and nothing found; an unavailable service never answers."""
 
     occurrences: tuple[Occurrence, ...]
-    model_version: str | None
+    model_version: ModelVersion | None
 
 
 class ItemText(Message):
@@ -85,7 +88,7 @@ class AnalyzeItemResponse(Message):
 
     occurrences: tuple[GroupedOccurrence, ...]
     author_groups: tuple[AuthorGroup, ...]
-    model_version: str | None
+    model_version: ModelVersion | None
 
 
 class HealthResponse(Message):
@@ -99,4 +102,4 @@ class VersionResponse(Message):
 
     service_version: str
     contract_version: str
-    model_version: str | None
+    model_version: ModelVersion | None

@@ -145,7 +145,7 @@ public sealed class ResponseValidatorTests
 
         var description = ResponseValidator.Validate(request, ContractVersion.Current, Answer.WithOccurrence(10, 25)).ToString();
 
-        Assert.Equal("ResponseValidation { Response = AnalysisResponse { Occurrences = 1, ModelVersion = zqx-model-1 }, Problem =  }", description);
+        Assert.Equal("ResponseValidation { Response = AnalysisResponse { Occurrences = 1, ModelVersion = zqx-model@1 }, Problem =  }", description);
     }
 
     [Theory]

@@ -68,10 +68,9 @@ SonarCloud estão zerados nesse commit. A fase só será declarada concluída de
   passam a se esconder. O andamento deixa de mostrar a proporção declarada (#1554). O custo e o que
   ainda sobra estão na [0098](../decisoes/0098-item-esvaziado-e-proporcao-no-andamento.md).
 
-**Antes do uso real, a #1499 tem de estar concluída** ([fase 9](009-exportacao.md)): gravar um
-verbete confere o exemplo contra todos os itens do domínio, e os 10 segundos aceitos para isso
-cobrem cerca de 670 itens, número estimado e não medido. O volume esperado é de
-milhares por domínio.
+**Antes do uso real, a #1499 tem de estar concluída** ([fase 9](009-exportacao.md)): a conferência
+do exemplo do verbete já corre em segundo plano, e falta medir a gravação com 1 mil e 30 mil itens,
+o volume esperado por domínio, contra os 10 segundos aceitos.
 
 Ficam também para a fase 9 a tela de marcar o trecho (#1474), sem a qual a medição guardada deixa as
 anotações de trecho fora, contadas; o item não decidível na exportação (#1506); o tempo do envio de

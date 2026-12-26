@@ -2,6 +2,7 @@ using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
 using Core.Host.Campaigning;
 using Core.Host.Screens;
+using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Campaigning;
 using Microsoft.AspNetCore.Http;
 
@@ -27,6 +28,18 @@ public sealed class CampaignScreensRenderTests
         Assert.StartsWith("3", FactOf(page, "Itens"), StringComparison.Ordinal);
         Assert.Contains(CampaignFacts.ItemsOf(3), Status(page), StringComparison.Ordinal);
         Assert.Equal(told, Status(page).Contains(CampaignScreen.EmptiedOf(1), StringComparison.Ordinal));
+    }
+
+    [Theory]
+    [InlineData(true, "A conta usa o código sorteado de cada item")]
+    [InlineData(false, "A conta usa o número de cada item")]
+    public async Task AssignmentSaysByWhatItsItemsWereDrawn(bool byCode, string said)
+    {
+        var board = new AssignmentBoard(1, 1, true) { ByCode = byCode };
+
+        var page = await ScreenPattern.DocumentAsync(typeof(AssignmentScreen), new Dictionary<string, object?> { [nameof(AssignmentScreen.Board)] = board });
+
+        Assert.Contains(said, page.Body!.TextContent, StringComparison.Ordinal);
     }
 
     [Theory]

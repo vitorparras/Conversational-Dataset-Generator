@@ -47,7 +47,9 @@ public sealed class WrittenDateStepTests
     [InlineData("31-12")]
     [InlineData("03/1850")]
     [InlineData("2024/3")]
-    [InlineData("12 de 03")]
+    [InlineData("25 de 12")]
+    [InlineData("5 de 3")]
+    [InlineData("25 de 12 de 24")]
     public void DateInNumbersIsReplaced(string date) => Assert.Equal("foi em [data], zqx", Replaced($"foi em {date}, zqx").Text);
 
     [Theory]
@@ -103,6 +105,8 @@ public sealed class WrittenDateStepTests
     [InlineData("março de 2100")]
     [InlineData("jan 24")]
     [InlineData("vinte e cinco/12")]
+    [InlineData("cinco de 12")]
+    [InlineData("25 de doze")]
     public void DateInWordsIsReplaced(string date) => Assert.Equal("foi em [data], zqx", Replaced($"foi em {date}, zqx").Text);
 
     [Theory]

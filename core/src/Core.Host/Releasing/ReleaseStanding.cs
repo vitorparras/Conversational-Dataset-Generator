@@ -37,6 +37,7 @@ internal static class ReleaseStanding
         TextDigest = kept.TextDigest,
         ReadingsDigest = kept.ReadingsDigest,
         LeftOut = leftOut,
+        IsEmptied = kept.Standing.Emptied,
         Categories = kept.Categories,
         Labels = kept.Labels,
     };

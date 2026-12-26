@@ -53,6 +53,27 @@ public sealed class TaxonomyDocumentTests
         Assert.Equal(1L, await world.InDomainAsync(1, "SELECT count(*) FROM content.taxonomy_version"));
     }
 
+    /// <summary>Both starts read the version without its document and wait to write it: the second writes nothing over what the first one wrote, which the database would refuse.</summary>
+    [DatabaseFact]
+    public async Task TwoStartsAtOnceCompleteTheVersionOnce()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var versions = new TaxonomyVersions(world.DataSource);
+        Assert.Null(await versions.RecordAsync([Row(Document)], Token));
+        var whole = Row(Document) with { CategoryDigests = Digests, Document = Document };
+
+        var answers = await Contention.WhileHeldAsync(
+            world,
+            () => Task.WhenAll(versions.RecordAsync([whole], Token), versions.RecordAsync([whole], Token)),
+            "SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '1', true); SELECT 1 FROM content.taxonomy_version FOR UPDATE",
+            "SELECT 1",
+            sessions: 2);
+
+        Assert.Equal([null, null], answers);
+        Assert.Equal(Document, await world.InDomainAsync(1, Kept));
+        Assert.Equal(Digests, await world.InDomainAsync(1, "SELECT category_digests FROM content.taxonomy_version"));
+    }
+
     /// <summary>By the start, whose file is another one, and by the owner, whose text the digest of the row does not prove.</summary>
     [DatabaseFact]
     public async Task DocumentOfAnotherDigestIsRefused()

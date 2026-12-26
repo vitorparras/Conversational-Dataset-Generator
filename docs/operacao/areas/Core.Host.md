@@ -6,5 +6,5 @@
 - Piso: 60 %
 - Crítica: não
 - Motivo: Absorve: `Campaigning`, `Domains`, `Endpoints`, `Loss`, `Marking`, `Migration`,
-  `Operators`, `Restore`, `Review`, `Rotation`, `Screens`, `Settings`, `Submissions`,
+  `Operators`, `Releasing`, `Restore`, `Review`, `Rotation`, `Screens`, `Settings`, `Submissions`,
   `Supervision`; só composição, sem regra, coberto por teste de integração

@@ -168,6 +168,13 @@ com o limiar, na [0060](../decisoes/0060-correferencia-na-resposta-da-fronteira.
 | Grupo liga entidades distintas ou separa a mesma | A medição separa precisão e fusão e reprova abaixo do limiar; menção de uma palavra só entra no único nome mais longo que a contém | `test_coreference_measurement_reports_precision_and_fusion_apart`; `test_model_below_the_threshold_fails_the_measurement`; `test_one_word_mention_joins_the_only_longer_name_holding_it`; `test_one_word_mention_with_two_candidate_names_keeps_its_own_group` |
 | Mensagem em outra língua, ligação ao autor errado ou conversa longa demais | A medição cobre as mensagens mistas, separa a ligação ao autor e mede tempo e memória pelo tamanho; o apelido do autor ganha marcador próprio | `test_measurement_covers_messages_mixing_languages`; `test_measurement_reports_the_link_to_authors_apart`; `test_measurement_reports_time_and_memory_by_conversation_size`; `MentionLinkedToAnAuthorGetsTheAuthorMarker`; `NicknameOfAnAuthorGetsItsOwnMarker` |
 
+## Exportação
+
+| Ameaça | Defesa | Teste |
+|---|---|---|
+| Sai material de um conjunto que mudou depois do parecer, com relato aberto ou com texto retido | O recorte só existe com o último parecer do mesmo conjunto e pronto, sem relato aberto e sem texto retido, e o resumo muda com o que sairia | `SelectionWithoutOpinionIsRefused`; `OutdatedOpinionIsRefused`; `OpenReportIsRefused`; `TextHeldIsRefused`; `AnyChangeInWhatWouldLeaveChangesTheDigest` |
+| Material sai sob condição mais permissiva do que a de origem, ou a recusa diz qual item a tem | Vale a condição mais restrita entre as do que sai; a desconhecida não é coberta por contrato nenhum, e a recusa diz as condições e quantos itens, sem código | `StrictestConditionRules`; `ConditionTheInstallationDoesNotKnowIsCoveredByNoContract`; `RefusalNamesNoOrigin` |
+
 ## O que este modelo não cobre
 
 - **Cliente sem Sec-Fetch-Site.** `CrossSiteGate` deixa passar quem não manda o cabeçalho; a

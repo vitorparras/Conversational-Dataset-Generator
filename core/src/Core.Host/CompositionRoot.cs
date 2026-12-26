@@ -11,6 +11,7 @@ using Core.Host.Endpoints;
 using Core.Host.Marking;
 using Core.Host.Migration;
 using Core.Host.Operators;
+using Core.Host.Releasing;
 using Core.Host.Review;
 using Core.Host.Submissions;
 using Core.Host.Supervision;
@@ -127,6 +128,12 @@ internal static class CompositionRoot
     /// <summary>The grants of the screens and the daily warning of the ones that end soon, both under the limits of the configuration.</summary>
     internal static void AddGrants(IServiceCollection services, IReadOnlyDictionary<string, string> values) =>
         _ = services.AddSingleton(provider => GrantDesk.Of(provider, values)).AddHostedService(provider => GrantEndingService.Of(provider, values));
+
+    /// <summary>What would leave of a campaign, under the conditions and the limits of the configuration; none with no database.</summary>
+    internal static void AddReleasing(IServiceCollection services, IReadOnlyDictionary<string, string> values) =>
+        _ = services.AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
+            ? new ReleaseSelections(source, AdmissionConfiguration.Conditions(values).Names, domain => ReleaseConfiguration.Floors(values, domain))
+            : null!);
 
     /// <summary>The desk of the readings, over the queue of each person; none with no database.</summary>
     internal static ReadingDesk ReadingDeskOf(IServiceProvider provider)
@@ -268,6 +275,7 @@ internal static class CompositionRoot
         AddAnalysis(builder.Services, loaded.Values, analyzeTimeout);
         AddGrants(builder.Services, loaded.Values);
         AddMarking(builder.Services, loaded.Values);
+        AddReleasing(builder.Services, loaded.Values);
         _ = builder.Services
             .AddSingleton(PasswordConfiguration.Derivation(loaded.Values))
             .AddSingleton(VerificationConfiguration.Schedule(loaded.Values))

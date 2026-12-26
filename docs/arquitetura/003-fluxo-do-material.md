@@ -4,8 +4,8 @@
 > Estado no código: a ingestão, a sanitização e a pseudonimização estão em
 > `core/src/Core.Ingestion/` e a reversão, em `core/src/Core.Persistence/Content/Reversal/`;
 > a anotação está em `core/src/Core.Annotation/` e `core/src/Core.Host/Marking/`, e a
-> validação, em `core/src/Core.Agreement/` e `core/src/Core.Persistence/Content/Measuring/`. A
-> [exportação](../roadmap/009-exportacao.md) não existe.
+> validação, em `core/src/Core.Agreement/` e `core/src/Core.Persistence/Content/Measuring/`. Da
+> [exportação](../roadmap/009-exportacao.md) existe só a seleção do que sairia, em `core/src/Core.Export/`.
 
 Do arquivo bruto ao dataset exportado há oito etapas. Cada uma tem um antes e um depois
 verificáveis, e nenhuma delas descarta o que a anterior produziu.

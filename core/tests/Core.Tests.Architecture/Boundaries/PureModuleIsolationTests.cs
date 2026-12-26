@@ -2,11 +2,13 @@ using Core.Tests.Architecture.CodeRules;
 
 namespace Core.Tests.Architecture.Boundaries;
 
-/// <summary>The module of the agreement only does arithmetic: with no project and no package of its own, neither the database nor the text can reach it.</summary>
-public sealed class AgreementIsolationTests
+/// <summary>The agreement only does arithmetic and the export only says what leaves: with no project and no package of their own, neither the database nor the text can reach them.</summary>
+public sealed class PureModuleIsolationTests
 {
-    [Fact]
-    public void AgreementKnowsNeitherTheDatabaseNorTheText() => Assert.Empty(Reached("Core.Agreement"));
+    [Theory]
+    [InlineData("Core.Agreement")]
+    [InlineData("Core.Export")]
+    public void PureModuleKnowsNeitherTheDatabaseNorTheText(string module) => Assert.Empty(Reached(module));
 
     [Fact]
     public void ProjectsAndPackagesOfAModuleAreSeen()

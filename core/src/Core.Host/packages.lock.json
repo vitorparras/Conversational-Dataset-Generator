@@ -177,6 +177,9 @@
           "Core.Platform": "[0.1.0, )"
         }
       },
+      "core.export": {
+        "type": "Project"
+      },
       "core.ingestion": {
         "type": "Project",
         "dependencies": {

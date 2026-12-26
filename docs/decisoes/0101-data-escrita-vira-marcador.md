@@ -49,13 +49,21 @@ A regra está em `WrittenDates`, e o passo é `WrittenDateStep`.
   pontos finais, como "12 03" e "12, março"; data sem separador, como "120324"; mês de um algarismo
   com traço e ano curto, como "3-24"; a data com ponto ou traço logo depois da moeda, como "R$ 200 -
   12-03", logo antes de unidade, como "12.03 dias", ou que se lê como hora, como "às 12.03" e "das
-  10.03 a 12.03". O feriado e o evento ficam para a auditoria de resíduo.
+  10.03 a 12.03"; a fração logo antes da unidade ou da hora, como "12/03h"; e duas datas com ponto
+  ou traço unidas por dois pontos, como "12.03:12.03" e "12-03:12-03", que ficam inteiras. O feriado
+  e o evento ficam para a auditoria de resíduo.
 - **O que estraga sem ser data:** o preço sem moeda, "5,10-12,90", vira "5,[data],90"; "R$ 5 de 10",
-  "R$ [data]"; e o horário sem "das", "8/9:30", "[data]:30".
-- **Segunda passagem:** o passo da data não muda nada ao repetir. A lista inteira ainda pode remover
-  mais quando um identificador vem colado a outro trecho, como "ref1012mar2024", que sai como
-  "ref1012[data]" e depois como "[documento][data]". A lista sem este passo já faz o mesmo com um
-  endereço eletrônico colado a um número.
+  "R$ [data]"; o horário sem "das", "8/9:30", "[data]:30"; e o número de quatro partes,
+  "10.11.12.13", "[data].13".
+- **Teto de leitura:** o passo lê o texto em até 16 rodadas, para uma mensagem hostil não travar a
+  fila. Cada rodada tira a cadeia inteira de datas coladas, como "3 de 2024," repetido. Se ainda
+  houver data depois da última rodada, ela fica no texto, sem aviso, e só sai se o material for
+  sanitizado de novo. Só chegaria ao teto o texto em que cada rodada descobre uma data nova; nenhuma
+  cadeia testada chega.
+- **Segunda passagem:** abaixo do teto, o passo da data não muda nada ao repetir. A lista inteira
+  ainda pode remover mais quando um identificador vem colado a outro trecho, como "ref1012mar2024",
+  que sai como "ref1012[data]" e depois como "[documento][data]". A lista sem este passo já faz o
+  mesmo com um endereço eletrônico colado a um número.
 - Desfazer custa caro: a reexecução muda texto que já pode ter sido anotado.
 
 ## O que reabre

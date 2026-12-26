@@ -23,8 +23,6 @@ internal static class WrittenDates
 
     private const int MostReads = 16;
 
-    private const string Replaced = "[data]";
-
     private const string Day = @"(?:3[01]|[12][0-9]|0?[1-9])(?:[ ]?\.?[°ºª]|[oa](?!\p{L}))?";
     private const string Month = "(?:1[0-2]|0?[1-9])";
     private const string FullDay = "(?:0[1-9]|[12][0-9]|3[01])";
@@ -108,6 +106,9 @@ internal static class WrittenDates
     /// <summary>The year after the name of a month.</summary>
     private const string ToYear = $@"(?:(?:{Of}|(?:\s|{Mark}|[,:*~()'’]){{0,4}}){LongYear}|(?:{Of}|[ ]{{0,3}}(?:{Mark}|['’])\s{{0,3}})(?!{FullDay}{Of}{Named}){ShortYear}|{Of}{ShortYearInWords})";
 
+    /// <summary>The minutes of an hour, apart from the date after them, as in "14:30 - 12-03".</summary>
+    private const string MinutesApart = $@"(?:(?<=[0-9][:h])[0-5][0-9][ ]{{1,3}}[-/|][ ]{{1,3}}{FullDay}[-/|][0-9]{{2}})";
+
     /// <summary>The dates of three fields in numbers.</summary>
     private const string InThreeNumbers = $@"
         (?:{Day}{Loose}{Month}|{Month}{Loose}{Day}){Loose}{Year}
@@ -117,7 +118,7 @@ internal static class WrittenDates
 
     /// <summary>The dates of two fields in numbers: only the slash joins a day and a month of any width, since a dot or a dash also writes a decimal, an hour or a range.</summary>
     private const string InTwoNumbers = $@"
-        (?!24/7/365){Day}[ ]{{0,3}}/\s{{0,3}}{Month}/(?:(?<year>{Year})[0-9]+|[0-9]+)
+        (?!24/7/365){Day}[ ]{{0,3}}/\s{{0,3}}{Month}/[0-9]+
         | {NoMinutes}(?<!{Priced})(?!24[\s*]{{0,4}}/[\s*]{{0,4}}7(?![0-9])){Day}[\s*]{{0,4}}/[\s*]{{0,4}}{Month}(?!{DayMonthUnit}|{Minutes})
         | {NoMinutes}(?<!{Priced}){FullMonth}/[0-9]{{2}}(?!{FractionUnit}|{Minutes})
         | {NoMinutes}(?<!{Priced}|{Tenths}){Month}[\s*]{{0,4}}/[\s*]{{0,4}}(?!{OtherDate})[0-9]{{2}}(?!{FractionUnit}|{Minutes}|{EndingHour})
@@ -137,60 +138,65 @@ internal static class WrittenDates
 
     // Not a generated expression, whose code turns the banned-symbol rule off; and no time limit, which would refuse a text by the load of the machine, since the reading is linear.
     private static readonly Regex Written = new(
-        $@"(?<![0-9])(?:{InThreeNumbers})(?![0-9])|(?<![0-9])(?:{InTwoNumbers})(?![0-9])|(?:{InWords})",
+        $@"(?<![0-9])(?!{MinutesApart})(?:{InThreeNumbers}|{InTwoNumbers})(?![0-9])|(?:{InWords})",
         RegexOptions.CultureInvariant | RegexOptions.IgnorePatternWhitespace | RegexOptions.ExplicitCapture | RegexOptions.Compiled,
         Regex.InfiniteMatchTimeout);
 
-    /// <summary>The spans of the dates, read again while any is left, since a date replaced can uncover the one glued to it.</summary>
+    /// <summary>The spans of the dates, in the two readings of a superscript or circled digit: as a digit, and as the note glued to the date.</summary>
     internal static List<IdentifierSpan> Find(string[] text)
     {
+        List<int> positions = [.. Enumerable.Range(0, text.Length).Where(at => !IdentifierPoints.IsInvisible(text[at]))];
+        char[] digits = [.. positions.Select(at => PlainOf(text[at], notes: false))];
+        char[] notes = [.. positions.Select(at => PlainOf(text[at], notes: true))];
         List<IdentifierSpan> found = [];
-        // shortcut: at most MostReads readings, so that no text costs more than its length; read only around the last dates found if a chain longer than that shows up.
-        for (var reading = 0; reading < MostReads; reading++)
+        // shortcut: at most MostReads rounds, so that no text costs more than its length; a round takes whole chains, and only dates uncovered from the last to the first, or in turns by the two readings, would need more.
+        for (var round = 0; round < MostReads; round++)
         {
-            // A superscript or circled digit is read once as a digit and once as the note glued to the date.
-            List<IdentifierSpan> read = [.. FindIn(text, found, notes: false), .. FindIn(text, found, notes: true)];
-            if (read.Count == 0)
+            List<Range> dates = [.. Taken(digits, notes: false), .. Taken(notes, notes: true)];
+            if (dates.Count == 0)
             {
                 break;
             }
 
-            found = IdentifierSpan.Joined([.. found, .. read]);
+            foreach (var date in dates)
+            {
+                digits.AsSpan(date).Fill(Other);
+                notes.AsSpan(date).Fill(Other);
+                found.Add(new IdentifierSpan(positions[date.Start.Value], positions[date.End.Value - 1] + 1, SanitizationMarker.Date));
+            }
         }
 
-        return found;
+        return IdentifierSpan.Joined(found);
     }
 
-    private static IEnumerable<IdentifierSpan> FindIn(string[] text, List<IdentifierSpan> found, bool notes)
+    /// <summary>Takes each date out of the plain writing as it is found, since it can uncover the one glued to it: the one after it in this round, the one before it in the next.</summary>
+    private static List<Range> Taken(char[] plain, bool notes)
     {
-        var (plain, positions) = (new StringBuilder(text.Length), new List<int>(text.Length));
-        var (at, next) = (0, 0);
-        while (at < text.Length)
+        List<Range> dates = [];
+        var at = 0;
+        while (Next(plain, at) is { Length: > 0 } date)
         {
-            var after = at + 1;
-            if (next < found.Count && found[next].Start == at)
-            {
-                _ = plain.Append(Replaced);
-                positions.AddRange(Enumerable.Repeat(at, Replaced.Length));
-                after = found[next++].End;
-            }
-            else if (!IdentifierPoints.IsInvisible(text[at]))
-            {
-                _ = plain.Append(PlainOf(text[at], notes));
-                positions.Add(at);
-            }
-
-            at = after;
+            var length = LengthOf(plain.AsSpan(date.Index, date.Length), notes);
+            plain.AsSpan(date.Index, length).Fill(Other);
+            dates.Add(date.Index..(date.Index + length));
+            at = date.Index + length;
         }
 
-        return Written.Matches(plain.ToString()).Select(match => new IdentifierSpan(positions[match.Index], positions[LastOf(match, notes)] + 1, SanitizationMarker.Date));
+        return dates;
     }
 
-    /// <summary>The last character of the date: a digit after the four of the year is a note when the reading took notes for digits.</summary>
-    private static int LastOf(Match match, bool notes)
+    private static ValueMatch Next(char[] plain, int at)
     {
-        Capture date = !notes && match.Groups["year"].Success ? match.Groups["year"] : match;
-        return date.Index + date.Length - 1;
+        var dates = Written.EnumerateMatches(plain, at);
+        return dates.MoveNext() ? dates.Current : default;
+    }
+
+    /// <summary>The length of the date: a digit after the four of the year is a note when the reading took notes for digits.</summary>
+    private static int LengthOf(ReadOnlySpan<char> date, bool notes)
+    {
+        var year = date[(date.LastIndexOf('/') + 1)..];
+        var noted = !notes && year.Length > 4 && year[..2] is "18" or "19" or "20" or "21" && !year.ContainsAnyExceptInRange('0', '9');
+        return noted ? date.Length - year.Length + 4 : date.Length;
     }
 
     /// <summary>The one character that writes the code point plainly, so that the positions of the plain writing map back to the text.</summary>

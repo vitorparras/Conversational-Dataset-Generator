@@ -56,6 +56,7 @@ public sealed class WrittenDateLimitTests
     [InlineData("foram 12. 03 zqx")]
     [InlineData("das 10/12:30, 12-03:30, **24**/**7** e 10.12 graus")]
     [InlineData("das 8h-10.12, das 8 a 10.12, das 10-12 e das 8:05/9:05/10:05")]
+    [InlineData("12.03:12.03, 12-03:12-03 e 12/03h")]
     public void WhatIsNotADateStays(string raw) => Assert.Equal(raw, Replaced(raw).Text);
 
     [Theory]
@@ -104,6 +105,8 @@ public sealed class WrittenDateLimitTests
     [InlineData("às 14h - 12-03", "às 14h - [data]")]
     [InlineData("às 14h - 12.03", "às 14h - [data]")]
     [InlineData("das 14h - 12-03, às 14:45 - 12-03", "das 14h - [data], às 14:45 - [data]")]
+    [InlineData("às 14:30 - 12-03, 8h30 - 12/03/2024 e 14:10 | 03|24", "às 14:30 - [data], 8h30 - [data] e 14:10 | [data]")]
+    [InlineData("10.11.12.13", "[data].13")]
     [InlineData("das 25.03 a 28.03", "das [data] a [data]")]
     [InlineData("das 05.03 a 28.03 e das 28.03 a 02.04", "das [data] a [data] e das [data] a [data]")]
     [InlineData("das 12-03 a 15-03", "das [data] a [data]")]
@@ -117,6 +120,8 @@ public sealed class WrittenDateLimitTests
     [InlineData("12/24:", "[data]:")]
     [InlineData("12/03,", "[data],")]
     [InlineData("3mar", "[data]")]
+    [InlineData("3 de 2024,", "[data],")]
+    [InlineData("03 do 2024.", "[data].")]
     public void NoDateIsLeftInALongChain(string unit, string expected) =>
         Assert.Equal(string.Concat(Enumerable.Repeat(expected, 40)), Replaced(string.Concat(Enumerable.Repeat(unit, 40))).Text);
 

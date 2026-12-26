@@ -40,8 +40,10 @@ verificável contra o original, e é esse par — bruto e sanitizado — que tor
 vez de confiável ([0003](../decisoes/0003-cifra-em-repouso.md)).
 
 Sanitizar duas vezes dá o mesmo resultado que sanitizar uma vez, e é o que permite reprocessar sem
-que o texto derive a cada passagem. Reprocessar, porém, exige que o original ainda esteja
-recuperável: sem ele o sistema recusa, em vez de trabalhar sobre texto já alterado
+que o texto derive a cada passagem. As exceções conhecidas são o identificador colado a outro trecho
+e o texto que chega ao teto de leitura das datas, em que a segunda vez pode remover mais
+([0101](../decisoes/0101-data-escrita-vira-marcador.md)). Reprocessar, porém, exige que o original
+ainda esteja recuperável: sem ele o sistema recusa, em vez de trabalhar sobre texto já alterado
 ([requisito 002](../requisitos/002-origem-preservada-e-rastreavel.md)).
 
 ## Os dois invariantes

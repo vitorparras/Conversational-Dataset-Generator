@@ -60,5 +60,5 @@ pseudonimizado continua sob custódia e sob controle de acesso, e é a exportaç
 — que decide o que pode sair.
 
 Data e hora absolutas de cada mensagem ficam no acervo, porque a cronologia é parte do que está sob
-custódia. Se o que sai leva a data absoluta ou um deslocamento uniforme por acervo, que preserva
-intervalos e perde a ancoragem, é escolha que nenhuma decisão vigente faz. Está pendente.
+custódia. O que sai leva as datas deslocadas por uma mesma quantidade em cada acervo, que preserva
+os intervalos e perde a ancoragem ([0020](../decisoes/0020-exportacao-desloca-datas.md)).

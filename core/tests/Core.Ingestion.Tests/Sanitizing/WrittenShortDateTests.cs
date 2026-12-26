@@ -61,7 +61,7 @@ public sealed class WrittenShortDateTests
     [InlineData("R$ 3/24, 3/24 reais, R$ 10-20, 10-20 reais e dez 24 reais")]
     [InlineData("5,10-19,90 e 10-19,90")]
     [InlineData("10-20 anos, 10-20 kg e 10-20%")]
-    [InlineData("em 2024, 12-34-5 e 1.10-20")]
+    [InlineData("em 2024, 12-34-5, 1.10-20, 1,10-20 e às 3/24:30")]
     public void WhatOnlyLooksLikeAShortDateStays(string raw) => Assert.Equal(raw, Replaced(raw));
 
     [Theory]

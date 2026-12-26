@@ -43,6 +43,26 @@ public sealed class SanitizationRerunsTests : IClassFixture<RerunDatabase>
         Assert.Equal((1L, rerunId), ((await rerun.ProgressAsync(rerunId)).Queued, situation.OpenRerunId));
     }
 
+    // The queue is numbered by the order the items came in, whatever index the database reads them by: with eight items, another order hardly ever gives the same answer.
+    [DatabaseFact]
+    public async Task QueueGivesTheItemsInTheOrderTheyCameIn()
+    {
+        var rerun = await database.CaseAsync();
+        var (items, taken) = (new List<long>(), new List<long>());
+        for (var written = 0; written < 8; written++)
+        {
+            items.Add(await rerun.ItemAsync(Sanitized));
+        }
+
+        _ = await rerun.RequestAsync();
+        while (taken.Count < items.Count)
+        {
+            taken.Add((await rerun.TakenAsync()).ItemId);
+        }
+
+        Assert.Equal(items.Order(), taken);
+    }
+
     [DatabaseFact]
     public async Task RequestWithNothingNewLeadsToTheOpenRerun()
     {

@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Core.Annotation;
 using Core.Persistence.Content;
 using Core.Persistence.Domains;
@@ -25,6 +26,18 @@ public sealed class TaxonomyRowsTests
         Assert.Equal(
             new TaxonomyVersionRow(1, "zqx-domain-a", "ensaio-1", kept.Of(1)!.Digest, "zqx-cat-a\nzqx-cat-a/zqx-cat-a1\nzqx-cat-b", "zqx-eixo/baixo\nzqx-eixo/alto", "contexto-insuficiente\nfora-da-taxonomia", TaxonomyComparison.DigestsOf(kept.Of(1)!.Taxonomy), Document: File.ReadAllText(Path.Combine(TaxonomyFiles.Folder, "zqx-domain-a.json"))),
             row);
+    }
+
+    /// <summary>The route of the taxonomy answers what is in force without the examples withheld, and the file has them all.</summary>
+    [Fact]
+    public async Task FileGoesToTheRowAndNotToWhatTheRouteAnswers()
+    {
+        var loaded = (await LoadedAsync()).Of(1)!;
+
+        var answered = JsonSerializer.SerializeToNode(loaded, JsonSerializerOptions.Web)!.AsObject();
+
+        Assert.NotEmpty(loaded.Document);
+        Assert.Equal(["domain", "file", "digest", "taxonomy"], answered.Select(property => property.Key));
     }
 
     [Fact]

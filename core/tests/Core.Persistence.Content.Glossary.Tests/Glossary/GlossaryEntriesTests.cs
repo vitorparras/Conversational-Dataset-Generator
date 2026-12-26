@@ -17,7 +17,7 @@ namespace Core.Persistence.Tests.Glossary;
 public sealed class GlossaryEntriesTests
 {
     private const long Curator = 3;
-    private const string Count = "SELECT count(*) FROM content.glossary_entry";
+    private const string Count = "SELECT count(*) FROM content.glossary_entry WHERE domain_id = 1";
 
     private static readonly GlossaryDraft First = new("zqx-termo-1", "zqx-sentido-1", "zqx-contexto-1", "zqx-exemplo-1");
     private static readonly GlossaryDraft Second = new("zqx-termo-2", "zqx-sentido-2", "zqx-contexto-2", "zqx-exemplo-2") { CommonMeaning = "zqx-comum-2", Distinction = "zqx-distincao-2" };

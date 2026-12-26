@@ -167,8 +167,9 @@ public sealed class GlossaryExampleCheckTests
     public async Task ItemThatDidNotOpenInAnEarlierStepStillRefusesTheEntry()
     {
         await using var world = await ContentWorld.CreateAsync();
-        await CorruptAsync(world, await ItemAsync(world, 1));
+        var corrupted = await ItemAsync(world, 1);
         _ = await ItemAsync(world, 1);
+        await CorruptAsync(world, corrupted);
         Assert.Equal(GlossaryOutcome.Recorded, (await RecordAsync(world, "ausente zqx")).Outcome);
 
         var oneByOne = new GlossaryChecking(world.DataSource, world.Content, new ExampleCheck(world.DataSource, world.Reader) { ItemsTogether = 1 });
@@ -262,8 +263,9 @@ public sealed class GlossaryExampleCheckTests
     public async Task ItemsThatDoNotOpenRefuseTheEntryAndAreCountedOnceEach()
     {
         await using var world = await ContentWorld.CreateAsync();
-        await CorruptAsync(world, await ItemAsync(world, 1));
-        await CorruptAsync(world, await ItemAsync(world, 1));
+        var (first, second) = (await ItemAsync(world, 1), await ItemAsync(world, 1));
+        await CorruptAsync(world, first);
+        await CorruptAsync(world, second);
 
         Assert.Equal("refused:2", await CheckedAsync(world, "ausente zqx"));
     }
@@ -407,6 +409,7 @@ public sealed class GlossaryExampleCheckTests
             + $"CREATE TRIGGER zqx_wait BEFORE INSERT ON public.custody_event FOR EACH ROW WHEN (NEW.step = 'raw_text_read' AND NEW.item_id = {item}) EXECUTE FUNCTION public.zqx_wait()");
 
     // The last byte of the raw text is changed outside the application, so the envelope has its label and no longer opens.
+    // Every trigger comes back on, the one of the open batch too: the items of a test are written before the first of them is corrupted.
     private static Task CorruptAsync(ContentWorld world, long item, string at = "length(raw_text) - 1") =>
         world.Database.ExecuteAsSuperuserAsync(
             "ALTER TABLE content.item_text DISABLE TRIGGER USER; "

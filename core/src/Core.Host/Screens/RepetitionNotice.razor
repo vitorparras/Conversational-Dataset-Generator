@@ -1,0 +1,13 @@
+@if (Seconds is { } wait)
+{
+    <Notice Kind="Notice.Tone.Pending">você fez este pedido há pouco, e o novo não foi feito: tente de novo daqui a @wait @(wait == 1 ? "segundo" : "segundos").</Notice>
+}
+
+@code {
+    /// <summary>The key, in the address, of the seconds to wait.</summary>
+    internal const string Key = "espera";
+
+    /// <summary>The seconds to wait before asking again; none when the request was not refused for coming too soon.</summary>
+    [Parameter]
+    public int? Seconds { get; set; }
+}

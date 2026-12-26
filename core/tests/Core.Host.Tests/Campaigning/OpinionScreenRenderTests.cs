@@ -61,6 +61,16 @@ public sealed class OpinionScreenRenderTests
     }
 
     [Fact]
+    public async Task RequestThatCameTooSoonSaysHowLongToWaitAndKeepsTheOpinion()
+    {
+        var page = await ScreenPattern.DocumentAsync(
+            typeof(OpinionScreen), new Dictionary<string, object?> { [nameof(OpinionScreen.View)] = View(byTheEvaluation: true, Unfinished), [nameof(OpinionScreen.Wait)] = 43 });
+
+        Assert.EndsWith("daqui a 43 segundos.", Assert.Single(page.QuerySelectorAll(".notice")).TextContent.TrimEnd(), StringComparison.Ordinal);
+        Assert.NotEmpty(RowsOf(page, Checks));
+    }
+
+    [Fact]
     public async Task ExcludedAreGroupedByReason()
     {
         IEnumerable<StandingItem> items =

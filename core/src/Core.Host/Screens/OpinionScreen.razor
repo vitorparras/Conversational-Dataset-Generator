@@ -11,6 +11,7 @@
 else
 {
     <h1>@Title da campanha @campaign.Number</h1>
+    <RepetitionNotice Seconds="Wait" />
     @if (View is not { Given: { } given, Shown: { } shown })
     {
         <EmptyState Title="Nenhum parecer emitido."><p>Ele confere contagens e estados, nunca o valor da concordância.</p></EmptyState>
@@ -103,6 +104,10 @@ else
     /// <summary>The last campaign and its opinions; none while the domain opened no campaign.</summary>
     [Parameter]
     public OpinionView? View { get; set; }
+
+    /// <summary>The seconds to wait before asking for another, when the last request came too soon.</summary>
+    [Parameter]
+    public int? Wait { get; set; }
 
     private string Day => ReversalMark.DayOf(View!.Read.Kept[^1].IssuedAt);
 

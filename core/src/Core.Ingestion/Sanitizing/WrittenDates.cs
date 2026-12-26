@@ -46,8 +46,8 @@ internal static partial class WrittenDates
     private const string Currency = @"(?:\p{Sc}|(?<!\p{L})(?:brl|usd|eur))[ ]{0,3}[-:]?[ ]{0,3}";
     private const string Whole = "(?:[0-9.]{1,7}[.,])?";
 
-    /// <summary>What makes the number after it a price, or the cents of one.</summary>
-    private const string Priced = $"{Currency}{Whole}";
+    /// <summary>What makes the fraction after it a price, or the cents of one, when the sign is not of the number before it.</summary>
+    private const string Priced = $"(?<![0-9][ ]{{0,3}}(?:r|us)?){Currency}{Whole}";
 
     /// <summary>What makes the number after it a price, also when it closes a range of prices.</summary>
     private const string PricedRange = $"{Currency}(?:[0-9.,]{{1,9}}[ ]{{0,3}}[-/a][ ]{{0,3}})?{Whole}";
@@ -57,6 +57,9 @@ internal static partial class WrittenDates
 
     /// <summary>What makes the number before it the whole part of a price or a quantity.</summary>
     private const string Decimals = $"(?:,[0-9]{{2}}(?!{Hours}){Unit})";
+
+    /// <summary>What makes the fraction before it a price or a quantity, without the words that also go on with the sentence.</summary>
+    private const string FractionUnit = $"(?:(?![ ]{{0,2}}(?:real|pila|conto)){Unit}|(?<=,[0-9]{{2}}/[0-9]{{2}}){Decimals})";
 
     /// <summary>What closes a range of hours, as in "das 8/9:30".</summary>
     private const string Minutes = @"(?:(?<=(?<!\p{L})(?:[aà]s|das|pelas)[ ]{1,3}[0-9]{1,2}[ ]{0,3}/[ ]{0,3}[0-9]{1,2}):[0-9]{2})";
@@ -94,9 +97,9 @@ internal static partial class WrittenDates
     /// <summary>The dates of two fields in numbers: only the slash joins a day and a month of any width, since a dot or a dash also writes a decimal, an hour or a range.</summary>
     private const string InTwoNumbers = $@"
         (?!24/7/365){Day}[ ]{{0,3}}/\s{{0,3}}{Month}/(?:(?<year>{Year})[0-9]+|[0-9]+)
-        | (?<![0-9][:h]|{Priced})(?!24[\s*]{{0,4}}/[\s*]{{0,4}}7(?![0-9])){Day}[\s*]{{0,4}}/[\s*]{{0,4}}{Month}(?!{Unit}|{Decimals}|{Minutes})
-        | (?<![0-9][:h]|{Priced}){FullMonth}/[0-9]{{2}}(?!{Unit}|{Decimals}|{Minutes})
-        | (?<![0-9]:|{PricedRange}|{At})(?:(?<![0-9]\.){FullDay}(?:\.|[ ]\.[ ]){FullMonth}(?!\.[0-9])|(?<![0-9][ ]{{0,3}}[-.]){FullDay}[ ]{{0,3}}-[ ]{{0,3}}{FullMonth}(?![ ]{{0,3}}-[ ]{{0,3}}[0-9](?![0-9]?{Hours})|\.[0-9]))(?!:[0-9]{{1,2}}(?![0-9h])|{Decimals}|{Unit}|{PartOfDay})
+        | (?<![0-9][:h]|{Priced})(?!24[\s*]{{0,4}}/[\s*]{{0,4}}7(?![0-9])){Day}[\s*]{{0,4}}/[\s*]{{0,4}}{Month}(?!{FractionUnit}|{Minutes})
+        | (?<![0-9][:h]|{Priced}){FullMonth}/[0-9]{{2}}(?!{FractionUnit}|{Minutes})
+        | (?<![0-9]:|{PricedRange}|{At})(?:(?<![0-9]\.){FullDay}(?:\.|[ ]\.[ ]){FullMonth}(?!\.[0-9])|(?<![0-9][ ]{{0,3}}[-.]){FullDay}[ ]{{0,3}}-[ ]{{0,3}}{FullMonth}(?!\.[0-9]))(?!:[0-9]{{1,2}}(?![0-9h])|{Decimals}|{Unit}|{PartOfDay})
         | {FullDay}(?:[ ]{{0,3}}[|_\\][ ]{{0,3}}|//|--){FullMonth}
         | (?<![0-9][.,])(?:{Day}{Of})?{Month}{Of}{Year}
         | {Month}{Split}{Year}
@@ -105,7 +108,7 @@ internal static partial class WrittenDates
     /// <summary>The dates with a field in words, or whose numbers are joined as they are spoken.</summary>
     private const string InWords = $@"
         (?:(?<![0-9]){Day}{ToMonth}|{DayInWords}(?:{Of}|[ ]{{0,3}}[-/]\s{{0,3}})){Named}(?:{ToYear}|{SpacedYear})?
-        | (?:(?<![0-9]){Day}{Of}|{DayInWords}(?:{Of}|[ ]{{0,3}}/\s{{0,3}}))(?:{Month}(?![0-9]|[oa](?!\p{{L}}))|{MonthInWords}(?!\p{{L}}))(?:{Of}(?:{LongYear}|{ShortYear}))?(?!\.?[°ºª]|{Unit}|{Of}{Named})
+        | (?:(?<![0-9]){Day}{Of}|{DayInWords}(?:{Of}|[ ]{{0,3}}/\s{{0,3}}))(?:{Month}(?![0-9]|[oa](?!\p{{L}})|/{Month}(?![0-9]))|{MonthInWords}(?!\p{{L}}))(?:{Of}(?:{LongYear}|{ShortYear}))?(?!\.?[°ºª]|{Unit}|{Of}{Named})
         | (?<![0-9]){Year}(?:{Split}{Named}(?:{Split}{Day}(?![0-9]))?|,?[ ]{{1,3}}{Named}(?<=\p{{L}}{{4}}))
         | (?<!\p{{L}}){Named}(?:[ ]{{1,3}}{Day},?\s{{1,3}}{Year}(?![0-9])|{ToYear}|(?<=\p{{L}}{{4}}|jan|fev|abr|jun|jul|ago|nov){SpacedYear})";
 

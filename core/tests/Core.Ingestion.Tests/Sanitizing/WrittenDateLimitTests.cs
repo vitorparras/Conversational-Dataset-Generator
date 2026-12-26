@@ -56,6 +56,7 @@ public sealed class WrittenDateLimitTests
     [InlineData("10 - 12 anos, 3 do 10a zqx, 08.10 da manhã, das 10.10 a 11.10")]
     [InlineData("foram 12. 03 zqx")]
     [InlineData("faixa 03-24, 120324")]
+    [InlineData("das 10/12:30, 12-03:30, **24**/**7** e 10.12 graus")]
     public void WhatIsNotADateStays(string raw) => Assert.Equal(raw, Replaced(raw).Text);
 
     [Theory]
@@ -93,6 +94,14 @@ public sealed class WrittenDateLimitTests
     [InlineData("paguei R$ 50 - 12/03", "paguei R$ 50 - [data]")]
     [InlineData("2 de 3 de março", "2 de [data]")]
     [InlineData("12 | 03, 12**/**03 e 12, 03, 2024", "[data], [data] e [data]")]
+    [InlineData("12-03 - 8:30, 15-03 - 50 reais", "[data] - 8:30, [data] - 50 reais")]
+    [InlineData("12-03 - 3 zqx", "[data] - 3 zqx")]
+    [InlineData("dia 10/12 conto zqx", "dia [data] conto zqx")]
+    [InlineData("dia 10/12 real, zqx", "dia [data] real, zqx")]
+    [InlineData("paguei 50 R$ 12/03, 50\u20AC 12/03", "paguei 50 R$ [data], 50\u20AC [data]")]
+    [InlineData("50 R$ - 12/03 e 50 BRL 12/03", "50 R$ - [data] e 50 BRL [data]")]
+    [InlineData("dia 12/03,50 reais", "dia [data],50 reais")]
+    [InlineData("às 8 de 10/12", "às 8 de [data]")]
     public void OnlyTheDateLeaves(string raw, string expected) => Assert.Equal(expected, Replaced(raw).Text);
 
     [Theory]

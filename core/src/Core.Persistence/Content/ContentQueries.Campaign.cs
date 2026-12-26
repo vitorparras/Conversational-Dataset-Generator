@@ -32,7 +32,7 @@ public static partial class ContentQueries
         + "c.counts_categories, c.counts_principal, c.counts_axes, c.suggestion, c.stop_on, c.floor_percent, c.opened_at, c.closed_at, c.lacking, "
         + "EXISTS (SELECT 1 FROM content.divergence d WHERE d.campaign_id = c.id AND NOT EXISTS (SELECT 1 FROM content.resolution r WHERE r.divergence_id = d.id AND r.resolved_at <= c.closed_at) "
         + "AND NOT EXISTS (SELECT 1 FROM public.custody_event e WHERE e.item_kind = 'item_text' AND e.item_id = d.item_id AND e.step = 'item_emptied' AND e.occurred_at <= c.closed_at)), "
-        + "(SELECT pg_catalog.count(*) FROM content.campaign_item i WHERE i.campaign_id = c.id)::integer "
+        + "(SELECT pg_catalog.count(*) FROM content.campaign_item i WHERE i.campaign_id = c.id)::integer, c.drawn_by = 'code' "
         + "FROM content.campaign c ORDER BY c.id DESC LIMIT 1";
 
     /// <summary>The people of the campaign, by name.</summary>
@@ -54,8 +54,8 @@ public static partial class ContentQueries
     /// <summary>Opens the campaign; the database keeps one open per domain.</summary>
     internal const string InsertCampaign =
         "INSERT INTO content.campaign (domain_id, taxonomy_version, form, pair_percent, repeat_percent, repeat_days, counts_categories, counts_principal, counts_axes, suggestion, stop, stop_on, "
-        + "floor_percent, seed, pairable, opened_by) VALUES (@domain, @version, @form, @pair, @repeat, @days, @categories, @principal, @axes, @suggestion, "
-        + "CASE WHEN @until::date IS NULL THEN 'all_decided' ELSE 'date' END, @until, @floor, @seed, @pairable, @person) RETURNING id";
+        + "floor_percent, seed, drawn_by, pairable, opened_by) VALUES (@domain, @version, @form, @pair, @repeat, @days, @categories, @principal, @axes, @suggestion, "
+        + "CASE WHEN @until::date IS NULL THEN 'all_decided' ELSE 'date' END, @until, @floor, @seed, 'code', @pairable, @person) RETURNING id";
 
     /// <summary>Writes who annotates in the campaign, each under the code drawn for them, in the transaction that opens it.</summary>
     internal const string InsertCampaignPeople =
@@ -65,6 +65,11 @@ public static partial class ContentQueries
     /// <summary>Writes the items of the campaign, in the transaction that opens it.</summary>
     internal const string InsertCampaignItems =
         "INSERT INTO content.campaign_item (domain_id, campaign_id, item_id) SELECT @domain, @campaign, i.item_id FROM pg_catalog.unnest(@items::bigint[]) AS i (item_id)";
+
+    /// <summary>The name each item of the campaign is drawn by: its code or, in a campaign opened before the items had one, its number.</summary>
+    internal const string ReadDrawnNames =
+        "SELECT i.item_id, CASE c.drawn_by WHEN 'code' THEN l.code ELSE i.item_id::text END FROM content.campaign_item i JOIN content.campaign c ON c.id = i.campaign_id "
+        + "JOIN content.item_listing l ON l.item_id = i.item_id WHERE i.campaign_id = @campaign";
 
     /// <summary>Closes the campaign open under the identifier, with how many items still lacked a reading; no row when it is not open.</summary>
     internal const string CloseCampaign = "UPDATE content.campaign c SET closed_by = @person, lacking = @lacking WHERE c.id = @campaign AND c.closed_at IS NULL RETURNING c.id";

@@ -218,7 +218,7 @@ CONTENT: dict[str, dict[str, int | tuple[int, ...]]] = {
         "Task<string?> RecordAsync(": (97, 126, 130, 0, 119, 96, 93),
         "Task<string?> WriteAsync(": (118, 121, 124, 198),
         "Task<List<string>> DefectsAsync(": 258,
-        "HasCategoryDigests)?> WrittenAsync(": 183,
+        "HasDocument)?> WrittenAsync(": 183,
         "NpgsqlCommand OfVersion(": 150,
         "public TaxonomyVersions(": 74,
         "Task<List<PreviousTaxonomyVersion>> BeforeAsync(": 68,

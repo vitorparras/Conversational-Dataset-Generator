@@ -11,7 +11,7 @@ A pasta [corpus](corpus/) traz três conversas sintéticas no formato de entrada
 ([cdg-conversa/1](../operacao/036-formato-cdg-conversa-1.md)), que se enviam como qualquer
 material, e `docs/pesquisa/corpus/esperado.json` dá o destino que a
 [política 001](../privacidade/001-dado-pessoal.md) e a [002](../privacidade/002-o-que-se-preserva.md)
-mandam dar a cada um dos 35 trechos: 16 a pseudonimizar, com o mesmo referente na conversa, 5 a
+mandam dar a cada um dos 36 trechos: 16 a pseudonimizar, com o mesmo referente na conversa, 6 a
 remover e 14 a preservar. Nome é identificador (`NOME_A`), nunca nome plausível, e documento,
 contato e senha são literais impossíveis: com ele se confere a forma e o referente, não o
 reconhecimento de nome.

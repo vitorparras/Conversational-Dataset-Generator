@@ -14,9 +14,9 @@ Há três destinos, e nenhum outro.
 **Removido** é o que sai do texto e não volta para ninguém: nem para quem anota, nem para quem
 administra, nem sob autorização. É o destino do que identifica sem carregar relação analítica —
 número de documento, endereço, telefone, endereço eletrônico, conta bancária, placa, identificador
-de aparelho. E é o destino de credencial e segredo, sempre, mesmo quando pareçam identificador:
-pseudonimizar uma senha a tornaria recuperável pelo mapa de reversão, o que faria do acervo um
-arquivo de senhas com etiqueta de privacidade.
+de aparelho — e da data escrita ([0101](../decisoes/0101-data-escrita-vira-marcador.md)). E é o
+destino de credencial e segredo, sempre, mesmo quando pareçam identificador: pseudonimizar uma senha
+a tornaria recuperável pelo mapa de reversão, e o acervo viraria um arquivo de senhas.
 
 **Pseudonimizado** é o que vira identificador opaco, com a correspondência guardada no mapa de
 reversão cifrado da [decisão 0003](../decisoes/0003-cifra-em-repouso.md). É o destino do que a

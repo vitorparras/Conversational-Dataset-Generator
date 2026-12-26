@@ -31,5 +31,6 @@ si onde deveria haver vozes diferentes.
 
 Não exige preservar o que a política manda remover: quando esta garantia e a de
 [004](004-sanitizacao-sem-residuo.md) se encontram no mesmo trecho, a remoção ganha, e a perda de
-sinal é consequência aceita. Não exige preservar formatação de origem — negrito, cor, disposição na
-página —, que não é sinal linguístico.
+sinal é consequência aceita. É o caso da fração que também é dia e mês, como "7/10", que sai como
+data escrita ([0101](../decisoes/0101-data-escrita-vira-marcador.md)). Não exige preservar
+formatação de origem — negrito, cor, disposição na página —, que não é sinal linguístico.

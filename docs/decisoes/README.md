@@ -114,6 +114,7 @@ deliberada e justificada.
 | [0097](0097-core-host-com-banco-em-perna-propria.md) | Os testes de `Core.Host` com banco rodam numa perna própria | Decisão vigente |
 | [0098](0098-item-esvaziado-e-proporcao-no-andamento.md) | As telas pesam o item esvaziado, e o andamento não diz a proporção declarada | Decisão vigente |
 | [0099](0099-o-banco-guarda-o-arquivo-da-taxonomia.md) | O banco guarda o arquivo inteiro de cada versão da taxonomia | Decisão vigente |
+| [0101](0101-data-escrita-vira-marcador.md) | A data escrita no texto vira `[data]` na sanitização | Decisão vigente |
 
 ## Formato
 

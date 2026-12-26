@@ -28,6 +28,8 @@ public sealed class ServiceProcessWatchTests : IDisposable
         StandInService.Kill(service.ProcessId);
         var ended = await lost.Task.WaitAsync(Poll.LossLimit, TestContext.Current.CancellationToken);
 
+        await watch.LostAsync(TestContext.Current.CancellationToken).WaitAsync(Poll.LossLimit, TestContext.Current.CancellationToken);
+
         Assert.Same(service, ended);
         Assert.Equal(ServiceState.Unavailable, watch.State);
     }
@@ -71,6 +73,7 @@ public sealed class ServiceProcessWatchTests : IDisposable
         await Task.Delay(Margin, cancellationToken);
 
         Assert.False(lost.Task.IsCompleted);
+        Assert.False(watch.LostAsync(cancellationToken).IsCompleted);
         Assert.Equal(ServiceState.Stopped, watch.State);
     }
 

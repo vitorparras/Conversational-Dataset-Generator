@@ -5,4 +5,7 @@ internal enum RestartRequester
 {
     /// <summary>The person who operates the core.</summary>
     Operator = 0,
+
+    /// <summary>The core itself, after the process of the service ended.</summary>
+    Core = 1,
 }

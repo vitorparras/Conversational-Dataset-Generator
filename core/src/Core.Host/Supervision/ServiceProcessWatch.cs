@@ -1,3 +1,5 @@
+using System.Threading.Channels;
+
 namespace Core.Host.Supervision;
 
 /// <summary>
@@ -7,8 +9,10 @@ namespace Core.Host.Supervision;
 internal sealed class ServiceProcessWatch
 {
     private readonly Lock gate = new();
+    private readonly Channel<RunningService> losses = Channel.CreateUnbounded<RunningService>();
     private ServiceAvailability availability = ServiceAvailability.Initial;
     private RunningService? watched;
+    private int? attempt;
 
     internal ServiceState State
     {
@@ -21,8 +25,23 @@ internal sealed class ServiceProcessWatch
         }
     }
 
+    /// <summary>The number of the attempt of the core to start the service again that runs now; null when none does.</summary>
+    internal int? Attempt
+    {
+        get
+        {
+            lock (gate)
+            {
+                return availability.State == ServiceState.Restarting ? attempt : null;
+            }
+        }
+    }
+
+    /// <summary>Waits for the next loss of the service not yet waited for; the service already reads unavailable when it ends.</summary>
+    internal async Task LostAsync(CancellationToken cancellationToken) => _ = await losses.Reader.ReadAsync(cancellationToken);
+
     /// <summary>Moves to a state other than available; the end of the process watched until now no longer counts as a loss.</summary>
-    internal void Move(ServiceState next)
+    internal void Move(ServiceState next, int? restartAttempt = null)
     {
         if (next == ServiceState.Available)
         {
@@ -33,6 +52,7 @@ internal sealed class ServiceProcessWatch
         {
             availability = availability.MoveTo(next);
             watched = null;
+            attempt = restartAttempt;
         }
     }
 
@@ -74,6 +94,7 @@ internal sealed class ServiceProcessWatch
             finally
             {
                 availability = availability.MoveTo(ServiceState.Unavailable);
+                _ = losses.Writer.TryWrite(service);
             }
         }
     }

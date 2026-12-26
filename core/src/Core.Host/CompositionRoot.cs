@@ -276,6 +276,7 @@ internal static class CompositionRoot
         AddGrants(builder.Services, loaded.Values);
         AddMarking(builder.Services, loaded.Values);
         AddReleasing(builder.Services, loaded.Values);
+        _ = builder.Services.AddHostedService(provider => ServiceRestarter.Of(provider, loaded.Values));
         _ = builder.Services
             .AddSingleton(PasswordConfiguration.Derivation(loaded.Values))
             .AddSingleton(VerificationConfiguration.Schedule(loaded.Values))

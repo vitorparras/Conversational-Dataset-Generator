@@ -49,6 +49,21 @@ public sealed class SystemStateTests
     }
 
     [Fact]
+    public void WhileTheCoreStartsTheServiceAgainTheAttemptIsSaidAndNotAfterIt()
+    {
+        var watch = new ServiceProcessWatch();
+        watch.Move(ServiceState.Unavailable);
+        watch.Move(ServiceState.Restarting, 2);
+
+        var during = SystemState.Status(Sources(watch, Passed), RecognizerKind.Http);
+        watch.Move(ServiceState.Unavailable);
+        var after = SystemState.Status(Sources(watch, Passed), RecognizerKind.Http);
+
+        Assert.Equal((ServiceState.Restarting, 2, false), (during.LanguageService, during.RestartAttempt, during.Ready));
+        Assert.Equal((ServiceState.Unavailable, null), (after.LanguageService, after.RestartAttempt));
+    }
+
+    [Fact]
     public async Task TheVersionsAreTheOnesOfTheProcessWithTheThreeOfTheServiceAskedOfItOnTheCall()
     {
         var declared = new ServiceVersions(VersionValue.Present("7"), VersionValue.Present("0.4.2"), VersionValue.Present("pt-model-3.2"));

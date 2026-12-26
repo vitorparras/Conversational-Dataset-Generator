@@ -1,4 +1,5 @@
 using System.Numerics;
+using System.Runtime.InteropServices;
 
 namespace Core.Tests.Properties.Measuring;
 
@@ -68,25 +69,26 @@ internal static class ScreensAttack
         long[] items = [.. moments.Select(moment => itemsAt[moment].First())];
         var ways = Standing.Ways(moments.Length, everyoneTwice, [.. Enumerable.Range(1, moments.Length - 1).Where(at => items[at] < items[at - 1])]);
         // Ways no count tells apart are one.
-        var alike = ways.Select(way => (Way: way, Counts: numbers.Select(number => number.Counts(way[Array.IndexOf(moments, number.Moment)]) ? 1 : 0).ToArray())).GroupBy(one => string.Concat(one.Counts)).ToArray();
+        var alike = ways.Select(way => (Way: way, Counts: numbers.Select(number => number.Counts(way[Array.IndexOf(moments, number.Moment)]) ? 1 : 0).ToArray())).GroupBy(one => one.Counts.Aggregate(0UL, (key, count) => (key << 1) | (uint)count)).ToArray();
         int[][] counted = [.. alike.Select(same => same.First().Counts)];
         Vector<sbyte>[][] columns = [.. numbers.Select((_, number) => Packed(way => counted[way][number] == 1))];
-        List<(int Index, int Item)[]> sums = [];
+        List<Sum> sums = [];
+        var members = new Vector<sbyte>[columns[0].Length];
         List<(int Index, int Item)> taken = [];
         Try(0, 0);
         int[] weighed = [.. numbers.Index().Where(number => number.Item.Weighed).Select(number => number.Index)];
         var open = Open(sums);
-        int[] agreed = [.. WaysOf(Open(sums.Where(sum => sum.All(term => numbers[term.Index].Weighed))))];
+        int[] agreed = [.. WaysOf(Open(sums.Where(sum => sum.Terms.All(term => numbers[term.Index].Weighed))))];
         (long Told, HashSet<int> Ways, HashSet<int> Whole)[] settled = [.. Settled()];
         var known = AgreementAlone.GroupsOf([.. weighed.Select(number => agreed.Select(way => counted[way][number]).ToArray())], agreed.Length)
             .Select(group => agreed.Where((_, column) => group[column] == 1).ToHashSet())
             .Concat(settled.Select(group => group.Whole))
             .ToLookup(whole => Key(whole.Where(way => Takes(open, way))));
-        return sums.Where(sum => Told(sum) > 0).Select(sum => (Sum: sum, Group: Group(sum, open))).Where(sum => sum.Group is not null)
+        return sums.Where(sum => sum.Told > 0).Select(sum => (Sum: sum, Group: Group(sum, open))).Where(sum => sum.Group is not null)
             .Select(sum => (sum.Sum, Group: WaysOf(sum.Group!).ToHashSet())).Where(sum => !IsKnown(sum.Group)).Select(sum => Given(sum.Sum, sum.Group));
 
-        GivenBack Given((int Index, int Item)[] sum, HashSet<int> group) =>
-            new(Said(sum), Told(sum), Told(sum) - settled.Where(one => one.Ways.IsSubsetOf(group)).Select(one => one.Told).DefaultIfEmpty().Max(), IsStill(Told(sum), group)) { Terms = [.. sum.Select(term => (numbers[term.Index], term.Item))] };
+        GivenBack Given(Sum sum, HashSet<int> group) =>
+            new(Said(sum), sum.Told, sum.Told - settled.Where(one => one.Ways.IsSubsetOf(group)).Select(one => one.Told).DefaultIfEmpty().Max(), IsStill(sum.Told, group)) { Terms = [.. sum.Terms.Select(term => (numbers[term.Index], term.Item))] };
 
         bool IsStill(long told, HashSet<int> group) =>
             settled.Any(one => one.Told == told && (one.Ways.IsSubsetOf(group) || group.IsSubsetOf(one.Ways)) && !TellsOpen(group, one.Whole));
@@ -100,22 +102,24 @@ internal static class ScreensAttack
 
         IEnumerable<(long Told, HashSet<int> Ways, HashSet<int> Whole)> Settled()
         {
-            (int Index, int Item)[][] before = [.. sums.Where(sum => sum.All(term => numbers[term.Index].Settled))];
+            Sum[] before = [.. sums.Where(sum => sum.Terms.All(term => numbers[term.Index].Settled))];
             var left = Open(before);
+            HashSet<(long, string)> seen = [];
             foreach (var sum in before)
             {
-                if (Group(sum, left) is { } group)
+                // Thousands of sums give the same few groups.
+                if (Group(sum, left) is { } group && seen.Add((sum.Told, Convert.ToHexString(MemoryMarshal.AsBytes<Vector<sbyte>>(group)))))
                 {
                     var whole = WaysOf(group).ToHashSet();
-                    yield return (Told(sum), [.. whole.Where(way => Takes(open, way))], whole);
+                    yield return (sum.Told, [.. whole.Where(way => Takes(open, way))], whole);
                 }
             }
         }
 
         // A group of none leaves its ways out, and with fewer ways other sums become groups.
-        Vector<sbyte>[] Open(IEnumerable<(int Index, int Item)[]> told)
+        Vector<sbyte>[] Open(IEnumerable<Sum> told)
         {
-            (int Index, int Item)[][] none = [.. told.Where(sum => Told(sum) == 0)];
+            Sum[] none = [.. told.Where(sum => sum.Told == 0)];
             var left = Packed(_ => true);
             for (var before = 0; before != WaysOf(left).Count();)
             {
@@ -133,7 +137,7 @@ internal static class ScreensAttack
         {
             if (taken.Count > 0 && told >= 0 && told < limit)
             {
-                sums.Add([.. taken]);
+                sums.Add(new Sum([.. taken], told));
             }
 
             // The numbers go from the largest to the smallest: once the ones still to take cannot bring the sum within the limit, no later one does.
@@ -149,13 +153,12 @@ internal static class ScreensAttack
         }
 
         // The ways a sum counts once, of the ones left, or none when it counts one of them otherwise than once or not at all. Many ways at a time, since almost no sum is a group.
-        Vector<sbyte>[]? Group((int Index, int Item)[] sum, Vector<sbyte>[] left)
+        Vector<sbyte>[]? Group(Sum sum, Vector<sbyte>[] left)
         {
-            var members = new Vector<sbyte>[left.Length];
             for (var at = 0; at < left.Length; at++)
             {
                 var times = Vector<sbyte>.Zero;
-                foreach (var (index, sign) in sum)
+                foreach (var (index, sign) in sum.Terms)
                 {
                     times = sign > 0 ? times + columns[index][at] : times - columns[index][at];
                 }
@@ -167,7 +170,7 @@ internal static class ScreensAttack
                 }
             }
 
-            return members;
+            return [.. members];
         }
 
         // One in the place of each way it takes.
@@ -176,8 +179,10 @@ internal static class ScreensAttack
 
         IEnumerable<int> WaysOf(Vector<sbyte>[] ways) => Enumerable.Range(0, counted.Length).Where(way => Takes(ways, way));
         static bool Takes(Vector<sbyte>[] ways, int way) => ways[way / Vector<sbyte>.Count][way % Vector<sbyte>.Count] != 0;
-        long Told((int Index, int Item)[] sum) => sum.Sum(term => term.Item * numbers[term.Index].Told);
         static string Key(IEnumerable<int> group) => string.Join(',', group.Order());
-        string Said((int Index, int Item)[] sum) => string.Join(' ', sum.Select(term => $"{(term.Item > 0 ? '+' : '-')} {numbers[term.Index].Told} {numbers[term.Index].Name} at {numbers[term.Index].Moment:F3}")) + $" = {Told(sum)}";
+        string Said(Sum sum) => string.Join(' ', sum.Terms.Select(term => $"{(term.Item > 0 ? '+' : '-')} {numbers[term.Index].Told} {numbers[term.Index].Name} at {numbers[term.Index].Moment:F3}")) + $" = {sum.Told}";
     }
+
+    /// <summary>Some of the numbers, each added or subtracted, and what they come to.</summary>
+    private sealed record Sum((int Index, int Item)[] Terms, long Told);
 }

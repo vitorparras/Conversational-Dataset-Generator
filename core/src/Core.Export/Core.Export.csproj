@@ -1,0 +1,3 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Only the rule of what leaves: it gets codes, digests and counts and references no project, so neither the database nor the network can reach it. -->
+</Project>

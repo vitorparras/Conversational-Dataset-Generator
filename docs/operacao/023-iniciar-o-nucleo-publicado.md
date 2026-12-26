@@ -13,7 +13,8 @@ de 600000 a 10000000 com `real` e de 1 a 10000000 com `demonstracao` (o bloco us
 pessoas abrem; `Grants:*`, concessões; `Annotation:DraftLifetime`, o prazo do rascunho;
 `Ingestion:Conditions`, condições de origem;
 `Ingestion:ReviewSampleSize`, o tamanho da amostra da revisão;
-`Metrics:SmallSliceLimits`, o recorte pequeno de cada domínio; `Taxonomy:Folder`, a pasta da
+`Metrics:SmallSliceLimits`, o recorte pequeno de cada domínio; `Export:*`, opcional, os limites de
+suficiência da exportação; `Taxonomy:Folder`, a pasta da
 taxonomia de cada domínio ([064](064-arquivo-da-taxonomia.md));
 `Custody:VerificationInterval`, a
 cadeia; `Custody:InstallationId`, de [024](024-arquivos-de-custodia-da-chave.md); `Audit:*`, pasta, intervalo. Roda como a conta de [032](032-conta-do-nucleo.md), em segundo plano, com a saída em `/tmp/nucleo.saida`:

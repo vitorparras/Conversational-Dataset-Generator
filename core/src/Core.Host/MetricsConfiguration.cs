@@ -30,9 +30,12 @@ internal static class MetricsConfiguration
     internal static ConfigurationSection SectionWhenMigrating { get; } = new(SectionName, [ConfigurationKey.Optional(SmallSliceLimitsKey), ConfigurationKey.Optional(ReliableBasesKey)]);
 
     /// <summary>The refusal of limits declared with an entry that is not a name and a whole number from one, or with a name repeated.</summary>
-    internal static IReadOnlyList<ConfigurationProblem> Refusals(IReadOnlyDictionary<string, string> values) =>
+    internal static IReadOnlyList<ConfigurationProblem> Refusals(IReadOnlyDictionary<string, string> values) => Refusals(values, [SmallSliceLimitsPath, ReliableBasesPath]);
+
+    /// <summary>The same refusal, of the keys given.</summary>
+    internal static IReadOnlyList<ConfigurationProblem> Refusals(IReadOnlyDictionary<string, string> values, IEnumerable<string> paths) =>
         [
-            .. new[] { SmallSliceLimitsPath, ReliableBasesPath }.Where(path => values.TryGetValue(path, out var declared) && Parsed(declared) is null)
+            .. paths.Where(path => values.TryGetValue(path, out var declared) && Parsed(declared) is null)
                 .Select(path => new ConfigurationProblem(ConfigurationProblemKind.ValueNotAccepted, path, values[path], [Accepted]))
         ];
 
@@ -47,7 +50,8 @@ internal static class MetricsConfiguration
     internal static IReadOnlyList<string> Missing(IEnumerable<string> domains, IReadOnlyDictionary<string, int> limits) =>
         [.. domains.Where(name => !limits.ContainsKey(name))];
 
-    private static FrozenDictionary<string, int> Declared(IReadOnlyDictionary<string, string> values, string path) =>
+    /// <summary>The number each domain has in the key, by its name; empty when the key is not declared.</summary>
+    internal static FrozenDictionary<string, int> Declared(IReadOnlyDictionary<string, string> values, string path) =>
         values.TryGetValue(path, out var declared) && Parsed(declared) is { } limits ? limits : FrozenDictionary<string, int>.Empty;
 
     // A name may hold an equals sign, so the limit is what follows the last one.

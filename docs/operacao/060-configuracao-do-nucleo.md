@@ -150,6 +150,12 @@ concordância passa a ser confiável em cada domínio ([0032](../decisoes/0032-r
 Domínio sem par usa 30. Abaixo disso o resultado aparece com a marca "Base pequena". Par fora da
 forma recusa a partida.
 
+`Export:MinimumItems`, `Export:MinimumPerCategory` e `Export:LargestRatio` são opcionais, sem valor
+padrão, e levam, nos mesmos pares, os limites de suficiência de cada domínio: o mínimo de itens do
+conjunto, o mínimo de itens de cada categoria e quantas vezes a maior categoria pode ter os itens da
+menor. Domínio sem os três não exporta: a recusa diz qual falta, e nenhum valor é presumido. Par
+fora da forma recusa a partida.
+
 `Taxonomy:Folder` é obrigatória ao servir, sem valor padrão, e leva o caminho absoluto da pasta
 com o arquivo da taxonomia de cada domínio ([064](064-arquivo-da-taxonomia.md)). Caminho relativo
 recusa a partida, e domínio do banco sem arquivo válido também, com nenhum domínio no ar. Domínio

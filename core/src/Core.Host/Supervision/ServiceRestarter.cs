@@ -83,7 +83,7 @@ internal sealed class ServiceRestarter(RestartPlan plan, TimeProvider clock, ILo
         {
             return await plan.RestartAsync(attempt, cancellationToken);
         }
-        catch (Exception failure) when (ServingFailure.CanReport(failure) && !cancellationToken.IsCancellationRequested)
+        catch (Exception failure) when (ServingFailure.CanReport(failure) && !(failure is OperationCanceledException && cancellationToken.IsCancellationRequested))
         {
             logger.RestartBroke(attempt, failure.GetType().Name);
             return StartOutcome.NotStarted;

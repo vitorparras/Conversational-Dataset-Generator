@@ -34,6 +34,9 @@ internal sealed class RestarterRun : IAsyncDisposable
     /// <summary>What the chain answers, in order; with none left it takes the event.</summary>
     public ConcurrentQueue<Func<CustodyResult>> Answers { get; } = new();
 
+    /// <summary>Whether the core begins to stop while an attempt runs.</summary>
+    public bool StopsDuringTheAttempt { get; set; }
+
     /// <summary>The number of each attempt made.</summary>
     public IReadOnlyList<int> Attempts => [.. attempts];
 
@@ -71,11 +74,14 @@ internal sealed class RestarterRun : IAsyncDisposable
         }
     }
 
+    /// <summary>Waits until the restarter ends; a failure that ended it reaches the test.</summary>
+    public Task EndsAsync(CancellationToken cancellationToken) => restarter.ExecuteTask!.WaitAsync(Patience, cancellationToken);
+
     /// <summary>The core begins to stop, before its services are told to; the restarter ends by that alone.</summary>
     public async Task BeginStoppingAsync(CancellationToken cancellationToken)
     {
         await stopping.CancelAsync();
-        await restarter.ExecuteTask!.WaitAsync(Patience, cancellationToken);
+        await EndsAsync(cancellationToken);
     }
 
     public async ValueTask DisposeAsync()
@@ -98,6 +104,11 @@ internal sealed class RestarterRun : IAsyncDisposable
     private Task<StartOutcome> RestartAsync(int attempt, CancellationToken cancellationToken)
     {
         attempts.Enqueue(attempt);
+        if (StopsDuringTheAttempt)
+        {
+            stopping.Cancel();
+        }
+
         Assert.True(outcomes.TryDequeue(out var end), "an attempt more than the test declared");
         return end is { } outcome ? Task.FromResult(outcome) : throw new IOException("ZQX-BROKEN");
     }

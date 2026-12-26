@@ -155,4 +155,18 @@ public sealed class ServiceRestarterTests
         Assert.Equal([CustodyStep.LanguageServiceNotRestarted, CustodyStep.LanguageServiceRestarted], run.Chain.Select(recorded => recorded.Step));
         Assert.Contains("Error: A tentativa 1 de religar o serviço de linguagem parou por uma falha: IOException", run.Log.Lines);
     }
+
+    [Fact]
+    public async Task AttemptThatBreaksWhileTheCoreStopsEndsTheRestarterWithoutAFailure()
+    {
+        await using var run = await RestarterRun.StartedAsync([null]);
+        run.StopsDuringTheAttempt = true;
+
+        run.Lose();
+        await run.PassAsync(Waits[..1], Token);
+        await run.EndsAsync(Token);
+
+        Assert.Equal([1], run.Attempts);
+        Assert.Equal(CustodyStep.LanguageServiceNotRestarted, Assert.Single(run.Chain).Step);
+    }
 }

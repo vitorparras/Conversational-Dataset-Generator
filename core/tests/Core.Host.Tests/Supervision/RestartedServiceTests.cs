@@ -1,15 +1,15 @@
 using Core.Host.Supervision;
-using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Core.Host.Tests.Supervision;
 
-/// <summary>The restarter over the real supervisor and watch: a service whose process is killed comes back in another process, with only the wait before the attempt on the clock of the test.</summary>
+/// <summary>The restarter of the root over the real supervisor and watch: a service whose process is killed comes back in another process, with only the wait before the attempt on the clock of the test.</summary>
 [Trait("Category", "RealService")]
 public sealed class RestartedServiceTests : IDisposable
 {
     private readonly SupervisionHarness harness = new();
     private readonly ServiceProcessWatch watch = new();
     private readonly ManualClock clock = new();
+    private readonly RecordedLog log = new();
 
     [Fact]
     public async Task KilledServiceComesBackInAnotherProcess()
@@ -17,31 +17,34 @@ public sealed class RestartedServiceTests : IDisposable
         var cancellationToken = TestContext.Current.CancellationToken;
         var supervisor = await harness.StartedSupervisorAsync(watch, cancellationToken);
         var killed = supervisor.ProcessId!.Value;
-        int? said = null;
-        var plan = new RestartPlan(
-            watch.LostAsync,
-            async (attempt, token) =>
-            {
-                var restart = supervisor.RestartAsync(new RestartRequest(RestartRequester.Core, Guid.NewGuid(), attempt), SupervisionHarness.Timeout, token);
-                said = watch.Attempt;
-                return await restart;
-            },
-            AppendAsync: null,
-            CancellationToken.None);
-        using var restarter = new ServiceRestarter(plan, clock, NullLogger<ServiceRestarter>.Instance);
+        await using var root = await RestarterRoot.WithAsync(watch, supervisor, clock, log);
+        using var restarter = ServiceRestarter.Of(root, RestarterRoot.Values);
         await restarter.StartAsync(cancellationToken);
 
         StandInService.Kill(killed);
-        Assert.True(await Poll.UntilAsync(() => Task.FromResult(clock.Waiting == 1), Poll.LossLimit, cancellationToken), "the loss did not reach the restarter");
-        Assert.Equal(ServiceState.Unavailable, watch.State);
+        await ReachesAsync(() => clock.Waiting == 1, "the loss did not reach the restarter");
+        Assert.Equal((ServiceState.Unavailable, null), (watch.State, watch.Attempt));
         clock.Advance(TimeSpan.FromSeconds(10));
-        Assert.True(await Poll.UntilAsync(() => Task.FromResult(watch.State == ServiceState.Available), SupervisionHarness.Timeout, cancellationToken), "the service did not come back");
+        await ReachesAsync(() => watch.Attempt == 1, "the attempt was not said while it ran");
+        await ReachesAsync(() => log.Lines.Count == 2, "the attempt did not end");
         await restarter.StopAsync(cancellationToken);
 
+        Assert.Equal((ServiceState.Available, null), (watch.State, watch.Attempt));
         Assert.NotEqual(killed, supervisor.ProcessId);
-        Assert.Equal(1, said);
-        Assert.Null(watch.Attempt);
+        Assert.Equal(
+            [
+                "Information: Religação do serviço de linguagem, tentativa 1 de 3: Started",
+                "Error: A tentativa 1 de religar o serviço de linguagem não foi gravada na cadeia: ObjectDisposedException",
+            ],
+            log.Lines);
     }
 
-    public void Dispose() => harness.Dispose();
+    public void Dispose()
+    {
+        harness.Dispose();
+        log.Dispose();
+    }
+
+    private static async Task ReachesAsync(Func<bool> reached, string otherwise) =>
+        Assert.True(await Poll.UntilAsync(() => Task.FromResult(reached()), SupervisionHarness.Timeout, TestContext.Current.CancellationToken), otherwise);
 }

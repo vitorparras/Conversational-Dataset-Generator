@@ -42,7 +42,7 @@ public static class ExportReading
             Opinion = last,
             OpinionIsCurrent = last is not null && last.SetDigest == await ReadinessOpinions.DigestAsync(scope, campaign, cancellationToken).ConfigureAwait(false),
             Versions = await RowsAsync(scope, ContentQueries.ReadExportVersions, of, VersionOf, cancellationToken).ConfigureAwait(false),
-            Items = await RowsAsync(scope, ContentQueries.ReadExportItems, of, row => ItemOf(row, standing[row.GetInt64(0)]), cancellationToken).ConfigureAwait(false),
+            Items = await RowsAsync(scope, ContentQueries.ReadExportItems, of, row => ItemOf(row, standing[row.GetInt64(0)]), cancellationToken).ConfigureAwait(false)
         };
     }
 

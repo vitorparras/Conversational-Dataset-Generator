@@ -33,6 +33,18 @@ public sealed class ExportDigestTests
     }
 
     [Fact]
+    public void ItemLeftOutForItsConditionChangesItOnlyByItsAbsence()
+    {
+        string? Without(string readings) =>
+            Of(ExportCase.With(0, item => item with { Condition = Strict, ReadingsDigest = readings }), new ExportRequest(Open, LeavesOut: true)).Digest;
+        var absent = Of(Standing with { Items = [.. Standing.Items.Skip(1)] });
+
+        Assert.Equal(Assert.IsType<string>(absent.Digest), Without("leituras-ZQX4"));
+        Assert.Equal(absent.Digest, Without("outra"));
+        Assert.NotEqual(Whole, absent.Digest);
+    }
+
+    [Fact]
     public void ItIsTheOneWorkedOutByHand()
     {
         var one = Standing with { Items = [Item("ZQX2", CategoryA) with { LeftOut = "zqx-motivo" }, Item("ZQX1", CategoryA)], StaleSpans = 3 };

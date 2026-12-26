@@ -100,7 +100,7 @@ public static class ExportRule
             Condition = leaving.Select(item => item.Condition ?? conditions[0]).MinBy(RankOf),
             Digest = DigestOf(leaving, standing, conditions[0], floors),
         };
-        return selection with { Refusals = [.. request.LeavesOut ? [] : OfConditions(stricter, conditions[0]), .. OfFloors(selection, floors)] };
+        return selection with { Refusals = [.. OfConditions([.. leaving.Where(IsStricter)], conditions[0]), .. OfFloors(selection, floors)] };
     }
 
     private static IEnumerable<ExportRefusal> OfConditions(List<ExportItem> stricter, string strictest) => stricter.Count == 0
@@ -132,7 +132,7 @@ public static class ExportRule
         }
     }
 
-    // The readings of an item nobody could decide leave without its text, and the counts of what stays out leave too, so both are part of what the digest is of.
+    // The readings of an item nobody could decide leave without its text, so they are part of what the digest is of. One left out for its condition leaves nothing, and only its absence changes the digest.
     private static string DigestOf(IEnumerable<ExportItem> leaving, ExportStanding standing, string strictest, ExportFloors floors)
     {
         var limits = string.Create(CultureInfo.InvariantCulture, $"{floors.Items}\t{floors.PerCategory}\t{floors.Ratio}");

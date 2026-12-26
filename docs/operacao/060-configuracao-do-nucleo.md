@@ -153,8 +153,8 @@ forma recusa a partida.
 `Export:MinimumItems`, `Export:MinimumPerCategory` e `Export:LargestRatio` são opcionais, sem valor
 padrão, e levam, nos mesmos pares, os limites de suficiência de cada domínio: o mínimo de itens do
 conjunto, o mínimo de itens de cada categoria e quantas vezes a maior categoria pode ter os itens da
-menor. Domínio sem os três não exporta: a recusa diz qual falta, e nenhum valor é presumido. Par fora
-da forma recusa a partida.
+menor. Domínio sem os três não exporta: a recusa diz qual falta, e nenhum valor é presumido. Par
+fora da forma recusa a partida.
 
 `Taxonomy:Folder` é obrigatória ao servir, sem valor padrão, e leva o caminho absoluto da pasta
 com o arquivo da taxonomia de cada domínio ([064](064-arquivo-da-taxonomia.md)). Caminho relativo

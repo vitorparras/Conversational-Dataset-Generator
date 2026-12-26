@@ -28,8 +28,7 @@ public sealed class ExportReadingTests
         var selection = await SelectedAsync(ready, campaign);
 
         Assert.Empty(selection.Refusals);
-        var codes = await ready.World.Content.Database.FirstColumnAsOwnerAsync($"SELECT code::text FROM content.item_text WHERE id IN ({string.Join(',', ready.Items)})");
-        Assert.Equal(codes.Order(StringComparer.Ordinal), selection.Items);
+        Assert.Equal((await CodesAsync(ready, 0, 1, 2, 3)).Order(StringComparer.Ordinal), selection.Items);
         Assert.Equal([new(MeasurementCase.CategoryA, 2), new(MeasurementCase.CategoryB, 2)], selection.Categories);
         Assert.Equal((SeededAnnotations.Version, TestConditions.Strictest), (selection.Version, selection.Condition));
     }
@@ -280,10 +279,8 @@ public sealed class ExportReadingTests
 
     private static async Task<IReadOnlyList<string>> CodesAsync(MeasurementCase ready, params int[] items)
     {
-        var facts = await ready.World.Content.Database.FirstColumnAsOwnerAsync(
-            $"SELECT code::text FROM content.item_text WHERE id IN ({string.Join(',', items.Select(item => ready.Items[item]))}) ORDER BY id");
-        Assert.Equal(items.Length, facts.Count);
-        return facts;
+        var codes = await CampaignCase.ItemCodesAsync(ready.World);
+        return [.. items.Select(item => codes[ready.Items[item]])];
     }
 
     private static async Task<ExportFacts> SelectionFactsAsync(MeasurementCase ready, long campaign) =>

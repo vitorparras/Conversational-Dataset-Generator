@@ -18,6 +18,9 @@ public sealed class ExportReadingTests
 {
     private static readonly ExportFloors Enough = new(1, 1, 5);
 
+    // Every item of these campaigns is stricter than it.
+    private static readonly ExportRequest Loosest = new(TestConditions.Loosest, LeavesOut: true);
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [DatabaseFact]
@@ -141,6 +144,9 @@ public sealed class ExportReadingTests
 
         Assert.Equal([new("reason:contexto-insuficiente", 1)], selection.LeftOut);
         Assert.Equal((await CodesAsync(ready, 0, 1, 2)).Order(StringComparer.Ordinal), selection.Items);
+
+        // Its readings leave apart, so its condition is weighed as the one of any other.
+        Assert.Equal([new(ExportItem.Stricter, 4)], (await SelectedAsync(ready, campaign, request: Loosest)).LeftOut);
     }
 
     [DatabaseFact]
@@ -161,6 +167,7 @@ public sealed class ExportReadingTests
         Assert.Equal([new("emptied", 1)], selection.LeftOut);
         Assert.Equal((await CodesAsync(ready, 1, 2, 3)).Order(StringComparer.Ordinal), selection.Items);
         Assert.Equal(1, selection.StaleSpans);
+        Assert.Equal([new("emptied", 1), new(ExportItem.Stricter, 3)], (await SelectedAsync(ready, campaign, request: Loosest)).LeftOut);
     }
 
     [DatabaseFact]
@@ -304,6 +311,6 @@ public sealed class ExportReadingTests
     private static async Task<ExportFacts> SelectionFactsAsync(MeasurementCase ready, long campaign) =>
         Assert.IsType<ExportFacts>(await ExportReading.ReadAsync(ready.World.Content.DataSource, 1, campaign, Token));
 
-    private static async Task<ExportSelection> SelectedAsync(MeasurementCase ready, long campaign, ExportFloors? floors = null) => ExportRule.Of(
-        ReleaseStanding.Of(await SelectionFactsAsync(ready, campaign)), new ExportRequest(TestConditions.Strictest, LeavesOut: false), TestConditions.Known.Names, floors ?? Enough);
+    private static async Task<ExportSelection> SelectedAsync(MeasurementCase ready, long campaign, ExportFloors? floors = null, ExportRequest? request = null) => ExportRule.Of(
+        ReleaseStanding.Of(await SelectionFactsAsync(ready, campaign)), request ?? new ExportRequest(TestConditions.Strictest, LeavesOut: false), TestConditions.Known.Names, floors ?? Enough);
 }

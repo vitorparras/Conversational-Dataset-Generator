@@ -5,6 +5,10 @@ namespace Core.Export.Tests;
 /// <summary>The condition of the set is the strictest among what leaves, and what the contract does not cover refuses the whole, or stays out when asked.</summary>
 public sealed class ExportConditionTests
 {
+    private const string Undecidable = "zqx-motivo";
+
+    private static readonly ExportFloors Loose = new(1, 1, 5);
+
     [Theory]
     [InlineData(Middle, Middle)]
     [InlineData(Strict, Strict)]
@@ -46,6 +50,53 @@ public sealed class ExportConditionTests
         Assert.Equal([new(ExportItem.Stricter, 1)], selection.LeftOut);
         Assert.Equal(Open, selection.Condition);
         Assert.Equal((ExportRefusalKind.TooFewItems, 3m), (OnlyRefusal(selection).Kind, OnlyRefusal(selection).Measured));
+    }
+
+    [Fact]
+    public void UndecidableStricterThanTheContractRefusesTheWhole()
+    {
+        var selection = Of(With(0, item => item with { Condition = Strict, LeftOut = Undecidable }), new ExportRequest(Open, LeavesOut: false), Loose);
+
+        Assert.Equal((ExportRefusalKind.ConditionNotCovered, 1m), (OnlyRefusal(selection).Kind, OnlyRefusal(selection).Measured));
+        Assert.Equal([Strict], OnlyRefusal(selection).Names);
+    }
+
+    [Theory]
+    [InlineData(Strict, Strict)]
+    [InlineData(null, Strict)]
+    [InlineData(Middle, Middle)]
+    public void UndecidableBindsTheConditionOfTheSet(string? ofUndecidable, string expected)
+    {
+        var selection = Of(With(0, item => item with { Condition = ofUndecidable, LeftOut = Undecidable }), floors: Loose);
+
+        Assert.Empty(selection.Refusals);
+        Assert.Equal(expected, selection.Condition);
+        Assert.Equal([new(Undecidable, 1)], selection.LeftOut);
+    }
+
+    [Fact]
+    public void UndecidableLeftOutForItsConditionIsCountedOnceAndBindsNothing()
+    {
+        var two = With(0, item => item with { Condition = Strict, LeftOut = Undecidable });
+        two = two with { Items = [.. two.Items, Item("ZQX5", CategoryA) with { LeftOut = Undecidable }] };
+
+        var selection = Of(two, new ExportRequest(Middle, LeavesOut: true), Loose);
+
+        Assert.Empty(selection.Refusals);
+        Assert.Equal([new(ExportItem.Stricter, 1), new(Undecidable, 1)], selection.LeftOut);
+        Assert.Equal(Open, selection.Condition);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void EmptiedBindsNothingWhateverItsCondition(bool leavesOut)
+    {
+        var selection = Of(With(0, item => item with { Condition = Strict, LeftOut = "zqx-vazio", IsEmptied = true }), new ExportRequest(Open, leavesOut), Loose);
+
+        Assert.Empty(selection.Refusals);
+        Assert.Equal([new("zqx-vazio", 1)], selection.LeftOut);
+        Assert.Equal(Open, selection.Condition);
     }
 
     [Fact]

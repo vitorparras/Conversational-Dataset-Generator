@@ -17,6 +17,9 @@ public sealed record ExportItem(string Code, string? Condition)
     /// <summary>Why the item stays out whatever the contract, as a code; none when it may leave.</summary>
     public string? LeftOut { get; init; }
 
+    /// <summary>Whether the item was emptied, so that nothing of it leaves; the readings of one left out for any other reason leave apart, without the text.</summary>
+    public bool IsEmptied { get; init; }
+
     /// <summary>Every category the item ended with, and not only the principal one.</summary>
     public IReadOnlyList<string> Categories { get; init; } = [];
 

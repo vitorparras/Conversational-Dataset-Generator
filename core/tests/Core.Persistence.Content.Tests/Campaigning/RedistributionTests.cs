@@ -34,13 +34,14 @@ public sealed class RedistributionTests
             have[person] = await left.GivenAsync(person, seed);
         }
 
+        var names = await CampaignCase.ItemCodesAsync(left.Ready.World);
         await LeaveAsync(left);
         var before = await left.BoardAsync();
         var result = await left.RedistributeAsync(campaign);
 
         var own = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes($"{seed}/redistribution/1")));
         var readers = abandoned.ToDictionary(item => item, IReadOnlySet<long> (item) => others.Where(person => have[person].Contains(item)).ToHashSet());
-        var redone = CampaignDraw.Of(new DrawSeed(own, await CampaignCase.ItemCodesAsync(left.Ready.World)), codes, readers, 0);
+        var redone = CampaignDraw.Of(new DrawSeed(own, names), codes, readers, 0);
         var after = await left.BoardAsync();
         Assert.Equal((CampaignOutcome.Done, abandoned.Count, 0, 0), (result.Outcome, before.Left, before.Unplaced, after.Left));
         Assert.Equal([seed, own], after.Draws.Select(draw => draw.Seed));

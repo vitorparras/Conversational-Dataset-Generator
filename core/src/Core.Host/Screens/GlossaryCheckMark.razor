@@ -1,0 +1,46 @@
+@using System.Globalization
+@using Core.Host.Endpoints
+@using Core.Persistence.Content.Glossary
+
+@switch (Entry.Check.State)
+{
+    case GlossaryEntryState.Checking:
+        <span role="status"><StateMark Kind="StateMark.Tone.Waiting">@SaidOf(Entry.Check)</StateMark></span>
+        break;
+    case GlossaryEntryState.Refused:
+        <StateMark Kind="StateMark.Tone.Bad">Recusado</StateMark>
+        <span>@(Entry.Check.FoundTheExample ? ExampleFound : UnopenedOf(Entry.Check.Unopened))</span>
+        <a href="@AddressOf(Entry.Id)" aria-label="@($"{Exchange} de {Entry.Term}")">@Exchange</a>
+        break;
+    default:
+        @if (Entry.IsInForce)
+        {
+            <StateMark Kind="StateMark.Tone.Good">Valendo</StateMark>
+        }
+        @if (Entry.ChangeInCheck)
+        {
+            <StateMark Kind="StateMark.Tone.Waiting">Mudança em conferência</StateMark>
+            <span>@HoldsMeanwhile</span>
+        }
+        break;
+}
+
+@code {
+    /// <summary>The mark, in the address, of the refused entry whose texts the form opens with.</summary>
+    internal const string ExchangeKey = "trocar";
+
+    internal const string Exchange = "Trocar o exemplo";
+    internal const string ExampleFound = "O exemplo ocorre no material. Escreva outro.";
+    internal const string HoldsMeanwhile = "A versão anterior vale até a nova ser conferida.";
+
+    [Parameter, EditorRequired]
+    public GlossaryEntry Entry { get; set; } = null!;
+
+    internal static string SaidOf(GlossaryEntryCheck check) =>
+        check.Total == 0 ? "Em conferência: ainda não começou" : $"Em conferência: {CampaignFacts.Number(check.Checked)} de {CampaignFacts.Number(check.Total)} itens";
+
+    internal static string UnopenedOf(int unopened) =>
+        $"{(unopened == 1 ? "1 item do material não pôde ser aberto" : $"{CampaignFacts.Number(unopened)} itens do material não puderam ser abertos")}, e sem isso não dá para saber se o exemplo veio do material.";
+
+    internal static string AddressOf(long entry) => string.Create(CultureInfo.InvariantCulture, $"{ScreenPaths.Glossary}?{ExchangeKey}={entry}");
+}

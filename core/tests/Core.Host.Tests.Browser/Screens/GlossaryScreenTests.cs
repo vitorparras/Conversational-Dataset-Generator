@@ -127,7 +127,26 @@ public sealed class GlossaryScreenTests(BrowserFixture browser, ReversalHostFixt
         await page.GetByRole(AriaRole.Checkbox, new() { Name = "Conferi: não é dado pessoal" }).CheckAsync();
         await page.Locator("#registrar").ClickAsync();
 
-        await Expect(page.GetByText("Verbete registrado")).ToBeVisibleAsync();
+        await Expect(page.GetByText(GlossaryEntryScreen.RecordedSaid)).ToBeVisibleAsync();
+    }
+
+    /// <summary>The curation is told by a live region how far the check went, and who annotates sees the entry only once it holds.</summary>
+    [Fact]
+    public async Task ProgressOfTheCheckIsReadByAScreenReader()
+    {
+        await RecordOnlyAsync("zqx-termo-conferindo");
+        await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Host.Curator, ScreenPaths.Codebook);
+        var entry = tab.Page.GetByRole(AriaRole.Listitem).Filter(new() { HasText = "zqx-termo-conferindo" });
+
+        await Expect(entry.GetByRole(AriaRole.Status)).ToHaveTextAsync("Em conferência: ainda não começou");
+        await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Light, "glossario-em-conferencia");
+        await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Dark, "glossario-em-conferencia");
+
+        await reversal.Case.CheckGlossaryAsync();
+        _ = await tab.Page.ReloadAsync();
+
+        await Expect(entry.GetByText("Valendo")).ToBeVisibleAsync();
+        await Expect(entry.GetByRole(AriaRole.Status)).ToHaveCountAsync(0);
     }
 
     // An entry is never erased, so a double click that recorded it twice would leave the copy there for good.
@@ -141,7 +160,7 @@ public sealed class GlossaryScreenTests(BrowserFixture browser, ReversalHostFixt
 
         await tab.Page.Locator("#registrar").DblClickAsync();
 
-        await Expect(tab.Page.GetByText("Verbete registrado")).ToBeVisibleAsync();
+        await Expect(tab.Page.GetByText(GlossaryEntryScreen.RecordedSaid)).ToBeVisibleAsync();
         Assert.Equal(1, sent);
     }
 
@@ -169,9 +188,15 @@ public sealed class GlossaryScreenTests(BrowserFixture browser, ReversalHostFixt
 
     private async Task RecordAsync(string term)
     {
+        await RecordOnlyAsync(term);
+        await reversal.Case.CheckGlossaryAsync();
+    }
+
+    private async Task RecordOnlyAsync(string term)
+    {
         await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Host.Curator, ScreenPaths.Glossary);
         await FillAsync(tab.Page, term);
         await tab.Page.Locator("#registrar").ClickAsync();
-        await Expect(tab.Page.GetByText("Verbete registrado")).ToBeVisibleAsync();
+        await Expect(tab.Page.GetByText(GlossaryEntryScreen.RecordedSaid)).ToBeVisibleAsync();
     }
 }

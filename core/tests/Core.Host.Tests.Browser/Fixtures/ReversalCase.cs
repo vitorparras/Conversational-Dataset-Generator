@@ -11,6 +11,7 @@ using Core.Persistence.Content;
 using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Drafting;
+using Core.Persistence.Content.Glossary;
 using Core.Persistence.Content.Reporting;
 using Core.Persistence.Content.Reversal;
 using Core.Persistence.Content.Writing;
@@ -151,6 +152,18 @@ internal sealed class ReversalCase : IAsyncDisposable
         var writer = new ContentWriter(source, CompositionRoot.ContentOf(reading, new HashSet<string>(Labels, StringComparer.Ordinal))).As(ContentActor.Of(SystemWork.GuaranteeCheck));
         var written = await writer.AddPseudonymizedItemAsync(1, 1, item, CancellationToken.None);
         return (written.ItemId ?? throw new InvalidOperationException("The item was not written."), marker);
+    }
+
+    /// <summary>Checks every entry of the glossary that waits, as the worker of the host does.</summary>
+    public async Task CheckGlossaryAsync()
+    {
+        using var reading = await new SyntheticKey().ReadAsync(CancellationToken.None);
+        await using var source = NpgsqlDataSource.Create(Host.Database.AppConnectionString);
+        var content = CompositionRoot.ContentOf(reading, new HashSet<string>(Labels, StringComparer.Ordinal));
+        var checking = new GlossaryChecking(source, content, CompositionRoot.ExampleCheckOf(source, content));
+        while (await checking.StepAsync(1, CancellationToken.None) is not null)
+        {
+        }
     }
 
     /// <summary>

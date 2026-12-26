@@ -2,10 +2,10 @@
 @using Core.Host.Endpoints
 @using Core.Persistence.Content.Glossary
 
-<h1>@Title</h1>
+<h1>@(Exchanged ? GlossaryCheckMark.Exchange : Title)</h1>
 @if (Recorded)
 {
-    <Notice Kind="Notice.Tone.Success">Verbete registrado; vale a partir de agora. Ele está na <a href="@ScreenPaths.Codebook">Taxonomia</a>, na seção Glossário.</Notice>
+    <Notice Kind="Notice.Tone.Success">@RecordedSaid O andamento está na <a href="@ScreenPaths.Codebook">Taxonomia</a>, na seção Glossário.</Notice>
 }
 @if (AlreadyRecorded)
 {
@@ -29,10 +29,6 @@
     else if (Refused == Problem.NotCuration)
     {
         <Notice Kind="Notice.Tone.Error">você já não é da Curadoria do acervo neste domínio, e nada foi registrado.</Notice>
-    }
-    else if (Refused == Problem.MaterialNotOpened)
-    {
-        <Notice Kind="Notice.Tone.Error">@UnopenedSaid, e sem isso não dá para saber se o exemplo veio do material; nada foi registrado. Tente de novo em instantes; se a falha se repetir, avise quem administra o sistema.</Notice>
     }
     else if (Refused == Problem.DoubtNotOpen)
     {
@@ -61,15 +57,15 @@
     <FreeTextFindings Below="@ExampleField" Found="Boxed" />
     <Field Id="@ReplacesField" Caption="Substitui (opcional)" Options="ReplacedOptions()" Value="@Draft.Replaces?.ToString(CultureInfo.InvariantCulture)"
            Error="@ErrorOf(ReplacesField)" Autofocus="@FocusOn(ReplacesField)" />
-    <WaitNotice Id="verbete-espera" Text="Conferindo o texto e o exemplo e registrando o verbete; não feche a página." />
+    <WaitNotice Id="verbete-espera" Text="Conferindo o texto e registrando o verbete; não feche a página." />
     <div class="actions">
         <Button Id="registrar" Kind="Button.Look.Primary">Registrar verbete</Button>
     </div>
 </form>
 <details class="more">
     <summary>Como funciona</summary>
-    <p>O verbete vale a partir do momento em que é registrado, e nunca muda. Para corrigir um, registre outro que o substitui: o anterior continua consultável, com a data em que foi registrado.</p>
-    <p>Antes de gravar, o sistema procura o exemplo inteiro nos textos dos itens do domínio, inclusive os de lote em revisão, e recusa o que encontrar. Um trecho alterado ou cortado não é encontrado.</p>
+    <p>O verbete vale depois de conferido, e o texto dele nunca muda. Para corrigir um, registre outro que o substitui: o anterior vale até o novo ser conferido, e continua consultável, com a data em que foi registrado.</p>
+    <p>A conferência corre em segundo plano: o sistema procura o exemplo inteiro nos textos dos itens do domínio, inclusive os de lote em revisão, e recusa o verbete se encontrar. Um trecho alterado ou cortado não é encontrado. A Taxonomia mostra o andamento e o resultado; recarregue a página para atualizar.</p>
     <p>Antes de gravar, o sistema procura dado pessoal no texto, com o mesmo reconhecimento do material que entra. Quando aponta algo que não é, marque que conferiu; mudou o texto, ele confere de novo.</p>
 </details>
 @if (Refused != Problem.NotCuration)
@@ -80,6 +76,9 @@
 }
 
 @code {
+    /// <summary>What is said of an entry just recorded.</summary>
+    internal const string RecordedSaid = "Verbete gravado. Ele vale depois de conferido.";
+
     /// <summary>What is said of an entry sent again with the same text.</summary>
     internal const string AlreadyInForce = "Você já tinha registrado este verbete com o mesmo texto; nada foi gravado de novo.";
 
@@ -91,14 +90,11 @@
         /// <summary>A required text is missing, or one of the common meaning and the distinction came without the other.</summary>
         Incomplete,
 
-        /// <summary>The entry to be replaced is not in force any more.</summary>
+        /// <summary>The entry to be replaced is not in force any more, or a change of it is being checked.</summary>
         NotInForce,
 
-        /// <summary>The example occurs in the material of the domain.</summary>
+        /// <summary>The check found the example of the entry opened here in the material of the domain.</summary>
         ExampleInTheMaterial,
-
-        /// <summary>Some item could not be opened to look for the example.</summary>
-        MaterialNotOpened,
 
         /// <summary>The doubt it answers, or one of its records, is not open any more, perhaps closed by this very form sent twice; the form sent again records the entry.</summary>
         DoubtNotOpen,
@@ -147,11 +143,11 @@
     [Parameter, EditorRequired]
     public Problem Refused { get; set; }
 
-    /// <summary>How many items could not be opened to look for the example, when that is why it was refused.</summary>
+    /// <summary>Whether the form opened with the texts of an entry the check refused.</summary>
     [Parameter]
-    public int Unopened { get; set; }
+    public bool Exchanged { get; set; }
 
-    /// <summary>The entries in force, which are the ones another can replace.</summary>
+    /// <summary>The entries in force with no change being checked, which are the ones another can replace.</summary>
     [Parameter, EditorRequired]
     public IReadOnlyList<GlossaryEntry> InForce { get; set; } = null!;
 
@@ -174,14 +170,12 @@
     [Parameter]
     public bool AlreadyRecorded { get; set; }
 
-    private string UnopenedSaid => Unopened == 1 ? "1 item do material não pôde ser aberto" : $"{Unopened} itens do material não puderam ser abertos";
-
     protected override void OnParametersSet() => errors = Refused switch
     {
         Problem.Incomplete => [.. Missing()],
         Problem.Unconfirmed => [.. Check.Found.Select(finding => (finding.Field, Check.SaidOf(finding.Field)!))],
-        Problem.NotInForce => [(ReplacesField, "Este verbete já não está em vigor; escolha outro ou nenhum.")],
-        Problem.ExampleInTheMaterial => [(ExampleField, "Este exemplo ocorre no material do domínio; escreva um exemplo sintético.")],
+        Problem.NotInForce => [(ReplacesField, "Este verbete já não está em vigor, ou uma mudança dele está em conferência; escolha outro ou nenhum.")],
+        Problem.ExampleInTheMaterial => [(ExampleField, "O exemplo gravado ocorre no material; escreva um exemplo sintético.")],
         _ => [],
     };
 

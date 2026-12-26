@@ -306,8 +306,8 @@ public sealed partial class MeasurementScreensRenderTests
     }
 
     [Theory]
-    [InlineData(43, "daqui a 43 segundos.")]
-    [InlineData(1, "daqui a 1 segundo.")]
+    [InlineData(43, "Você pediu uma medição há pouco. Tente de novo em 43 segundos.")]
+    [InlineData(1, "Você pediu uma medição há pouco. Tente de novo em 1 segundo.")]
     public async Task RequestThatCameTooSoonSaysHowLongToWaitMeasuredOrNot(int wait, string said)
     {
         foreach (var view in new[] { Whole, new MeasurementView(Campaign, [], Reliable) })

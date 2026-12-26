@@ -1,11 +1,15 @@
 @if (Seconds is { } wait)
 {
-    <Notice Kind="Notice.Tone.Pending">você fez este pedido há pouco, e o novo não foi feito: tente de novo daqui a @wait @(wait == 1 ? "segundo" : "segundos").</Notice>
+    <Notice>Você pediu @Asked há pouco. Tente de novo em @wait @(wait == 1 ? "segundo" : "segundos").</Notice>
 }
 
 @code {
     /// <summary>The key, in the address, of the seconds to wait.</summary>
     internal const string Key = "espera";
+
+    /// <summary>What the session asked for, with its article.</summary>
+    [Parameter, EditorRequired]
+    public string Asked { get; set; } = "";
 
     /// <summary>The seconds to wait before asking again; none when the request was not refused for coming too soon.</summary>
     [Parameter]

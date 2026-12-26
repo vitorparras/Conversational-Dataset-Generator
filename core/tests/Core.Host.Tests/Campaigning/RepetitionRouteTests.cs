@@ -33,13 +33,19 @@ public sealed class RepetitionRouteTests
     {
         await using var world = await OpenedAsync();
         var clock = new ManualClock();
-        await using var host = await StartAsync(world, clock);
+        var measurings = 0;
+        await using var host = await StartAsync(world, clock, campaign =>
+        {
+            measurings++;
+            return CampaignReadingsMeasure.Measure(campaign);
+        });
         var session = host.Sessions.Open(await EvaluatorAsync(world));
         var form = await FormAsync(world);
         var screen = ScreenPaths.MeasurementOf(long.Parse(form[MeasurementScreen.CampaignField], CultureInfo.InvariantCulture));
 
         var first = await AnswerAsync(host, HttpMethod.Post, ScreenPaths.MeasurementNew, session, form);
         var second = await AnswerAsync(host, HttpMethod.Post, ScreenPaths.MeasurementNew, session, form);
+        var measuringsWithin = measurings;
         var shown = await AnswerAsync(host, HttpMethod.Get, screen + Wait + "60", session);
         clock.Advance(Window - TimeSpan.FromSeconds(1));
         var early = await AnswerAsync(host, HttpMethod.Post, ScreenPaths.MeasurementNew, session, form);
@@ -47,8 +53,9 @@ public sealed class RepetitionRouteTests
         var after = await AnswerAsync(host, HttpMethod.Post, ScreenPaths.MeasurementNew, session, form);
 
         Assert.Equal((screen + Kept, screen + Wait + "60", screen + Wait + "1"), (first.Location, second.Location, early.Location));
+        Assert.Equal((1, 2), (measuringsWithin, measurings));
         Assert.StartsWith($"{screen}?{MeasurementScreen.ResultKey}=", after.Location, StringComparison.Ordinal);
-        Assert.Contains("daqui a 60 segundos", shown.Page, StringComparison.Ordinal);
+        Assert.Contains("Tente de novo em 60 segundos.", shown.Page, StringComparison.Ordinal);
     }
 
     [DatabaseFact]
@@ -69,7 +76,7 @@ public sealed class RepetitionRouteTests
 
         Assert.Equal((ScreenPaths.Opinion, ScreenPaths.Opinion + Wait + "60", ScreenPaths.Opinion), (first.Location, second.Location, after.Location));
         Assert.Equal(("1", "2"), (keptWithin, await world.ScalarAsync(Opinions)));
-        Assert.Contains("daqui a 60 segundos", shown.Page, StringComparison.Ordinal);
+        Assert.Contains("Tente de novo em 60 segundos.", shown.Page, StringComparison.Ordinal);
     }
 
     [DatabaseFact]
@@ -127,7 +134,7 @@ public sealed class RepetitionRouteTests
         return person;
     }
 
-    private static Task<SessionedHost> StartAsync(ReversalScreensWorld world, ManualClock clock)
+    private static Task<SessionedHost> StartAsync(ReversalScreensWorld world, ManualClock clock, CampaignMeasuring? measuring = null)
     {
         var source = world.Submissions.DataSource;
         return SessionedHost.StartAsync(
@@ -137,7 +144,7 @@ public sealed class RepetitionRouteTests
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
                 .AddSingleton<DomainGrants>(new RegisteredDomainGrants(source)).AddSingleton(new DomainListing(source))
                 .AddSingleton(new Campaigns(source, TimeProvider.System, CampaignDraws.Drawing))
-                .AddSingleton(new Measurements(source, TimeProvider.System, CampaignReadingsMeasure.Measure, ToldMeasurement.Telling))
+                .AddSingleton(new Measurements(source, TimeProvider.System, measuring ?? CampaignReadingsMeasure.Measure, ToldMeasurement.Telling))
                 .AddSingleton(new ReadinessOpinions(source, TimeProvider.System, CampaignOpinion.Judge, CampaignReadingsMeasure.Measure, ToldMeasurement.Telling))
                 .AddSingleton(new MeasurementLimits(new Dictionary<string, int> { [SubmissionWorld.NameOf(SubmissionWorld.Domain)] = 1 }, new Dictionary<string, int>())),
             routes =>

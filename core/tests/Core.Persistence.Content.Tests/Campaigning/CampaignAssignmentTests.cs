@@ -28,7 +28,7 @@ public sealed class CampaignAssignmentTests
 
         var campaign = (await ready.LatestAsync()).Id;
         var seed = Assert.IsType<string>(await ready.World.Content.InDomainAsync(1, "SELECT seed FROM content.campaign"));
-        var redone = CampaignDraw.Of(seed, await CodesAsync(ready, campaign), readers, 50);
+        var redone = CampaignDraw.Of(new DrawSeed(seed, await CampaignCase.ItemCodesAsync(ready.World)), await CodesAsync(ready, campaign), readers, 50);
         Assert.Equal(
             (string.Join(',', redone[ready.World.First]), string.Join(',', redone[ready.World.Second])),
             (await ready.World.MineAsync(ready.World.First), await ready.World.MineAsync(ready.World.Second)));

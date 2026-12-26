@@ -1,12 +1,11 @@
-using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 
 namespace Core.Agreement;
 
 /// <summary>
-/// Who annotates what in a campaign. Each order is the one of the SHA-256 of the seed, the purpose and the number of the item, joined by a slash, so that any language redoes the draw from the
-/// seed; the purposes are <c>pair</c>, and <c>order/</c> and <c>return/</c> followed by the code of the person.
+/// Who annotates what in a campaign. Each order is the one of the SHA-256 of the seed, the purpose and the name of the item, joined by a slash, so that any language redoes the draw from the
+/// seed and the names; the purposes are <c>pair</c>, and <c>order/</c> and <c>return/</c> followed by the code of the person.
 /// </summary>
 public static class CampaignDraw
 {
@@ -15,13 +14,14 @@ public static class CampaignDraw
     private const string ReturnPurpose = "return/";
 
     /// <summary>The items of each person, in the order they work in.</summary>
-    /// <param name="seed">The seed of the campaign, in lowercase hexadecimal.</param>
+    /// <param name="seed">The seed of the campaign and the names of its items.</param>
     /// <param name="people">The code of each person of the campaign.</param>
     /// <param name="readers">For each item, the people of the campaign who have already read it.</param>
     /// <param name="pairPercent">The percentage of the items two people annotate.</param>
     public static IReadOnlyDictionary<long, IReadOnlyList<long>> Of(
-        string seed, IReadOnlyDictionary<long, string> people, IReadOnlyDictionary<long, IReadOnlySet<long>> readers, int pairPercent)
+        DrawSeed seed, IReadOnlyDictionary<long, string> people, IReadOnlyDictionary<long, IReadOnlySet<long>> readers, int pairPercent)
     {
+        ArgumentNullException.ThrowIfNull(seed);
         ArgumentNullException.ThrowIfNull(people);
         ArgumentNullException.ThrowIfNull(readers);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(pairPercent, LargestShare(Pairable(people.Count, readers), readers.Count));
@@ -47,12 +47,13 @@ public static class CampaignDraw
     /// The items that come back to the person, in the order they do. The share is of everything drawn for them; it is taken only from what they had never read and no other item repeats, and with
     /// too few of those, fewer come back.
     /// </summary>
-    /// <param name="seed">The seed of the campaign, in lowercase hexadecimal.</param>
+    /// <param name="seed">The seed of the campaign and the names of its items.</param>
     /// <param name="person">The code of the person in the campaign.</param>
     /// <param name="drawn">The items drawn for the person.</param>
     /// <param name="percent">The percentage of their items that comes back.</param>
-    public static IReadOnlyList<long> Returning(string seed, string person, IReadOnlyCollection<DrawnItem> drawn, int percent)
+    public static IReadOnlyList<long> Returning(DrawSeed seed, string person, IReadOnlyCollection<DrawnItem> drawn, int percent)
     {
+        ArgumentNullException.ThrowIfNull(seed);
         ArgumentNullException.ThrowIfNull(drawn);
         var eligible = drawn.Where(item => item is { ReadBefore: false, Replicated: false }).Select(item => item.Item);
         return [.. Ordered(seed, ReturnPurpose + person, eligible).Take(RoundedUp(percent, drawn.Count))];
@@ -76,9 +77,8 @@ public static class CampaignDraw
 
     private static bool IsPairable(int people, IReadOnlySet<long> read) => people - read.Count >= 2;
 
-    private static List<long> Ordered(string seed, string purpose, IEnumerable<long> items) =>
-        [.. items.OrderBy(item => Digest(seed, purpose, item), StringComparer.Ordinal)];
+    private static List<long> Ordered(DrawSeed seed, string purpose, IEnumerable<long> items) =>
+        [.. items.OrderBy(item => Digest($"{seed.Value}/{purpose}/{seed.Names[item]}"), StringComparer.Ordinal)];
 
-    private static string Digest(string seed, string purpose, long item) =>
-        Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture, $"{seed}/{purpose}/{item}"))));
+    private static string Digest(string text) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(text)));
 }

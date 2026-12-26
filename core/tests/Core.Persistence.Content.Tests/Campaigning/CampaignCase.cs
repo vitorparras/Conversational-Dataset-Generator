@@ -110,5 +110,12 @@ internal sealed class CampaignCase : IAsyncDisposable
     internal Task<IReadOnlyList<string>> EventsAsync() => World.Content.Database.FirstColumnAsOwnerAsync(
         "SELECT concat_ws('|', item_id, step, reason, actor_person_id) FROM public.custody_event WHERE step IN ('campaign_opened', 'campaign_closed') ORDER BY sequence");
 
+    /// <summary>The code of each item of the first domain, read from the row of the item itself by the first person, who must still have the domain.</summary>
+    internal static async Task<IReadOnlyDictionary<long, string>> ItemCodesAsync(AssignmentWorld world)
+    {
+        var listed = Assert.IsType<string>(await world.Content.OwnerInDomainAsync(1, "SELECT string_agg(id || '=' || code, ',') FROM content.item_text"));
+        return listed.Split(',').Select(line => line.Split('=')).ToDictionary(part => long.Parse(part[0], CultureInfo.InvariantCulture), part => part[1]);
+    }
+
     public ValueTask DisposeAsync() => World.DisposeAsync();
 }

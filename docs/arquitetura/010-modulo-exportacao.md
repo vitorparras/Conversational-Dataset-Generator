@@ -31,9 +31,9 @@ diferença aparece no caso ruim: um filtro que silenciosamente deixou de fora me
 produz dataset válido e errado, indistinguível de um correto pela aparência do arquivo.
 
 O recorte é sempre uma campanha inteira, e a conta para na primeira etapa que reprova: parecer
-ausente, de outro conjunto ou que não diz pronto; relato aberto ou texto retido; rótulo fora da versão
-ou leituras de versões diferentes, com o nome de cada um. Só então vêm, juntas, a condição de uso e
-os limites de suficiência que o domínio declara
+ausente, de outro conjunto ou que não diz pronto; relato aberto ou texto retido; rótulo fora da
+versão ou leituras de versões diferentes, com o nome de cada um. Só então vêm, juntas, a condição
+de uso e os limites de suficiência que o domínio declara
 ([060](../operacao/060-configuracao-do-nucleo.md)), cada recusa com o valor medido. A condição do
 conjunto é a mais restrita entre as do que sai, e material mais restrito do que o contrato cobre
 recusa o todo ou, a pedido, fica fora e é contado. Item esvaziado ou que ninguém pôde decidir fica

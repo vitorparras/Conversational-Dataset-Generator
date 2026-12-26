@@ -84,23 +84,24 @@ public static class ExportRule
         int RankOf(string? condition) => condition is null ? 0 : ranks.GetValueOrDefault(condition, -1);
         bool IsStricter(ExportItem item) => RankOf(item.Condition) < RankOf(request.Condition);
 
-        var able = standing.Items.Where(item => item.LeftOut is null).ToList();
-        var stricter = able.Where(IsStricter).ToList();
-        var leaving = able.Where(item => !request.LeavesOut || !IsStricter(item)).OrderBy(item => item.Code, StringComparer.Ordinal).ToList();
+        // Nothing of an emptied item leaves, so its condition binds nobody.
+        var kept = standing.Items.Where(item => item.IsEmptied || !request.LeavesOut || !IsStricter(item)).ToList();
+        var bound = kept.Where(item => !item.IsEmptied).ToList();
+        var leaving = bound.Where(item => item.LeftOut is null).OrderBy(item => item.Code, StringComparer.Ordinal).ToList();
         var counts = VersionOf(standing).Categories.Select(category => new ExportCount(category.Key, leaving.Count(item => item.Categories.Contains(category.Key, StringComparer.Ordinal)))).ToList();
         var selection = new ExportSelection
         {
             Version = standing.Version,
             Items = [.. leaving.Select(item => item.Code)],
-            LeftOut = [.. standing.Items.Select(item => item.LeftOut).Concat(request.LeavesOut ? stricter.Select(_ => ExportItem.Stricter) : []).OfType<string>()
+            LeftOut = [.. kept.Select(item => item.LeftOut).Concat(Enumerable.Repeat(ExportItem.Stricter, standing.Items.Count - kept.Count)).OfType<string>()
                 .CountBy(reason => reason, StringComparer.Ordinal).OrderBy(reason => reason.Key, StringComparer.Ordinal).Select(reason => new ExportCount(reason.Key, reason.Value))],
             StaleSpans = standing.StaleSpans,
             Categories = counts,
             Ratio = counts.Count > 0 && counts.Min(category => category.Items) is > 0 and var smallest ? (decimal)counts.Max(category => category.Items) / smallest : null,
-            Condition = leaving.Select(item => item.Condition ?? conditions[0]).MinBy(RankOf),
-            Digest = DigestOf(leaving, standing, conditions[0], floors),
+            Condition = bound.Select(item => item.Condition ?? conditions[0]).MinBy(RankOf),
+            Digest = DigestOf(kept, standing, conditions[0], floors),
         };
-        return selection with { Refusals = [.. OfConditions([.. leaving.Where(IsStricter)], conditions[0]), .. OfFloors(selection, floors)] };
+        return selection with { Refusals = [.. OfConditions([.. bound.Where(IsStricter)], conditions[0]), .. OfFloors(selection, floors)] };
     }
 
     private static IEnumerable<ExportRefusal> OfConditions(List<ExportItem> stricter, string strictest) => stricter.Count == 0
@@ -132,15 +133,15 @@ public static class ExportRule
         }
     }
 
-    // The readings of an item nobody could decide leave without its text, so they are part of what the digest is of. One left out for its condition leaves nothing, and only its absence changes the digest.
-    private static string DigestOf(IEnumerable<ExportItem> leaving, ExportStanding standing, string strictest, ExportFloors floors)
+    // The readings of an item nobody could decide leave without its text, so they and its condition are part of what the digest is of. One left out for its condition leaves nothing, and only its absence changes the digest.
+    private static string DigestOf(IEnumerable<ExportItem> kept, ExportStanding standing, string strictest, ExportFloors floors)
     {
         var limits = string.Create(CultureInfo.InvariantCulture, $"{floors.Items}\t{floors.PerCategory}\t{floors.Ratio}");
         var stale = standing.StaleSpans.ToString(CultureInfo.InvariantCulture);
-        var lines = leaving.Concat(standing.Items.Where(item => item.LeftOut is not null)).OrderBy(item => item.Code, StringComparer.Ordinal)
-            .Select(item => item.LeftOut is { } reason
-                ? string.Join('\t', item.Code, reason, item.ReadingsDigest)
-                : string.Join('\t', item.Code, item.TextDigest, item.ReadingsDigest, item.Condition ?? strictest));
+        var lines = kept.OrderBy(item => item.Code, StringComparer.Ordinal)
+            .Select(item => item.IsEmptied
+                ? string.Join('\t', item.Code, item.LeftOut, item.ReadingsDigest)
+                : string.Join('\t', item.Code, item.LeftOut ?? item.TextDigest, item.ReadingsDigest, item.Condition ?? strictest));
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(string.Join('\n', [.. lines, stale, standing.Version, Schema, limits]))));
     }
 }

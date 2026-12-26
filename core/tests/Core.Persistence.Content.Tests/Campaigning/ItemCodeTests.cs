@@ -55,8 +55,10 @@ public sealed class ItemCodeTests
 
         var refused = await Assert.ThrowsAsync<PostgresException>(() => world.Content.AsSuperuserAsync("UPDATE content.item_text SET code = public.draw_item_code()"));
         var listed = await world.RefusalAsync(ContentActor.Person(world.Curator), "UPDATE content.item_listing SET code = public.draw_item_code()");
+        var inTheList = await Assert.ThrowsAsync<PostgresException>(() => world.Content.AsSuperuserAsync(
+            "SET session_replication_role = replica; UPDATE content.item_listing SET code = public.draw_item_code()"));
 
-        Assert.Equal(("CE006", $"{PostgresErrorCodes.InsufficientPrivilege}:"), (refused.SqlState, listed));
+        Assert.Equal(("CE006", $"{PostgresErrorCodes.InsufficientPrivilege}:", "CE006", "item_listing"), (refused.SqlState, listed, inTheList.SqlState, inTheList.TableName));
         Assert.Equal(before, await CampaignCase.ItemCodesAsync(world));
     }
 

@@ -251,6 +251,7 @@ public static class ContentColumns
         new(TaxonomyVersion, "loaded_at", ClearKind.Moment),
         new(TaxonomyVersion, "category_digests", ClearKind.Motive),
         new(TaxonomyVersion, "declared_changes", ClearKind.Motive),
+        new(TaxonomyVersion, "document", ClearKind.Taxonomy),
         new(ReversalMap, IdColumn, ClearKind.Identifier),
         new(ReversalMap, DomainColumn, ClearKind.Domain),
         new(ReversalMap, ItemColumn, ClearKind.Identifier),

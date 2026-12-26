@@ -1,8 +1,8 @@
 namespace Core.Persistence.Content;
 
 /// <summary>
-/// What a column left in clear holds. No free text is left in clear: the state, the motive and the condition of a batch and the markers are words of a closed form
-/// that the table checks, and any other text is protected, the pseudonymized one included (decision 0030).
+/// What a column left in clear holds. No free text that comes from the material is left in clear: the state, the motive and the condition of a batch and the markers are words of a closed form
+/// that the table checks, and any other text is protected, the pseudonymized one included (decision 0030). The one free text in clear is the file of the taxonomy, which is configuration.
 /// </summary>
 public enum ClearKind
 {
@@ -45,4 +45,7 @@ public enum ClearKind
 
     /// <summary>The results of a measurement, or an opinion on the set of a campaign: names of measures, codes and numbers in one text without a space or an accent, which the table checks by form.</summary>
     Measures = 11,
+
+    /// <summary>The file of a version of the taxonomy, written by who keeps the installation and never taken from the material, which the table checks against the digest beside it.</summary>
+    Taxonomy = 12,
 }

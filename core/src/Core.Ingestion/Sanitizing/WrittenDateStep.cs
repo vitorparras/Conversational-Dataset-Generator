@@ -36,6 +36,6 @@ public sealed class WrittenDateStep : ISanitizationStep
     {
         ArgumentNullException.ThrowIfNull(input);
         var text = IdentifierPoints.Of(boundaries.CodePoints(input.Text));
-        return [.. IdentifierSpan.Joined(WrittenDates.Find(text)).Select(span => new SanitizationEdit(span.Start, span.End, span.Marker))];
+        return [.. WrittenDates.Find(text).Select(span => new SanitizationEdit(span.Start, span.End, span.Marker))];
     }
 }

@@ -1,0 +1,160 @@
+using Core.Ingestion.Sanitizing;
+using static Core.Ingestion.Tests.Sanitizing.Sanitizing;
+
+namespace Core.Ingestion.Tests.Sanitizing;
+
+/// <summary>Where the date written in the text ends: what is no date stays as it came, only the date leaves what is beside it, and the second pass finds nothing the first left.</summary>
+public sealed class WrittenDateLimitTests
+{
+    private static SanitizedText Replaced(string raw) => Sanitized(Sanitizer(new WrittenDateStep(Boundaries)), raw);
+
+    [Theory]
+    [InlineData("ontem e anteontem, amanhã de manhã")]
+    [InlineData("sexta-feira ou sáb, 2ª feira")]
+    [InlineData("às 14:30, 8h, 14h30 e 10:12:20")]
+    [InlineData("das 10-12h, das 08.10 h")]
+    [InlineData("14:10-12:30")]
+    [InlineData("10/12h")]
+    [InlineData("em 2024, desde 1999")]
+    [InlineData("a temporada 2023/2024")]
+    [InlineData("R$ 10.12 e US$10.12")]
+    [InlineData("R$ 12,90 ou 1.234,56")]
+    [InlineData("10.12 reais, 10.12 mil e 10.12%")]
+    [InlineData("10-12 anos, 10-12 kg")]
+    [InlineData("aberto 24/7")]
+    [InlineData("aberto 24 / 7, sim")]
+    [InlineData("aberto 24\u20447")]
+    [InlineData("de 1-5, nota 9.5, 3,5")]
+    [InlineData("0/5, 32/10, 7/100")]
+    [InlineData("1.234.10.12.7")]
+    [InlineData("dia 15, em março, no mar")]
+    [InlineData("março a maio, 12 marcos")]
+    [InlineData("um maio, dois de paus")]
+    [InlineData("março 24h, março 14:30, março 24 horas")]
+    [InlineData("8, 9, dez")]
+    [InlineData("10 12")]
+    [InlineData("custou 10.12€, 10.12 € e 10.12 R$")]
+    [InlineData("R$: 10.12, R$   10.12 e R$ -10.12")]
+    [InlineData("BRL 10.12, USD 10.12 e 10.12 BRL")]
+    [InlineData("10.12 pila, 10.12 conto")]
+    [InlineData("das 08.10 às 10.12")]
+    [InlineData("14h10-12")]
+    [InlineData("de 8/8 horas, 8/8h, 12/12 hs e 10/12 min")]
+    [InlineData("aberto 24/7/365")]
+    [InlineData("10-12 dias, 10-12 semanas, 10.12 litros")]
+    [InlineData("R$ 10,12 de 2024")]
+    [InlineData("2 do 5º andar")]
+    [InlineData("em 2024 dez pessoas")]
+    [InlineData("R$ 5,10-12,90 e R$ 5,10/12,90")]
+    [InlineData("R$ 10.12-11.12 e R$ 10.12 a 11.12")]
+    [InlineData("5,10-12,90 reais, 5,10/12,90 reais e R$ 1.234,10/12")]
+    [InlineData("R$ 10/12, 10/12 reais, 10.12 GB")]
+    [InlineData("R$ 10.12/11.12")]
+    [InlineData("14:10/12:30, das 8:05/9:30, das 8/9:30, 14h10/12")]
+    [InlineData("10.00, 00.10, 32.12, 10.13")]
+    [InlineData("10 - 12 anos, 3 do 10a zqx, 08.10 da manhã, das 10.10 a 11.10")]
+    [InlineData("foram 12. 03 zqx")]
+    [InlineData("das 10/12:30, 12-03:30, **24**/**7** e 10.12 graus")]
+    [InlineData("das 8h-10.12, das 8 a 10.12, das 10-12 e das 8:05/9:05/10:05")]
+    [InlineData("12.03:12.03, 12-03:12-03 e 12/03h")]
+    public void WhatIsNotADateStays(string raw) => Assert.Equal(raw, Replaced(raw).Text);
+
+    [Theory]
+    [InlineData("12/03/2024 14:30", "[data] 14:30")]
+    [InlineData("2024-03-15T14:30", "[data]T14:30")]
+    [InlineData("3 de março 14:30", "[data] 14:30")]
+    [InlineData("3 de março 24h", "[data] 24h")]
+    [InlineData("sexta, 12/03, às 9h", "sexta, [data], às 9h")]
+    [InlineData("10/12-15/12", "[data]-[data]")]
+    [InlineData("10.12-15.12", "[data]-[data]")]
+    [InlineData("01/02/2024-05/02/2024", "[data]-[data]")]
+    [InlineData("12/03/2024\u00B9 zqx", "[data]\u00B9 zqx")]
+    [InlineData("12/03\u00B2 zqx", "[data]\u00B2 zqx")]
+    [InlineData("\U0001F602 12/03 \U0001F602", "\U0001F602 [data] \U0001F602")]
+    [InlineData("pagou R$ 50 12/03", "pagou R$ 50 [data]")]
+    [InlineData("3 de março 24 de abril", "[data] [data]")]
+    [InlineData("3 de março4 de abril", "[data][data]")]
+    [InlineData("12 de março1 zqx", "[data]1 zqx")]
+    [InlineData("3 de março 10 da noite", "[data] 10 da noite")]
+    [InlineData("3 de março 10:30", "[data] 10:30")]
+    [InlineData("3 de março dois mil reais", "[data] dois mil reais")]
+    [InlineData("3 de março dois mil e quinhentos", "[data] dois mil e quinhentos")]
+    [InlineData("dia 12.03 R$ 50", "dia [data] R$ 50")]
+    [InlineData("12/03hoje", "[data]hoje")]
+    [InlineData("às 10-12 e 15.03", "às 10-12 e [data]")]
+    [InlineData("12/03/2024-10-12", "[data]-[data]")]
+    [InlineData("12/03,13/03", "[data],[data]")]
+    [InlineData("mar/99 mar/99 mar/99", "[data] [data] [data]")]
+    [InlineData("jan/24 fev/24 mar/24", "[data] [data] [data]")]
+    [InlineData("3 de março-14 de abril", "[data]-[data]")]
+    [InlineData("1 do um1 do um1 do um", "[data][data][data]")]
+    [InlineData("dias 14,15/03", "dias 14,[data]")]
+    [InlineData("12/03:14h, 12.03,14h e 12-03,10h", "[data]:14h, [data],14h e [data],10h")]
+    [InlineData("12-03 - 14h e 12-03:14h", "[data] - 14h e [data]:14h")]
+    [InlineData("paguei R$ 50 - 12/03", "paguei R$ 50 - [data]")]
+    [InlineData("2 de 3 de março", "2 de [data]")]
+    [InlineData("12 | 03, 12**/**03 e 12, 03, 2024", "[data], [data] e [data]")]
+    [InlineData("12-03 - 8:30, 15-03 - 50 reais", "[data] - 8:30, [data] - 50 reais")]
+    [InlineData("12-03 - 3 zqx", "[data] - 3 zqx")]
+    [InlineData("dia 10/12 conto zqx", "dia [data] conto zqx")]
+    [InlineData("dia 10/12 real, zqx", "dia [data] real, zqx")]
+    [InlineData("paguei 50 R$ 12/03, 50\u20AC 12/03", "paguei 50 R$ [data], 50\u20AC [data]")]
+    [InlineData("50 R$ - 12/03 e 50 BRL 12/03", "50 R$ - [data] e 50 BRL [data]")]
+    [InlineData("dia 12/03,50 reais", "dia [data],50 reais")]
+    [InlineData("às 8 de 10/12", "às 8 de [data]")]
+    [InlineData("às 14h - 12-03", "às 14h - [data]")]
+    [InlineData("às 14h - 12.03", "às 14h - [data]")]
+    [InlineData("das 14h - 12-03, às 14:45 - 12-03", "das 14h - [data], às 14:45 - [data]")]
+    [InlineData("às 14:30 - 12-03, 8h30 - 12/03/2024 e 14:10 | 03|24", "às 14:30 - [data], 8h30 - [data] e 14:10 | [data]")]
+    [InlineData("10.11.12.13", "[data].13")]
+    [InlineData("das 25.03 a 28.03", "das [data] a [data]")]
+    [InlineData("das 05.03 a 28.03 e das 28.03 a 02.04", "das [data] a [data] e das [data] a [data]")]
+    [InlineData("das 12-03 a 15-03", "das [data] a [data]")]
+    [InlineData("12/03 mil zqx, 12/03 dias zqx e 12/03 meses zqx", "[data] mil zqx, [data] dias zqx e [data] meses zqx")]
+    public void OnlyTheDateLeaves(string raw, string expected) => Assert.Equal(expected, Replaced(raw).Text);
+
+    [Theory]
+    [InlineData("12/03:", "[data]:")]
+    [InlineData("1/3:", "[data]:")]
+    [InlineData("1/  3:", "[data]:")]
+    [InlineData("12/24:", "[data]:")]
+    [InlineData("12/03,", "[data],")]
+    [InlineData("3mar", "[data]")]
+    [InlineData("3 de 2024,", "[data],")]
+    [InlineData("03 do 2024.", "[data].")]
+    public void NoDateIsLeftInALongChain(string unit, string expected) =>
+        Assert.Equal(string.Concat(Enumerable.Repeat(expected, 40)), Replaced(string.Concat(Enumerable.Repeat(unit, 40))).Text);
+
+    [Theory]
+    [InlineData("a@b.co995\u00B21012", false)]
+    [InlineData("foi ref1012mar2024 zqx", true)]
+    public void TextGluedToAnIdentifierIsReadFurtherByTheWholeListAlsoWithoutTheDate(string raw, bool dated)
+    {
+        var steps = Sanitizer([.. StepConformance.Registered().Where(step => dated || step is not WrittenDateStep)]);
+
+        var once = Sanitized(steps, raw).Text;
+
+        Assert.NotEqual(once, Sanitized(steps, once).Text);
+    }
+
+    [Theory]
+    [InlineData("12/03/2024.10.12")]
+    [InlineData("10.12:12/03/2024")]
+    [InlineData("12/03/2024-10-12")]
+    [InlineData("mar/24.12/03/2024")]
+    [InlineData("12/03/2024/15/03/2024")]
+    [InlineData("5mar6mar")]
+    [InlineData("03março24março")]
+    [InlineData("10mar24dez e")]
+    [InlineData("primeiro5mar12.10~10")]
+    [InlineData("3 anos,12-10\u2460mar/")]
+    [InlineData("10/13\u00B2/12R$")]
+    [InlineData("março5.2024\u2460dez.")]
+    [InlineData("mar03mar3março kg")]
+    public void DateBesideAnotherIsReadTheSameOnTheSecondPass(string raw)
+    {
+        var once = Replaced(raw).Text;
+
+        Assert.Equal(once, Replaced(once).Text);
+    }
+}

@@ -18,8 +18,9 @@ conta usa para conferir o sorteio, e não deve receber com ele a ordem nem o lot
 
 - São dezesseis letras e algarismos, sem os que se confundem à leitura (0, 1, I e O), do gerador
   aleatório do banco, únicos no domínio. O item gravado antes recebe o dele na migração.
-- O banco recusa mudar o código, a qualquer usuário. A cópia o leva, e a restauração devolve o
-  mesmo.
+- O banco recusa mudar o código no item, a qualquer usuário. A lista dos itens, de onde o sorteio o
+  lê, guarda uma cópia que a aplicação só pode ler. A cópia de segurança leva o código, e a
+  restauração devolve o mesmo.
 - A campanha guarda por qual dos dois foi sorteada. A que já existia fica pelo número, inclusive
   quando o que alguém deixou é repartido de novo; toda campanha aberta daqui em diante é pelo
   código.

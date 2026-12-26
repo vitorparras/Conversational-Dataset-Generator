@@ -12,7 +12,7 @@ public sealed record ExportSelection
     /// <summary>The codes of the items that leave, in their order.</summary>
     public IReadOnlyList<string> Items { get; init; } = [];
 
-    /// <summary>The items that stay out, by reason.</summary>
+    /// <summary>The items that stay out, by reason; one stricter than what the contract covers is counted only as such.</summary>
     public IReadOnlyList<ExportCount> LeftOut { get; init; } = [];
 
     /// <summary>The annotations of a span left behind by a new text, which stay out.</summary>
@@ -27,7 +27,7 @@ public sealed record ExportSelection
     /// <summary>How many times the largest category is the smallest; none when some category has no item.</summary>
     public decimal? Ratio { get; init; }
 
-    /// <summary>The condition the whole set is used under, the strictest among the items that leave; none when none leaves.</summary>
+    /// <summary>The condition the whole set is used under, the strictest among the items that leave, whole or only by their readings; none when none leaves.</summary>
     public string? Condition { get; init; }
 
     /// <summary>The digest of what would leave, which changes with anything that would; none when the selection was not made.</summary>

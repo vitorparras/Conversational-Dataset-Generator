@@ -37,9 +37,10 @@ de uso e os limites de suficiência que o domínio declara
 ([060](../operacao/060-configuracao-do-nucleo.md)), cada recusa com o valor medido. A condição do
 conjunto é a mais restrita entre as do que sai, e material mais restrito do que o contrato cobre
 recusa o todo ou, a pedido, fica fora e é contado. Item esvaziado ou que ninguém pôde decidir fica
-fora com o motivo contado, e item com duas categorias conta nas duas. O resumo do recorte muda com
-qualquer texto, leitura, condição, versão ou limite do que sairia, e com o motivo e as leituras de
-cada item esvaziado ou não decidível.
+fora com o motivo contado, e item com duas categorias conta nas duas. As leituras do não
+decidível saem à parte, sem o texto, então a condição dele também conta; do esvaziado nada sai.
+O resumo do recorte muda com qualquer texto, leitura, condição, versão ou limite do que sairia,
+e com o motivo e as leituras de cada item esvaziado ou não decidível.
 
 ## Nenhum texto bruto sai
 

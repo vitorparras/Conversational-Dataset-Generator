@@ -122,6 +122,7 @@ public sealed class ContentColumnsTests
                 new ClearColumn("taxonomy_version", "loaded_at", ClearKind.Moment),
                 new ClearColumn("taxonomy_version", "category_digests", ClearKind.Motive),
                 new ClearColumn("taxonomy_version", "declared_changes", ClearKind.Motive),
+                new ClearColumn("taxonomy_version", "document", ClearKind.Taxonomy),
                 new ClearColumn("reversal_map", "id", ClearKind.Identifier),
                 new ClearColumn("reversal_map", "domain_id", ClearKind.Domain),
                 new ClearColumn("reversal_map", "item_id", ClearKind.Identifier),

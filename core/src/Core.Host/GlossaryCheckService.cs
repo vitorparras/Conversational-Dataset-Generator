@@ -99,7 +99,7 @@ internal sealed class GlossaryCheckService : BackgroundService
         }
 
         var content = CompositionRoot.ContentOf(reading, await RegisteredLabels.ReadAsync(work.Source, cancellationToken).ConfigureAwait(false));
-        var checking = new GlossaryChecking(work.Source, content, CompositionRoot.ExampleCheckOf(work.Source, content));
+        var checking = CompositionRoot.GlossaryCheckingOf(work.Source, content);
         if (await checking.StepAsync(domainId, cancellationToken).ConfigureAwait(false) is not { } step)
         {
             return false;

@@ -138,7 +138,7 @@ public sealed class GlossaryScreenTests(BrowserFixture browser, ReversalHostFixt
         await using var tab = await EmptyingPages.OpenAsync(browser, reversal.Host, reversal.Host.Curator, ScreenPaths.Codebook);
         var entry = tab.Page.GetByRole(AriaRole.Listitem).Filter(new() { HasText = "zqx-termo-conferindo" });
 
-        await Expect(entry.GetByRole(AriaRole.Status)).ToHaveTextAsync("Em conferência: ainda não começou");
+        await Expect(entry.GetByRole(AriaRole.Status)).ToMatchAriaSnapshotAsync("- status: \"Em conferência: ainda não começou\"");
         await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Light, "glossario-em-conferencia");
         await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Dark, "glossario-em-conferencia");
 

@@ -202,6 +202,7 @@ internal static class CompositionRoot
     internal static Persistence.Content.Criteria.CriterionDecisions CriteriaOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content);
     internal static Persistence.Content.Glossary.GlossaryEntries GlossaryOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content);
     internal static Persistence.Content.Glossary.ExampleCheck ExampleCheckOf(NpgsqlDataSource source, ProtectedContent content) => new(source, ReadingOf(source, content));
+    internal static Persistence.Content.Glossary.GlossaryChecking GlossaryCheckingOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content, ExampleCheckOf(source, content));
     internal static Persistence.Content.Glossary.ExampleWithholding ExampleWithholdingOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content);
     internal static Persistence.Content.Glossary.GlossaryDoubts DoubtsOf(NpgsqlDataSource source, ProtectedContent content, TimeProvider time) => new(source, content, time);
     internal static MaterialReader MaterialReaderOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content);

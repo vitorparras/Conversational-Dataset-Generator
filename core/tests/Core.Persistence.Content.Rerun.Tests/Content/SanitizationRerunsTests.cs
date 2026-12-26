@@ -48,14 +48,15 @@ public sealed class SanitizationRerunsTests : IClassFixture<RerunDatabase>
     public async Task QueueGivesTheItemsInTheOrderTheyCameIn()
     {
         var rerun = await database.CaseAsync();
-        var (items, taken) = (new List<long>(), new List<long>());
+        List<long> items = [];
+        List<long> taken = [];
         for (var written = 0; written < 8; written++)
         {
             items.Add(await rerun.ItemAsync(Sanitized));
         }
 
         _ = await rerun.RequestAsync();
-        while (taken.Count < items.Count)
+        for (var turn = 0; turn < 8; turn++)
         {
             taken.Add((await rerun.TakenAsync()).ItemId);
         }

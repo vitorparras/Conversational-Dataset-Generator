@@ -60,7 +60,7 @@ public sealed class CampaignDrawRedoneTests
     }
 
     /// <summary>A code of the form the database draws, in an order that says nothing of the number.</summary>
-    private static string CodeOf(long item) => Digest($"zqx-item-{item}")[..16].ToUpperInvariant();
+    private static string CodeOf(long item) => string.Concat(SHA256.HashData(Encoding.UTF8.GetBytes($"zqx-item-{item}")).Take(16).Select(drawn => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[drawn % 32]));
 
     private static void AssertRedone(int people, int[] readBy, int percent, Func<long, string> nameOf)
     {

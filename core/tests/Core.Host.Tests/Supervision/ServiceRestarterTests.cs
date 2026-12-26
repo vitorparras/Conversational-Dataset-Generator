@@ -130,7 +130,7 @@ public sealed class ServiceRestarterTests
     public async Task ChainThatRefusesOrFailsIsToldInTheLogAndTheNextAttemptStillComes()
     {
         await using var run = await RestarterRun.StartedAsync(StartOutcome.TimedOut, StartOutcome.TimedOut, StartOutcome.Started);
-        run.Answers.Enqueue(() => CustodyResult.Refused(CustodyOutcome.PassedAfterFailure, "ZQX-REFUSED"));
+        run.Answers.Enqueue(() => new CustodyResult { Outcome = CustodyOutcome.PassedAfterFailure });
         run.Answers.Enqueue(() => throw new TimeoutException("ZQX-FAILED"));
 
         run.Lose();

@@ -110,6 +110,6 @@ internal sealed class RestarterRun : IAsyncDisposable
         }
 
         chain.Enqueue(custodyEvent);
-        return Task.FromResult(CustodyResult.Appended(chain.Count));
+        return Task.FromResult(new CustodyResult { Outcome = CustodyOutcome.Appended });
     }
 }

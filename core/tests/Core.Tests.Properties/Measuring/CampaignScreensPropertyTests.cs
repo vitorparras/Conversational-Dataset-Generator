@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using Core.Agreement;
 using Core.Tests.Support.Harness;
 using CsCheck;
@@ -11,31 +12,34 @@ public sealed class CampaignScreensPropertyTests
     private const int Terms = 5, TermsToConfirm = 6;
     private const double Start = 0.25, Before = 0.5, Moment = 1, After = 2;
 
+    // Each part draws its share of the declared cases, under the whole deadline.
+    private const int Parts = 4;
+
+    // What passed in every part of a test, since how much may pass is of all of its cases.
+    private static readonly ConcurrentDictionary<(string Test, int Limit), ConcurrentBag<(PassedOver Kind, string Campaign)>> PassedInParts = [];
+
+    /// <summary>Each limit, in each part of the cases.</summary>
+    public static MatrixTheoryData<int, int> LimitsInParts { get; } = new([3, 5, 10], Enumerable.Range(1, Parts));
+
     [Theory]
     [Trait("Kind", "Property")]
-    [InlineData(3)]
-    [InlineData(5)]
-    [InlineData(10)]
-    public void NoSumOrDifferenceOfTheScreensGivesASmallGroupBack(int limit) => Weighs(DrawnCampaign.Drawn, limit, Terms);
+    [MemberData(nameof(LimitsInParts))]
+    public void NoSumOrDifferenceOfTheScreensGivesASmallGroupBack(int limit, int part) => Weighs(DrawnCampaign.Drawn, limit, part, Terms);
 
     /// <summary>The opinion never hides an answer, so what a yes gives back with the screens before it is left out.</summary>
     [Theory]
     [Trait("Kind", "Property")]
-    [InlineData(3)]
-    [InlineData(5)]
-    [InlineData(10)]
-    public void OnlyTheAnswersOfTheOpinionGiveASmallGroupBack(int limit) => Weighs(DrawnCampaign.Judged, limit, terms: 4);
+    [MemberData(nameof(LimitsInParts))]
+    public void OnlyTheAnswersOfTheOpinionGiveASmallGroupBack(int limit, int part) => Weighs(DrawnCampaign.Judged, limit, part, terms: 4);
 
     /// <summary>The last measurement of a closed campaign is told however few items it has more: the difference to the one before it is the only group it gives back, and the progress and the opinion weigh it.</summary>
     [Theory]
     [Trait("Kind", "Property")]
-    [InlineData(3)]
-    [InlineData(5)]
-    [InlineData(10)]
-    public void LastMeasurementOfAClosedCampaignGivesNoOtherSmallGroupBack(int limit)
+    [MemberData(nameof(LimitsInParts))]
+    public void LastMeasurementOfAClosedCampaignGivesNoOtherSmallGroupBack(int limit, int part)
     {
         var close = 0;
-        Weighs(DrawnCampaign.Closing, limit, terms: 4, campaign =>
+        Weighs(DrawnCampaign.Closing, limit, part, terms: 4, campaign =>
         {
             long[] measured = [.. new WatchedCampaign(campaign, limit).Visits().Last().Where(number => number.Name == "measured").Select(number => number.Told)];
             _ = measured is [var before, var last] && last > before && last - before < limit ? Interlocked.Increment(ref close) : 0;
@@ -47,11 +51,9 @@ public sealed class CampaignScreensPropertyTests
     /// <summary>With some items emptied from one screen to the next, the total falls, and what is left of it gives no small group back either.</summary>
     [Theory]
     [Trait("Kind", "Property")]
-    [InlineData(3)]
-    [InlineData(5)]
-    [InlineData(10)]
-    public void ScreensGiveNoSmallGroupBackWhenItemsAreEmptiedBetweenThem(int limit) =>
-        Weighs(Gen.OneOf(DrawnCampaign.Emptied(DrawnCampaign.Drawn), DrawnCampaign.Emptied(DrawnCampaign.Judged), DrawnCampaign.Emptied(DrawnCampaign.Closing), DrawnCampaign.Emptied(DrawnCampaign.Closing, afterClosed: true)), limit, terms: 4);
+    [MemberData(nameof(LimitsInParts))]
+    public void ScreensGiveNoSmallGroupBackWhenItemsAreEmptiedBetweenThem(int limit, int part) =>
+        Weighs(Gen.OneOf(DrawnCampaign.Emptied(DrawnCampaign.Drawn), DrawnCampaign.Emptied(DrawnCampaign.Judged), DrawnCampaign.Emptied(DrawnCampaign.Closing), DrawnCampaign.Emptied(DrawnCampaign.Closing, afterClosed: true)), limit, part, terms: 4);
 
     // Drawn once each, with the items emptied written from a on. In the last, 61 items less 53 decided and 7 of the rest are 1 waiting.
     [Theory]
@@ -384,10 +386,11 @@ public sealed class CampaignScreensPropertyTests
     private static int MostPassedOver(PassedOver kind) => kind is PassedOver.StillTheSameFew ? 2 : 1;
 
     /// <summary>Fails when the screens of a drawn campaign give a small group back, save the kinds the rule is known not to hide, and when one of them comes more often than it was measured to.</summary>
-    private static void Weighs(Gen<DrawnCampaign> drawn, int limit, int terms, Action<DrawnCampaign>? also = null)
+    private static void Weighs(Gen<DrawnCampaign> drawn, int limit, int part, int terms, Action<DrawnCampaign>? also = null, [CallerMemberName] string test = "")
     {
-        ConcurrentBag<(PassedOver Kind, string Campaign)> passed = [];
-        PropertyRunner.FromProcess().Check(
+        var passed = PassedInParts.GetOrAdd((test, limit), _ => []);
+        var budget = PropertyBudget.Declared with { Cases = PropertyBudget.Declared.Cases / Parts };
+        new PropertyRunner(Environment.GetEnvironmentVariable, budget, said => TestContext.Current.SendDiagnosticMessage($"part {part} of {Parts}: {said}")).Check(
             drawn,
             campaign =>
             {

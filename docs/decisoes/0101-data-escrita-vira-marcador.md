@@ -21,7 +21,8 @@ anotado e o exportado são o mesmo.
   dia e mês sem ano só saem com dois algarismos cada, como "12.03", porque "9.5" é decimal e "1-5" é
   intervalo; e não saem ao lado de moeda ou unidade, nem quando se leem como a própria hora, como em
   "R$ 10.12", "às 08.10" e "08.10 da manhã". A fração também fica junto do preço ou da unidade, como
-  "10/12 reais".
+  "10/12 reais"; junto de "mil", "dias", "semanas", "meses" ou "anos", que também continuam a frase,
+  ela sai.
 
 A regra está em `WrittenDates`, e o passo é `WrittenDateStep`.
 
@@ -43,9 +44,14 @@ A regra está em `WrittenDates`, e o passo é `WrittenDateStep`.
   dia e mês, sem ano, separados só por espaço, quebra de linha, vírgula, ponto e vírgula ou dois
   pontos finais, como "12 03" e "12, março"; data sem separador, como "120324"; mês e ano curto que
   também são outra coisa, como "3/24", "03-24" e "mar 24"; a data com ponto ou traço logo depois da
-  moeda, como "R$ 200 - 12-03". O feriado e o evento ficam para a auditoria de resíduo.
+  moeda, como "R$ 200 - 12-03", logo antes de unidade, como "12.03 dias", ou que se lê como hora,
+  como "às 12.03" e "das 10.03 a 12.03". O feriado e o evento ficam para a auditoria de resíduo.
 - **O que estraga sem ser data:** o preço sem moeda, "5,10-12,90", vira "5,[data],90"; "R$ 5 de 10",
   "R$ [data]"; e o horário sem "das", "8/9:30", "[data]:30".
+- **Segunda passagem:** o passo da data não muda nada ao repetir. A lista inteira ainda pode remover
+  mais quando um identificador vem colado a outro trecho, como "ref1012mar2024", que sai como
+  "ref1012[data]" e depois como "[documento][data]". A lista sem este passo já faz o mesmo com um
+  endereço eletrônico colado a um número.
 - Desfazer custa caro: a reexecução muda texto que já pode ter sido anotado.
 
 ## O que reabre

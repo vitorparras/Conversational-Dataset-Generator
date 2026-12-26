@@ -107,10 +107,12 @@ public sealed class ReadinessOpinions
     private static async Task<(long Id, int Number, bool Closed, bool EveryoneTwice)?> LastCampaignAsync(CustodyScope scope, CancellationToken cancellationToken) =>
         await RowsAsync(scope, ContentQueries.ReadLatestCampaign, [], row => (row.GetInt64(0), row.GetInt32(1), !row.IsDBNull(14), row.GetInt32(4) == 100), cancellationToken).ConfigureAwait(false) is [var last] ? last : null;
 
-    private static async Task<string> DigestAsync(CustodyScope scope, long campaign, CancellationToken cancellationToken) =>
+    /// <summary>The digest of the set of the campaign as it is now.</summary>
+    internal static async Task<string> DigestAsync(CustodyScope scope, long campaign, CancellationToken cancellationToken) =>
         (string)(await ScalarAsync(scope, (ContentQueries.ReadSetDigest, [Of(campaign)]), cancellationToken).ConfigureAwait(false))!;
 
-    private static Task<List<StandingItem>> ItemsAsync(CustodyScope scope, long campaign, CancellationToken cancellationToken) => RowsAsync(
+    /// <summary>Every item of the campaign with what is recorded of it.</summary>
+    internal static Task<List<StandingItem>> ItemsAsync(CustodyScope scope, long campaign, CancellationToken cancellationToken) => RowsAsync(
         scope,
         ContentQueries.ReadCampaignItems,
         [Of(campaign)],

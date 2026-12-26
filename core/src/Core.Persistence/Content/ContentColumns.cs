@@ -54,7 +54,7 @@ public static class ContentColumns
     /// <summary>The table of the versions of the list of sanitization steps, written once per domain: names of steps and numbers, never material.</summary>
     public static string SanitizationVersion => "sanitization_version";
 
-    /// <summary>The table of the versions of the taxonomy of each domain, written once per version: identifiers and digests, never a label or a definition.</summary>
+    /// <summary>The table of the versions of the taxonomy of each domain, written once per version: identifiers and digests, with the file each version came from.</summary>
     public static string TaxonomyVersion => "taxonomy_version";
 
     /// <summary>The table of the annotations, written once each: identifiers of the taxonomy and of the target, never a word of the material.</summary>
@@ -252,6 +252,7 @@ public static class ContentColumns
         new(TaxonomyVersion, "loaded_at", ClearKind.Moment),
         new(TaxonomyVersion, "category_digests", ClearKind.Motive),
         new(TaxonomyVersion, "declared_changes", ClearKind.Motive),
+        new(TaxonomyVersion, "document", ClearKind.Taxonomy),
         new(ReversalMap, IdColumn, ClearKind.Identifier),
         new(ReversalMap, DomainColumn, ClearKind.Domain),
         new(ReversalMap, ItemColumn, ClearKind.Identifier),

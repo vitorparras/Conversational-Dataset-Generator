@@ -177,6 +177,17 @@ public sealed class TaxonomyStartTests : IDisposable
         await AssertRefusedAsync(FileA, "o arquivo começa com a marca de ordem de bytes (BOM); grave UTF-8 sem ela");
     }
 
+    /// <summary>The database keeps the file as text, so a byte that no text has is refused before it is read as another character.</summary>
+    [Fact]
+    public async Task FileWithAByteThatIsNotTextIsRefused()
+    {
+        var content = Encoding.UTF8.GetBytes(Rehearsal(DomainA));
+        content[Rehearsal(DomainA).IndexOf("\"definition\": \"", StringComparison.Ordinal) + "\"definition\": \"".Length] = 0xFF;
+        await File.WriteAllBytesAsync(Path.Combine(folder, FileA), content, TestContext.Current.CancellationToken);
+
+        await AssertRefusedAsync(FileA, "o arquivo não é JSON no formato da taxonomia");
+    }
+
     [Theory]
     [MemberData(nameof(UnknownKeys))]
     public async Task UnknownKeyRefusesStartAndIsNamed(string content, string key)
@@ -336,6 +347,19 @@ public sealed class TaxonomyStartTests : IDisposable
         Assert.Equal(CheckStatus.Failed, result.Status);
         Assert.Contains($"domínio '{domain}'", result.Message, StringComparison.Ordinal);
         Assert.Equal(TaxonomyConfiguration.FolderPath, result.ExpectedSource);
+    }
+
+    /// <summary>The digest is of the bytes of the file, so the text kept beside it goes back to the same bytes, whatever the end of line.</summary>
+    [Theory]
+    [InlineData("\n")]
+    [InlineData("\r\n")]
+    public async Task DocumentInForceIsTheFileByteByByte(string endOfLine)
+    {
+        Write(DomainA, Rehearsal(DomainA).ReplaceLineEndings(endOfLine) + endOfLine);
+
+        var (_, inForce, _) = await RunAsync(DomainA, DomainB);
+
+        Assert.Equal(await File.ReadAllBytesAsync(Path.Combine(folder, FileA), TestContext.Current.CancellationToken), Encoding.UTF8.GetBytes(inForce.Of(1)!.Document));
     }
 
     [Fact]

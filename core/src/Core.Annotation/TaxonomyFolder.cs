@@ -1,3 +1,5 @@
+using System.Text;
+
 namespace Core.Annotation;
 
 /// <summary>
@@ -20,27 +22,27 @@ public static class TaxonomyFolder
     /// <param name="domain">The name of the domain.</param>
     public static IReadOnlyList<string> DefectsOf(string folder, string domain) => Read(folder, domain).Reading.Defects;
 
-    private static (TaxonomyReading Reading, string File, string Digest) Read(string folder, string domain)
+    private static (TaxonomyReading Reading, string File, string Digest, string Document) Read(string folder, string domain)
     {
         var file = FileOf(domain);
         if (file is null)
         {
             var unnamed = TaxonomyReading.Refused(["o nome do domínio não serve de nome de arquivo"]);
-            return (unnamed, "-", "");
+            return (unnamed, "-", "", "");
         }
 
         try
         {
             var content = File.ReadAllBytes(Path.Combine(folder, file));
-            return (TaxonomyFile.Read(content), file, TaxonomyFile.DigestOf(content));
+            return (TaxonomyFile.Read(content), file, TaxonomyFile.DigestOf(content), Encoding.UTF8.GetString(content));
         }
         catch (Exception absent) when (absent is FileNotFoundException or DirectoryNotFoundException)
         {
-            return (TaxonomyReading.Refused(["arquivo ausente"]), file, "");
+            return (TaxonomyReading.Refused(["arquivo ausente"]), file, "", "");
         }
         catch (Exception unreadable) when (unreadable is IOException or UnauthorizedAccessException)
         {
-            return (TaxonomyReading.Refused(["o arquivo não pôde ser lido; confira a permissão de leitura dele"]), file, "");
+            return (TaxonomyReading.Refused(["o arquivo não pôde ser lido; confira a permissão de leitura dele"]), file, "", "");
         }
     }
 
@@ -53,11 +55,11 @@ public static class TaxonomyFolder
         var defects = new List<string>();
         foreach (var domain in domains)
         {
-            var (reading, file, digest) = Read(folder, domain.Name);
+            var (reading, file, digest, document) = Read(folder, domain.Name);
             defects.AddRange(reading.Defects.Select(defect => $"domínio '{domain.Name}', arquivo '{file}': {defect}"));
             if (reading.Taxonomy is { } taxonomy)
             {
-                loaded.Add(new TaxonomyInForce(domain, file, digest, taxonomy));
+                loaded.Add(new TaxonomyInForce(domain, file, digest, taxonomy, document));
             }
         }
 

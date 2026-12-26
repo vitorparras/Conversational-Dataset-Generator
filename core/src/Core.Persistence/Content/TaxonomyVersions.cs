@@ -10,7 +10,7 @@ namespace Core.Persistence.Content;
 /// <summary>
 /// Writes the versions of the taxonomy the start loaded, every domain in one transaction, all or none: a version already written with the same digest is left as it is,
 /// so the same file loaded at every start keeps one row; the same version with another digest is refused, since a changed file must declare a new version.
-/// A version recorded before the digests of the categories takes them from its own file, and the changes a new one declares go to the chain in the same transaction.
+/// A version recorded before the digests of the categories, or before its file was kept, takes them from that file, and the changes a new one declares go to the chain in the same transaction.
 /// A version other than the one the campaign open in the domain froze is refused, since what is annotated in it is measured against that one.
 /// </summary>
 public sealed class TaxonomyVersions
@@ -172,7 +172,8 @@ public sealed class TaxonomyVersions
         if (await WrittenAsync(transaction, row, cancellationToken).ConfigureAwait(false) is { } written)
         {
             // Only when they are missing: a writing, even of no row, is refused while the chain is broken, and the same file must still start.
-            if (written.Digest == row.Digest && !written.HasCategoryDigests && row.CategoryDigests is not null)
+            if (written.Digest == row.Digest
+                && ((!written.HasCategoryDigests && row.CategoryDigests is not null) || (!written.HasDocument && row.Document is not null)))
             {
                 await CompleteAsync(transaction, row, cancellationToken).ConfigureAwait(false);
             }
@@ -209,19 +210,21 @@ public sealed class TaxonomyVersions
             _ = insert.Parameters.AddWithValue("undecided_reasons", row.UndecidedReasons);
             _ = insert.Parameters.AddWithValue("category_digests", (object?)row.CategoryDigests ?? DBNull.Value);
             _ = insert.Parameters.AddWithValue("declared_changes", (object?)row.DeclaredChanges ?? DBNull.Value);
+            _ = insert.Parameters.AddWithValue("document", (object?)row.Document ?? DBNull.Value);
             return await insert.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false) == 1;
         }
     }
 
     private static async Task CompleteAsync(ContentTransaction transaction, TaxonomyVersionRow row, CancellationToken cancellationToken)
     {
-        var complete = transaction.CreateCommand(ContentQueries.CloseTaxonomyVersionDigests);
+        var complete = transaction.CreateCommand(ContentQueries.CloseTaxonomyVersion);
         await using (complete.ConfigureAwait(false))
         {
             _ = complete.Parameters.AddWithValue("domain", row.DomainId);
             _ = complete.Parameters.AddWithValue("version", row.Version);
             _ = complete.Parameters.AddWithValue("digest", row.Digest);
-            _ = complete.Parameters.AddWithValue("category_digests", row.CategoryDigests!);
+            _ = complete.Parameters.AddWithValue("category_digests", NpgsqlDbType.Text, (object?)row.CategoryDigests ?? DBNull.Value);
+            _ = complete.Parameters.AddWithValue("document", NpgsqlDbType.Text, (object?)row.Document ?? DBNull.Value);
             _ = await complete.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
         }
     }
@@ -240,7 +243,7 @@ public sealed class TaxonomyVersions
         }
     }
 
-    private static async Task<(string Digest, bool HasCategoryDigests)?> WrittenAsync(ContentTransaction transaction, TaxonomyVersionRow row, CancellationToken cancellationToken)
+    private static async Task<(string Digest, bool HasCategoryDigests, bool HasDocument)?> WrittenAsync(ContentTransaction transaction, TaxonomyVersionRow row, CancellationToken cancellationToken)
     {
         var read = OfVersion(transaction, ContentQueries.ReadTaxonomyVersionDigest, row);
         await using (read.ConfigureAwait(false))
@@ -248,7 +251,7 @@ public sealed class TaxonomyVersions
             var reader = await read.ExecuteReaderAsync(cancellationToken).ConfigureAwait(false);
             await using (reader.ConfigureAwait(false))
             {
-                return await reader.ReadAsync(cancellationToken).ConfigureAwait(false) ? (reader.GetString(0), reader.GetBoolean(1)) : null;
+                return await reader.ReadAsync(cancellationToken).ConfigureAwait(false) ? (reader.GetString(0), reader.GetBoolean(1), reader.GetBoolean(2)) : null;
             }
         }
     }

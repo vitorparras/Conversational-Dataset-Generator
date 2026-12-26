@@ -44,7 +44,8 @@ A **anotação** liga uma pessoa, um item ou uma parte, um conjunto de categoria
 principal, os valores das dimensões e um momento ([0022](../decisoes/0022-forma-do-rotulo.md)).
 Guarda também a versão da taxonomia sob a qual foi feita — anotações de taxonomias diferentes não se
 somam ([0004](../decisoes/0004-taxonomia-configuravel.md)) — e a origem do rótulo: sugestão aceita,
-corrigida, ou criada pela pessoa.
+corrigida, ou criada pela pessoa. A versão da taxonomia guarda o arquivo inteiro de onde veio
+([0099](../decisoes/0099-o-banco-guarda-o-arquivo-da-taxonomia.md)).
 
 A **divergência** liga as duas leituras independentes de um item numa campanha que diferem no que
 ela declarou que conta, e diz em quê. Nasce na transação em que a segunda é gravada, uma por item e

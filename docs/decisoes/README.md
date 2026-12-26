@@ -113,6 +113,7 @@ deliberada e justificada.
 | [0096](0096-medicao-final-da-campanha-encerrada.md) | A medição final da campanha encerrada é aceita, e o alfa se esconde se ela mudou pouco | Substituída por 0098 quanto a quem valem as medidas das telas somadas e ao que mais elas devolvem |
 | [0097](0097-core-host-com-banco-em-perna-propria.md) | Os testes de `Core.Host` com banco rodam numa perna própria | Decisão vigente |
 | [0098](0098-item-esvaziado-e-proporcao-no-andamento.md) | As telas pesam o item esvaziado, e o andamento não diz a proporção declarada | Decisão vigente |
+| [0099](0099-o-banco-guarda-o-arquivo-da-taxonomia.md) | O banco guarda o arquivo inteiro de cada versão da taxonomia | Decisão vigente |
 | [0100](0100-codigo-sorteado-por-item.md) | Cada item tem um código sorteado, e o sorteio da campanha o usa | Decisão vigente |
 
 ## Formato

@@ -143,7 +143,8 @@ internal static class CodebookParts
             loaded.Taxonomy.Axes.Count == 0 ? null : string.Join('\n', loaded.Taxonomy.Axes.SelectMany(axis => axis.Values.Select(value => axis.Id + "/" + value.Id))),
             string.Join('\n', loaded.Taxonomy.UndecidedReasons.Select(reason => reason.Id)),
             TaxonomyComparison.DigestsOf(loaded.Taxonomy),
-            loaded.Taxonomy.Changes is { Count: > 0 } changes ? string.Join('\n', changes.Select(change => NameOf(change.Kind) + "/" + change.Category)) : null);
+            loaded.Taxonomy.Changes is { Count: > 0 } changes ? string.Join('\n', changes.Select(change => NameOf(change.Kind) + "/" + change.Category)) : null,
+            loaded.Document);
 
     /// <summary>The kind of a change as the database and the chain name it.</summary>
     private static string NameOf(TaxonomyChangeKind kind) => kind switch

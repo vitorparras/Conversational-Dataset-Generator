@@ -4,6 +4,7 @@ using Core.Host.Screens;
 using Core.Host.Tests.Submissions;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Keys;
+using Core.Tests.Support.Custody;
 using Microsoft.Extensions.Logging;
 using Npgsql;
 
@@ -11,7 +12,7 @@ namespace Core.Host.Tests;
 
 /// <summary>
 /// The worker that checks the entries of the glossary in the background: it ends the check of every domain and then waits; it reads no key while no entry waits, and the entry stays where it is
-/// while the key is not read; a domain that fails does not hold the others; and its log never says a word of an entry. With no database it does nothing.
+/// while the key is not read; a domain that fails does not hold the others; and its log never says a word of an entry. The host as it is installed runs it. With no database it does nothing.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class GlossaryCheckServiceTests
@@ -35,6 +36,27 @@ public sealed class GlossaryCheckServiceTests
         Assert.Equal("1:holds,1:holds,2:holds", await world.ScalarAsync(States));
         Assert.Equal(3, lines.Count(line => line.StartsWith("Information: Conferência do glossário: verbete", StringComparison.Ordinal)));
         Assert.All(lines, line => Assert.DoesNotContain("zqx", line, StringComparison.Ordinal));
+    }
+
+    [DatabaseFact]
+    public async Task HostAsItIsInstalledChecksTheEntryThatWaited()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        await RecordAsync(world, world.Curator, "zqx-termo");
+        var waiting = await world.ScalarAsync(States);
+        var address = HostProcess.FreeAddress();
+        using var custody = new CustodyFiles();
+
+        using (await HostProcess.StartAsync(world.Submissions.Installed(address, custody), address, HostProcess.StartupTimeout, Token))
+        {
+            var until = DateTimeOffset.UtcNow + Patience;
+            while (await world.ScalarAsync(States) == waiting && DateTimeOffset.UtcNow < until)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(200), Token);
+            }
+        }
+
+        Assert.Equal(("1:checking", "1:holds"), (waiting, await world.ScalarAsync(States)));
     }
 
     [DatabaseFact]

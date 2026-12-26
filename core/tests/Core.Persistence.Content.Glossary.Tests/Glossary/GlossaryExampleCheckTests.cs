@@ -164,6 +164,22 @@ public sealed class GlossaryExampleCheckTests
     }
 
     [DatabaseFact]
+    public async Task ItemThatDidNotOpenInAnEarlierStepStillRefusesTheEntry()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        await CorruptAsync(world, await ItemAsync(world, 1));
+        _ = await ItemAsync(world, 1);
+        Assert.Equal(GlossaryOutcome.Recorded, (await RecordAsync(world, "ausente zqx")).Outcome);
+
+        var oneByOne = new GlossaryChecking(world.DataSource, world.Content, new ExampleCheck(world.DataSource, world.Reader) { ItemsTogether = 1 });
+        _ = await oneByOne.StepAsync(1, Token);
+        var halfway = await world.AsSuperuserInDomainAsync(1, Newest);
+        _ = await oneByOne.StepAsync(1, Token);
+
+        Assert.Equal(("checking:1", "refused:1"), (halfway, await world.AsSuperuserInDomainAsync(1, Newest)));
+    }
+
+    [DatabaseFact]
     public async Task CategoriesWithAnExampleInTheMaterialAreNamedOnceAndInTheirOrder()
     {
         await using var world = await ContentWorld.CreateAsync();

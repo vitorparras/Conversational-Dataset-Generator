@@ -233,6 +233,27 @@ public sealed class GlossaryCheckingTests
         Assert.Equal("refused:0/0", await world.AsSuperuserInDomainAsync(1, States));
     }
 
+    /// <summary>More items come in while the check waits for its turn to end than it looks in at once: it goes on, and finds the example in the last of them.</summary>
+    [DatabaseFact]
+    public async Task CheckGoesOnWhenMoreItemsArrivedThanItLooksInAtOnce()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        await RecordedAsync(world, Entry with { Example = Present });
+        await using var other = await ContentTransaction.BeginAsync(world.DataSource, ContentActor.Of(SystemWork.GlossaryCheck), 1, Token);
+        await ExampleTurn.TakeAsync(other.AsCustodyScope(), 1, Token);
+
+        var step = new GlossaryChecking(world.DataSource, world.Content, new ExampleCheck(world.DataSource, world.Reader) { ItemsTogether = 1 }).StepAsync(1, Token);
+        await Contention.UntilSomeoneWaitsAsync(world, writing: step);
+        _ = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("outro texto zqx"), Token);
+        _ = await ItemAsync(world);
+        await other.CommitAsync(Token);
+        _ = await step;
+        var halfway = await world.AsSuperuserInDomainAsync(1, States);
+        await world.CheckGlossaryAsync();
+
+        Assert.Equal(("checking:1/2", "refused:2/2"), (halfway, await world.AsSuperuserInDomainAsync(1, States)));
+    }
+
     /// <summary>Two processes at the same entry: the one that comes second does not write over what the first said.</summary>
     [DatabaseFact]
     public async Task CheckMovedByAnotherProcessIsNotWrittenOver()

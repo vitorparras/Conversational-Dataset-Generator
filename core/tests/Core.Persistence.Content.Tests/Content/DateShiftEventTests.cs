@@ -55,6 +55,18 @@ public sealed class DateShiftEventTests
         Assert.Equal((1L, EventOfTheFirstDomain), (await RowsAsync(world), await EventsAsync(world)));
     }
 
+    [DatabaseFact]
+    public async Task DrawThatMeetsAnotherWriterInEveryAttemptKeepsNeitherTheShiftNorItsEvent()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        await ReversalReveals.RefuseTheFirstInTheChainAsync(world, Step, 10, "40001");
+
+        _ = await Assert.ThrowsAsync<InvalidOperationException>(() => EstablishAsync(world));
+
+        Assert.Equal((0L, string.Empty), (await RowsAsync(world), await EventsAsync(world)));
+        Assert.Equal(10L, await world.OwnerInDomainAsync(1, "SELECT last_value FROM public.zqx_chain_attempts"));
+    }
+
     private static async Task<DateShiftOutcome> EstablishAsync(ContentWorld world) =>
         (await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.Taxonomy), 1, Token)).Outcome;
 

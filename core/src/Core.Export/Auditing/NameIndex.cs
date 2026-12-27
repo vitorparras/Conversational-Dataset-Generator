@@ -17,7 +17,7 @@ internal sealed class NameIndex
             // shortcut: a name of one letter would block every text; read it when a map shows one that names somebody.
             if (joined.Count(char.IsLetter) > 1)
             {
-                wordsOf[joined] = Math.Max(words.Count, wordsOf.GetValueOrDefault(joined));
+                wordsOf[joined] = Math.Max(words.Count(word => word.Spaced), wordsOf.GetValueOrDefault(joined));
                 longest = Math.Max(longest, joined.Length);
             }
         }
@@ -26,16 +26,17 @@ internal sealed class NameIndex
     internal IEnumerable<ResidueSpan> Find(IReadOnlyList<ResidueWord> words) =>
         Enumerable.Range(0, words.Count).Select(at => LongestAt(words, at)).OfType<ResidueSpan>();
 
-    /// <summary>The longest name that starts at the word. Letters written one by one spell a name; other pieces do only when the name has as many words, or "li a" would be one.</summary>
+    /// <summary>The longest name that starts at the word. Pieces with no space between them are one, and letters written one by one spell a name; other pieces do only when the name has as many words, or "li a" would be one.</summary>
     private ResidueSpan? LongestAt(IReadOnlyList<ResidueWord> words, int first)
     {
         ResidueSpan? found = null;
-        var (joined, spelled) = (string.Empty, true);
+        var (joined, spelled, pieces) = (string.Empty, true, 0);
         for (var at = first; at < words.Count && joined.Length + words[at].Text.Length <= longest; at++)
         {
             joined = string.Concat(joined, words[at].Text);
+            pieces += at == first || words[at].Spaced ? 1 : 0;
             spelled &= words[at].Text.Length == 1;
-            if (wordsOf.TryGetValue(joined, out var count) && (spelled || at - first < count))
+            if (wordsOf.TryGetValue(joined, out var count) && (spelled || pieces <= count))
             {
                 found = new ResidueSpan(words[first].Start, words[at].End, ResidueKind.MapName);
             }

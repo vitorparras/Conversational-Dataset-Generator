@@ -7,7 +7,7 @@ public interface IResidueForms
     /// <param name="text">The text to read.</param>
     IReadOnlyList<ResidueSpan> Find(string text);
 
-    /// <summary>The words of the text, in order, without the markers the core itself writes.</summary>
+    /// <summary>The runs of letters and of digits of the text, in order, without the markers the core itself writes.</summary>
     /// <param name="text">The text to read.</param>
     IReadOnlyList<ResidueWord> Words(string text);
 }

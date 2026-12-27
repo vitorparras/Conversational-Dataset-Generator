@@ -79,7 +79,7 @@ public sealed class ResidueFormsTests
     {
         var words = new ResidueForms(Boundaries).Words("\U0001F602 \u200BZq\u200Bxá\u200B, ＡＢ1 PESSOA_12345678 [dado]");
 
-        Assert.Equal([(3, 8, "zqxa"), (11, 14, "ab1")], words.Select(word => (word.Start, word.End, word.Text)));
+        Assert.Equal([(3, 8, true, "zqxa"), (11, 13, true, "ab"), (13, 14, false, "1")], words.Select(word => (word.Start, word.End, word.Spaced, word.Text)));
     }
 
     private static IEnumerable<string> Found(string text, ResidueKind kind) =>

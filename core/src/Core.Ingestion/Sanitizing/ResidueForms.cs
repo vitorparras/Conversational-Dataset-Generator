@@ -10,14 +10,13 @@ namespace Core.Ingestion.Sanitizing;
 public sealed class ResidueForms(ITextBoundaries boundaries) : IResidueForms
 {
     private const string Blank = "\uFFFD";
-
     private const int MostReads = 16;
 
     private static readonly string Prefixes = string.Join('|', Enum.GetValues<MarkerKind>().Select(MarkerKinds.Prefix));
 
     // Not generated expressions, for the reason WrittenDates gives.
     private static readonly Regex Drawn = new(
-        $@"(?<![\p{{L}}0-9_])(?:(?:{Prefixes})_[0-9]{{8}}|(?=[0-9]*[a-f])[0-9a-f]{{64}})(?![\p{{L}}0-9_])", RegexOptions.CultureInvariant | RegexOptions.Compiled, Regex.InfiniteMatchTimeout);
+        $@"(?:{Prefixes})_[0-9]{{8}}(?![0-9])|(?<![\p{{L}}0-9_])(?=[0-9]*[a-f])[0-9a-f]{{64}}(?![\p{{L}}0-9_])", RegexOptions.CultureInvariant | RegexOptions.Compiled, Regex.InfiniteMatchTimeout);
 
     private static readonly Regex Written = new(
         string.Join('|', Enum.GetValues<SanitizationMarker>().Select(marker => Regex.Escape(SanitizationMarkers.Text(marker)))), RegexOptions.CultureInvariant, Regex.InfiniteMatchTimeout);
@@ -26,7 +25,7 @@ public sealed class ResidueForms(ITextBoundaries boundaries) : IResidueForms
     public IReadOnlyList<ResidueSpan> Find(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        string[] points = [.. boundaries.CodePoints(Blanked(Drawn, text)).Select(point => point is "\uFF20" or "\uFE6B" ? "@" : point)];
+        string[] points = [.. boundaries.CodePoints(Blanked(Drawn, text)).Select(point => point switch { "\uFF20" or "\uFE6B" => "@", "\uFF0E" => ".", _ => point })];
         List<ResidueSpan> found = [];
 
         // shortcut: at most MostReads rounds, so that no text costs more than its length; a round uncovers what was glued to the identifier the one before it found.
@@ -52,7 +51,7 @@ public sealed class ResidueForms(ITextBoundaries boundaries) : IResidueForms
         {
             var (start, end) = (at, at);
             List<string> letters = [];
-            for (; at < points.Count && (IdentifierPoints.IsWord(points[at]) || IdentifierPoints.IsInvisible(points[at])); at++)
+            for (; at < points.Count && (IdentifierPoints.IsInvisible(points[at]) || (IdentifierPoints.IsWord(points[at]) && (letters.Count == 0 || IdentifierPoints.IsDigit(points[at]) == IdentifierPoints.IsDigit(points[end - 1])))); at++)
             {
                 if (!IdentifierPoints.IsInvisible(points[at]))
                 {
@@ -64,16 +63,20 @@ public sealed class ResidueForms(ITextBoundaries boundaries) : IResidueForms
 
             if (letters.Count > 0)
             {
-                words.Add(new ResidueWord(start, end, NameFolding.Folded(string.Concat(letters), boundaries)));
+                var spaced = words.Count == 0 || points.Skip(words[^1].End).Take(start - words[^1].End).Any(point => char.IsWhiteSpace(point, 0));
+                words.Add(new ResidueWord(start, end, spaced, NameFolding.Folded(string.Concat(letters), boundaries)));
             }
 
-            at++;
+            at += letters.Count > 0 ? 0 : 1;
         }
 
         return words;
     }
 
-    private static List<IdentifierSpan> Identifiers(string[] points) => IdentifierSpan.Joined([.. IdentifierNumbers.Find(points), .. IdentifierWords.Find(points)]);
+    private static List<IdentifierSpan> Identifiers(string[] points) => IdentifierSpan.Joined([.. IdentifierNumbers.Find(points), .. IdentifierWords.Find(Stopped(points))]);
+
+    /// <summary>The text with a blank for each dot another follows, so that an ellipsis ends the address before it.</summary>
+    private static string[] Stopped(string[] points) => [.. points.Select((point, at) => point == "." && at + 1 < points.Length && points[at + 1] == "." ? Blank : point)];
 
     /// <summary>What the core writes is ASCII, so that a blank per character keeps every position.</summary>
     private static string Blanked(Regex own, string text) => own.Replace(text, match => string.Concat(Enumerable.Repeat(Blank, match.Length)));

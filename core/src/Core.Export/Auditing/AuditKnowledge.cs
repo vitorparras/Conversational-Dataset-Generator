@@ -7,6 +7,4 @@ namespace Core.Export.Auditing;
 /// <param name="Suspected">What the language service found in each text it answered for; a text that is not here had no answer.</param>
 /// <param name="Released">The stretches somebody released.</param>
 public sealed record AuditKnowledge(
-    IReadOnlyDictionary<string, IReadOnlyCollection<string>> Names,
-    IReadOnlyDictionary<string, IReadOnlyList<Occurrence>> Suspected,
-    IReadOnlyCollection<ReleasedStretch> Released);
+    IReadOnlyDictionary<string, IReadOnlyCollection<string>> Names, IReadOnlyDictionary<string, IReadOnlyList<Occurrence>> Suspected, IReadOnlyCollection<ReleasedStretch> Released);

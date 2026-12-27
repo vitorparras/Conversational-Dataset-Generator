@@ -6,8 +6,6 @@ namespace Core.Export.Auditing;
 /// <summary>Reads every text of a file: a residue is looked for in what the file says, not in how JSON escapes it, and two fields never join into one number.</summary>
 public static class AuditedTexts
 {
-    private const string CodeName = "codigo";
-
     private static readonly UTF8Encoding Strict = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     /// <summary>The texts of the file, in order.</summary>
@@ -30,8 +28,7 @@ public static class AuditedTexts
     private static List<AuditedText> OfJson(AuditedFile file)
     {
         var reader = new Utf8JsonReader(file.Content.Span, new JsonReaderOptions { AllowMultipleValues = true });
-        List<AuditedText> texts = [];
-        List<string> parts = [];
+        var (texts, parts) = (new List<AuditedText>(), new List<string>());
         var (record, isCode, code) = (1, false, default(string));
         while (reader.Read())
         {
@@ -41,7 +38,7 @@ public static class AuditedTexts
                 code = isCode && reader.TokenType == JsonTokenType.String ? text : code;
             }
 
-            isCode = reader.TokenType == JsonTokenType.PropertyName && reader.CurrentDepth == 1 && reader.ValueTextEquals(CodeName);
+            isCode = reader.TokenType == JsonTokenType.PropertyName && reader.CurrentDepth == 1 && reader.ValueTextEquals("codigo"u8);
             if (reader.CurrentDepth == 0 && reader.TokenType is not (JsonTokenType.StartObject or JsonTokenType.StartArray))
             {
                 texts.AddRange(parts.Select((part, at) => new AuditedText(file.Name, record, at, code, part)));

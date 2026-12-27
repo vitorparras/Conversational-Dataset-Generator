@@ -24,6 +24,8 @@ public sealed class ResidueAuditTests
     [InlineData("zqx (00) 90000-0000", 4, 19)]
     [InlineData("zqx zqxabc@exemplo.invalid", 4, 26)]
     [InlineData("zqx zqxabc\uFF20exemplo.invalid", 4, 26)]
+    [InlineData("zqx zqxabc\uFE6Bexemplo\uFF0Einvalid", 4, 26)]
+    [InlineData("zqx zqxabc@exemplo.invalid...ok", 4, 26)]
     public void PlantedContactBlocks(string text, int start, int end)
     {
         var finding = Assert.Single(Found(text));
@@ -38,6 +40,10 @@ public sealed class ResidueAuditTests
     [InlineData("oi @zqxanaqzvila", 4, 16)]
     [InlineData("\U0001F602 zqx\u200Bana qzvi\u0301la", 2, 17)]
     [InlineData("oi ｚｑｘａｎａ qzvila", 3, 16)]
+    [InlineData("oi zqx-ana qz.víla", 3, 18)]
+    [InlineData("oi @zqxanaqzvila90", 4, 16)]
+    [InlineData("oi zqxana qzvila2", 3, 16)]
+    [InlineData("zqxanaPESSOA_12345678 qzvilaLUGAR_12345678", 0, 28)]
     [InlineData("z q x a n a q z v i l a", 0, 23)]
     public void NameOfTheMapBlocks(string text, int start, int end)
     {
@@ -49,6 +55,7 @@ public sealed class ResidueAuditTests
     [Theory]
     [InlineData("zqxana qzvilar")]
     [InlineData("zqxana")]
+    [InlineData("zqx ana qzvila")]
     [InlineData("zqx ana qzvi la")]
     [InlineData("vruxo")]
     public void OnlyAWholeNameOfTheOwnConversationIsFound(string text) => Assert.Empty(Found(text, Named));
@@ -59,6 +66,14 @@ public sealed class ResidueAuditTests
         var report = Report(Named, File("taxonomia.json", """{"exemplos":["zqx vruxo"]}"""));
 
         Assert.Equal((ResidueKind.MapName, 4, 9), PlaceOf(Assert.Single(report.Findings)));
+    }
+
+    [Fact]
+    public void CodeBelowTheRootOfTheRecordNamesNoConversation()
+    {
+        var report = Report(Named, File("taxonomia.json", $$"""{"zqx":{"codigo":"{{Item}}"},"texto":"vruxo"}"""));
+
+        Assert.Equal((ResidueKind.MapName, 0, 5), PlaceOf(Assert.Single(report.Findings)));
     }
 
     [Fact]
@@ -107,7 +122,7 @@ public sealed class ResidueAuditTests
     [Fact]
     public void EveryFileIsSearched()
     {
-        var files = Content.Select(name => File(name, name.Contains(".json", StringComparison.Ordinal) ? $$"""{"zqx":["{{Document}}"]}""" : $"zqx {Document}")).ToArray();
+        var files = Content.Select(name => File(name, $$"""{"zqx":["{{Document}}"]}""")).ToArray();
 
         var report = Report(Nothing, files);
 
@@ -129,6 +144,7 @@ public sealed class ResidueAuditTests
 
     [Theory]
     [InlineData("PESSOA_12345678 e LUGAR_12345678, ORGANIZACAO_12345678")]
+    [InlineData("_PESSOA_12345678_ e @PESSOA_12345678_zqx")]
     [InlineData("[documento] [contato] [data] [dado]")]
     [InlineData("0a00000000000000000000000000000000000000000000000000000000000012")]
     [InlineData("2024-03-12T10:20:30.1234567Z")]
@@ -160,12 +176,24 @@ public sealed class ResidueAuditTests
     }
 
     [Fact]
-    public void WhatAReleasedStretchHidesIsStillFound()
+    public void ReleaseIsReadByCodePoints()
     {
-        var findings = Found("a@b.co995\u00B21012");
+        var release = new ReleasedStretch("itens.jsonl", 1, 3, 2, 16, ReleasedStretch.DigestOf(Document));
 
-        Assert.True(findings.Count(finding => finding.Blocks) > 1);
+        Assert.False(Assert.Single(Found($"\U0001F602 {Document}", Nothing with { Released = [release] })).Blocks);
     }
+
+    [Fact]
+    public void AddressGluedToADocumentIsFoundBesideIt()
+    {
+        var findings = Found("a@b.invalid995\u00B21012");
+
+        Assert.Equal([(ResidueKind.Contact, 0, 11), (ResidueKind.Document, 11, 19)], findings.Select(PlaceOf));
+    }
+
+    [Fact]
+    public void MarkerWithMoreDigitsIsNoMarker() =>
+        Assert.Equal(ResidueKind.Document, Assert.Single(Found("PESSOA_00000000001")).Kind);
 
     [Theory]
     [InlineData("itens.jsonl", "{\"texto\":\"Zqxana")]
@@ -188,7 +216,7 @@ public sealed class ResidueAuditTests
     public void NothingThatIsPrintedHoldsTheText()
     {
         var text = new AuditedText("itens.jsonl", 1, 3, Item, Name);
-        var word = new ResidueWord(0, 6, "zqxana");
+        var word = new ResidueWord(0, 6, Spaced: true, "zqxana");
         var release = new ReleasedStretch("itens.jsonl", 1, 3, 0, 14, ReleasedStretch.DigestOf(Document));
         var printed = $"{text} {word} {release} {Named} {Assert.Single(Found(Name, Named))}";
 

@@ -2,8 +2,8 @@
 
 > Descrição. 2026-12-26.
 > Estado no código: `core/src/Core.Export` só diz o que sairia de uma campanha e tudo o que impede a
-> saída, sobre o que `core/src/Core.Persistence/Content/Exporting/` lê, e tem a regra da auditoria de
-> resíduo, que nenhuma produção chama ainda. Pedido, conteúdo, arquivo e entrega não existem. Ver a
+> saída, sobre o que `core/src/Core.Persistence/Content/Exporting/` lê, e tem a regra da auditoria
+> de resíduo, que nada chama ainda. Pedido, conteúdo, arquivo e entrega não existem. Ver a
 > [exportação](../roadmap/009-exportacao.md).
 
 A exportação é a única porta de saída, e o que ela produz não volta: ninguém corrige um dataset que
@@ -60,11 +60,13 @@ arquivo de registros ela lê cada texto, cada nome de campo e cada inteiro já d
 texto, o arquivo inteiro. O que não consegue ler, ela recusa.
 
 Documento, contato e nome do mapa de reversão ainda em claro bloqueiam. O nome é procurado só no
-material da própria conversa, por palavra inteira, sem acento nem caixa, colado ou soletrado;
-registro sem conversa conhecida responde pelos nomes de todas. Palavra que o serviço de linguagem
-toma por nome, data que escapou, feriado e ano solto só advertem: aviso que bloqueia por dúvida
-ensina a ignorá-lo. Os detectores são os da sanitização, mais as formas de data que ela deixa passar
-por escolha.
+material da própria conversa, por palavra inteira, sem acento nem caixa, também colado, soletrado,
+partido por pontuação ou seguido de número; registro sem conversa conhecida responde pelos nomes de
+todas. Parte de um nome, como só o primeiro, não é achada. Palavra que o serviço de linguagem toma
+por nome, data que escapou, feriado e ano solto só advertem: aviso que bloqueia por dúvida ensina a
+ignorá-lo. Os detectores são os da sanitização, alcançados por um contrato da ingestão, mais as
+formas de data que ela deixa passar por escolha; o que nenhum dos dois reconhece passa pelas duas
+camadas.
 
 O achado guarda arquivo, registro e posição, nunca o texto achado. Liberar vale para o trecho exato,
 naquele lugar e com aquele conteúdo, e o achado liberado continua listado.

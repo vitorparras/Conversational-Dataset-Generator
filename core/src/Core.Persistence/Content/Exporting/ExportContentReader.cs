@@ -1,4 +1,5 @@
 using System.Data;
+using System.Security.Cryptography;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Custody;
 using Npgsql;
@@ -14,6 +15,8 @@ public sealed class ExportContentReader
     private const int Block = 500;
 
     private static readonly RetryPlan Conflicts = RetryPlan.OfTheChain();
+
+    private static readonly string NoText = Convert.ToHexStringLower(SHA256.HashData([]));
 
     private readonly NpgsqlDataSource dataSource;
     private readonly ProtectedContentReader texts;
@@ -44,6 +47,11 @@ public sealed class ExportContentReader
                 return new ExportGathering();
             }
 
+            if (WithoutText(facts, choice) is { } stopped)
+            {
+                return stopped;
+            }
+
             var (content, untold) = await ExportRecords.ReadAsync(scope, campaign, facts, choice, cancellationToken).ConfigureAwait(false);
             var items = new List<GatheredItem>(untold.Count);
             foreach (var block in untold.Chunk(Block))
@@ -64,4 +72,16 @@ public sealed class ExportContentReader
             return new ExportGathering { Content = content with { Items = items } };
         }
     }
+
+    // Told by the state of the items, before the chain is written: no event may tell of a text that was not handed over.
+    private static ExportGathering? WithoutText(ExportFacts facts, ExportChoice choice) => facts.Items.IntersectBy(choice.Items, item => item.Code, StringComparer.Ordinal)
+        .Select(item => new ExportGathering { Unread = item.Code, Reason = MissingOf(item) }).FirstOrDefault(stopped => stopped.Reason is not null);
+
+    private static ContentReadOutcome? MissingOf(ExportedItem item) => item switch
+    {
+        { Standing.Emptied: true } => ContentReadOutcome.Emptied,
+        { } when item.TextDigest == NoText => ContentReadOutcome.Empty,
+        { Held: true } => ContentReadOutcome.Withheld,
+        _ => null,
+    };
 }

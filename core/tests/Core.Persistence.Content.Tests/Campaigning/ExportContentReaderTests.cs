@@ -107,6 +107,26 @@ public sealed class ExportContentReaderTests
         var gathering = await ExportGathered.AskAsync(ready.World, campaign);
 
         Assert.Equal(new ExportGathering { Unread = (await CodesAsync(ready))[2], Reason = ContentReadOutcome.Emptied }, gathering);
+        Assert.Equal("0|0|0|0", await ready.World.Content.ScalarAsync(Events));
+    }
+
+    [DatabaseTheory]
+    [InlineData("sanitized_text = NULL, sanitization_version = NULL, sanitization_trail = NULL, sanitization_counts = NULL, sanitization_untreated = NULL", ContentReadOutcome.Withheld)]
+    [InlineData("pseudonymized_text = NULL", ContentReadOutcome.Empty)]
+    public async Task ItemWithoutItsVersionOrItsTextLeavesOnlyWithoutText(string lost, ContentReadOutcome reason)
+    {
+        await using var ready = await CreateAsync();
+        var campaign = (await ready.OpenAsync()).Id;
+        var codes = await CodesAsync(ready);
+        _ = await ready.World.Content.AsSuperuserAsync(
+            "ALTER TABLE content.item_text DISABLE TRIGGER USER; UPDATE content.item_text SET " + lost + " WHERE id = @item; ALTER TABLE content.item_text ENABLE TRIGGER USER", ("item", ready.Items[2]));
+
+        var whole = await ExportGathered.AskAsync(ready.World, campaign);
+        var events = await ready.World.Content.ScalarAsync(Events);
+        var undecidable = await ExportGathered.ContentAsync(ready.World, campaign, _ => new ExportChoice([codes[0]], [codes[2]]));
+
+        Assert.Equal((new ExportGathering { Unread = codes[2], Reason = reason }, "0|0|0|0"), (whole, events));
+        Assert.Equal([codes[0]], undecidable.Items.Select(item => item.Code));
     }
 
     [DatabaseFact]

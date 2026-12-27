@@ -262,7 +262,7 @@ public sealed class ItemResponseValidatorTests
         Encoding.UTF8.GetBytes(
             $$"""
             {"occurrences":[{"text_index":{{textIndex}},"start":{{start}},"end":{{end}},"kind":"PERSON","part_of_speech":"PROPN","syntactic_role":"obl","group":7}],
-             "author_groups":{{BothAuthors}},"model_version":"zqx-model-2"}
+             "author_groups":{{BothAuthors}},"model_version":"zqx-model@2"}
             """);
 
     /// <summary>Two occurrences inside the first two texts; the authors hold groups 7 and 8.</summary>
@@ -271,6 +271,6 @@ public sealed class ItemResponseValidatorTests
             $$"""
             {"occurrences":[{"text_index":0,"start":0,"end":1,"kind":"{{firstKind}}","part_of_speech":"PROPN","syntactic_role":"obl","group":{{firstGroup}}},
                             {"text_index":1,"start":0,"end":3,"kind":"{{secondKind}}","part_of_speech":"PROPN","syntactic_role":"obl","group":{{secondGroup}}}],
-             "author_groups":{{BothAuthors}},"model_version":"zqx-model-2"}
+             "author_groups":{{BothAuthors}},"model_version":"zqx-model@2"}
             """);
 }

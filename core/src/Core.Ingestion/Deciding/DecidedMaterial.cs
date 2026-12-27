@@ -91,9 +91,14 @@ public sealed record DecidedMaterial
         return DestinationResult.Of(new DecidedMaterial(material, byText, response.AuthorGroups) { ModelVersion = Kept(response.ModelVersion) });
     }
 
-    /// <summary>The version as the answer gave it, or none when it is empty or longer than the item keeps: one not obtained, never one cut.</summary>
+    /// <summary>The version as the answer gave it, or none when it is not a name, an at sign and a version, or is longer than the item keeps: one not obtained, never one cut.</summary>
     /// <param name="version">The version the answer gave.</param>
-    public static string? Kept(string? version) => version is { Length: > 0 and <= MostVersionCharacters } ? version : null;
+    public static string? Kept(string? version) => version is { Length: <= MostVersionCharacters } && HasForm(version) ? version : null;
+
+    private static bool HasForm(string version) => version.Split('@') is [var name, var number] && IsPart(name, "._-") && IsPart(number, "._+-");
+
+    private static bool IsPart(string part, string signs) =>
+        part.Length > 0 && char.IsAsciiLetterOrDigit(part[0]) && part.All(character => char.IsAsciiLetterOrDigit(character) || signs.Contains(character));
 
     /// <summary>The version every answer gave, or none when they differ.</summary>
     private static string? Common(IEnumerable<string?> versions) => versions.Distinct(StringComparer.Ordinal).ToList() is [var only] ? Kept(only) : null;

@@ -175,6 +175,8 @@ com o limiar, na [0060](../decisoes/0060-correferencia-na-resposta-da-fronteira.
 |---|---|---|
 | Sai material de um conjunto que mudou depois do parecer, com relato aberto ou com texto retido | O recorte só existe com o último parecer do mesmo conjunto e pronto, sem relato aberto e sem texto retido, e o resumo muda com o que sairia | `SelectionWithoutOpinionIsRefused`; `OutdatedOpinionIsRefused`; `OpenReportIsRefused`; `TextHeldIsRefused`; `AnyChangeInWhatWouldLeaveChangesTheDigest` |
 | Material sai sob condição mais permissiva do que a de origem, ou a recusa diz qual item a tem | Vale a condição mais restrita entre as do que sai; a desconhecida não é coberta por contrato nenhum, e a recusa diz as condições e quantos itens, sem código | `StrictestConditionRules`; `ConditionTheInstallationDoesNotKnowIsCoveredByNoContract`; `RefusalNamesNoOrigin` |
+| O arquivo devolve a data verdadeira, a origem, a ordem de entrada ou quem anotou | Só saem os instantes das mensagens, deslocados; o item sai pelo código sorteado, na ordem dele, e a pessoa pelo código da campanha | `OnlyMessagesCarryAMoment`; `ArchiveCarriesNoMoment`; `NothingTellsTheOrigin`; `OrderOfTheFileIsNotTheOrderOfEntry`; `NoPersonIsNamed` |
+| O arquivo muda depois de entregue sem que se note | O resumo do conjunto muda com um caractere de qualquer arquivo do conteúdo, e o manifesto diz o que ele não cobre | `OneCharacterChangesTheDigest`; `ManifestSaysWhatTheDigestCovers` |
 
 ## O que este modelo não cobre
 

@@ -18,7 +18,7 @@ internal static class Answer
     public static byte[] Fixture(string relativePath) => Body(ContractFixture.Text(relativePath));
 
     public static byte[] WithOccurrence(int start, int end) =>
-        Body($$"""{"occurrences":[{{OccurrenceJson(start, end)}}],"model_version":"zqx-model-1"}""");
+        Body($$"""{"occurrences":[{{OccurrenceJson(start, end)}}],"model_version":"zqx-model@1"}""");
 
     public static byte[] WithKind(string kind) =>
         Body($$"""{"occurrences":[{"start":0,"end":1,"kind":"{{kind}}","part_of_speech":"PROPN","syntactic_role":"obl"}],"model_version":null}""");

@@ -66,7 +66,7 @@ def test_the_installed_model_names_exactly_the_four_labels_the_map_knows() -> No
 
 
 def test_model_version_is_the_model_package_and_its_version(recognizer: Recognizer) -> None:
-    assert recognizer.model_version == "pt_core_news_md-3.8.0"
+    assert recognizer.model_version == "pt_core_news_md@3.8.0"
 
 
 @pytest.fixture(scope="module")
@@ -101,7 +101,7 @@ def test_the_service_with_the_model_finds_a_person_and_a_place(recognizer: Recog
     body = response.json()
     assert response.status_code == HTTPStatus.OK
     assert {occurrence["kind"] for occurrence in body["occurrences"]} == {"PERSON", "LOCATION"}
-    assert body["model_version"] == "pt_core_news_md-3.8.0"
+    assert body["model_version"] == "pt_core_news_md@3.8.0"
 
 
 class _CountingModel:

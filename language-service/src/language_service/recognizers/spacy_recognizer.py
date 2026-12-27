@@ -38,7 +38,7 @@ class SpacyRecognizer:
         self._model = model
         self._lock = threading.Lock()
         meta = model.meta
-        self._model_version = f"{meta['lang']}_{meta['name']}-{meta['version']}"
+        self._model_version = f"{meta['lang']}_{meta['name']}@{meta['version']}"
 
     @property
     def model_version(self) -> str | None:

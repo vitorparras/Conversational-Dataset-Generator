@@ -59,7 +59,7 @@ def events(captured: pytest.CaptureFixture[str]) -> dict[str, dict[str, object]]
 def test_streams_after_a_found_occurrence_hold_no_text_and_no_offset(
     to_stderr: pytest.CaptureFixture[str],
 ) -> None:
-    analyse(FixedRecognizer(FOUND, "m1"))
+    analyse(FixedRecognizer(FOUND, "m@1"))
 
     captured = to_stderr.readouterr()
     tokens = (MARKER, str(OFFSETS[0]), str(OFFSETS[1]))
@@ -70,13 +70,13 @@ def test_streams_after_a_found_occurrence_hold_no_text_and_no_offset(
 def test_success_line_counts_the_occurrences_by_kind(
     to_stderr: pytest.CaptureFixture[str],
 ) -> None:
-    analyse(FixedRecognizer(FOUND, "m1"))
+    analyse(FixedRecognizer(FOUND, "m@1"))
 
     line = events(to_stderr)["analyzed"]
 
     assert (line["count_by_kind"], line["model_version"], line["outcome"], line["chars"]) == (
         {"PERSON": 1},
-        "m1",
+        "m@1",
         "ok",
         len(TEXT),
     )
@@ -85,7 +85,7 @@ def test_success_line_counts_the_occurrences_by_kind(
 def test_served_request_logs_id_size_time_model_and_counts_without_offsets(
     to_stderr: pytest.CaptureFixture[str],
 ) -> None:
-    analyse(FixedRecognizer(FOUND, "m1"))
+    analyse(FixedRecognizer(FOUND, "m@1"))
 
     line = events(to_stderr)["analyzed"]
     elapsed = line.pop("elapsed_ms")
@@ -97,7 +97,7 @@ def test_served_request_logs_id_size_time_model_and_counts_without_offsets(
             "event": "analyzed",
             "reference": "ref-9",
             "chars": len(TEXT),
-            "model_version": "m1",
+            "model_version": "m@1",
             "count_by_kind": {"PERSON": 1},
             "outcome": "ok",
         },
@@ -105,7 +105,7 @@ def test_served_request_logs_id_size_time_model_and_counts_without_offsets(
 
 
 def test_success_writes_no_failure_line(to_stderr: pytest.CaptureFixture[str]) -> None:
-    analyse(FixedRecognizer(FOUND, "m1"))
+    analyse(FixedRecognizer(FOUND, "m@1"))
 
     assert "analysis_failed" not in events(to_stderr)
 
@@ -152,7 +152,7 @@ def test_item_success_line_holds_no_text_and_no_author_name(
 ) -> None:
     install_root_handler(sys.stderr)
     routes = Routes(
-        WordRecognizer((Word(MARKER),), "m2"),
+        WordRecognizer((Word(MARKER),), "m@2"),
         RequestLog(logging.getLogger("language_service")),
     )
     texts = [ItemText(text=TEXT, author=f"{MARKER}-AUTHOR"), ItemText(text="ok", author=None)]

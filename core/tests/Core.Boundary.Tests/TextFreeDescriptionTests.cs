@@ -42,7 +42,7 @@ public sealed class TextFreeDescriptionTests
     [Fact]
     public void ResponseDescriptionCountsOccurrencesWithoutTheirOffsets()
     {
-        var response = new AnalysisResponse([Found], "zqx-model-1");
+        var response = new AnalysisResponse([Found], "zqx-model@1");
 
         var description = response.ToString();
 
@@ -54,7 +54,7 @@ public sealed class TextFreeDescriptionTests
     [Fact]
     public void OutcomeDescriptionLeavesOutTheOffsets()
     {
-        var outcome = RecognitionOutcome.Analyzed(new AnalysisResponse([Found], "zqx-model-1"));
+        var outcome = RecognitionOutcome.Analyzed(new AnalysisResponse([Found], "zqx-model@1"));
 
         var description = outcome.ToString();
 

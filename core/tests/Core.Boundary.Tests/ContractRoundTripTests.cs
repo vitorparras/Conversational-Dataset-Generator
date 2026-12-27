@@ -51,6 +51,6 @@ public sealed class ContractRoundTripTests
         var response = ContractFixture.ReadResponse("accepted/response-astral.json");
 
         Assert.Equal(new Occurrence(12, 20, "PERSON", "PROPN", "obl"), response.Occurrences[0]);
-        Assert.Equal("zqx-model-1", response.ModelVersion);
+        Assert.Equal("zqx-model@1", response.ModelVersion);
     }
 }

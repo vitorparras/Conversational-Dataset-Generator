@@ -81,7 +81,7 @@ public sealed class RerunAnswersTests
     [Fact]
     public async Task OldItemTakesTheGroupsOfItsOwnTextInTheBatch()
     {
-        var answered = ItemRecognitionOutcome.Analyzed(new ItemAnalysisResponse([new GroupedOccurrence(1, 0, Place.Length, OccurrenceKinds.Location, "PROPN", "nsubj", 0)], [], "zqx-model-0102"));
+        var answered = ItemRecognitionOutcome.Analyzed(new ItemAnalysisResponse([new GroupedOccurrence(1, 0, Place.Length, OccurrenceKinds.Location, "PROPN", "nsubj", 0)], [], "zqx-model@0102"));
 
         var held = Old(OccurrenceDestination.Pseudonymize) with { Layout = Layout(6, 7) };
         var (steps, swap) = Work();
@@ -192,7 +192,7 @@ public sealed class RerunAnswersTests
         var answered = new[] { await PreparedAsync(answers, recognizer, first), await PreparedAsync(answers, recognizer, first with { ItemId = 8 }) };
 
         _ = Assert.Single(recognizer.AskedItems);
-        Assert.All(answered, answer => Assert.Equal(("zqx-model-0102", ContractVersion.Current), (answer.Produced?.ModelVersion, answer.Produced?.ContractVersion)));
+        Assert.All(answered, answer => Assert.Equal(("zqx-model@0102", ContractVersion.Current), (answer.Produced?.ModelVersion, answer.Produced?.ContractVersion)));
     }
 
     [Fact]
@@ -231,7 +231,7 @@ public sealed class RerunAnswersTests
     /// <summary>A batch of the items given, in their order, none emptied nor holding a map.</summary>
     private static RerunBatch Layout(params long[] items) => new(false, [.. items.Select(item => new RerunBatchItem(item, false, null))]);
 
-    private static AnsweringRecognizer Answering(params Occurrence[] found) => new(RecognitionOutcome.Analyzed(new AnalysisResponse(found, "zqx-model-0102")));
+    private static AnsweringRecognizer Answering(params Occurrence[] found) => new(RecognitionOutcome.Analyzed(new AnalysisResponse(found, "zqx-model@0102")));
 
     private static Task<RerunAnswer> AnswerAsync(AnsweringRecognizer recognizer, RerunSource held) => PreparedAsync(new RerunAnswers(_ => Texts), recognizer, held);
 

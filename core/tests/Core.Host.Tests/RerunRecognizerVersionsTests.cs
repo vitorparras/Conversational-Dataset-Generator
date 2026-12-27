@@ -20,18 +20,18 @@ public sealed class RerunRecognizerVersionsTests
 
     private static readonly (string, string)[] ZqxJoao = [("ZqxJoão", "PERSON"), ("ZqxJoao", "PERSON")];
 
-    private static string Kept => $"zqx-model-7|{ContractVersion.Current}";
+    private static string Kept => $"zqx-model@7|{ContractVersion.Current}";
 
-    private static string Rerun => $"zqx-model-8|{ContractVersion.Current}";
+    private static string Rerun => $"zqx-model@8|{ContractVersion.Current}";
 
     [DatabaseFact]
     public async Task ItemsOfABatchRerunWithTheGroupsOfANewAnalysisKeepTheirModelAndRecordTheNewOne()
     {
         var table = Table(PersonOf("ZqxJoão", 1));
-        table.ModelVersion = "zqx-model-7";
+        table.ModelVersion = "zqx-model@7";
         await using var rerun = await CreateAsync(table, [("ZQXANA", "ZqxJoão chegou"), ("ZQXBETO", "e ZqxJoão saiu")]);
         await rerun.World.Submissions.Database.ExecuteAsSuperuserAsync(BeforeTheCoreference);
-        table.ModelVersion = "zqx-model-8";
+        table.ModelVersion = "zqx-model@8";
 
         _ = await rerun.RerunAsync();
 
@@ -42,10 +42,10 @@ public sealed class RerunRecognizerVersionsTests
     public async Task MessageRerunWithTheNamesOfANewAnalysisRecordsItsModel()
     {
         var table = Table(PersonOf("ZqxCarla", 2), PersonOf("ZqxJoão", 1));
-        table.ModelVersion = "zqx-model-7";
+        table.ModelVersion = "zqx-model@7";
         await using var rerun = await CreateAsync(table, [("ZQXANA", "ZqxCarla chegou"), ("ZQXBETO", $"{Cut} e ZqxJoão saiu")], ZqxJoao);
         var holds = await rerun.HoldAllAsync();
-        table.ModelVersion = "zqx-model-8";
+        table.ModelVersion = "zqx-model@8";
         table.Forget();
 
         var result = await rerun.ResanitizeAsync(holds[1]);
@@ -58,9 +58,9 @@ public sealed class RerunRecognizerVersionsTests
     public async Task ItemsRerunWithoutANewAnalysisRecordThatThereWasNone()
     {
         var table = Table(PersonOf("ZqxJoão", 1));
-        table.ModelVersion = "zqx-model-7";
+        table.ModelVersion = "zqx-model@7";
         await using var rerun = await CreateAsync(table, [("ZQXANA", "ZqxJoão chegou"), ("ZQXBETO", "e ZqxJoão saiu")]);
-        table.ModelVersion = "zqx-model-8";
+        table.ModelVersion = "zqx-model@8";
         table.Forget();
 
         var progress = await rerun.RerunAsync();

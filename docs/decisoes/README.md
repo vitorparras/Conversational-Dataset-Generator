@@ -116,6 +116,9 @@ deliberada e justificada.
 | [0099](0099-o-banco-guarda-o-arquivo-da-taxonomia.md) | O banco guarda o arquivo inteiro de cada versão da taxonomia | Decisão vigente |
 | [0100](0100-codigo-sorteado-por-item.md) | Cada item tem um código sorteado, e o sorteio da campanha o usa | Decisão vigente |
 | [0101](0101-data-escrita-vira-marcador.md) | A data escrita no texto vira `[data]` na sanitização | Decisão vigente |
+| [0102](0102-so-saem-instantes-das-mensagens.md) | Do sistema não sai instante nenhum: só os das mensagens, deslocados | Decisão vigente |
+| [0103](0103-nao-decidivel-sai-so-pelas-leituras.md) | O não decidível sai só pelas leituras, e o esvaziado não sai | Decisão vigente |
+| [0104](0104-formato-do-conjunto-exportado.md) | O conjunto exportado é um ZIP com JSON | Decisão vigente |
 
 ## Formato
 

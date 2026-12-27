@@ -21,7 +21,7 @@ public sealed class SubmissionRecognizerVersionsTests
 
         var kept = await world.SubmitAsync(SubmissionWorld.Request());
 
-        Assert.Equal((SubmissionState.Accepted, $"zqx-model-0027|{ContractVersion.Current}"), (kept.State, (await world.StoredAsync(Versions)).Distinct().Single()));
+        Assert.Equal((SubmissionState.Accepted, $"zqx-model@0027|{ContractVersion.Current}"), (kept.State, (await world.StoredAsync(Versions)).Distinct().Single()));
     }
 
     [DatabaseFact]

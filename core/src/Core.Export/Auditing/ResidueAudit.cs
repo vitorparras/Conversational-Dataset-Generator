@@ -1,0 +1,62 @@
+using System.Globalization;
+using Core.Boundary.Contracts;
+using Core.Ingestion.Contracts.Residue;
+
+namespace Core.Export.Auditing;
+
+/// <summary>
+/// Looks for what should not leave in the bytes that would: a document, a contact and a name of the reversal map block, and a word taken for a name, a date, a holiday and a year only
+/// warn, since a doubt that blocks teaches whoever operates to ignore the notice.
+/// </summary>
+/// <param name="forms">Reads the forms in a text.</param>
+/// <param name="boundaries">Splits a text into its code points.</param>
+public sealed class ResidueAudit(IResidueForms forms, ITextBoundaries boundaries)
+{
+    /// <summary>What is found in the files, every one of them.</summary>
+    /// <param name="files">The files as they would leave.</param>
+    /// <param name="knowledge">The names, the suspicions and the releases.</param>
+    /// <exception cref="InvalidDataException">A file cannot be read.</exception>
+    public ResidueReport Find(IReadOnlyCollection<AuditedFile> files, AuditKnowledge knowledge)
+    {
+        ArgumentNullException.ThrowIfNull(files);
+        ArgumentNullException.ThrowIfNull(knowledge);
+        var everyone = new NameIndex(knowledge.Names.Values.SelectMany(names => names).Select(forms.Words));
+        var byCode = knowledge.Names.ToDictionary(pair => pair.Key, pair => new NameIndex(pair.Value.Select(forms.Words)), StringComparer.Ordinal);
+        var released = knowledge.Released.ToHashSet();
+        List<AuditedText> texts = [.. files.SelectMany(AuditedTexts.Of).Where(text => !byCode.ContainsKey(text.Text) && !IsInstant(text.Text))];
+        List<ResidueFinding> findings = [];
+        foreach (var text in texts)
+        {
+            // A record of no known conversation answers for every name.
+            var names = text.Code is { } code && byCode.TryGetValue(code, out var own) ? own : everyone;
+            var words = forms.Words(text.Text);
+            var spans = forms.Find(text.Text).Concat(names.Find(words)).Concat(Suspicions(knowledge.Suspected.GetValueOrDefault(text.Text) ?? [], words));
+            findings.AddRange(Weighed(text, spans, released));
+        }
+
+        return new ResidueReport(findings, texts.Count(text => !knowledge.Suspected.ContainsKey(text.Text)));
+    }
+
+    /// <summary>What the service took for a name, but for what holds no word besides a marker.</summary>
+    private static IEnumerable<ResidueSpan> Suspicions(IReadOnlyList<Occurrence> occurrences, IReadOnlyList<ResidueWord> words)
+    {
+        var worded = occurrences.Count == 0 ? [] : words.SelectMany(word => Enumerable.Range(word.Start, word.End - word.Start)).ToHashSet();
+        return occurrences
+            .Where(occurrence => Enumerable.Range(occurrence.Start, occurrence.End - occurrence.Start).Any(worded.Contains))
+            .Select(occurrence => new ResidueSpan(occurrence.Start, occurrence.End, ResidueKind.SuspectedName));
+    }
+
+    private IEnumerable<ResidueFinding> Weighed(AuditedText text, IEnumerable<ResidueSpan> spans, HashSet<ReleasedStretch> released)
+    {
+        var points = released.Count == 0 ? [] : boundaries.CodePoints(text.Text);
+        return spans.OrderBy(span => span.Start).Select(span => new ResidueFinding(
+            text.File, text.Record, text.Part, text.Code, span.Start, span.End, span.Kind, span.Kind is ResidueKind.Document or ResidueKind.Contact or ResidueKind.MapName && !IsReleased(span)));
+
+        bool IsReleased(ResidueSpan span) => released.Count > 0
+            && released.Contains(new ReleasedStretch(
+                text.File, text.Record, text.Part, span.Start, span.End, ReleasedStretch.DigestOf(string.Concat(points.Skip(span.Start).Take(span.End - span.Start)))));
+    }
+
+    /// <summary>Whether the text is wholly an instant, which the export writes already moved.</summary>
+    private static bool IsInstant(string text) => DateTimeOffset.TryParseExact(text, "yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out _);
+}

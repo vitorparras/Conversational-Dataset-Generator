@@ -1,0 +1,202 @@
+using Core.Boundary.Contracts;
+using Core.Export.Auditing;
+using Core.Ingestion.Contracts.Residue;
+using static Core.Export.Tests.Auditing.Auditing;
+
+namespace Core.Export.Tests.Auditing;
+
+/// <summary>What the audit stops and what it only tells, in every file that would leave.</summary>
+public sealed class ResidueAuditTests
+{
+    [Theory]
+    [InlineData("zqx 000.000.000-01 zqx", 4, 18)]
+    [InlineData("zqx 00.000.000/0000-01 zqx", 4, 22)]
+    [InlineData("\U0001F602 000\u200B.000 000-01", 2, 17)]
+    [InlineData("zqx QZX-0A00", 4, 12)]
+    public void PlantedDocumentBlocks(string text, int start, int end)
+    {
+        var finding = Assert.Single(Found(text));
+
+        Assert.Equal(new ResidueFinding("itens.jsonl", 1, 3, Item, start, end, ResidueKind.Document, Blocks: true), finding);
+    }
+
+    [Theory]
+    [InlineData("zqx (00) 90000-0000", 4, 19)]
+    [InlineData("zqx zqxabc@exemplo.invalid", 4, 26)]
+    [InlineData("zqx zqxabc\uFF20exemplo.invalid", 4, 26)]
+    public void PlantedContactBlocks(string text, int start, int end)
+    {
+        var finding = Assert.Single(Found(text));
+
+        Assert.Equal(new ResidueFinding("itens.jsonl", 1, 3, Item, start, end, ResidueKind.Contact, Blocks: true), finding);
+    }
+
+    [Theory]
+    [InlineData("oi Zqxana Qzvíla", 3, 16)]
+    [InlineData("oi ZQXANA  QZVILA!", 3, 17)]
+    [InlineData("oi zqxana.qzvila", 3, 16)]
+    [InlineData("oi @zqxanaqzvila", 4, 16)]
+    [InlineData("\U0001F602 zqx\u200Bana qzvi\u0301la", 2, 17)]
+    [InlineData("oi ｚｑｘａｎａ qzvila", 3, 16)]
+    [InlineData("z q x a n a q z v i l a", 0, 23)]
+    public void NameOfTheMapBlocks(string text, int start, int end)
+    {
+        var finding = Assert.Single(Found(text, Named));
+
+        Assert.Equal(new ResidueFinding("itens.jsonl", 1, 3, Item, start, end, ResidueKind.MapName, Blocks: true), finding);
+    }
+
+    [Theory]
+    [InlineData("zqxana qzvilar")]
+    [InlineData("zqxana")]
+    [InlineData("zqx ana qzvi la")]
+    [InlineData("vruxo")]
+    public void OnlyAWholeNameOfTheOwnConversationIsFound(string text) => Assert.Empty(Found(text, Named));
+
+    [Fact]
+    public void RecordOfNoKnownConversationAnswersForEveryName()
+    {
+        var report = Report(Named, File("taxonomia.json", """{"exemplos":["zqx vruxo"]}"""));
+
+        Assert.Equal((ResidueKind.MapName, 4, 9), PlaceOf(Assert.Single(report.Findings)));
+    }
+
+    [Fact]
+    public void LongestOfTheNamesThatStartTogetherIsTheOneFound()
+    {
+        var names = new Dictionary<string, IReadOnlyCollection<string>> { [Item] = ["Zqxana", Name, "z", "\u2764", "77"] };
+
+        var findings = Found("zqxana qzvila z \u2764 77", Nothing with { Names = names });
+
+        Assert.Equal((ResidueKind.MapName, 0, 13), PlaceOf(Assert.Single(findings)));
+    }
+
+    [Theory]
+    [InlineData("foi em 12/03", ResidueKind.Date, 7, 12)]
+    [InlineData("foi no natal", ResidueKind.Holiday, 7, 12)]
+    [InlineData("foi em 2024", ResidueKind.Year, 7, 11)]
+    public void WhatAnchorsInTheCalendarOnlyWarns(string text, ResidueKind kind, int start, int end)
+    {
+        var finding = Assert.Single(Found(text));
+
+        Assert.Equal((kind, start, end), PlaceOf(finding));
+        Assert.False(finding.Blocks);
+    }
+
+    [Fact]
+    public void SuspicionOnlyWarns()
+    {
+        const string Text = "oi zqxuno e PESSOA_12345678 e [contato]";
+        var suspected = new Dictionary<string, IReadOnlyList<Occurrence>> { [Text] = [Taken(3, 9), Taken(12, 27), Taken(12, 18), Taken(30, 39)] };
+
+        var finding = Assert.Single(Found(Text, Nothing with { Suspected = suspected }));
+
+        Assert.Equal(new ResidueFinding("itens.jsonl", 1, 3, Item, 3, 9, ResidueKind.SuspectedName, Blocks: false), finding);
+    }
+
+    [Fact]
+    public void TextTheServiceDidNotAnswerForIsCounted()
+    {
+        var suspected = new Dictionary<string, IReadOnlyList<Occurrence>> { ["codigo"] = [], ["texto"] = [], ["zqx a"] = [] };
+
+        var report = Report(Named with { Suspected = suspected }, Items("zqx a", "zqx b", "zqx c"));
+
+        Assert.Equal(2, report.Unanswered);
+    }
+
+    [Fact]
+    public void EveryFileIsSearched()
+    {
+        var files = Content.Select(name => File(name, name.Contains(".json", StringComparison.Ordinal) ? $$"""{"zqx":["{{Document}}"]}""" : $"zqx {Document}")).ToArray();
+
+        var report = Report(Nothing, files);
+
+        Assert.Equal(Content, report.Findings.Where(finding => finding.Blocks).Select(finding => finding.File));
+    }
+
+    [Fact]
+    public void EveryRecordAndEveryTextOfItIsSearched()
+    {
+        var file = File("itens.jsonl", $$"""
+            {"codigo":"{{Item}}","texto":"zqx"}
+            {"{{Document}}":{"a":["zqx","{{Document}}"]},"b":{{Document.Replace(".", "", StringComparison.Ordinal).Replace("-", "", StringComparison.Ordinal).Replace('0', '7')}},"codigo":"{{OtherItem}}"}
+            """);
+
+        var places = Report(Named, file).Findings.Select(finding => (finding.Record, finding.Part, finding.Code));
+
+        Assert.Equal([(2, 0, OtherItem), (2, 3, OtherItem), (2, 5, OtherItem)], places);
+    }
+
+    [Theory]
+    [InlineData("PESSOA_12345678 e LUGAR_12345678, ORGANIZACAO_12345678")]
+    [InlineData("[documento] [contato] [data] [dado]")]
+    [InlineData("0a00000000000000000000000000000000000000000000000000000000000012")]
+    [InlineData("2024-03-12T10:20:30.1234567Z")]
+    [InlineData(Item)]
+    public void WhatTheCoreItselfWritesIsNoResidue(string text) => Assert.Empty(Found(text, Named));
+
+    [Fact]
+    public void FractionOfAMeasureIsNoDocument() => Assert.Empty(Report(Nothing, File("medidas.json", """{"alfa":0.12345678901,"n":1234,"fim":null}""")).Findings);
+
+    [Fact]
+    public void ReleasedStretchStopsBlockingAndOnlyIt()
+    {
+        var files = Items($"zqx {Document} {Name}", $"zqx {Document}");
+        var before = Report(Named, files).Findings;
+        var release = new ReleasedStretch("itens.jsonl", 1, 3, 4, 18, ReleasedStretch.DigestOf(Document));
+
+        var after = Report(Named with { Released = [release] }, files).Findings;
+
+        Assert.Equal([true, true, true], before.Select(finding => finding.Blocks));
+        Assert.Equal([before[0] with { Blocks = false }, before[1], before[2]], after);
+    }
+
+    [Fact]
+    public void ReleaseOfAnotherTextInTheSamePlaceDoesNotStand()
+    {
+        var release = new ReleasedStretch("itens.jsonl", 1, 3, 4, 18, ReleasedStretch.DigestOf("000.000.000-02"));
+
+        Assert.True(Assert.Single(Found($"zqx {Document}", Nothing with { Released = [release] })).Blocks);
+    }
+
+    [Fact]
+    public void WhatAReleasedStretchHidesIsStillFound()
+    {
+        var findings = Found("a@b.co995\u00B21012");
+
+        Assert.True(findings.Count(finding => finding.Blocks) > 1);
+    }
+
+    [Theory]
+    [InlineData("itens.jsonl", "{\"texto\":\"Zqxana")]
+    [InlineData("itens.jsonl", "Zqxana")]
+    public void UnreadableFileIsRefusedWithoutQuotingIt(string name, string content)
+    {
+        var refusal = Assert.Throws<InvalidDataException>(() => Report(Nothing, File(name, content)));
+
+        Assert.Contains(name, refusal.Message, StringComparison.Ordinal);
+        Assert.DoesNotContain("Zqx", refusal.ToString(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData("ficha.md")]
+    [InlineData("itens.jsonl")]
+    public void BytesThatAreNotTextAreRefused(string name) =>
+        Assert.Throws<InvalidDataException>(() => Report(Nothing, new AuditedFile(name, new byte[] { 0x22, 0xFF, 0x22 })));
+
+    [Fact]
+    public void NothingThatIsPrintedHoldsTheText()
+    {
+        var text = new AuditedText("itens.jsonl", 1, 3, Item, Name);
+        var word = new ResidueWord(0, 6, "zqxana");
+        var release = new ReleasedStretch("itens.jsonl", 1, 3, 0, 14, ReleasedStretch.DigestOf(Document));
+        var printed = $"{text} {word} {release} {Named} {Assert.Single(Found(Name, Named))}";
+
+        Assert.DoesNotContain("zqxana", printed, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain(release.Digest, printed, StringComparison.Ordinal);
+    }
+
+    private static (ResidueKind Kind, int Start, int End) PlaceOf(ResidueFinding finding) => (finding.Kind, finding.Start, finding.End);
+
+    private static Occurrence Taken(int start, int end) => new(start, end, OccurrenceKinds.Person, "PROPN", "nsubj");
+}

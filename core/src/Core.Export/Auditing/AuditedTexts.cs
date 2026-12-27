@@ -1,0 +1,63 @@
+using System.Text;
+using System.Text.Json;
+
+namespace Core.Export.Auditing;
+
+/// <summary>Reads every text of a file: a residue is looked for in what the file says, not in how JSON escapes it, and two fields never join into one number.</summary>
+public static class AuditedTexts
+{
+    private const string CodeName = "codigo";
+
+    private static readonly UTF8Encoding Strict = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
+
+    /// <summary>The texts of the file, in order.</summary>
+    /// <param name="file">The file as it would leave.</param>
+    /// <exception cref="InvalidDataException">The file cannot be read, so nothing can be said of it.</exception>
+    public static IReadOnlyList<AuditedText> Of(AuditedFile file)
+    {
+        ArgumentNullException.ThrowIfNull(file);
+        try
+        {
+            return Path.GetExtension(file.Name) is ".json" or ".jsonl" ? OfJson(file) : [new AuditedText(file.Name, 1, 0, null, Strict.GetString(file.Content.Span))];
+        }
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException or DecoderFallbackException)
+        {
+            // The cause is left out: its message may quote the file.
+            throw new InvalidDataException($"The audit cannot read the file {file.Name}.");
+        }
+    }
+
+    private static List<AuditedText> OfJson(AuditedFile file)
+    {
+        var reader = new Utf8JsonReader(file.Content.Span, new JsonReaderOptions { AllowMultipleValues = true });
+        List<AuditedText> texts = [];
+        List<string> parts = [];
+        var (record, isCode, code) = (1, false, default(string));
+        while (reader.Read())
+        {
+            if (TextOf(ref reader) is { } text)
+            {
+                parts.Add(text);
+                code = isCode && reader.TokenType == JsonTokenType.String ? text : code;
+            }
+
+            isCode = reader.TokenType == JsonTokenType.PropertyName && reader.CurrentDepth == 1 && reader.ValueTextEquals(CodeName);
+            if (reader.CurrentDepth == 0 && reader.TokenType is not (JsonTokenType.StartObject or JsonTokenType.StartArray))
+            {
+                texts.AddRange(parts.Select((part, at) => new AuditedText(file.Name, record, at, code, part)));
+                parts.Clear();
+                (record, code) = (record + 1, null);
+            }
+        }
+
+        return texts;
+    }
+
+    /// <summary>The text of the token; a fraction is a measure, whose digits would read as a document.</summary>
+    private static string? TextOf(ref Utf8JsonReader reader) => reader.TokenType switch
+    {
+        JsonTokenType.String or JsonTokenType.PropertyName => reader.GetString(),
+        JsonTokenType.Number when reader.ValueSpan.IndexOfAny(".eE"u8) < 0 => Strict.GetString(reader.ValueSpan),
+        _ => null,
+    };
+}

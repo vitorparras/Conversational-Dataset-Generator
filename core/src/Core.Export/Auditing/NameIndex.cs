@@ -1,0 +1,46 @@
+using Core.Ingestion.Contracts.Residue;
+
+namespace Core.Export.Auditing;
+
+/// <summary>The names of a map by their words run together, so that a text is read once for all of them, whatever separates the words of a name in it.</summary>
+internal sealed class NameIndex
+{
+    private readonly Dictionary<string, int> wordsOf = new(StringComparer.Ordinal);
+    private readonly int longest;
+
+    internal NameIndex(IEnumerable<IReadOnlyList<ResidueWord>> names)
+    {
+        foreach (var words in names)
+        {
+            var joined = string.Concat(words.Select(word => word.Text));
+
+            // shortcut: a name of one letter would block every text; read it when a map shows one that names somebody.
+            if (joined.Count(char.IsLetter) > 1)
+            {
+                wordsOf[joined] = Math.Max(words.Count, wordsOf.GetValueOrDefault(joined));
+                longest = Math.Max(longest, joined.Length);
+            }
+        }
+    }
+
+    internal IEnumerable<ResidueSpan> Find(IReadOnlyList<ResidueWord> words) =>
+        Enumerable.Range(0, words.Count).Select(at => LongestAt(words, at)).OfType<ResidueSpan>();
+
+    /// <summary>The longest name that starts at the word. Letters written one by one spell a name; other pieces do only when the name has as many words, or "li a" would be one.</summary>
+    private ResidueSpan? LongestAt(IReadOnlyList<ResidueWord> words, int first)
+    {
+        ResidueSpan? found = null;
+        var (joined, spelled) = (string.Empty, true);
+        for (var at = first; at < words.Count && joined.Length + words[at].Text.Length <= longest; at++)
+        {
+            joined = string.Concat(joined, words[at].Text);
+            spelled &= words[at].Text.Length == 1;
+            if (wordsOf.TryGetValue(joined, out var count) && (spelled || at - first < count))
+            {
+                found = new ResidueSpan(words[first].Start, words[at].End, ResidueKind.MapName);
+            }
+        }
+
+        return found;
+    }
+}

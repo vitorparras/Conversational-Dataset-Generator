@@ -1,7 +1,8 @@
 # 020 — Telas de exportação e comparação
 
-> Descrição. 2026-11-04.
-> Estado no código: nenhuma tela existe; as rotas estão em `core/src/Core.Host/Endpoints/`.
+> Descrição. 2026-12-27.
+> Estado no código: a X1 é `/exportacoes/novo`, e `/exportacoes` lista os pedidos, com quando e à
+> espera de quê; as outras não existem. As rotas estão em `core/src/Core.Host/Endpoints/`.
 
 Exportação é ato de duas pessoas distintas (requisito 030) e sai sem identidade (requisito 015).
 A comparação entre domínios é trabalho futuro ([0081](../decisoes/0081-um-dominio-por-agora.md)).

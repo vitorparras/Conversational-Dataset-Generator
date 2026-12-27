@@ -1,4 +1,5 @@
 using Core.Host.Screens;
+using Core.Host.Submissions;
 using Core.Persistence.Content;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
@@ -22,14 +23,14 @@ internal static class BatchListing
     /// <param name="listing">The listing of the domains.</param>
     /// <param name="registry">The registry of the people.</param>
     /// <param name="granted">The names of the domains granted to the one who entered.</param>
-    /// <param name="filter">The state, the period and the page, as the address asks for them; the page runs from one up to <see cref="LastPage"/>.</param>
+    /// <param name="filter">The state, the period and the page, as the address asks for them, the page from one up to <see cref="LastPage"/>, and the submissions in course before the reading.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
     internal static async Task<(List<BatchesScreen.Row> Rows, bool Granted, bool HasNext)> PageAsync(
         BatchRegister register,
         DomainListing listing,
         PersonRegistry registry,
         IEnumerable<string> granted,
-        (ContentActor Actor, BatchState? State, DateTimeOffset? From, DateTimeOffset? Until, int Page) filter,
+        (ContentActor Actor, BatchState? State, DateTimeOffset? From, DateTimeOffset? Until, int Page, RunningSubmissions.Glance Submissions) filter,
         CancellationToken cancellationToken)
     {
         var rows = new List<BatchesScreen.Row>();
@@ -51,17 +52,20 @@ internal static class BatchListing
         };
         var found = await register.ListAsync(asked, cancellationToken).ConfigureAwait(false);
         var names = await registry.NamesOfAsync(found.Select(entry => entry.SubmittedBy), cancellationToken).ConfigureAwait(false);
-        rows.AddRange(found.Take(BatchesScreen.Size).Select(entry => RowOf(entry, domains[entry.DomainId], names)));
+        rows.AddRange(found.Take(BatchesScreen.Size).Select(entry => RowOf(entry, domains[entry.DomainId], filter.Submissions.Of(entry), names)));
         return (rows, true, found.Count > BatchesScreen.Size && filter.Page < LastPage);
     }
 
     /// <summary>One batch as the list shows it: the domain and the person by name, a person the registry no longer has said as removed and never by the identifier.</summary>
-    private static BatchesScreen.Row RowOf(BatchEntry entry, string domain, IReadOnlyDictionary<long, string> names) => new(
+    private static BatchesScreen.Row RowOf(BatchEntry entry, string domain, SubmissionStanding standing, IReadOnlyDictionary<long, string> names) => new(
         entry.Id,
         domain,
         entry.State,
         entry.Reason,
         names.TryGetValue(entry.SubmittedBy, out var name) ? name : Removed,
         entry.SubmittedAt,
-        entry.Receipt is { } receipt ? new BatchesScreen.Receipt(receipt.Bytes, receipt.Digest, receipt.Warning, receipt.Declared) : null);
+        entry.Receipt is { } receipt ? new BatchesScreen.Receipt(receipt.Bytes, receipt.Digest, receipt.Warning, receipt.Declared) : null)
+    {
+        Standing = standing,
+    };
 }

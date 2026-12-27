@@ -44,10 +44,11 @@ internal static class SubmissionCase
             .AddSingleton<DomainGrants>(new FirstGranted())
             .AddSingleton(provider => new DomainListing(provider.GetRequiredService<NpgsqlDataSource>()))
             .AddSingleton(provider => new BatchRegister(provider.GetRequiredService<NpgsqlDataSource>()))
+            .AddSingleton<RunningSubmissions>()
             .AddSingleton(provider => new BatchCounts(provider.GetRequiredService<NpgsqlDataSource>()))
             .AddSingleton(_ => SyntheticReading())
             .AddSingleton(provider => SubmissionServiceHolder.Of(
-                ServiceOf(provider.GetRequiredService<NpgsqlDataSource>(), provider.GetRequiredService<MasterKeyReading>(), recognizer ?? new CleanRecognizer()), MaxBytes)),
+                ServiceOf(provider.GetRequiredService<NpgsqlDataSource>(), provider.GetRequiredService<MasterKeyReading>(), recognizer ?? new CleanRecognizer(), provider.GetRequiredService<RunningSubmissions>()), MaxBytes)),
         Screens = BatchScreensEndpoint.Map,
         Prepare = database => SeedAsync(database, opened),
         Finish = static started => started.Database.RunAsOwnerAsync(SeededGrants.FollowingTheRegistry),
@@ -62,14 +63,14 @@ internal static class SubmissionCase
     }
 
     /// <summary>The service of the submissions as the composition builds it, over the conditions of the tests, the most restrictive first.</summary>
-    private static SubmissionService ServiceOf(NpgsqlDataSource source, MasterKeyReading reading, IRecognizer recognizer)
+    private static SubmissionService ServiceOf(NpgsqlDataSource source, MasterKeyReading reading, IRecognizer recognizer, RunningSubmissions running)
     {
         var conditions = OriginConditions.Of(["zqx_sigilosa", "zqx_livre"]);
         var batches = new IngestionBatches(source, conditions);
         var registered = new HashSet<string>(Labels, StringComparer.Ordinal);
         var settings = new SubmissionSettings(
             batches, conditions, MaxBytes, registered, new HashSet<string>(StringComparer.Ordinal), new ReplicationRule(MinLength, ReplicationRule.FewestSenders),
-            recognizer, new TaxonomiesInForce());
+            recognizer, new TaxonomiesInForce(), running);
         return new SubmissionService(CompositionRoot.IntakeOf(source, reading, settings), batches, source, NullLogger.Instance);
     }
 

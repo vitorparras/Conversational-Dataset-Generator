@@ -522,7 +522,7 @@ public sealed class SubmissionScreensRouteTests
             var host = await SessionedHost.StartAsync(
                 services =>
                 {
-                    _ = services.AddSingleton(staff).AddSingleton(SubmissionServiceHolder.Of(service, maxBytes)).AddSingleton(new BatchRegister(source))
+                    _ = services.AddSingleton(staff).AddSingleton(SubmissionServiceHolder.Of(service, maxBytes)).AddSingleton(new BatchRegister(source)).AddSingleton<RunningSubmissions>()
                         .AddSingleton(new DomainListing(source)).AddSingleton(new BatchCounts(source))
                         .AddSingleton<DomainGrants>(new GrantsByName(SubmissionWorld.NameOf(SubmissionWorld.Domain)));
                     replaced?.Invoke(services, source);

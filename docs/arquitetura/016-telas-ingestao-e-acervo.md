@@ -10,9 +10,9 @@ na versão que a função alcança ([006](../privacidade/006-acesso.md)).
 | ID | Tela | Função | Mostra | Faz | Fase | Issue |
 |---|---|---|---|---|---|---|
 | I1 | Submeter material | Curadoria | Domínio, origem declarada e condição, limite de tamanho; porta bloqueada sem ensaio de recuperação | Envia o arquivo, validado antes de gravar | 3 | #607 (regra #75, #85, #584) |
-| I2 | Lotes | Curadoria | Estado (em curso, aceito, rejeitado), motivo, quem submeteu, tamanho; o rejeitado continua listado | Abre o lote | 3 | #608 (regra #74) |
+| I2 | Lotes | Curadoria | Estado (em curso, gravando, envio interrompido, aceito, rejeitado), motivo, quem submeteu, tamanho; o rejeitado continua listado | Abre o lote | 3 | #608 (regra #74) |
 | I3 | Lote | Curadoria | Itens, procedência, reenvio, perda declarada, conteúdo replicado, trechos por destino (contagem) | Acompanha | 3 | #609 (regra #76–#82, #84) |
-| I4 | Revisão por amostra | Curadoria | A amostra sorteada, sem escolha de quem revisa, no texto pseudonimizado; o item sem ele ou retido aparece como tal | Registra achado; aprova ou reprova o lote | 3 | #610 (regra #83) |
+| I4 | Revisão por amostra | Curadoria | A amostra sorteada, sem escolha de quem revisa, no texto pseudonimizado; o item sem ele ou retido aparece como tal | Registra achado; aprova ou reprova o lote; rejeita o de envio interrompido | 3 | #610 (regra #83) |
 | K1 | Acervo do domínio | Curadoria | Itens com lote, condição, forma, entrada e estado da anotação, sem texto; total de itens e de lotes; filtro por condição, anotação, forma, lote, origem e quem enviou; vazio sem concessão | Filtra; abrir o item é a K2 | 6 | #611 (regra #111) |
 | K2 | Item | Curadoria | Lote, condição, forma, entrada, estado da anotação e origem, sem texto; o texto pseudonimizado só a pedido; esvaziado com data e motivo | Lê e registra o acesso | 6 | #612 (regra #117) |
 | K3 | Taxonomia, glossário, critérios | Anotação, arbitragem, curadoria, avaliação | Categorias, dimensões, glossário, decisões de critério com vigência | Só leitura | 7 | #613 |
@@ -21,6 +21,12 @@ na versão que a função alcança ([006](../privacidade/006-acesso.md)).
 
 - A revisão por amostra é do lote inteiro: aprovar ou reprovar vale para o lote, não para o item
   (requisito 035). A tela é a #610.
+- O envio termina quando a cadeia registra o fim dele. Antes disso o banco não deixa sortear a
+  amostra nem aceitar o lote. A I2, a I3 e a I4 dizem "Gravando" se o envio está em curso no próprio
+  serviço, e "Envio interrompido" se não está, como depois de uma queda. No interrompido, a I4 troca
+  o sorteio por "Rejeitar o lote interrompido", no nome de quem rejeita, e o arquivo é enviado de
+  novo. Vale também para o lote que já estava aberto, mesmo com a amostra sorteada. O lote sem envio
+  registrado segue como antes.
 - A K2 registra cada leitura do texto na cadeia com a referência da concessão vigente, que guarda a
   finalidade ([006](../privacidade/006-acesso.md)); o registro não leva conteúdo (requisito 021). A
   versão que ela mostra está na mesma 006. A leitura acontece no envio do botão "Abrir o texto";
@@ -69,8 +75,8 @@ na versão que a função alcança ([006](../privacidade/006-acesso.md)).
   aparece no material." O material entra do mesmo jeito, salvo se um exemplo do glossário não
   abrir para a comparação: aí ele é recusado inteiro. O exemplo não volta, nem se o lote for
   rejeitado: a Curadoria grava o verbete de novo com outro, ou sobe versão nova da taxonomia. Se o
-  sistema cair depois de gravar os itens e antes da comparação, o lote fica aberto e o exemplo
-  continua à mostra.
+  sistema cair depois de gravar os itens e antes da comparação, o lote aparece com o envio
+  interrompido e o exemplo continua à mostra.
 - A versão da taxonomia que volta a valer depois de outra é conferida na partida, contra o material
   que entrou enquanto ela estava fora, como diz a [064](../operacao/064-arquivo-da-taxonomia.md).
   Essa partida leva cerca de 15 ms por item do domínio, e as seguintes não repetem a conferência.

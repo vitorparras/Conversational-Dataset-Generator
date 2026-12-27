@@ -124,21 +124,32 @@ public static partial class ContentQueries
     /// <summary>The batches of the domain declared, as the database writes them, for the copy of the data.</summary>
     internal const string ReadCopyIngestionBatch = "SELECT pg_catalog.to_jsonb(t)::text FROM content.ingestion_batch t ORDER BY id";
 
-    /// <summary>The batches of the domain declared, newest first, by state and by the moment of the submission, with what each submission brought.</summary>
+    /// <summary>Whether the batch b is open and the chain does not say that its submission ended; for the reading of one batch, since it asks the chain for each row.</summary>
+    private const string UnfinishedBatch =
+        "(b.state = 'open' AND b.submission IS NOT NULL AND NOT EXISTS (SELECT 1 FROM public.custody_event e "
+        + "WHERE e.item_kind = 'ingestion_batch' AND e.item_id = b.id AND e.step = 'batch_sanitized'))";
+
+    /// <summary>
+    /// The batches of the domain declared, newest first, by state and by the moment of the submission, with what each submission brought. The page is cut first, and the chain is asked once,
+    /// by its index of item and step, which of the open batches of the page have a submission that ended.
+    /// </summary>
     internal const string ReadIngestionBatchPage =
-        "SELECT b.id, b.state, b.motive, b.opened_by, b.opened_at, b.submission, b.received_bytes, b.received_digest, b.warning, b.origin_state, b.declared_form, b.source_form, "
-        + "(SELECT min(p.id) FROM content.ingestion_batch p WHERE b.motive = '" + BatchMotives.AlreadyReceivedMotive + "' AND p.state = 'accepted' AND p.received_digest = b.received_digest), "
-        + "b.declared_digest_algorithm, b.declared_digest "
-        + "FROM content.ingestion_batch b "
+        "WITH page AS (SELECT * FROM content.ingestion_batch b "
         + "WHERE (@state::text IS NULL OR b.state = @state) AND (@from::timestamptz IS NULL OR b.opened_at >= @from) AND (@until::timestamptz IS NULL OR b.opened_at < @until) "
-        + "ORDER BY b.opened_at DESC, b.id DESC LIMIT @limit";
+        + "ORDER BY b.opened_at DESC, b.id DESC LIMIT @limit), "
+        + "ended AS MATERIALIZED (SELECT DISTINCT e.item_id FROM public.custody_event e WHERE e.item_kind = 'ingestion_batch' AND e.step = 'batch_sanitized' "
+        + "AND e.item_id = ANY (ARRAY(SELECT id FROM page WHERE state = 'open' AND submission IS NOT NULL))) "
+        + "SELECT b.id, b.state, b.motive, b.opened_by, b.opened_at, b.submission, b.received_bytes, b.received_digest, b.warning, b.origin_state, b.declared_form, b.source_form, "
+        + "(SELECT min(p.id) FROM content.ingestion_batch p WHERE b.motive = '" + BatchMotives.AlreadyReceivedMotive + "' AND p.state = 'accepted' AND p.received_digest = b.received_digest), "
+        + "b.declared_digest_algorithm, b.declared_digest, (b.state = 'open' AND b.submission IS NOT NULL AND ended.item_id IS NULL) "
+        + "FROM page b LEFT JOIN ended ON ended.item_id = b.id ORDER BY b.opened_at DESC, b.id DESC";
 
     /// <summary>One batch of the domain declared, as the register shows it.</summary>
     internal const string ReadIngestionBatchEntry =
         "SELECT b.id, b.state, b.motive, b.opened_by, b.opened_at, b.submission, b.received_bytes, b.received_digest, b.warning, b.origin_state, b.declared_form, b.source_form, "
         + "(SELECT min(p.id) FROM content.ingestion_batch p WHERE b.motive = '" + BatchMotives.AlreadyReceivedMotive + "' AND p.state = 'accepted' AND p.received_digest = b.received_digest), "
-        + "b.declared_digest_algorithm, b.declared_digest "
-        + "FROM content.ingestion_batch b WHERE b.id = @id";
+        + "b.declared_digest_algorithm, b.declared_digest, " + UnfinishedBatch
+        + " FROM content.ingestion_batch b WHERE b.id = @id";
 
     /// <summary>The first batch of the domain declared that accepted a file with the digest, which makes the next one with it a repeat.</summary>
     internal const string ReadPreviousBatch = "SELECT id FROM content.ingestion_batch WHERE state = 'accepted' AND received_digest = @digest ORDER BY id LIMIT 1";
@@ -232,7 +243,7 @@ public static partial class ContentQueries
 
     /// <summary>The state, the sample and the review of the batch of the domain declared, whatever its state.</summary>
     internal const string ReadBatchReview =
-        "SELECT state, review_sample, sampled_at, reviewed_by, reviewed_at, review_finding, reviewed_position, finding_position FROM content.ingestion_batch WHERE id = @id";
+        "SELECT state, review_sample, sampled_at, reviewed_by, reviewed_at, review_finding, reviewed_position, finding_position, " + UnfinishedBatch + " FROM content.ingestion_batch b WHERE id = @id";
 
     /// <summary>Writes the sample of an open batch that has none.</summary>
     internal const string CloseBatchSample = "UPDATE content.ingestion_batch SET review_sample = @sample WHERE id = @id AND state = 'open' AND review_sample IS NULL";

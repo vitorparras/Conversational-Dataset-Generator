@@ -65,5 +65,8 @@ public enum BatchReviewOutcome
 
     /// <summary>The place is not the first withheld item of the sample, or the review has not reached it: the review is not refused there as withheld, and nothing is written.</summary>
     NotWithheld,
+
+    /// <summary>The submission that opened the batch has not ended: no sample is drawn and the batch is not approved, and nothing is written.</summary>
+    Unfinished,
 }
 

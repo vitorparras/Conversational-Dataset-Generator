@@ -24,6 +24,7 @@ internal static class ReviewStatements
     private const int FindingColumn = 5;
     private const int ReviewedPositionColumn = 6;
     private const int FindingPositionColumn = 7;
+    private const int UnfinishedColumn = 8;
 
     internal static NpgsqlParameter Id(string name, long value) => new(name, NpgsqlDbType.Bigint) { Value = value };
 
@@ -102,8 +103,8 @@ internal static class ReviewStatements
     }
 
     /// <summary>
-    /// Why an open batch cannot be accepted, or null when it can: it would be accepted without a review that found nothing, before every place of the sample was marked, or with an item
-    /// of it without the pseudonymized text or withheld, which the database refuses as well (issue 946).
+    /// Why an open batch cannot be accepted, or null when it can: it would be accepted before its submission ended, without a review that found nothing, before every place of the
+    /// sample was marked, or with an item of it without the pseudonymized text or withheld, which the database refuses as well (issue 946).
     /// </summary>
     /// <param name="scope">The transaction that closes the batch.</param>
     /// <param name="batchId">The batch.</param>
@@ -116,6 +117,11 @@ internal static class ReviewStatements
         }
 
         var review = await HeldAsync(scope, batchId, cancellationToken).ConfigureAwait(false);
+        if (review is { Unfinished: true })
+        {
+            return BatchOutcome.Unfinished;
+        }
+
         return review is { ReviewerId: not null, Finding: null, Sample: { } sample } && review.ReviewedPosition == sample.Count
             && await PseudonymizedAsync(scope, batchId, WholeSample, cancellationToken).ConfigureAwait(false)
             ? null
@@ -145,5 +151,8 @@ internal static class ReviewStatements
         Moment(reader, ReviewedAtColumn),
         reader[FindingColumn] as string,
         reader.GetInt32(ReviewedPositionColumn),
-        reader[FindingPositionColumn] as int?);
+        reader[FindingPositionColumn] as int?)
+    {
+        Unfinished = reader.GetBoolean(UnfinishedColumn),
+    };
 }

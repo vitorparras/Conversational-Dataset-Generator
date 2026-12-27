@@ -23,6 +23,7 @@ namespace Core.Host.Submissions;
 /// <param name="Cleaner">Runs the declared steps over each text once its destinations are decided, before its item is written.</param>
 /// <param name="Swap">Writes a marker in place of each mention to pseudonymize of the sanitized texts, one draw for each conversation, before the items are written.</param>
 /// <param name="Withhold">Withholds the examples of the domain that occur in the texts written, given open; none when the key was not read.</param>
+/// <param name="Running">The list each submission is in from before its batch opens until it ends, however it ends.</param>
 internal sealed record SubmissionIntake(
     SubmissionGate Gate, FormConference Conference, OriginConditions Conditions, ProtectedContent? Sealing, ContentWriter? Writer, ReplicationMarking? Marking, IRecognizer Recognizer,
-    Sanitizer Cleaner, PseudonymSwap Swap, Func<int, IReadOnlyList<string>, CancellationToken, Task>? Withhold);
+    Sanitizer Cleaner, PseudonymSwap Swap, Func<int, IReadOnlyList<string>, CancellationToken, Task>? Withhold, RunningSubmissions Running);

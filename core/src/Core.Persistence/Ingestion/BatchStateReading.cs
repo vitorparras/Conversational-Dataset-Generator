@@ -14,12 +14,17 @@ internal static class BatchStateReading
     private const int ConditionColumn = 3;
 
     /// <summary>Why the batch cannot be closed to the state asked, or null when it can.</summary>
-    internal static async Task<BatchOutcome?> ClosingRefusalAsync(CustodyScope scope, long batchId, string state, CancellationToken cancellationToken)
+    internal static async Task<BatchOutcome?> ClosingRefusalAsync(CustodyScope scope, long batchId, string state, string? motive, CancellationToken cancellationToken)
     {
         var held = await ReadAsync(scope, batchId, cancellationToken).ConfigureAwait(false);
         if (held is null || held.State != BatchState.Open)
         {
             return held is null ? BatchOutcome.NotFound : BatchOutcome.AlreadyClosed;
+        }
+
+        if (motive == BatchMotives.SubmissionInterrupted && await ReviewStatements.HeldAsync(scope, batchId, cancellationToken).ConfigureAwait(false) is { Unfinished: false })
+        {
+            return BatchOutcome.SubmissionEnded;
         }
 
         return state == ReviewStatements.AcceptedState ? await ReviewStatements.AcceptanceRefusalAsync(scope, batchId, cancellationToken).ConfigureAwait(false) : null;

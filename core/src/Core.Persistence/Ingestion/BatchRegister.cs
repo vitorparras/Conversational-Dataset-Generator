@@ -25,6 +25,7 @@ public sealed class BatchRegister
     private const int PreviousColumn = 12;
     private const int DigestAlgorithmColumn = 13;
     private const int DeclaredDigestColumn = 14;
+    private const int UnfinishedColumn = 15;
     private const int SkipCeiling = 10_000;
     private const int TakeCeiling = 1_000;
 
@@ -229,6 +230,7 @@ public sealed class BatchRegister
         PreviousBatch = reader.IsDBNull(PreviousColumn) ? null : reader.GetInt64(PreviousColumn),
         DeclaredForm = reader[DeclaredColumn] as string,
         SourceForm = reader[SourceColumn] as string,
+        Unfinished = reader.GetBoolean(UnfinishedColumn),
     };
 
     private static DeclaredDigest? DeclaredOf(NpgsqlDataReader reader) =>

@@ -1,5 +1,6 @@
 @using System.Globalization
 @using Core.Host.Endpoints
+@using Core.Host.Submissions
 @using Core.Persistence.Ingestion
 
 <h1>@Title</h1>
@@ -39,7 +40,11 @@ else
                             <th data-header="@Columns[0]" scope="row" role="rowheader"><a href="@ScreenPaths.BatchOf(row.Id)">Lote&nbsp;@row.Id.ToString(CultureInfo.InvariantCulture)</a></th>
                             <td data-header="@Columns[1]" role="cell">@row.Domain</td>
                             <td data-header="@Columns[2]" role="cell">
-                                <StateMark Kind="BatchTexts.ToneOf(row.State)">@BatchTexts.StateOf(row.State)</StateMark>
+                                <StateMark Kind="BatchTexts.ToneOf(row.State, row.Standing)">@BatchTexts.StateOf(row.State, row.Standing)</StateMark>
+                                @if (BatchTexts.AdviceOf(row.Standing) is { } advice)
+                                {
+                                    <p>@advice</p>
+                                }
                                 @if (row.Motive is { } motive)
                                 {
                                     <p>@BatchTexts.MotiveOf(motive)</p>
@@ -117,7 +122,11 @@ else
     };
 
     /// <summary>One batch as the list shows it: the domain and the person who submitted by name, and nothing of the material.</summary>
-    public sealed record Row(long Id, string Domain, BatchState State, string? Motive, string SubmittedBy, DateTimeOffset SubmittedAt, Receipt? Receipt);
+    public sealed record Row(long Id, string Domain, BatchState State, string? Motive, string SubmittedBy, DateTimeOffset SubmittedAt, Receipt? Receipt)
+    {
+        /// <summary>How far the submission that opened the batch went.</summary>
+        public SubmissionStanding Standing { get; init; }
+    }
 
     /// <summary>What the submission brought: how many bytes, their SHA-256, the code of a warning, if one was recorded, and the digest the origin informed, if it did; never the name of the file.</summary>
     public sealed record Receipt(long Bytes, string Digest, string? Warning, DeclaredDigest? Declared = null);

@@ -1,4 +1,5 @@
 using System.Globalization;
+using Core.Host.Submissions;
 using Core.Persistence.Ingestion;
 
 namespace Core.Host.Screens;
@@ -39,6 +40,10 @@ internal static class BatchTexts
             "sanitization_failed",
             "Um passo da sanitização falhou. Nenhum item foi gravado. O registro de diagnóstico guarda o lote, a posição do item e o passo, sem texto."
         },
+        {
+            "submission_interrupted",
+            "Envio interrompido: a gravação parou no meio, e o lote guardava só parte do material. Nenhum item dele entrará no acervo. Envie o arquivo de novo."
+        },
         { "review_found_personal_data", "A revisão da amostra achou dado pessoal e reprovou o lote. Nenhum item dele entrará no acervo." },
         { "sample_item_not_pseudonymized", "A amostra tinha item sem texto pseudonimizado, e a revisão recusou o lote. O arquivo precisa ser reenviado." },
         {
@@ -47,7 +52,15 @@ internal static class BatchTexts
         },
     };
 
-    /// <summary>The state in words, as the list and the filter say it.</summary>
+    /// <summary>The state in words with how far the submission of an open batch went.</summary>
+    internal static string StateOf(BatchState state, SubmissionStanding standing) => standing switch
+    {
+        SubmissionStanding.Recording => "Gravando",
+        SubmissionStanding.Interrupted => "Envio interrompido",
+        _ => StateOf(state),
+    };
+
+    /// <summary>The state in words, as the filter says it.</summary>
     internal static string StateOf(BatchState state) => state switch
     {
         BatchState.Open => "Em curso",
@@ -55,6 +68,17 @@ internal static class BatchTexts
         BatchState.Rejected => "Rejeitado",
         _ => throw new ArgumentOutOfRangeException(nameof(state), state, "The state is not one a batch has."),
     };
+
+    /// <summary>What there is to wait for or to do when the submission of a batch has not ended; none when it has.</summary>
+    internal static string? AdviceOf(SubmissionStanding standing) => standing switch
+    {
+        SubmissionStanding.Recording => "O material ainda está sendo gravado. A amostra só se sorteia quando a gravação terminar.",
+        SubmissionStanding.Interrupted => "A gravação parou no meio, e o lote guarda só parte do material. Rejeite o lote, na revisão da amostra, e envie o arquivo de novo.",
+        _ => null,
+    };
+
+    /// <summary>The mark of the state, bad for a batch whose submission was interrupted.</summary>
+    internal static StateMark.Tone ToneOf(BatchState state, SubmissionStanding standing) => standing == SubmissionStanding.Interrupted ? StateMark.Tone.Bad : ToneOf(state);
 
     /// <summary>The mark of the state, which has its own sign and border besides the colour.</summary>
     internal static StateMark.Tone ToneOf(BatchState state) => state switch

@@ -162,5 +162,6 @@ public sealed class SubmissionPathTests
         _ = services.AddSingleton(_ => new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(new FailingKeySource(kind)).BuildServiceProvider())
             .AddSingleton<IRecognizer>(AnsweringRecognizer.Finding())
             .AddSingleton(provider => SubmissionParts.BatchesOf(provider, Values))
+            .AddSingleton<RunningSubmissions>()
             .AddSingleton(provider => SubmissionParts.ServicesOf(provider, Values));
 }

@@ -105,7 +105,10 @@ public sealed partial class IngestionBatches
         return ReadingAsync(actor, domainId, batchId, cancellationToken);
     }
 
-    /// <summary>Records in the chain that the items of an open batch were sanitized under a version of the list of steps; nothing of the batch itself changes.</summary>
+    /// <summary>
+    /// Records in the chain that the items of an open batch were sanitized under a version of the list of steps, which ends its submission; nothing of the batch itself changes.
+    /// A batch that is no longer open takes no event, and the answer is null.
+    /// </summary>
     /// <param name="batch">The batch, its domain and who submitted the items.</param>
     /// <param name="version">The version of the list of steps the items hold.</param>
     /// <param name="cancellationToken">Cancels the writing.</param>
@@ -121,6 +124,13 @@ public sealed partial class IngestionBatches
     private static async Task<CustodyResult?> SanitizedInAsync(CustodyScope scope, BatchClosing batch, CustodyEvent sanitized, CancellationToken cancellationToken)
     {
         await ContentTransaction.DeclareInScopeAsync(scope, batch.Actor, batch.DomainId, cancellationToken).ConfigureAwait(false);
+
+        // A closing that commits after this reading takes the link of the chain first, so the event collides and the next attempt reads the batch closed.
+        if (await BatchStateReading.ReadAsync(scope, batch.BatchId, cancellationToken).ConfigureAwait(false) is not { State: BatchState.Open })
+        {
+            return null;
+        }
+
         var appended = await CustodyAppend.AppendAsync(scope, sanitized, cancellationToken).ConfigureAwait(false);
         return await CustodyAppend.CommitIfAppendedAsync(scope, appended, cancellationToken).ConfigureAwait(false);
     }
@@ -231,7 +241,7 @@ public sealed partial class IngestionBatches
     private static async Task<CustodyResult?> CloseInAsync(CustodyScope scope, Closing closing, StrongBox<BatchOutcome?> early, CancellationToken cancellationToken)
     {
         await ContentTransaction.DeclareInScopeAsync(scope, closing.Request.Actor, closing.Request.DomainId, cancellationToken).ConfigureAwait(false);
-        if (await BatchStateReading.ClosingRefusalAsync(scope, closing.Request.BatchId, closing.State, cancellationToken).ConfigureAwait(false) is { } refused)
+        if (await BatchStateReading.ClosingRefusalAsync(scope, closing.Request.BatchId, closing.State, closing.Motive, cancellationToken).ConfigureAwait(false) is { } refused)
         {
             early.Value = refused;
             return null;

@@ -53,8 +53,9 @@ public sealed class BatchApprovals
         await ReviewStatements.DeclareDomainAsync(scope, request.ReviewerId, request.DomainId, cancellationToken).ConfigureAwait(false);
         var held = await ReviewStatements.HeldAsync(scope, request.BatchId, cancellationToken).ConfigureAwait(false);
         return BatchReviews.Refusal(held, drawing: false)
+            ?? (held!.Unfinished ? (BatchReviewOutcome?)BatchReviewOutcome.Unfinished : null)
             ?? await ReviewStatements.WithheldOutcomeAsync(scope, request.BatchId, ReviewStatements.WholeSample, cancellationToken).ConfigureAwait(false)
-            ?? (held!.ReviewedPosition < held.Sample!.Count ? BatchReviewOutcome.ReviewIncomplete : null);
+            ?? (held.ReviewedPosition < held.Sample!.Count ? BatchReviewOutcome.ReviewIncomplete : null);
     }
 
     private static async Task<BatchReviewOutcome?> CloseAsync(CustodyScope scope, BatchApproval request, CancellationToken cancellationToken)

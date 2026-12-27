@@ -40,4 +40,7 @@ public sealed record BatchEntry
 
     /// <summary>The form the material came in, the one its format carries, by its code (migration 0055); null for a batch opened before the form was kept.</summary>
     public string? SourceForm { get; init; }
+
+    /// <summary>Whether the batch is open and the chain does not say that its submission ended: it goes on, or it stopped in the middle. False for a batch no submission opened.</summary>
+    public bool Unfinished { get; init; }
 }

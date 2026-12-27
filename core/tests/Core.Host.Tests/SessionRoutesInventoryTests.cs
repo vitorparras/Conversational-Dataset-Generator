@@ -78,6 +78,7 @@ public sealed class SessionRoutesInventoryTests
                 "POST /glossario",
                 "POST /lotes/novo",
                 "POST /lotes/{id:long}/amostra",
+                "POST /lotes/{id:long}/interrompido",
                 "POST /lotes/{id:long}/revisao/aprovar",
                 "POST /lotes/{id:long}/revisao/itens/{place:int}/achado",
                 "POST /lotes/{id:long}/revisao/itens/{place:int}/retido",

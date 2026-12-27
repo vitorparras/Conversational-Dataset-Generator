@@ -1,6 +1,7 @@
 using System.Globalization;
 using Core.Host.Operators;
 using Core.Host.Screens;
+using Core.Host.Submissions;
 using Core.Persistence.Content;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
@@ -30,9 +31,10 @@ internal static class BatchScreensEndpoint
 
     /// <summary>With no database declared there is no batch to list, and the page says it is the host that cannot, as the other screens do.</summary>
     private static async Task<IResult> ListAsync(
-        HttpContext context, [FromServices] BatchRegister? register, [FromServices] DomainListing? listing, [FromServices] OperatorAdministration? staff)
+        HttpContext context, [FromServices] BatchRegister? register, [FromServices] DomainListing? listing, [FromServices] OperatorAdministration? staff,
+        [FromServices] RunningSubmissions? running)
     {
-        if (register is null || listing is null || staff is null)
+        if (register is null || listing is null || staff is null || running is null)
         {
             return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
         }
@@ -43,7 +45,7 @@ internal static class BatchScreensEndpoint
         var page = Math.Clamp(int.TryParse(query[BatchesScreen.PageKey], NumberStyles.None, CultureInfo.InvariantCulture, out var asked) ? asked : 1, 1, BatchListing.LastPage);
         var granted = (context.Features.Get<ScreenReach>() ?? ScreenReach.Nothing).Granted;
         var (rows, any, next) = await BatchListing.PageAsync(
-            register, listing, staff.Registry, granted, (ContentActor.Person(RequestReader.ReaderOf(context)), BatchesScreen.StateOf(state), since, before, page), context.RequestAborted);
+            register, listing, staff.Registry, granted, (ContentActor.Person(RequestReader.ReaderOf(context)), BatchesScreen.StateOf(state), since, before, page, running.Look()), context.RequestAborted);
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(BatchesScreen.Rows)] = rows,

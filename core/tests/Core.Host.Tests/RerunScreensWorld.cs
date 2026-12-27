@@ -68,7 +68,7 @@ internal sealed partial class RerunScreensWorld : IAsyncDisposable
                 .AddSingleton<TimeProvider>(rerun.Clock)
                 .AddSingleton(provider => new OperatorAdministration(
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
-                .AddSingleton(new BatchRegister(source)).AddSingleton(new BatchCounts(source)).AddSingleton(new DomainListing(source))
+                .AddSingleton(new BatchRegister(source)).AddSingleton<RunningSubmissions>().AddSingleton(new BatchCounts(source)).AddSingleton(new DomainListing(source))
                 .AddSingleton<DomainGrants>(new GrantedTo((SubmissionWorld.Domain, [curator, Annotator]), (SubmissionWorld.OtherDomain, [otherCurator, curator]))),
             routes =>
             {

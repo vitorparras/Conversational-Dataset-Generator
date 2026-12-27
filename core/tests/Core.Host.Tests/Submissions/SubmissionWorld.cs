@@ -142,7 +142,7 @@ internal sealed class SubmissionWorld : IAsyncDisposable
 
     internal static SubmissionIntake Intake(
         long maxBytes, OriginConditions conditions, ProtectedContent content, NpgsqlDataSource dataSource, ReplicationRule? replication = null, ITextBoundaries? marking = null,
-        IRecognizer? recognizer = null) =>
+        IRecognizer? recognizer = null, RunningSubmissions? running = null) =>
         new(
             new SubmissionGate(SourceReaders.Default(), maxBytes),
             new FormConference(new TextBoundaries()),
@@ -153,7 +153,8 @@ internal sealed class SubmissionWorld : IAsyncDisposable
             recognizer ?? AnsweringRecognizer.Finding(),
             new Sanitizer(CompositionRoot.StepsOf(), new TextBoundaries()),
             CompositionRoot.SwapOf(),
-            CodebookParts.WithholdingOf(dataSource, content, new TaxonomiesInForce()));
+            CodebookParts.WithholdingOf(dataSource, content, new TaxonomiesInForce()),
+            running ?? new RunningSubmissions());
 
     private static KeyDerivation MarkingDerivation()
     {

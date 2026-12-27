@@ -22,7 +22,7 @@ public sealed class SampleStateRulesTests
     [InlineData(true, true, true, SampleRefusal.AlreadySampled)]
     [InlineData(true, false, false, null)]
     public void DrawingIsRefusedForABatchThatIsNotOpenOrAlreadySampledAndAllowedOtherwise(bool open, bool sampled, bool reviewed, SampleRefusal? expected) =>
-        Assert.Equal(expected, SampleStateRules.Refusal(new SampledBatch(open, sampled, reviewed), drawing: true));
+        Assert.Equal(expected, SampleStateRules.Refusal(new SampledBatch(open, sampled, reviewed, Unfinished: false), drawing: true));
 
     [Theory]
     [InlineData(true, false, false, SampleRefusal.NotSampled)]
@@ -34,5 +34,16 @@ public sealed class SampleStateRulesTests
     [InlineData(false, true, true, SampleRefusal.AlreadyReviewed)]
     [InlineData(false, false, true, SampleRefusal.NotSampled)]
     public void AReviewIsRefusedByTheStateOfTheBatchAndAllowedOnlyWhileTheSampleWaits(bool open, bool sampled, bool reviewed, SampleRefusal? expected) =>
-        Assert.Equal(expected, SampleStateRules.Refusal(new SampledBatch(open, sampled, reviewed), drawing: false));
+        Assert.Equal(expected, SampleStateRules.Refusal(new SampledBatch(open, sampled, reviewed, Unfinished: false), drawing: false));
+
+    [Theory]
+    [InlineData(true, false, SampleRefusal.Unfinished)]
+    [InlineData(true, true, SampleRefusal.AlreadySampled)]
+    [InlineData(false, false, SampleRefusal.NotOpen)]
+    public void DrawingIsRefusedWhileTheSubmissionHasNotEnded(bool open, bool sampled, SampleRefusal expected) =>
+        Assert.Equal(expected, SampleStateRules.Refusal(new SampledBatch(open, sampled, Reviewed: false, Unfinished: true), drawing: true));
+
+    [Fact]
+    public void AReviewOfABatchSampledBeforeItsSubmissionEndedGoesOnSoThatItsFindingCanRejectIt() =>
+        Assert.Null(SampleStateRules.Refusal(new SampledBatch(Open: true, Sampled: true, Reviewed: false, Unfinished: true), drawing: false));
 }

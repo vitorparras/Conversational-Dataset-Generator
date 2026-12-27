@@ -12,6 +12,12 @@ public sealed record GatheredContent
     /// <summary>The material of every item in some file, by its code; its number never leaves.</summary>
     public required IReadOnlyDictionary<string, long> Batches { get; init; }
 
+    /// <summary>
+    /// What the reversal maps say was in the texts, by the code of each item in some file, for the audit alone: no file is made of it. An item without a map has an empty list, and one whose
+    /// map does not open is not here.
+    /// </summary>
+    public IReadOnlyDictionary<string, IReadOnlyCollection<string>> Names { get; init; } = new Dictionary<string, IReadOnlyCollection<string>>();
+
     /// <summary>Every reading of those items and of the materials some item leaves whole of.</summary>
     public required IReadOnlyList<GatheredReading> Readings { get; init; }
 

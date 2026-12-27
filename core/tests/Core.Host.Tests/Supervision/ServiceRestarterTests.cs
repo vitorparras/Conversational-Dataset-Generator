@@ -84,6 +84,40 @@ public sealed class ServiceRestarterTests
     }
 
     [Fact]
+    public async Task SystemTimeSetBackDoesNotHideTheHourUp()
+    {
+        await using var run = await RestarterRun.StartedAsync(StartOutcome.TimedOut, StartOutcome.Started, StartOutcome.Started);
+        run.Lose();
+        await run.PassAsync(Waits[..2], Token);
+        await run.ListensAsync(2, Token);
+
+        run.Clock.CorrectSystemTime(TimeSpan.FromMinutes(-30));
+        run.Clock.Advance(TimeSpan.FromHours(1));
+        run.Lose();
+        await run.PassAsync(Waits[..1], Token);
+        await run.ListensAsync(3, Token);
+
+        Assert.Equal([1, 2, 1], run.Attempts);
+    }
+
+    [Fact]
+    public async Task SystemTimeSetForwardDoesNotCountAsTimeUp()
+    {
+        await using var run = await RestarterRun.StartedAsync(StartOutcome.TimedOut, StartOutcome.Started, StartOutcome.Started);
+        run.Lose();
+        await run.PassAsync(Waits[..2], Token);
+        await run.ListensAsync(2, Token);
+
+        run.Clock.CorrectSystemTime(TimeSpan.FromMinutes(30));
+        run.Clock.Advance(TimeSpan.FromHours(1) - Second);
+        run.Lose();
+        await run.PassAsync(Waits[2..], Token);
+        await run.ListensAsync(3, Token);
+
+        Assert.Equal([1, 2, 3], run.Attempts);
+    }
+
+    [Fact]
     public async Task StoppingTheCoreDoesNotRestart()
     {
         await using var run = await RestarterRun.StartedAsync(StartOutcome.Started);

@@ -24,7 +24,7 @@ internal sealed class RestarterRun : IAsyncDisposable
     {
         outcomes = new(ends);
         loggers = new([Log]);
-        restarter = new(new RestartPlan(LostAsync, RestartAsync, AppendAsync, stopping.Token), Clock, loggers.CreateLogger<ServiceRestarter>());
+        restarter = new(new RestartPlan(LostAsync, RestartAsync, AppendAsync, stopping.Token), Clock, loggers);
     }
 
     public ManualClock Clock { get; } = new();

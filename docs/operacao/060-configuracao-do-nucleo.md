@@ -316,9 +316,10 @@ três tentativas: a primeira 10 s depois da queda, a segunda 1 min depois de a p
 terceira 5 min depois da segunda. Ele para na primeira que dá certo. Durante a tentativa,
 `languageService` é `Restarting`, `restartAttempt` traz o número dela, nulo fora disso, e a tela
 `/estado-do-sistema` mostra "Religando, tentativa 2 de 3". O resultado de cada tentativa, com o
-número, sai no registro e entra na cadeia de custódia. Uma queda nova continua a contagem de onde
-ela parou; depois de uma hora com o serviço de pé, as três tentativas recomeçam. Com o núcleo
-encerrando, nada é religado.
+número, sai no registro e entra na cadeia de custódia. A tentativa interrompida pelo encerramento do
+núcleo não terminou e não entra na cadeia. Uma queda nova continua a contagem de onde ela parou;
+depois de uma hora com o serviço de pé, as três tentativas recomeçam. Com o núcleo encerrando, nada
+é religado.
 
 Esgotadas as três, o registro diz que o serviço não será mais religado, e ele fica indisponível até
 o núcleo ser reiniciado. A saída é encerrar o núcleo e iniciá-lo de novo, como na

@@ -9,6 +9,7 @@ internal sealed class ManualClock : TimeProvider
     private readonly Lock gate = new();
     private readonly List<ManualTimer> timers = [];
     private DateTimeOffset now = new(2026, 11, 1, 12, 0, 0, TimeSpan.Zero);
+    private TimeSpan correction;
 
     /// <summary>How long until the next timer fires; null when no timer waits.</summary>
     public TimeSpan? NextDue
@@ -33,11 +34,30 @@ internal sealed class ManualClock : TimeProvider
         }
     }
 
+    public override long TimestampFrequency => TimeSpan.TicksPerSecond;
+
     public override DateTimeOffset GetUtcNow()
     {
         lock (gate)
         {
-            return now;
+            return now + correction;
+        }
+    }
+
+    public override long GetTimestamp()
+    {
+        lock (gate)
+        {
+            return now.UtcTicks;
+        }
+    }
+
+    /// <summary>Someone corrects the time of the system: only what <see cref="GetUtcNow"/> reads moves, and neither the timers nor the timestamp do.</summary>
+    public void CorrectSystemTime(TimeSpan by)
+    {
+        lock (gate)
+        {
+            correction += by;
         }
     }
 

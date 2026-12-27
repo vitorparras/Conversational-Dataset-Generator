@@ -9,13 +9,21 @@ namespace Core.Host.Supervision;
 /// used are forgotten once the service has stayed up for <see cref="Forgets"/>; when none is left the service stays unavailable until the core is started again. How each attempt ended goes
 /// to the log and to the chain, and a chain that does not take it never holds the next attempt back.
 /// </summary>
-internal sealed class ServiceRestarter(RestartPlan plan, TimeProvider clock, ILogger<ServiceRestarter> logger) : BackgroundService
+internal sealed class ServiceRestarter : BackgroundService
 {
     private static readonly TimeSpan Forgets = TimeSpan.FromHours(1);
     private static readonly TimeSpan[] Waits = [TimeSpan.FromSeconds(10), TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(5)];
 
+    private readonly RestartPlan plan;
+    private readonly TimeProvider clock;
+    private readonly ILoggerFactory loggers;
+
+    internal ServiceRestarter(RestartPlan plan, TimeProvider clock, ILoggerFactory loggers) => (this.plan, this.clock, this.loggers) = (plan, clock, loggers);
+
     /// <summary>How many attempts there are.</summary>
     internal static int Attempts => Waits.Length;
+
+    private ILogger Logger => loggers.CreateLogger<ServiceRestarter>();
 
     /// <summary>The restarter of the root, over the supervisor and the watch the checks left.</summary>
     /// <param name="host">The container of the host.</param>
@@ -32,7 +40,7 @@ internal sealed class ServiceRestarter(RestartPlan plan, TimeProvider clock, ILo
                 startup.GetService<NpgsqlDataSource>() is { } source ? new CustodyChain(source).AppendAsync : null,
                 host.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping),
             host.GetRequiredService<TimeProvider>(),
-            host.GetRequiredService<ILogger<ServiceRestarter>>());
+            host.GetRequiredService<ILoggerFactory>());
     }
 
     /// <inheritdoc />
@@ -45,9 +53,9 @@ internal sealed class ServiceRestarter(RestartPlan plan, TimeProvider clock, ILo
             var used = 0;
             while (true)
             {
-                var up = clock.GetUtcNow();
+                var up = clock.GetTimestamp();
                 await plan.LostAsync(ending.Token);
-                used = await BringBackAsync(clock.GetUtcNow() - up >= Forgets ? 0 : used, ending.Token);
+                used = await BringBackAsync(clock.GetElapsedTime(up) >= Forgets ? 0 : used, ending.Token);
             }
         }
         catch (OperationCanceledException) when (ending.IsCancellationRequested)
@@ -64,7 +72,7 @@ internal sealed class ServiceRestarter(RestartPlan plan, TimeProvider clock, ILo
             await Task.Delay(Waits[used], clock, cancellationToken);
             used++;
             var outcome = await TryAsync(used, cancellationToken);
-            logger.RestartAttempted(outcome == StartOutcome.Started ? LogLevel.Information : LogLevel.Error, used, Attempts, outcome);
+            Logger.RestartAttempted(outcome == StartOutcome.Started ? LogLevel.Information : LogLevel.Error, used, Attempts, outcome);
             await RecordAsync(used, outcome == StartOutcome.Started);
             if (outcome == StartOutcome.Started)
             {
@@ -72,7 +80,7 @@ internal sealed class ServiceRestarter(RestartPlan plan, TimeProvider clock, ILo
             }
         }
 
-        logger.RestartsExhausted(Attempts);
+        Logger.RestartsExhausted(Attempts);
         return used;
     }
 
@@ -85,7 +93,7 @@ internal sealed class ServiceRestarter(RestartPlan plan, TimeProvider clock, ILo
         }
         catch (Exception failure) when (ServingFailure.CanReport(failure) && !(failure is OperationCanceledException && cancellationToken.IsCancellationRequested))
         {
-            logger.RestartBroke(attempt, failure.GetType().Name);
+            Logger.RestartBroke(attempt, failure.GetType().Name);
             return StartOutcome.NotStarted;
         }
     }
@@ -97,12 +105,12 @@ internal sealed class ServiceRestarter(RestartPlan plan, TimeProvider clock, ILo
         {
             if (plan.AppendAsync is { } append && await append(CustodyEvent.LanguageServiceRestart(attempt, back), CancellationToken.None) is { Outcome: not CustodyOutcome.Appended } refused)
             {
-                logger.RestartNotRecorded(attempt, refused.Outcome.ToString());
+                Logger.RestartNotRecorded(attempt, refused.Outcome.ToString());
             }
         }
         catch (Exception failure) when (ServingFailure.CanReport(failure))
         {
-            logger.RestartNotRecorded(attempt, failure.GetType().Name);
+            Logger.RestartNotRecorded(attempt, failure.GetType().Name);
         }
     }
 }

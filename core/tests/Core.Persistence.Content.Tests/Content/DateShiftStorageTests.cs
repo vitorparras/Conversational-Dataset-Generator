@@ -153,6 +153,23 @@ public sealed class DateShiftStorageTests
             (lost.Outcome, lost.Shift, (long)(await world.OwnerInDomainAsync(1, Rows))!, (await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Token)).Shift?.Days));
     }
 
+    [DatabaseFact]
+    public async Task ReadingNeverDrawsAndTellsNoneFromKeptAndFromLost()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        using var withoutTheLabel = SyntheticCustody.Holding(ContentWorld.Labels.Where(label => !label.StartsWith("deslocamento-datas/", StringComparison.Ordinal)));
+
+        var none = await world.DateShifts.ReadAsync(ContentActor.Of(SystemWork.Assignment), 1, Token);
+        var rows = (long)(await world.OwnerInDomainAsync(1, Rows))!;
+        var drawn = await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.Taxonomy), 1, Token);
+        var kept = await world.DateShifts.ReadAsync(ContentActor.Of(SystemWork.Assignment), 1, Token);
+        var lost = await new DateShifts(world.DataSource, withoutTheLabel.Content).ReadAsync(ContentActor.Of(SystemWork.Assignment), 1, Token);
+
+        Assert.Equal((null, 0L), (none, rows));
+        Assert.Equal((DateShiftOutcome.Kept, drawn.Shift!.Days), (kept?.Outcome, kept?.Shift?.Days));
+        Assert.Equal((DateShiftOutcome.Lost, null), (lost?.Outcome, lost?.Shift));
+    }
+
     private static string Hex(string text) => Convert.ToHexStringLower(Encoding.UTF8.GetBytes(text));
 
     private static async Task<(byte[] Shift, ContentKey Key)> StoredAsync(ContentWorld world, int domainId)

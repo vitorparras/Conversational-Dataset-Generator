@@ -52,6 +52,20 @@ public sealed class DateShifts
         }
     }
 
+    /// <summary>The shift the domain holds, or its loss, without ever drawing one; null when it holds none.</summary>
+    /// <param name="actor">Who the shift is read for.</param>
+    /// <param name="domainId">The domain whose shift it is.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public async Task<DateShiftReading?> ReadAsync(ContentActor actor, int domainId, CancellationToken cancellationToken)
+    {
+        var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            var stored = await StoredAsync(transaction, domainId, cancellationToken).ConfigureAwait(false);
+            return stored.Held ? DateShiftRule.Establish(stored) : null;
+        }
+    }
+
     private async Task KeepAsync(ContentTransaction transaction, int domainId, DateShift drawn, CancellationToken cancellationToken)
     {
         using var sealing = protectedContent.Begin(ContentColumns.DateShiftKey, domainId);

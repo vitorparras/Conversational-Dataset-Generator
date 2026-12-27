@@ -132,7 +132,7 @@ internal static class CompositionRoot
     /// <summary>What would leave of a campaign, under the conditions and the limits of the configuration; none with no database.</summary>
     internal static void AddReleasing(IServiceCollection services, IReadOnlyDictionary<string, string> values) =>
         _ = services.AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
-            ? new ReleaseSelections(source, AdmissionConfiguration.Conditions(values).Names, domain => ReleaseConfiguration.Floors(values, domain))
+            ? new ReleaseSelections(source, new DomainShifts(source, provider.GetRequiredService<ServiceProvider>().GetRequiredService<IMasterKeySource>()), AdmissionConfiguration.Conditions(values).Names, domain => ReleaseConfiguration.Floors(values, domain))
             : null!);
 
     /// <summary>The desk of the readings, over the queue of each person; none with no database.</summary>
@@ -205,6 +205,7 @@ internal static class CompositionRoot
     internal static Persistence.Content.Glossary.GlossaryChecking GlossaryCheckingOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content, ExampleCheckOf(source, content));
     internal static Persistence.Content.Glossary.ExampleWithholding ExampleWithholdingOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content);
     internal static Persistence.Content.Glossary.GlossaryDoubts DoubtsOf(NpgsqlDataSource source, ProtectedContent content, TimeProvider time) => new(source, content, time);
+    internal static Persistence.Content.Dating.DateShifts ShiftsOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content);
     internal static MaterialReader MaterialReaderOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content);
     internal static Persistence.Content.Writing.PseudonymizedReplacement ReplacementOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content, new TextBoundaries().CodePoints);
     internal static Persistence.Ingestion.SampleTextReader SampleTextOf(NpgsqlDataSource source, MasterKeyReading reading, IReadOnlySet<string> known) => new(source, ContentOf(reading, known));
@@ -335,6 +336,7 @@ internal static class CompositionRoot
             .AddHostedService(provider => new SealSendingService(provider))
             .AddHostedService(provider => new ConfigurationInForce(provider))
             .AddHostedService(provider => new GlossaryCheckService(provider))
+            .AddHostedService(DateShiftDrawing.Of)
             .AddHostedService(provider => new RerunService(provider, new SanitizationRerun(new Sanitizer(StepsOf(), new TextBoundaries()))));
         _ = builder.Services.AddSingleton(provider => provider.GetService<ServiceProvider>()?.GetService<TaxonomiesInForce>() ?? new TaxonomiesInForce());
         _ = builder.Services.AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source ? new DomainListing(source) : null!)

@@ -1,8 +1,9 @@
 namespace Core.Agreement;
 
 /// <summary>The items that enter the measures, each with its readings, and the count of what stayed out.</summary>
-internal sealed record MeasuredItems(AgreementBase Base, IReadOnlyList<IReadOnlyList<ItemReading>> Items)
+public sealed record MeasuredItems(AgreementBase Base, IReadOnlyList<IReadOnlyList<ItemReading>> Items)
 {
+    /// <exception cref="ArgumentException">A person reads an item twice, the readings of an item name different first occurrences, or a principal is missing from a decision, present without one or out of its categories.</exception>
     public static MeasuredItems Select(IReadOnlyCollection<ItemReading> readings, ReplicatedCounting counting)
     {
         var items = readings.Where(reading => reading.Item is not null).GroupBy(reading => reading.Item).Select(item => item.ToList()).ToList();

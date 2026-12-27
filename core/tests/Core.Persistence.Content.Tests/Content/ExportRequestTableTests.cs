@@ -33,6 +33,26 @@ public sealed class ExportRequestTableTests
         Assert.Equal((CustodyStatements.ReversalSqlState, "export_request_by_the_curation"), (refused.SqlState, refused.ConstraintName));
     }
 
+    [DatabaseFact]
+    public async Task RequestWrittenByTheSystemIsRefused()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+
+        var refused = await RefusedAsync(world, ContentActor.Of(SystemWork.GuaranteeCheck), Insert, Values(await ClosedCampaignAsync(world)));
+
+        Assert.Equal((CustodyStatements.ReversalSqlState, "export_request_by_the_curation"), (refused.SqlState, refused.ConstraintName));
+    }
+
+    [DatabaseFact]
+    public async Task DescriptionOfTheTableSaysWhyThePurposeIsTheOneOfTheRawText()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+
+        var description = (string?)await world.ScalarAsync("SELECT pg_catalog.obj_description('content.export_request'::regclass, 'pg_class')");
+
+        Assert.Contains("under the purpose of the raw text because the purposes are a closed list", description, StringComparison.Ordinal);
+    }
+
     [DatabaseTheory]
     [InlineData("Restrito a zqx", null, null, "export_request_condition")]
     [InlineData(null, "zqx-destino", null, "export_request_digest_form")]

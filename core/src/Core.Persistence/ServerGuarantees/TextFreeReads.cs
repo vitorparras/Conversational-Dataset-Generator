@@ -12,14 +12,16 @@ namespace Core.Persistence.ServerGuarantees;
 /// </summary>
 internal static class TextFreeReads
 {
-    /// <summary>The words that open a parenthesis with nothing hidden behind it; a function whose name is not one of them may read the table itself.</summary>
-    private const string Opening =
-        "AND|ANY|ARRAY|AS|COALESCE|CONFLICT|EXISTS|EXTRACT|FILTER|IN|JOIN|LATERAL|NOT|NULLIF|OVER|count|greatest|max|split_part|unnest";
+    /// <summary>
+    /// The words that open a parenthesis with nothing hidden behind it. A function whose name is not one of them may read the table itself, and FROM
+    /// and JOIN open one only for a SELECT, since a join in parentheses can be given another name and taken whole by it.
+    /// </summary>
+    private const string Opening = "AND|ANY|AS|COALESCE|CONFLICT|EXTRACT|FILTER|IN|NOT|NULLIF|OVER|count|greatest|max|split_part|unnest";
 
     /// <summary>What hides what a query takes: a comment, a quoted name, every column at once, a join or columns given another name, a view, or a function that is not one of the server's own.</summary>
     private const string Unread =
-        @"--|""|(?<!\()\*|\b(?:NATURAL|TABLE)\b|_to_xml|\bpublic\.(?!custody_event\b)|\((?!\s*SELECT\b)[^()]*\bJOIN\b|\bcontent\.\w+\s+AS\s+\w+\s*\("
-        + @"|(?<!INTO )\b(?!pg_catalog\.)\w+\.\w+\s*\(|(?<![\w.])(?<!AS )(?!(?:" + Opening + @")\b)[^\W\d]\w*\s*\(";
+        @"--|""|(?<!\()\*|\b(?:NATURAL|TABLE)\b|_to_xml|\bpublic\.(?!custody_event\b)|,\s*\((?!SELECT\b)[^;]*\bJOIN\b|\bcontent\.\w+\s+AS\s+\w+\s*\("
+        + @"|(?<!INTO )\b(?!pg_catalog\.)\w+\.\w+\s*\(|(?<![\w.])(?<!AS )(?!(?:" + Opening + @")\b)[^\W\d]\w*\s*\((?!SELECT\b)";
 
     private static readonly Regex Hidden = Of(Unread);
 
@@ -54,11 +56,11 @@ internal static class TextFreeReads
                 .All(alias => TakesOnlyClearColumns(table, alias, source.Replace(rest, string.Empty)));
     }
 
-    /// <summary>Whether every use of the alias names a column kept in clear or a key; the alias alone is the whole row.</summary>
+    /// <summary>Whether every use of the alias names a column kept in clear or a key, once no text is named in the query; the alias alone is the whole row.</summary>
     private static bool TakesOnlyClearColumns(string table, string alias, string query) =>
         Of($@"\b{alias}\b(?:\.(?<column>\w+))?").Matches(query).Select(match => match.Groups["column"].Value)
             .All(name => ContentColumns.Clear.Any(column => column.Table == table && Same(column.Name, name))
-                || ContentColumns.Protected.Any(column => column.Table == table && IsKey(column) && Same(column.Name, name)));
+                || ContentColumns.Protected.Any(column => column.Table == table && Same(column.Name, name)));
 
     private static bool IsKey(ProtectedColumn column) => column.Name == ContentColumns.ItemKey.Name;
 

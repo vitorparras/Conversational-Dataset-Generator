@@ -128,6 +128,9 @@ public sealed class TextFreeReadsTests
     [InlineData("SELECT t.id, m.id FROM content.item_text AS t JOIN content.reversal_map AS m ON m.item_id = t.id")]
     [InlineData("SELECT t.dek_epoch, t.DEK_WRAPPED FROM content.item_text t")]
     [InlineData("select T.Position from content.item_text as t")]
+    [InlineData("SELECT t.id FROM content.item_text t WHERE t.position IN (1, 2)")]
+    [InlineData("SELECT t.id FROM content.item_text t WHERE t.id IN (SELECT a.item_id FROM content.annotation a JOIN content.ingestion_batch b ON b.id = a.batch_id)")]
+    [InlineData("SELECT t.id FROM content.item_text t, (SELECT 1 AS one) o JOIN content.ingestion_batch b ON b.id = o.one")]
     public void QueryThatTakesOnlyWhatIsKeptInClearOrAKeyTakesNoText(string query) => Assert.True(TextFreeReads.TakesNoText("item_text", query));
 
     [Theory]
@@ -154,6 +157,10 @@ public sealed class TextFreeReadsTests
     [InlineData("SELECT w.b FROM (content.item_text CROSS JOIN content.ingestion_batch) AS w(a, b)")]
     [InlineData("SELECT pg_catalog.to_jsonb(w) FROM (content.item_text t JOIN content.ingestion_batch b ON b.id = t.batch_id) AS w")]
     [InlineData("SELECT pg_catalog.to_jsonb(w) FROM (chosen JOIN content.item_text t ON t.id = chosen.id) AS w")]
+    [InlineData("SELECT w.b FROM content.ingestion_batch g LEFT JOIN (unnest(@items::bigint[]) AS i (id) JOIN content.item_text t ON t.id = i.id) AS w (a, b) ON w.a = g.id")]
+    [InlineData("SELECT w FROM content.ingestion_batch g CROSS JOIN ((SELECT 1 AS one) AS o CROSS JOIN content.item_text) AS w")]
+    [InlineData("SELECT pg_catalog.to_jsonb(w) FROM content.ingestion_batch g, ((SELECT a.item_id FROM content.annotation a) AS c JOIN content.item_text t ON t.id = c.item_id) AS w")]
+    [InlineData("SELECT _text_of (t.id) FROM content.item_text t")]
     [InlineData("SELECT pg_catalog.table_to_xml('content.item_text', true, false, '') FROM content.item_text t")]
     [InlineData("SELECT TEXT_OF(t.id) FROM content.item_text t")]
     [InlineData("SELECT public.text_of(t.id) FROM content.item_text t")]

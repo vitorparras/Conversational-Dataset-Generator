@@ -36,18 +36,34 @@ public sealed class ResidueAuditCostTests
     [Fact]
     public void MoreNamesCostNoMoreReading() => Assert.Equal(Work("zqxana ", 500, names: 1), Work("zqxana ", 500, names: 1_000));
 
+    /// <summary>The messages of a conversation share its names, which are read no more for a thousand messages than for one.</summary>
+    [Fact]
+    public void MoreMessagesOfAConversationCostNoMoreReadingOfItsNames()
+    {
+        var one = NamesRead(1);
+
+        Assert.InRange(one, 1, long.MaxValue);
+        Assert.Equal(one, NamesRead(1_000));
+
+        static long NamesRead(int messages)
+        {
+            IReadOnlyCollection<string> names = [Name, "Vruxo"];
+            return Asked(Named with { Names = Enumerable.Range(0, messages).ToDictionary(at => $"ZQX{at}", _ => names) });
+        }
+    }
+
     /// <summary>How many code points and words are asked for to audit the unit repeated as many times as the length; what reading the names costs is left out.</summary>
     private static long Work(string unit, int length, int names = 1_000)
     {
         var knowledge = Named with { Names = new Dictionary<string, IReadOnlyCollection<string>> { [Item] = [Name, .. Enumerable.Range(1_000, names).Select(at => $"Zqxana Qz{at}")] } };
-        return Asked(Items(string.Concat(Enumerable.Repeat(unit, length)))) - Asked();
+        return Asked(knowledge, Items(string.Concat(Enumerable.Repeat(unit, length)))) - Asked(knowledge);
+    }
 
-        long Asked(params AuditedFile[] files)
-        {
-            var tally = new Tally();
-            _ = new ResidueAudit(new CountedForms(new ResidueForms(new CountedBoundaries(tally)), tally), new TextBoundaries()).Find(files, knowledge);
-            return tally.Asked;
-        }
+    private static long Asked(AuditKnowledge knowledge, params AuditedFile[] files)
+    {
+        var tally = new Tally();
+        _ = new ResidueAudit(new CountedForms(new ResidueForms(new CountedBoundaries(tally)), tally), new TextBoundaries()).Find(files, knowledge);
+        return tally.Asked;
     }
 
     private sealed class Tally

@@ -32,26 +32,32 @@ public sealed class ResidueAudit
     {
         ArgumentNullException.ThrowIfNull(files);
         ArgumentNullException.ThrowIfNull(knowledge);
-        var everyone = new NameIndex(knowledge.Names.Values.SelectMany(names => names).Select(forms.Words));
-        var byCode = knowledge.Names.ToDictionary(pair => pair.Key, pair => new NameIndex(pair.Value.Select(forms.Words)), StringComparer.Ordinal);
+        // The messages of a conversation come with one and the same set of names: an index for each would grow as the messages times the names.
+        var indexes = new Dictionary<IReadOnlyCollection<string>, NameIndex>(ReferenceEqualityComparer.Instance);
+        foreach (var names in knowledge.Names.Values.Where(names => !indexes.ContainsKey(names)))
+        {
+            indexes.Add(names, new NameIndex(names.Select(forms.Words)));
+        }
+
+        var everyone = new NameIndex(indexes.Keys.SelectMany(names => names).Select(forms.Words));
         var released = knowledge.Released.ToHashSet();
         var synthetic = DatasetSanitizationFile.Of().Content;
         List<AuditedText> texts =
         [
             .. files.Where(file => !file.Content.Span.SequenceEqual(synthetic.Span)).SelectMany(AuditedTexts.Of)
-                .Where(text => !byCode.ContainsKey(text.Text) && !IsInstant(text.Text))
+                .Where(text => !knowledge.Names.ContainsKey(text.Text) && !IsInstant(text.Text))
         ];
         List<ResidueFinding> findings = [];
         foreach (var text in texts)
         {
             // A record of no known conversation answers for every name; one whose code no names came for is told as unchecked besides.
-            var names = text.Code is { } code && byCode.TryGetValue(code, out var own) ? own : everyone;
+            var names = text.Code is { } code && knowledge.Names.TryGetValue(code, out var own) ? indexes[own] : everyone;
             var words = forms.Words(text.Text);
             var spans = forms.Find(text.Text).Concat(names.Find(words).Union(Suspicions(knowledge.Suspected.GetValueOrDefault(text.Text) ?? [], words)));
             findings.AddRange(Weighed(text, spans, released));
         }
 
-        var uncheckedRecords = texts.Where(text => text.Code is { } code && !byCode.ContainsKey(code)).Select(text => new UncheckedRecord(text.File, text.Record)).Distinct();
+        var uncheckedRecords = texts.Where(text => text.Code is { } code && !knowledge.Names.ContainsKey(code)).Select(text => new UncheckedRecord(text.File, text.Record)).Distinct();
         return new ResidueReport(findings, [.. uncheckedRecords], texts.Count(text => !knowledge.Suspected.ContainsKey(text.Text)));
     }
 

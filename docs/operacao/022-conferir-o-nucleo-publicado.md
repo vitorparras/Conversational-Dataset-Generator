@@ -38,7 +38,8 @@ rota POST /analysis '{"text":"texto de teste","language":"pt"}'
 
 `pid` imprime os PIDs que casam com o padrão; o `[s]` e o `^` impedem que o próprio shell case. O
 núcleo é `pid '^./Core[.]Host'` (SIGTERM, em 023), e o serviço, `pid 'language_[s]ervice'`. O
-`/status` demora a mudar, até 30 s:
+núcleo religa o serviço 10 s depois da queda ([060](060-configuracao-do-nucleo.md)); rode o bloco
+inteiro de uma vez, para ler a recusa antes disso:
 
 ```
 . /tmp/f.sh

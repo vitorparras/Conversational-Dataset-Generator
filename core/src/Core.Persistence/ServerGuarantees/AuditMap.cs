@@ -100,6 +100,8 @@ public static class AuditMap
         [CustodyStep.ExampleWithheld] = "a retirada do exemplo grava uma linha em tabela que o mapa não compara: a cadeia guarda o evento da retirada",
         [CustodyStep.TaxonomyExamplesChecked] = "a conferência da versão que volta a valer não cria linha nenhuma: grava só o evento na cadeia",
         [CustodyStep.OpinionIssued] = "o parecer grava uma linha em tabela que o mapa não compara: a cadeia guarda o evento do parecer",
+        [CustodyStep.LanguageServiceRestarted] = "a religação do serviço de linguagem não cria linha nenhuma: grava só o evento na cadeia",
+        [CustodyStep.LanguageServiceNotRestarted] = "a tentativa que não religou o serviço de linguagem não cria linha nenhuma: grava só o evento na cadeia",
         [CustodyStep.FreeTextConfirmed] = "a confirmação do texto acompanha a linha do verbete ou do critério, em tabela que o mapa não compara: a cadeia guarda o evento",
         [CustodyStep.MetricsRead] = "a leitura das contagens e das medições é um SELECT em tabelas de conteúdo, sem nenhum texto do acervo: a cadeia guarda o evento da leitura",
     };

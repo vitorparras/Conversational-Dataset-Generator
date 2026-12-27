@@ -24,6 +24,7 @@ internal static class SystemState
             Ready: report.Ready && service is null or ServiceState.Available,
             Recognizer: recognizer,
             LanguageService: service,
+            RestartAttempt: service is ServiceState.Restarting ? watch.Attempt : null,
             CheckedAt: report.CheckedAt,
             Checks: report.Results,
             Installation: installation,

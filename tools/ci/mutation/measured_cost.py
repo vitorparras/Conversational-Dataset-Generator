@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from .mutation_cost import Cost
 from .seconds_content import CONTENT
+from .seconds_core_ingestion import CORE_INGESTION
 from .seconds_ingestion import INGESTION
 from .seconds_people import PEOPLE
 
@@ -24,6 +25,7 @@ UNLISTED = 10
 #: changes its declaration, or no longer holds that many pieces, the test of the table fails until
 #: its entry is mended.
 MEASURED: dict[str, dict[str, dict[str, int | tuple[int, ...]]]] = {
+    "Core.Ingestion": CORE_INGESTION,
     "Core.Persistence.Content": CONTENT,
     "Core.Persistence.Ingestion": INGESTION,
     "Core.Persistence.People": PEOPLE,

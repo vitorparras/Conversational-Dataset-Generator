@@ -1,8 +1,9 @@
 """The spaCy recognizer: the label map, code point offsets, the model version and the real model."""
 
+import json
 import threading
 import time
-from collections.abc import Iterable, Iterator
+from collections.abc import Callable, Iterable, Iterator
 from http import HTTPStatus
 from typing import cast
 
@@ -15,6 +16,7 @@ from spacy.tokens import Doc
 from language_service.app import create_app, load_recognizer
 from language_service.recognizers.base import Occurrence, Recognizer
 from language_service.recognizers.spacy_recognizer import SpacyRecognizer, occurrences_of
+from support.contract_fixtures import fixture_directory
 from support.synthetic import ANALYZE_BODY, SECRET, SECRET_HEADER
 
 # One code point before the names, two UTF-16 units: an offset counted in units is off by one.
@@ -34,6 +36,12 @@ SENTENCES = [
     "Ela respondeu: «PESSOA_N não está em CIDADE_O.»",
     "No bairro BAIRRO_P, PESSOA_Q fundou a ORG_R em março.",
 ]
+
+# Synthetic texts and the kinds the model finds in each, which the core replays with no service.
+MEASURED = json.loads(
+    (fixture_directory().parent / "free-text" / "measured-names.json").read_text(encoding="utf-8")
+)
+MEASURED_TEXTS: list[str] = [case["text"] for case in MEASURED["texts"]]
 
 
 def _doc() -> Doc:
@@ -102,6 +110,54 @@ def test_the_service_with_the_model_finds_a_person_and_a_place(recognizer: Recog
     assert response.status_code == HTTPStatus.OK
     assert {occurrence["kind"] for occurrence in body["occurrences"]} == {"PERSON", "LOCATION"}
     assert body["model_version"] == "pt_core_news_md@3.8.0"
+
+
+def test_the_answers_the_core_replays_are_those_of_the_installed_model(
+    recognizer: Recognizer,
+) -> None:
+    found = recognizer.recognize(MEASURED_TEXTS, "pt")
+
+    assert recognizer.model_version == MEASURED["model"]
+    assert [
+        {**case, "found": [occurrence.kind for occurrence in occurrences]}
+        for case, occurrences in zip(MEASURED["texts"], found, strict=True)
+    ] == MEASURED["texts"]
+
+
+def _stopped_and_missed(stops: Iterable[bool]) -> tuple[int, int]:
+    """How many texts with no name are stopped, and how many with a name are not."""
+    named = [case["kind"].endswith("name") for case in MEASURED["texts"]]
+    pairs = list(zip(named, stops, strict=True))
+    return pairs.count((False, True)), pairs.count((True, False))
+
+
+def _as_sentence(text: str) -> str:
+    return f"{text[0].upper()}{text[1:]}."
+
+
+@pytest.mark.parametrize(
+    ("rewrite", "measured"),
+    [(str.title, (28, 6)), (str.lower, (22, 9)), (_as_sentence, (24, 6))],
+)
+def test_asking_again_with_the_text_rewritten_misses_fewer_names_and_stops_more_texts(
+    recognizer: Recognizer, rewrite: Callable[[str], str], measured: tuple[int, int]
+) -> None:
+    again = recognizer.recognize([rewrite(text) for text in MEASURED_TEXTS], "pt")
+
+    either = [
+        bool(case["found"] or found) for case, found in zip(MEASURED["texts"], again, strict=True)
+    ]
+    assert _stopped_and_missed(bool(case["found"]) for case in MEASURED["texts"]) == (19, 12)
+    assert _stopped_and_missed(either) == measured
+
+
+def test_keeping_only_proper_nouns_stops_fewer_texts_and_misses_more_names(
+    recognizer: Recognizer,
+) -> None:
+    found = recognizer.recognize(MEASURED_TEXTS, "pt")
+
+    proper = [any(one.part_of_speech == "PROPN" for one in occurrences) for occurrences in found]
+    assert _stopped_and_missed(proper) == (9, 30)
 
 
 class _CountingModel:

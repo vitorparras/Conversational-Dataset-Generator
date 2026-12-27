@@ -1,6 +1,6 @@
 # 010 — Validação
 
-> Descrição. 2026-12-10.
+> Descrição. 2026-12-27.
 
 O que já se mediu da qualidade da ferramenta, o que cada dado prova e o que ninguém validou. Esta
 página não mede nada: cada número vem do registro que ela cita.
@@ -31,11 +31,41 @@ regra está em `MentionLinkedToAnAuthorGetsTheAuthorMarker` e `NicknameOfAnAutho
 O dado vale para um modelo que não foi treinado em pt, numa máquina, num dia. Não diz quanto
 acertaria um modelo treinado em pt, nem quanto acerta a regra por nome.
 
+**Conferência de nome no texto livre.** O que a curadoria escreve passa pelo `FreeTextCheck`, que
+pede confirmação quando o serviço acha nome ou quando há identificador. O conjunto
+`core/tests/fixtures/free-text/measured-names.json` tem 84 textos sintéticos e a resposta do
+`pt_core_news_md@3.8.0` a cada um.
+
+| Texto | Pede confirmação | Resultado |
+|---|---|---|
+| Sigla inventada, sem nome | 7 de 12 | 7 barrados à toa |
+| Gíria, sem nome | 7 de 12 | 7 barrados à toa |
+| Código, sem nome | 5 de 12 | 5 barrados à toa |
+| Nome inventado em maiúscula | 18 de 24 | 6 passam |
+| Nome inventado em minúscula | 18 de 24 | 6 passam |
+
+A regra fica como está, porque nenhum ajuste medido melhora os dois lados:
+
+| Regra | Barrados à toa, de 36 | Nomes que passam, de 48 |
+|---|---|---|
+| Como está | 19 | 12 |
+| Perguntar também com iniciais maiúsculas | 28 | 6 |
+| Perguntar também em minúsculas | 22 | 9 |
+| Perguntar também como frase, com maiúscula e ponto | 24 | 6 |
+| Contar só o que o modelo lê como nome próprio | 9 | 30 |
+
+Barrar à toa custa uma confirmação, e nada se perde. Nome que passa não gera aviso: "zqx nav 7" é
+barrado e "texto zqx nav" passa. Por isso a conferência ajuda quem escreve e não garante texto sem
+nome. `FreeTextCheckMeasureTests` refaz as contas da regra com as respostas gravadas, sem o
+serviço; `language-service/tests/unit/test_spacy_recognizer.py` confere as respostas com o modelo
+instalado e refaz as contas dos ajustes. Trocado o modelo, grava-se a resposta nova e refaz-se a
+conta. Nome inventado não diz quanto a conferência acerta com nome real.
+
 ## O que não foi validado
 
 - **Reconhecimento de nome.** O serviço acha pessoa, lugar e organização pelo spaCy pt, e a medição
   dele ([003](../historico/003-medicao-do-modelo.md)) é de disco, memória e tempo, não de acerto.
-  Quantos nomes ele acha em pt-BR ninguém mediu.
+  Quantos nomes reais ele acha em pt-BR ninguém mediu; a medida acima usa só nome inventado.
 - **A regra por nome.** Os testes fixam o comportamento caso a caso; a regra não foi medida contra
   o corpus ouro da correferência, e a ferramenta da medição só carrega o Stanza
   (`language-service/tools/measure_coreference.py`, linha 29).

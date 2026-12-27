@@ -109,13 +109,22 @@ internal static class OpaqueStorage
     /// <summary>The key of the term of a doubt.</summary>
     public const string DoubtKey = "content.glossary_doubt.dek_wrapped";
 
+    /// <summary>The column of who receives what is exported.</summary>
+    public const string ExportRecipient = "content.export_request.recipient";
+
+    /// <summary>The column of the reference of the contract an export is asked for under.</summary>
+    public const string ExportContract = "content.export_request.contract";
+
+    /// <summary>The key of the recipient and of the contract of a request to export.</summary>
+    public const string ExportRequestKey = "content.export_request.dek_wrapped";
+
     private static readonly string[] Seedable =
     [
         RawText, SanitizedText, SanitizationTrail, Occurrences, PseudonymizedText, Entries, Origin, RequestText, CriterionQuestion, CriterionDecision, CriterionReason,
-        GlossaryTerm, GlossaryMeaning, GlossaryContext, GlossaryExample, GlossaryCommonMeaning, GlossaryDistinction, DoubtTerm,
+        GlossaryTerm, GlossaryMeaning, GlossaryContext, GlossaryExample, GlossaryCommonMeaning, GlossaryDistinction, DoubtTerm, ExportRecipient, ExportContract,
     ];
 
-    private static readonly string[] KeyColumns = [ItemKey, MapKey, OriginKey, DateShiftKey, RequestKey, CriterionKey, GlossaryKey, DoubtKey];
+    private static readonly string[] KeyColumns = [ItemKey, MapKey, OriginKey, DateShiftKey, RequestKey, CriterionKey, GlossaryKey, DoubtKey, ExportRequestKey];
 
     /// <summary>
     /// The columns whose value is drawn, not chosen, so no text of the seeding can be searched for in them: a few digits would be found by chance anywhere in a copy. They are
@@ -189,6 +198,7 @@ internal static class OpaqueStorage
         Assert.Equal(GlossaryOutcome.Recorded, (await world.Glossary.RecordAsync(1, 3, entry, TestContext.Current.CancellationToken)).Outcome);
         await SeededAssignments.EveryoneAsync(world.Database, 1);
         _ = await world.RaiseDoubtAsync(texts[DoubtTerm], item);
+        _ = await SeededExportRequests.AskAsync(world, texts[ExportRecipient], texts[ExportContract]);
         Assert.Equal(DateShiftOutcome.Kept, (await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, TestContext.Current.CancellationToken)).Outcome);
         await AssertEveryMarkedColumnHoldsSomethingAsync(world, marked);
         return new Material(texts, marker) { Keys = await KeysInClearAsync(world), SeededFrom = seededFrom };

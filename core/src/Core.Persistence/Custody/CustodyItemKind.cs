@@ -71,4 +71,7 @@ public enum CustodyItemKind
 
     /// <summary>The language service, by the number of the attempt to start it again.</summary>
     LanguageService,
+
+    /// <summary>A request to export the set of a campaign, by its identifier: what its asking is about.</summary>
+    ExportRequest,
 }

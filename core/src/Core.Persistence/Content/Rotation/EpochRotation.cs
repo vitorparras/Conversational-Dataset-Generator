@@ -24,6 +24,7 @@ public sealed class EpochRotation
     private static readonly Table Criteria = new(ContentQueries.ReadOlderCriterionKeys, ContentQueries.RewrapCriterionKey);
     private static readonly Table Glossary = new(ContentQueries.ReadOlderGlossaryKeys, ContentQueries.RewrapGlossaryKey);
     private static readonly Table Doubts = new(ContentQueries.ReadOlderDoubtKeys, ContentQueries.RewrapDoubtKey);
+    private static readonly Table Exports = new(ContentQueries.ReadOlderExportRequestKeys, ContentQueries.RewrapExportRequestKey);
 
     private readonly NpgsqlDataSource dataSource;
     private readonly ItemKeys keys;
@@ -62,6 +63,7 @@ public sealed class EpochRotation
                 rewrapped += await RewrapAsync(transaction, Criteria, recorded, cancellationToken).ConfigureAwait(false);
                 rewrapped += await RewrapAsync(transaction, Glossary, recorded, cancellationToken).ConfigureAwait(false);
                 rewrapped += await RewrapAsync(transaction, Doubts, recorded, cancellationToken).ConfigureAwait(false);
+                rewrapped += await RewrapAsync(transaction, Exports, recorded, cancellationToken).ConfigureAwait(false);
             }
 
             await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);

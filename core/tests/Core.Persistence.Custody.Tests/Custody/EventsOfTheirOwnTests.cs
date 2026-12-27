@@ -24,7 +24,7 @@ public sealed class EventsOfTheirOwnTests
         CustodyStep.DivergenceOpened, CustodyStep.DivergenceResolved,
         CustodyStep.MeasurementRecorded, CustodyStep.ExampleWithheld, CustodyStep.TaxonomyExamplesChecked, CustodyStep.OpinionIssued,
         CustodyStep.LanguageServiceRestarted, CustodyStep.LanguageServiceNotRestarted,
-        CustodyStep.DateShiftDrawn
+        CustodyStep.DateShiftDrawn, CustodyStep.ExportRequested
     ];
 
     public static TheoryData<CustodyStep> EveryStep => [.. Enum.GetValues<CustodyStep>()];

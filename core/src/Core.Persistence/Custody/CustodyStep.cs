@@ -265,4 +265,7 @@ public enum CustodyStep
 
     /// <summary>The shift of the dates of a domain was drawn and kept: by the system, about the domain, with nothing of the shift.</summary>
     DateShiftDrawn,
+
+    /// <summary>An export was asked for; the item is the request, and the reference the campaign, how many items leave and stay out and the digest of the set, never who receives it nor the contract.</summary>
+    ExportRequested,
 }

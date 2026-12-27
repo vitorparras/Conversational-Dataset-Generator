@@ -37,13 +37,13 @@ public enum ClearKind
     /// <summary>Whole numbers the table checks are not negative, one for each step of a sanitization, how many edits it made and never a position, or one for each count a measurement is weighed by.</summary>
     Counts = 9,
 
-    /// <summary>A yes or no about the row: whether the marker of an item stands for an author.</summary>
+    /// <summary>A yes or no about the row: whether the marker of an item stands for an author, or whether a request to export leaves out what is stricter than its contract.</summary>
     Flag = 3,
 
     /// <summary>A day of the calendar, with no hour: the one a campaign stops on.</summary>
     Day = 10,
 
-    /// <summary>The results of a measurement, or an opinion on the set of a campaign: names of measures, codes and numbers in one text without a space or an accent, which the table checks by form.</summary>
+    /// <summary>The results of a measurement, an opinion on the set of a campaign or the counts of a request to export: names of measures, codes and numbers in one text without a space or an accent, which the table checks by form.</summary>
     Measures = 11,
 
     /// <summary>The file of a version of the taxonomy, written by who keeps the installation and never taken from the material, which the table checks against the digest beside it.</summary>

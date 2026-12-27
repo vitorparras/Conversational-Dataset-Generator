@@ -7,7 +7,7 @@ public sealed class ProtectedColumnQueryTests
 {
     private static readonly HashSet<string> Columns = new(
         ["raw_text", "sanitized_text", "sanitization_trail", "occurrences", "entries", "dek_wrapped", "origin", "shift", "pseudonymized_text", "justification", "question", "decision", "rationale",
-            "term", "meaning", "usage_context", "example", "common_meaning", "distinction"], StringComparer.Ordinal);
+            "term", "meaning", "usage_context", "example", "common_meaning", "distinction", "recipient", "contract"], StringComparer.Ordinal);
 
     [Fact]
     public void ProductionFiltersAndOrdersByNoProtectedColumn()

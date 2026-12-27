@@ -1,0 +1,51 @@
+using Core.Persistence.Content.Campaigning;
+using Core.Persistence.Content.Exporting;
+using Core.Persistence.Tests.Fixtures;
+
+namespace Core.Persistence.Tests.ServerGuarantees;
+
+/// <summary>The copy carries the request to export, still sealed, and the load of the restore puts it back as the copy has it, after the campaign it is of.</summary>
+[Trait("Category", "Database")]
+public sealed class RestoredExportRequestTests
+{
+    [DatabaseFact]
+    public async Task CopyAndRestoreCarryTheRequest()
+    {
+        await using var copied = await CopiedWorld.CreateAsync(seed: AskedAsync);
+
+        await using var restored = await RestoredCopy.LoadAsync(copied);
+
+        const string Rows = "SELECT string_agg(to_jsonb(t)::text, E'\\n' ORDER BY id) FROM content.export_request t";
+        var source = Assert.IsType<string>(await FidelityWorld.InSystemScopeAsync(copied.World.DataSource, 1, Rows));
+        var written = Assert.Single(await File.ReadAllLinesAsync(Path.Combine(copied.Folder, "content.export_request.jsonl"), TestContext.Current.CancellationToken));
+        Assert.DoesNotContain("zqx-quem-recebe", written, StringComparison.Ordinal);
+        Assert.Equal(source, (string?)await FidelityWorld.InSystemScopeAsync(restored.App, 1, Rows));
+    }
+
+    private static async Task AskedAsync(FidelityWorld world)
+    {
+        await world.MakeCuratorAsync();
+        await SeededAnnotations.VersionAsync(world.DataSource, 1);
+        await SeededCampaigns.CoverAsync(world.DataSource.ConnectionString, 1);
+        await SeededCampaigns.CloseAsync(world.DataSource.ConnectionString, 1);
+        var campaign = Assert.IsType<long>(await FidelityWorld.InSystemScopeAsync(world.DataSource, 1, "SELECT id FROM content.campaign"));
+        var draft = new ExportRequestDraft
+        {
+            Campaign = campaign,
+            Condition = "zqx_restrito",
+            LeavesOut = false,
+            Digest = new string('a', 64),
+            Recipient = "zqx-quem-recebe",
+            Contract = "zqx-referencia",
+            Counts = new ExportRequestCounts
+            {
+                Items = 1,
+                LeftOut = new Dictionary<string, int>(),
+                Categories = new Dictionary<string, int>(),
+                Floors = new Dictionary<string, decimal>(),
+            },
+        };
+
+        Assert.Equal(CampaignOutcome.Done, (await world.ExportRequests.AskAsync(new CampaignAct(1, 1), draft, TestContext.Current.CancellationToken)).Outcome);
+    }
+}

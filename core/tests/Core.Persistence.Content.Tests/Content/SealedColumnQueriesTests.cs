@@ -29,7 +29,7 @@ public sealed class SealedColumnQueriesTests
     public void TheSealedColumnsAreTheOnesTheContentMarks() =>
         Assert.Equal(
             ["raw_text", "sanitized_text", "occurrences", "sanitization_trail", "dek_wrapped", "entries", "origin", "shift", "pseudonymized_text", "justification", "question", "decision", "rationale",
-                "term", "meaning", "usage_context", "example", "common_meaning", "distinction"],
+                "term", "meaning", "usage_context", "example", "common_meaning", "distinction", "recipient", "contract"],
             Sealed);
 
     [Theory]

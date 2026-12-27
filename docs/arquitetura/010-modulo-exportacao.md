@@ -5,8 +5,9 @@
 > saída, sobre o que `core/src/Core.Persistence/Content/Exporting/` lê, escreve os arquivos do
 > conjunto a partir de registros e tem a regra da auditoria de resíduo, que nada chama ainda. A
 > mesma pasta lê o conteúdo do conjunto numa fotografia do banco, e a leitura de cada texto entra na
-> cadeia de custódia antes de ele sair. Nada leva ainda esse conteúdo aos arquivos, e o pedido e a
-> entrega não existem. Ver a [exportação](../roadmap/009-exportacao.md).
+> cadeia de custódia antes de ele sair. Nada leva ainda esse conteúdo aos arquivos. O pedido tem a
+> guarda, em `content.export_request`, nenhuma tela o faz, e a entrega não existe. Ver a
+> [exportação](../roadmap/009-exportacao.md).
 
 A exportação é a única porta de saída, e o que ela produz não volta: ninguém corrige um dataset que
 já está em outra máquina. É o que torna este o módulo mais conservador do pipeline.

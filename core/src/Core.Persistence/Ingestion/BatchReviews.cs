@@ -89,7 +89,7 @@ public sealed class BatchReviews
     /// <param name="drawing">True for the draw of the sample, false for a step that reviews it.</param>
     public static BatchReviewOutcome? Refusal(BatchReview? held, bool drawing) =>
         Outcome(SampleStateRules.Refusal(
-            held is null ? null : new SampledBatch(held.State == BatchState.Open, held.Sample is not null, held.ReviewerId is not null),
+            held is null ? null : new SampledBatch(held.State == BatchState.Open, held.Sample is not null, held.ReviewerId is not null, held.Unfinished),
             drawing));
 
     /// <summary>The outcome that tells each refusal of the rule; a refusal no outcome tells is a defect and fails at once, not an answer guessed.</summary>
@@ -103,6 +103,7 @@ public sealed class BatchReviews
             SampleRefusal.AlreadySampled => BatchReviewOutcome.AlreadySampled,
             SampleRefusal.NotSampled => BatchReviewOutcome.NotSampled,
             SampleRefusal.AlreadyReviewed => BatchReviewOutcome.AlreadyReviewed,
+            SampleRefusal.Unfinished => BatchReviewOutcome.Unfinished,
             _ => throw new UnreachableException(),
         };
 

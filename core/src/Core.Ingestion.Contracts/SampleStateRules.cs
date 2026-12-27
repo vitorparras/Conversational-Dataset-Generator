@@ -20,7 +20,12 @@ public static class SampleStateRules
 
         if (drawing)
         {
-            return held.Sampled ? SampleRefusal.AlreadySampled : null;
+            if (held.Sampled)
+            {
+                return SampleRefusal.AlreadySampled;
+            }
+
+            return held.Unfinished ? SampleRefusal.Unfinished : null;
         }
 
         if (!held.Sampled)

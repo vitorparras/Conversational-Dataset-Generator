@@ -141,6 +141,7 @@ public sealed class SamplePseudonymizedAnswerTests
             _ = await world.InDomainAsync(domain, IngestionWorld.PseudonymizedItem, ("domain", domain), ("batch", batch));
         }
 
+        await ReviewedBatches.EndSubmissionAsync(world.DataSource, domain, batch, IngestionWorld.Person);
         var drawn = await new BatchReviews(world.DataSource, 3).DrawAsync(new BatchSampling(domain, batch, IngestionWorld.Person), TestContext.Current.CancellationToken);
         Assert.Equal(BatchReviewOutcome.Drawn, drawn.Outcome);
         return batch;

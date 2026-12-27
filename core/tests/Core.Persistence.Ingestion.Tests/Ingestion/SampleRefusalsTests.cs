@@ -202,7 +202,8 @@ public sealed class SampleRefusalsTests
         var opened = await IngestionWorld.BatchesOf(world).OpenAsync(
             new BatchOpening(IngestionWorld.Domain, IngestionWorld.Person, null, new SubmissionOpening(receipt, OriginDeclaration.Unknown)), Token);
         Assert.Equal(BatchOutcome.Opened, opened.Outcome);
-        return opened.BatchId!.Value;
+        await ReviewedBatches.EndSubmissionAsync(world.DataSource, IngestionWorld.Domain, opened.BatchId!.Value, IngestionWorld.Person);
+        return opened.BatchId.Value;
     }
 
     private static Task<BatchReviewResult> RefuseAsync(BatchesWorld world, long batch, int place) =>

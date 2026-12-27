@@ -17,4 +17,7 @@ public enum SampleRefusal
 
     /// <summary>The sample of the batch was already reviewed.</summary>
     AlreadyReviewed,
+
+    /// <summary>The submission that opened the batch has not ended, so a sample would be of a part of the material.</summary>
+    Unfinished,
 }

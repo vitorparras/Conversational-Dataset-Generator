@@ -44,4 +44,7 @@ public enum BatchOutcome
 
     /// <summary>The person named to open the batch holds no grant in force in the domain, so the database refused the batch and nothing was written.</summary>
     WithoutGrant,
+
+    /// <summary>The batch was not accepted: the submission that opened it has not ended, so part of its material may be missing.</summary>
+    Unfinished,
 }

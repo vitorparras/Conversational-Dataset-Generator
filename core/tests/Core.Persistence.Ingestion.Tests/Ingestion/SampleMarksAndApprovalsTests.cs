@@ -112,8 +112,8 @@ public sealed class SampleMarksAndApprovalsTests
     {
         await using var world = await IngestionWorld.CreateAsync();
         var batches = IngestionWorld.BatchesOf(world);
-        var first = await MarkedAsync(world, await OpenFileAsync(batches, 'a'));
-        var second = await MarkedAsync(world, await OpenFileAsync(batches, 'b'));
+        var first = await MarkedAsync(world, await OpenFileAsync(world, batches, 'a'));
+        var second = await MarkedAsync(world, await OpenFileAsync(world, batches, 'b'));
         var events = (long)(await world.AsSuperuserAsync(Closings))!;
 
         var accepted = await ApproveAsync(world, first);
@@ -289,13 +289,14 @@ public sealed class SampleMarksAndApprovalsTests
     private static Task<BatchReviewResult> ApproveAsync(BatchesWorld world, long batch) =>
         new BatchApprovals(world.DataSource).ApproveAsync(new BatchApproval(IngestionWorld.Domain, batch, IngestionWorld.Person), TestContext.Current.CancellationToken);
 
-    private static async Task<long> OpenFileAsync(IngestionBatches batches, char submission)
+    private static async Task<long> OpenFileAsync(BatchesWorld world, IngestionBatches batches, char submission)
     {
         var opened = await batches.OpenAsync(
             new BatchOpening(IngestionWorld.Domain, IngestionWorld.Person, null, new SubmissionOpening(new SubmissionReceipt(new string(submission, 32), 10, Digest, null), OriginDeclaration.Unknown)),
             TestContext.Current.CancellationToken);
         Assert.Equal(BatchOutcome.Opened, opened.Outcome);
-        return opened.BatchId!.Value;
+        await ReviewedBatches.EndSubmissionAsync(world.DataSource, IngestionWorld.Domain, opened.BatchId!.Value, IngestionWorld.Person);
+        return opened.BatchId.Value;
     }
 
     /// <summary>The batch drawn with three items with the text and every place of its sample marked, as the desk lets it be approved.</summary>

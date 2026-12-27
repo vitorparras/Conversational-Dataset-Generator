@@ -33,6 +33,10 @@ public sealed class BatchReviewRulesTests
             ]);
 
     [Fact]
+    public void DrawingIsRefusedForABatchWhoseSubmissionHasNotEnded() =>
+        Assert.Equal(BatchReviewOutcome.Unfinished, BatchReviews.Refusal(Held(BatchState.Open, sample: null) with { Unfinished = true }, drawing: true));
+
+    [Fact]
     public void AReviewIsRefusedForABatchWithoutSampleOrAlreadyReviewedAndAllowedWhileTheSampleWaits() =>
         Assert.Equal(
             [BatchReviewOutcome.NotSampled, BatchReviewOutcome.AlreadyReviewed, null],

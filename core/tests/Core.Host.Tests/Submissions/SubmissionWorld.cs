@@ -175,7 +175,7 @@ internal sealed class SubmissionWorld : IAsyncDisposable
     /// <summary>A conversation of the format with one message per pair, in order, a minute apart from 08:00.</summary>
     internal static string Messages(params (string Sender, string Text)[] entries) =>
         """{"formato":"cdg-conversa/1","mensagens":[""" +
-        string.Join(",", entries.Select((entry, at) => $$"""{"id":"m{{at}}","remetente":"{{entry.Sender}}","instante":"2031-03-04T08:0{{at}}:00Z","texto":"{{entry.Text}}"}""")) + "]}";
+        string.Join(",", entries.Select((entry, at) => $$"""{"id":"m{{at}}","remetente":"{{entry.Sender}}","instante":"2031-03-04T{{8 + (at / 60):D2}}:{{at % 60:D2}}:00Z","texto":"{{entry.Text}}"}""")) + "]}";
 
     internal static SubmissionRequest Request(string content = Conversation, string? name = "conversa.json", string? condition = null) => new()
     {

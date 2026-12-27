@@ -78,7 +78,7 @@ internal static class CustodyAppend
         var command = scope.CreateCommand(CustodyStatements.Append);
         await using (command.ConfigureAwait(false))
         {
-            CustodyParameters.Bind(command, pending);
+            CustodyParameters.Bind(command.Parameters, pending);
             return CustodyResult.Appended((long)(await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false))!);
         }
     }

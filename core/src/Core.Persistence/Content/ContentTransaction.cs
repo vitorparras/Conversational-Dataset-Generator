@@ -153,6 +153,9 @@ public sealed class ContentTransaction : IAsyncDisposable
     /// <param name="sql">The statement; it never filters by domain.</param>
     public NpgsqlCommand CreateCommand(string sql) => new(sql, connection, transaction);
 
+    /// <summary>Statements sent together that run inside this transaction, under the domain it declared.</summary>
+    internal NpgsqlBatch CreateBatch() => new(connection, transaction);
+
     /// <summary>Commits what the transaction wrote; without it, disposing rolls everything back.</summary>
     /// <param name="cancellationToken">Cancels the commit.</param>
     public Task CommitAsync(CancellationToken cancellationToken) => transaction.CommitAsync(cancellationToken);

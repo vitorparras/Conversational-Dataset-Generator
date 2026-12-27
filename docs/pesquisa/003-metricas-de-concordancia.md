@@ -54,7 +54,7 @@ responde pela qualidade do conjunto.
 tolerância de fronteira que a campanha declarou e publicada junto dela. Responde se as pessoas
 marcam o mesmo pedaço. Não responde se o pedaço é o certo. O cálculo existe no código e foi provado
 com dado sintético. A medição guardada ainda deixa as anotações de trecho fora, contadas, até a tela
-ter a seleção de trecho (#1474, [fase 9](../roadmap/009-exportacao.md)).
+ter a seleção de trecho (#1474, [fase 10](../roadmap/010-isolamento-e-maquina-nova.md)).
 
 **Concordância de uma pessoa consigo mesma** — sobre os itens reapresentados depois de um
 intervalo. Responde se o limite é a taxonomia ou a consistência de quem anota. Quem tem boa memória

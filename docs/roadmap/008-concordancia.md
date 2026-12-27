@@ -68,13 +68,13 @@ SonarCloud estão zerados nesse commit. A fase só será declarada concluída de
   passam a se esconder. O andamento deixa de mostrar a proporção declarada (#1554). O custo e o que
   ainda sobra estão na [0098](../decisoes/0098-item-esvaziado-e-proporcao-no-andamento.md).
 
-**Antes do uso real, a #1499 tem de estar concluída** ([fase 9](009-exportacao.md)): a conferência
-do exemplo do verbete já corre em segundo plano, e falta medir a gravação com 1 mil e 30 mil itens,
-o volume esperado por domínio, contra os 10 segundos aceitos.
+**A #1499, exigida antes do uso real, está concluída** ([fase 9](009-exportacao.md)): a conferência
+do exemplo do verbete corre em segundo plano, e a gravação com 1 mil e 30 mil itens, o volume
+esperado por domínio, cabe nos 10 segundos aceitos. O envio de 500 conversas também cabe (#1518). Os
+tempos, e o que a medida não cobre, estão na [016](../arquitetura/016-telas-ingestao-e-acervo.md).
 
-Ficam também para a fase 9 a tela de marcar o trecho (#1474), sem a qual a medição guardada deixa as
-anotações de trecho fora, contadas; o item não decidível na exportação (#1506); o tempo do envio de
-lote grande (#1518); e a medida dos acertos da conferência de nome (#1536).
+Fica para a [fase 10](010-isolamento-e-maquina-nova.md) a tela de marcar o trecho (#1474), sem a qual a
+medição guardada deixa as anotações de trecho fora, contadas.
 
 ## O que destrava
 

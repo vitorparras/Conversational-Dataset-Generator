@@ -19,7 +19,7 @@ public sealed class SampleReviewSanitizedBrowserTests(BrowserFixture browser, Sa
     [InlineData("Dark")]
     public async Task SampleReviewOfSanitizedTextPassesTheAccessibilityCheck(string name)
     {
-        var tag = Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture).ToUpperInvariant();
+        var tag = SampleReviewRealCase.NewTag();
         var batch = await SampleReviewRealCase.OpenBatchAsync(sanitized.Host, tag);
         await using var tab = await ScreenSession.SignedInAsync(browser, sanitized.Host, sanitized.Host.Curator);
         var number = batch.ToString(CultureInfo.InvariantCulture);

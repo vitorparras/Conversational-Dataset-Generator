@@ -199,8 +199,8 @@ instituição nem de fonte.
 - **saida:** o texto esperado, escrito à mão.
 
 Os valores são inventados e parecem dado pessoal de propósito. O documento, o telefone e o e-mail
-são também inválidos: o dígito verificador está errado, o DDD 00 não existe e o domínio `.invalid` é
-reservado ([RFC 2606](https://www.rfc-editor.org/rfc/rfc2606), 1999).
+são também inválidos: o dígito verificador está errado, o DDD 00 não existe, o domínio `.invalid` é
+reservado ([RFC 2606](https://www.rfc-editor.org/rfc/rfc2606), 1999) e o `.invalid2` é inventado.
 
 Quem recebe confere regra a regra. Com o programa na versão de
 **sanitizacao_do_conjunto_sintetico**, no manifesto, cada entrada tem de dar a sua saída. Sem o

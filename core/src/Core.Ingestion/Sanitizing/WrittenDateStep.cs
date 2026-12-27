@@ -8,7 +8,7 @@ namespace Core.Ingestion.Sanitizing;
 /// </summary>
 public sealed class WrittenDateStep : ISanitizationStep
 {
-    private const int CurrentVersion = 1;
+    private const int CurrentVersion = 2;
 
     private readonly ITextBoundaries boundaries;
 

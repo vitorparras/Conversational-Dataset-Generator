@@ -17,6 +17,7 @@ public sealed class ResidueAuditTests
     [InlineData("zqx 00.000.000/0000-01 zqx", 4, 22)]
     [InlineData("\U0001F602 000\u200B.000 000-01", 2, 17)]
     [InlineData("zqx QZX-0A00", 4, 12)]
+    [InlineData("zqx ZQX\uFF0E1234", 4, 12)]
     public void PlantedDocumentBlocks(string text, int start, int end)
     {
         var finding = Assert.Single(Found(text));
@@ -30,6 +31,10 @@ public sealed class ResidueAuditTests
     [InlineData("zqx zqxabc\uFF20exemplo.invalid", 4, 26)]
     [InlineData("zqx zqxabc\uFE6Bexemplo\uFF0Einvalid", 4, 26)]
     [InlineData("zqx zqxabc@exemplo.invalid...ok", 4, 26)]
+    [InlineData("zqx zqxabc@exemplo.invalid2", 4, 27)]
+    [InlineData("zqx zqxabc@exemplo.invalid.2 pessoas", 4, 26)]
+    [InlineData("zqx zqxabc@exemplo.invalid.14h30", 4, 26)]
+    [InlineData("zqx zqxabc@exemplo.invalid995\u00B21012", 4, 34)]
     public void PlantedContactBlocks(string text, int start, int end)
     {
         var finding = Assert.Single(Found(text));
@@ -77,6 +82,45 @@ public sealed class ResidueAuditTests
     }
 
     [Fact]
+    public void NameThatEndsInADigitSplitByASpaceOnlyWarns()
+    {
+        var names = new Dictionary<string, IReadOnlyCollection<string>> { [Item] = ["Zqx7"] };
+
+        var finding = Assert.Single(Found("oi zqx 7", Nothing with { Names = names }));
+
+        Assert.Equal((ResidueKind.SuspectedName, 3, 8, false), (finding.Kind, finding.Start, finding.End, finding.Blocks));
+    }
+
+    [Theory]
+    [InlineData("oi zqx ana")]
+    [InlineData("oi zqx-ana")]
+    [InlineData("oi zqxana")]
+    public void NameJoinedByAHyphenBlocksHoweverItIsSpaced(string text)
+    {
+        var names = new Dictionary<string, IReadOnlyCollection<string>> { [Item] = ["Zqx-Ana"] };
+
+        var finding = Assert.Single(Found(text, Nothing with { Names = names }));
+
+        Assert.Equal((ResidueKind.MapName, 3, text.Length, true), (finding.Kind, finding.Start, finding.End, finding.Blocks));
+    }
+
+    /// <summary>The words of a name are looked for across the end of a sentence too: the coincidence blocks, and leaves by the release of the stretch.</summary>
+    [Fact]
+    public void CoincidenceAcrossPunctuationBlocksUntilItIsReleased()
+    {
+        const string Text = "oi v. R uxo";
+        var known = Nothing with { Names = new Dictionary<string, IReadOnlyCollection<string>> { [Item] = ["Vr Uxo"] } };
+        var release = new ReleasedStretch("itens.jsonl", 1, 3, 3, 11, ReleasedStretch.DigestOf("v. R uxo"));
+
+        var before = Assert.Single(Found(Text, known));
+        var after = Assert.Single(Found(Text, known with { Released = [release] }));
+
+        Assert.Equal((ResidueKind.MapName, 3, 11), PlaceOf(before));
+        Assert.True(before.Blocks);
+        Assert.Equal(before with { Blocks = false }, after);
+    }
+
+    [Fact]
     public void LongerSuspicionDoesNotHideTheNameItStartsWith()
     {
         var names = new Dictionary<string, IReadOnlyCollection<string>> { [Item] = ["Vruxo", "Vruxoqz"] };
@@ -86,10 +130,13 @@ public sealed class ResidueAuditTests
         Assert.Equal((ResidueKind.MapName, 0, 5), PlaceOf(finding));
     }
 
-    [Fact]
-    public void NameWrittenWithAnEscapeOfJsonIsFound()
+    [Theory]
+    [InlineData("itens.jsonl")]
+    [InlineData("ITENS.JSONL")]
+    [InlineData("itens.Json")]
+    public void NameWrittenWithAnEscapeOfJsonIsFound(string file)
     {
-        var report = Report(Named, File("itens.jsonl", $$"""{"codigo":"{{Item}}","texto":"\u007aqxana\/Qzv\u00EDla"}"""));
+        var report = Report(Named, File(file, $$"""{"codigo":"{{Item}}","texto":"\u007aqxana\/Qzv\u00EDla"}"""));
 
         Assert.Equal((ResidueKind.MapName, 0, 13), PlaceOf(Assert.Single(report.Findings)));
     }
@@ -254,9 +301,9 @@ public sealed class ResidueAuditTests
     [Fact]
     public void AddressGluedToADocumentIsFoundBesideIt()
     {
-        var findings = Found("a@b.invalid995\u00B21012");
+        var findings = Found($"a@b.invalid{Document}");
 
-        Assert.Equal([(ResidueKind.Contact, 0, 11), (ResidueKind.Document, 11, 19)], findings.Select(PlaceOf));
+        Assert.Equal([(ResidueKind.Contact, 0, 11), (ResidueKind.Document, 11, 25)], findings.Select(PlaceOf));
     }
 
     [Fact]

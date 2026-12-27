@@ -149,7 +149,7 @@ public sealed class SampleReviewBrowserTests(BrowserFixture browser, SampleRevie
     [Fact]
     public async Task TheTextOfTheItemsIsBesideTheItemsAndNowhereElse()
     {
-        var tag = Tag();
+        var tag = SampleReviewRealCase.NewTag();
         var batch = await NewBatchAsync(tag);
         await using var tab = await OpenAsync(batch);
         await DrawAsync(tab.Page);
@@ -240,9 +240,7 @@ public sealed class SampleReviewBrowserTests(BrowserFixture browser, SampleRevie
     private static List<string> StopsAt(int position) =>
         [.. Enumerable.Range(1, position - 1).Select(before => $"achado-{before}"), $"revisado-{position}", $"achado-{position}", "Como funciona"];
 
-    private static string Tag() => Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture).ToUpperInvariant();
-
-    private async Task<long> NewBatchAsync(string? tag = null) => await SampleReviewRealCase.OpenBatchAsync(real.Host, tag ?? Tag());
+    private async Task<long> NewBatchAsync(string? tag = null) => await SampleReviewRealCase.OpenBatchAsync(real.Host, tag ?? SampleReviewRealCase.NewTag());
 
     private async Task<BrowserTab> OpenAsync(long batch)
     {

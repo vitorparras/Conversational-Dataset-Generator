@@ -75,13 +75,16 @@ frequência com que aparece, e ao lado de quais outras, diz coisas sobre a pesso
 
 A auditoria recebe os bytes de cada arquivo, todos, e não o que o banco diz que está neles. Num
 arquivo de registros ela lê cada texto, cada nome de campo e cada inteiro já decodificados; num de
-texto, o arquivo inteiro. O que não consegue ler, ela recusa.
+texto, o arquivo inteiro. O que não consegue ler, ela recusa. O nome do arquivo não é auditado: é
+fixo no programa, e nenhum vem do material.
 
 Documento, contato e nome do mapa de reversão ainda em claro bloqueiam. O nome é procurado só no
 material da própria conversa, por palavra inteira, sem acento nem caixa, também colado, soletrado,
-partido por pontuação ou seguido de número. Nome de duas ou mais palavras é achado também quando um
-espaço ou uma quebra de linha o parte em outro lugar; o de uma palavra só, partido assim, apenas
-adverte, porque pode ser coincidência. Parte de um nome, como só o primeiro, não é achada.
+partido por pontuação ou seguido de número. Nome de duas ou mais palavras, ligadas por espaço, hífen
+ou outra pontuação, é achado também quando um espaço ou uma quebra de linha o parte em outro lugar;
+o de uma palavra só, partido assim, apenas adverte, porque pode ser coincidência. Parte de um nome,
+como só o primeiro, não é achada. A busca atravessa o fim da frase: "v. R uxo"
+bloqueia quando o mapa tem "vr uxo", e quem confere libera o trecho.
 
 Registro sem código responde pelos nomes de todas as conversas. O que tem código, mas para o qual
 não vieram os nomes da conversa, também responde por todas, é listado no relatório e bloqueia: a

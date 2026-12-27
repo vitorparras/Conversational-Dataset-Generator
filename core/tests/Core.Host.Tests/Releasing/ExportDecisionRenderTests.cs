@@ -133,7 +133,7 @@ public sealed class ExportDecisionRenderTests
     [Theory]
     [InlineData("proprio-recusado", "Recusado: Destinatário ou contrato errado", true)]
     [InlineData("aprovado", "Aprovado até 27/12/2026", false)]
-    [InlineData("aprovado-mudou", "Aprovado até 27/12/2026", true)]
+    [InlineData("aprovado-mudou", "Aprovação sem validade", true)]
     [InlineData("vencido", "Aprovação vencida em 27/12/2026", true)]
     public async Task DecidedRequestTellsWhereItStandsAndAsksForAnotherWhenItNoLongerHolds(string slug, string standing, bool another)
     {
@@ -143,7 +143,7 @@ public sealed class ExportDecisionRenderTests
         Assert.Equal(another ? "Faça outro pedido" : null, page.GetElementById("pedir")?.TextContent.Trim());
         Assert.All(["aprovar", "recusar"], id => Assert.Null(page.GetElementById(id)));
         Assert.All([Recipient, Contract], word => Assert.DoesNotContain(word, page.Body!.TextContent, StringComparison.Ordinal));
-        Assert.Equal(slug == "aprovado-mudou", page.Body!.TextContent.Contains("o conjunto mudou depois do pedido", StringComparison.Ordinal));
+        Assert.Equal(slug == "aprovado-mudou", page.Body!.TextContent.Contains("o conjunto mudou depois da aprovação. Faça outro pedido.", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -164,7 +164,8 @@ public sealed class ExportDecisionRenderTests
         var (approving, refusing) = (await ConfirmAsync(Asked, Opened), await ConfirmAsync(Asked, null, isMissing: true));
 
         Assert.Contains("A aprovação vale por 7 dias, ou até o conjunto mudar.", approving.Body!.TextContent, StringComparison.Ordinal);
-        Assert.Equal((Recipient, "5 itens"), (FactsOf(approving)["Quem recebe"], FactsOf(approving)["Saem"]));
+        Assert.Equal((Recipient, "5 itens", "1 item"), (FactsOf(approving)["Quem recebe"], FactsOf(approving)["Saem"], FactsOf(approving)["Ficam fora"]));
+        Assert.Equal($"{Strict}; o material mais restrito fica fora", FactsOf(await ConfirmAsync(Asked with { LeavesOut = true }, Opened))["Condição de uso"]);
         Assert.Equal("/exportacoes/12/aprovar", approving.QuerySelector("form")!.GetAttribute("action"));
         Assert.Equal("/exportacoes/12/recusar", refusing.QuerySelector("form")!.GetAttribute("action"));
         Assert.Equal(

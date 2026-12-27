@@ -14,9 +14,11 @@ public sealed record ReleaseDecision(AskedExport Request, ReleaseView? Now)
     /// <summary>Whether the set is the one asked for.</summary>
     internal bool IsTheSame => Now is { IsMeasured: true } && !IsChanged;
 
-    /// <summary>Whether another person may approve it: nobody decided, its check ended, the set is the one asked for and nothing stops it.</summary>
-    internal bool CanBeApproved => Request is { Standing: ExportRequestStanding.Waiting, Check: ExportCheckOutcome.Clear or ExportCheckOutcome.Blocked }
-        && IsTheSame && Now!.Selection.Refusals.Count == 0;
+    /// <summary>Whether the set is the one asked for and nothing stops it.</summary>
+    internal bool Holds => IsTheSame && Now!.Selection.Refusals.Count == 0;
+
+    /// <summary>Whether a request still to be decided may be approved: its check ended and it holds.</summary>
+    internal bool CanBeApproved => Request.Check is ExportCheckOutcome.Clear or ExportCheckOutcome.Blocked && Holds;
 
     /// <summary>The totals of what it would take now.</summary>
     internal ExportTotals? Totals => Now is null

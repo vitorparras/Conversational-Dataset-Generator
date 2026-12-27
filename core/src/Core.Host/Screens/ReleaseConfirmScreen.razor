@@ -9,7 +9,8 @@
         <Fact Term="Quem recebe">@parties.Recipient</Fact>
         <Fact Term="Contrato">@parties.Contract</Fact>
         <Fact Term="Saem">@CampaignFacts.ItemsOf(Request.Totals.Items)</Fact>
-        <Fact Term="Condição de uso">@Request.Condition</Fact>
+        <Fact Term="Ficam fora">@CampaignFacts.ItemsOf(Request.Totals.LeftOut)</Fact>
+        <Fact Term="Condição de uso">@ReleaseDecisionScreen.ConditionOf(Request)</Fact>
     </FactList>
     @if (Request.Check == ExportCheckOutcome.Blocked)
     {

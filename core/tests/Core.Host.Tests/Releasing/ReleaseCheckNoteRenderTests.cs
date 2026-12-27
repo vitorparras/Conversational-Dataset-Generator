@@ -1,6 +1,7 @@
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
 using Core.Host.Endpoints;
+using Core.Host.Releasing;
 using Core.Host.Screens;
 using Core.Ingestion.Contracts.Residue;
 using Core.Persistence.Content.Exporting;
@@ -22,6 +23,19 @@ public sealed class ReleaseCheckNoteRenderTests
         Assert.Equal(state, ScreenPattern.Read(note.QuerySelector(".mark")!));
         Assert.Equal(next is null ? [] : [next], note.QuerySelectorAll("p").Select(TextOf));
         Assert.Empty(note.QuerySelectorAll("li, a"));
+    }
+
+    // Who decides cannot ask again: the request is of another person.
+    [Fact]
+    public async Task WhoDecidesOnARequestThatWasNotCheckedIsToldToRefuseIt()
+    {
+        var request = ReleaseCase.Asked with { Check = ExportCheckOutcome.Unread };
+        var list = await ScreenPattern.DocumentAsync(typeof(ReleaseListScreen), ReleaseCase.Listing(new ExportPage([], 0), new ExportPage([request], 1)));
+        var page = await ScreenPattern.DocumentAsync(typeof(ReleaseDecisionScreen), ReleaseCase.Deciding(new ReleaseDecision(request, ReleaseCase.View(ReleaseCase.Standing)), ReleaseCase.Opened));
+
+        Assert.Equal(["Cabe recusar; quem pediu faz outro pedido."], list.QuerySelectorAll("td[data-header='Conferência'] p").Select(TextOf));
+        Assert.Contains("Cabe recusar; quem pediu faz outro pedido.", page.Body!.TextContent, StringComparison.Ordinal);
+        Assert.All([list, page], document => Assert.DoesNotContain("Peça de novo", document.Body!.TextContent, StringComparison.Ordinal));
     }
 
     [Fact]

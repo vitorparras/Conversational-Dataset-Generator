@@ -17,7 +17,7 @@
         break;
     case ExportCheckOutcome.Unread:
         <StateMark Kind="StateMark.Tone.Bad">Não pôde ser conferido</StateMark>
-        <p>Peça de novo. Se repetir, fale com a Administração técnica.</p>
+        <p>@(Deciding ? "Cabe recusar; quem pediu faz outro pedido." : "Peça de novo. Se repetir, fale com a Administração técnica.")</p>
         break;
     default:
         <StateMark Kind="StateMark.Tone.Bad">A produção vai barrar</StateMark>

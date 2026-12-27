@@ -44,9 +44,9 @@ internal sealed class ReleaseDesk
     internal Task<AskedExport?> RequestAsync(CampaignAct act, long id, CancellationToken cancellationToken) =>
         ExportListing.RequestAsync(source, ContentActor.Person(act.PersonId), act.DomainId, id, cancellationToken);
 
-    /// <summary>The name of the person, or that the person was removed.</summary>
+    /// <summary>The name of who asked, whom the request keeps on record.</summary>
     internal async Task<string> NameOfAsync(long id, CancellationToken cancellationToken) =>
-        (await registry.NamesOfAsync([id], cancellationToken).ConfigureAwait(false)).TryGetValue(id, out var name) ? name : "Pessoa removida";
+        (await registry.NamesOfAsync([id], cancellationToken).ConfigureAwait(false))[id];
 
     /// <summary>What the request would take now, selected again as it was asked; none when its condition is not declared anymore or its campaign is not there.</summary>
     internal async Task<ReleaseView?> MeasuredAsync(int domainId, AskedExport asked, CancellationToken cancellationToken) =>

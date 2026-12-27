@@ -40,15 +40,18 @@ internal sealed class ReleaseWorld : IAsyncDisposable
     private readonly SessionedHost host;
     private readonly IReadOnlyList<KeyValuePair<string, string>> declared;
 
-    private ReleaseWorld(ReversalScreensWorld inner, SessionedHost host, RecordedLog log, IReadOnlyList<KeyValuePair<string, string>> declared)
+    private ReleaseWorld(ReversalScreensWorld inner, (SessionedHost Host, LabelledKey Key) served, RecordedLog log, IReadOnlyList<KeyValuePair<string, string>> declared)
     {
         Inner = inner;
-        this.host = host;
+        (host, Key) = served;
         this.log = log;
         this.declared = declared;
     }
 
     internal ReversalScreensWorld Inner { get; }
+
+    /// <summary>The key the screens read, which can be lost, or have something happen just before it is read.</summary>
+    internal LabelledKey Key { get; }
 
     /// <summary>The lines the host logged, of every level.</summary>
     internal IReadOnlyList<string> Logged => log.Lines;
@@ -76,7 +79,8 @@ internal sealed class ReleaseWorld : IAsyncDisposable
         await inner.Submissions.Database.RunAsOwnerAsync($"INSERT INTO public.derivation_label (label) VALUES ('{ShiftLabel}')");
         var log = new RecordedLog();
         await DrawShiftAsync(inner, log);
-        return new ReleaseWorld(inner, await HostAsync(inner, log), log, declared);
+        var key = new LabelledKey();
+        return new ReleaseWorld(inner, (await HostAsync(inner, log, key), key), log, declared);
     }
 
     /// <summary>The identifier of the campaign opened last.</summary>
@@ -178,7 +182,7 @@ internal sealed class ReleaseWorld : IAsyncDisposable
         return person;
     }
 
-    private static Task<SessionedHost> HostAsync(ReversalScreensWorld world, RecordedLog log)
+    private static Task<SessionedHost> HostAsync(ReversalScreensWorld world, RecordedLog log, LabelledKey key)
     {
         var source = world.Submissions.DataSource;
         var domain = SubmissionWorld.NameOf(SubmissionWorld.Domain);
@@ -194,7 +198,7 @@ internal sealed class ReleaseWorld : IAsyncDisposable
             {
                 CompositionRoot.AddReleasing(services, values);
                 return services
-                    .AddSingleton(new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(new LabelledKey()).BuildServiceProvider())
+                    .AddSingleton(new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(key).BuildServiceProvider())
                     .AddSingleton<ILoggerProvider>(log).AddSingleton(TimeProvider.System).AddSingleton(StartupVersions.Of(Array.Empty<object>()))
                     .AddSingleton(provider => new OperatorAdministration(
                         new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
@@ -211,14 +215,28 @@ internal sealed class ReleaseWorld : IAsyncDisposable
     private static long Number(string text) => long.Parse(text, CultureInfo.InvariantCulture);
 
     /// <summary>The synthetic key of the host tests, with the label of the shift of the first domain.</summary>
-    private sealed class LabelledKey : IMasterKeySource
+    internal sealed class LabelledKey : IMasterKeySource
     {
         public string Origin => "zqx-test";
 
-        public Task<MasterKeyReading> ReadAsync(CancellationToken cancellationToken)
+        /// <summary>Whether the key cannot be read from now on.</summary>
+        internal bool IsLost { get; set; }
+
+        /// <summary>What happens, once, just before the key is read again.</summary>
+        internal Func<Task>? BeforeNextReading { get; set; }
+
+        public async Task<MasterKeyReading> ReadAsync(CancellationToken cancellationToken)
         {
+            var before = BeforeNextReading;
+            BeforeNextReading = null;
+            await (before?.Invoke() ?? Task.CompletedTask);
+            if (IsLost)
+            {
+                return MasterKeyReading.Absent(Origin);
+            }
+
             var epochs = CustodyEpochs.Of(new Dictionary<int, byte[]> { [1] = CustodyFiles.SyntheticEpoch(1) });
-            return Task.FromResult(MasterKeyReading.FromBytes(SubmissionWorld.KeyBytes(), DerivationLabels.Of(Labels), epochs, Origin));
+            return MasterKeyReading.FromBytes(SubmissionWorld.KeyBytes(), DerivationLabels.Of(Labels), epochs, Origin);
         }
     }
 }

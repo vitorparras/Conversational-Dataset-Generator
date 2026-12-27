@@ -1,13 +1,12 @@
-using System.Globalization;
 using System.Net;
 using AngleSharp.Html.Parser;
 using Core.Host.Endpoints;
-using Core.Host.Screens;
 using Core.Host.Tests.Submissions;
 using Core.Ingestion.Contracts.Residue;
 using Core.Persistence.Content.Exporting;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
+using static Core.Host.Tests.Releasing.ExportDecisionRoutes;
 
 namespace Core.Host.Tests.Releasing;
 
@@ -18,11 +17,7 @@ namespace Core.Host.Tests.Releasing;
 [Trait("Category", "Database")]
 public sealed class ExportDecisionRouteTests
 {
-    private const string Decided = "SELECT COALESCE(string_agg(request_id || ':' || outcome, ',' ORDER BY request_id), '') FROM content.export_decision";
-    private const string Opened = "SELECT count(*)::text FROM public.custody_event WHERE step = 'export_request_read'";
     private const string Told = "SELECT string_agg(to_jsonb(e)::text, ' ') FROM public.custody_event e WHERE e.item_kind = 'export_request'";
-
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [DatabaseFact]
     public async Task OwnRequestIsNotListed()
@@ -70,8 +65,9 @@ public sealed class ExportDecisionRouteTests
 
         await world.EmptyOneAsync();
         var changed = await world.AnswerAsync(HttpMethod.Get, PageOf(request), curator);
-        Assert.Contains("o conjunto mudou depois do pedido", changed.Page, StringComparison.Ordinal);
-        Assert.Contains("Faça outro pedido", changed.Page, StringComparison.Ordinal);
+        Assert.Contains("Aprovação sem validade", changed.Page, StringComparison.Ordinal);
+        Assert.Contains("o conjunto mudou depois da aprovação. Faça outro pedido.", changed.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain("Aprovado até", changed.Page, StringComparison.Ordinal);
         AssertUntold(world, approved.Page, changed.Page, await world.Inner.ScalarAsync(Told));
     }
 
@@ -110,7 +106,7 @@ public sealed class ExportDecisionRouteTests
             var before = await world.Inner.ScalarAsync($"SELECT count(*)::text FROM content.export_decision WHERE request_id = {request}");
             var refused = await SendAsync(world, RefuseOf(request), second, nameof(ExportRefusalReason.WrongCondition));
 
-            Assert.Null(new HtmlParser().ParseDocument(page.Page).GetElementById("aprovar"));
+            Assert.Null((await new HtmlParser().ParseDocumentAsync(page.Page, TestContext.Current.CancellationToken)).GetElementById("aprovar"));
             Assert.All([confirming, approving], answer => Assert.Equal((HttpStatusCode.SeeOther, PageOf(request)), (answer.Status, answer.Location)));
             Assert.Contains("Escolha o motivo.", unsaid.Page, StringComparison.Ordinal);
             Assert.Equal(("0", $"{PageOf(request)}?{ReleaseDecisionEndpoint.Decided}"), (before, refused.Location));
@@ -123,13 +119,18 @@ public sealed class ExportDecisionRouteTests
     {
         await using var world = await ReleaseWorld.StartAsync();
         var request = await AskedAsync(world);
+        var before = await UnmeasuredAsync(world, request);
         await world.EmptyOneAsync();
 
         var page = await world.AnswerAsync(HttpMethod.Get, PageOf(request), world.Inner.Second);
+        var opened = await world.Inner.ScalarAsync(Opened);
+        var confirming = await world.AnswerAsync(HttpMethod.Get, ApproveOf(request), world.Inner.Second);
         var sent = await SendAsync(world, ApproveOf(request), world.Inner.Second);
 
         Assert.Contains("o conjunto mudou depois do pedido", page.Page, StringComparison.Ordinal);
-        Assert.Null(new HtmlParser().ParseDocument(page.Page).GetElementById("aprovar"));
+        Assert.Equal((HttpStatusCode.SeeOther, PageOf(request), opened), (confirming.Status, confirming.Location, await world.Inner.ScalarAsync(Opened)));
+        Assert.Null((await new HtmlParser().ParseDocumentAsync(page.Page, TestContext.Current.CancellationToken)).GetElementById("aprovar"));
+        Assert.Equal(before, await UnmeasuredAsync(world, request));
         Assert.Equal((HttpStatusCode.SeeOther, PageOf(request), ""), (sent.Status, sent.Location, await world.Inner.ScalarAsync(Decided)));
     }
 
@@ -147,6 +148,12 @@ public sealed class ExportDecisionRouteTests
         Assert.All([.. both, again], answer => ReleaseWorld.AssertStatus(HttpStatusCode.SeeOther, answer));
         Assert.Single(both, answer => answer.Location!.EndsWith(ReleaseDecisionEndpoint.Decided, StringComparison.Ordinal));
         Assert.Equal((PageOf(request), "1"), (again.Location, await world.Inner.ScalarAsync("SELECT count(*)::text FROM content.export_decision")));
+        Assert.Equal("1", await world.Inner.ScalarAsync("SELECT count(*)::text FROM public.custody_event WHERE step IN ('export_approved', 'export_refused')"));
+
+        var isApproved = await world.Inner.ScalarAsync(Decided) == $"{request}:approved";
+        var read = await world.AnswerAsync(HttpMethod.Get, PageOf(request), isApproved ? third : world.Inner.Second);
+        Assert.Contains(isApproved ? "Aprovado até" : "Recusado: Outro", read.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain("foi gravada", read.Page, StringComparison.Ordinal);
     }
 
     [DatabaseFact]
@@ -167,6 +174,7 @@ public sealed class ExportDecisionRouteTests
             }
 
             ReleaseWorld.AssertStatus(HttpStatusCode.NotFound, await SendAsync(world, ApproveOf(request), person));
+            ReleaseWorld.AssertStatus(HttpStatusCode.NotFound, await SendAsync(world, RefuseOf(request), person, nameof(ExportRefusalReason.WrongSet)));
         }
 
         ReleaseWorld.AssertStatus(HttpStatusCode.NotFound, await world.AnswerAsync(HttpMethod.Get, PageOf(request + 1), world.Inner.Curator));
@@ -203,30 +211,19 @@ public sealed class ExportDecisionRouteTests
         AssertUntold(world, page.Page, confirming.Page);
     }
 
-    private static string PageOf(long request) => ScreenPaths.ReleaseOf(ScreenPaths.ReleaseDecision, request);
-
-    private static string ApproveOf(long request) => ScreenPaths.ReleaseOf(ScreenPaths.ReleaseApprove, request);
-
-    private static string RefuseOf(long request) => ScreenPaths.ReleaseOf(ScreenPaths.ReleaseRefuse, request);
-
-    /// <summary>The curator of the first domain asks for the export, and its check ends as given.</summary>
-    private static async Task<long> AskedAsync(ReleaseWorld world, ExportCheckOutcome? check = ExportCheckOutcome.Clear)
+    // What the list and the confirmation of a refusal say to who decides: two readings, before and after an item is emptied, must not differ.
+    private static async Task<string[]> UnmeasuredAsync(ReleaseWorld world, long request)
     {
-        ReleaseWorld.AssertStatus(HttpStatusCode.SeeOther, await world.AnswerAsync(HttpMethod.Post, ScreenPaths.ReleaseNew, world.Inner.Curator, await ExportRouteTests.FormAsync(world)));
-        var request = long.Parse(await world.Inner.ScalarAsync("SELECT max(id)::text FROM content.export_request"), CultureInfo.InvariantCulture);
-        if (check is { } ended)
+        var said = new List<string>();
+        foreach (var route in new[] { ScreenPaths.Releases, RefuseOf(request) })
         {
-            await CloseAsync(world, request, new ExportCheck(ended));
+            var answer = await world.AnswerAsync(HttpMethod.Get, route, world.Inner.Second);
+            ReleaseWorld.AssertStatus(HttpStatusCode.OK, answer);
+            said.Add((await new HtmlParser().ParseDocumentAsync(answer.Page, TestContext.Current.CancellationToken)).QuerySelector("main")!.TextContent);
         }
 
-        return request;
+        return [.. said];
     }
-
-    private static Task CloseAsync(ReleaseWorld world, long request, ExportCheck check) =>
-        ExportChecks.CloseAsync(world.Inner.Submissions.DataSource, SubmissionWorld.Domain, request, check, Token);
-
-    private static Task<Reply> SendAsync(ReleaseWorld world, string route, long person, string reason = "") =>
-        world.AnswerAsync(HttpMethod.Post, route, person, new Dictionary<string, string> { [ReleaseDecisionEndpoint.ReasonField] = reason });
 
     private static async Task AssertOnlyLedToThePageAsync(ReleaseWorld world, long request, long person)
     {
@@ -236,12 +233,5 @@ public sealed class ExportDecisionRouteTests
             await SendAsync(world, ApproveOf(request), person), await SendAsync(world, RefuseOf(request), person, nameof(ExportRefusalReason.Other))
         ];
         Assert.All(answers, answer => Assert.Equal((HttpStatusCode.SeeOther, PageOf(request)), (answer.Status, answer.Location)));
-    }
-
-    /// <summary>Neither who receives nor the contract is in a line of the log, nor in what is given.</summary>
-    private static void AssertUntold(ReleaseWorld world, params string[] given)
-    {
-        Assert.NotEmpty(world.Logged);
-        Assert.All([.. world.Logged, .. given], text => Assert.All([ReleaseCase.Recipient, ReleaseCase.Contract], typed => Assert.DoesNotContain(typed, text, StringComparison.Ordinal)));
     }
 }

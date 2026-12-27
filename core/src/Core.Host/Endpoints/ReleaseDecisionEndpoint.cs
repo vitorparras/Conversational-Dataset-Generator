@@ -88,13 +88,17 @@ internal static class ReleaseDecisionEndpoint
         };
     }
 
-    private static RazorComponentResult<ScreenFrame> Confirmation(Step step, ExportParties? parties = null, bool isMissing = false) =>
-        ScreenResult.Of(step.Context, typeof(ReleaseConfirmScreen), ReleaseConfirmScreen.TitleOf(step.Request.Id, parties is null), new Dictionary<string, object?>(StringComparer.Ordinal)
+    private static RazorComponentResult<ScreenFrame> Confirmation(Step step, ExportParties? parties = null, bool isMissing = false)
+    {
+        var page = ScreenResult.Of(step.Context, typeof(ReleaseConfirmScreen), ReleaseConfirmScreen.TitleOf(step.Request.Id, parties is null), new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(ReleaseConfirmScreen.Request)] = step.Request,
             [nameof(ReleaseConfirmScreen.Parties)] = parties,
             [nameof(ReleaseConfirmScreen.IsMissing)] = isMissing
         });
+        page.StatusCode = isMissing ? StatusCodes.Status400BadRequest : StatusCodes.Status200OK;
+        return page;
+    }
 
     private static async Task<IResult> PageAsync(Step step, ExportParties? parties)
     {

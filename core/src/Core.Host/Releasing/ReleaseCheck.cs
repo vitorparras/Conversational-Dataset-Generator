@@ -15,20 +15,18 @@ internal static class ReleaseCheck
         { Content: { } content } => Audited(content, gathered.Names),
         { Reason: ContentReadOutcome.NotRecorded } => null,
         _ when gathered.Refusals.Any(refusal => refusal.Kind == ExportRefusalKind.ShiftUnread) => null,
-        { Refusals.Count: > 0 } or { Differences.Count: > 0 } => new ExportCheck(ExportCheckOutcome.Changed),
+        _ when gathered.Differences.Count > 0 || gathered.Refusals.Any(refusal => !IsOfTheServer(refusal.Kind)) => new ExportCheck(ExportCheckOutcome.Changed),
         _ => new ExportCheck(ExportCheckOutcome.Unread)
     };
 
-    private static ExportCheck Audited(DatasetContent content, IReadOnlyDictionary<string, IReadOnlyCollection<string>> names)
-    {
-        var report = ReleaseAudit.Of(DatasetWriter.Of(content), names);
-        if (report.Unchecked.Count > 0)
-        {
-            return new ExportCheck(ExportCheckOutcome.Unread);
-        }
+    // Kept for good, a fault of the installation told as a change of the set would name a false cause.
+    private static bool IsOfTheServer(ExportRefusalKind kind) => kind is ExportRefusalKind.VersionWithoutText or ExportRefusalKind.FloorNotDeclared
+        or ExportRefusalKind.ShiftNotDrawn or ExportRefusalKind.ShiftLost or ExportRefusalKind.StepWithoutACase;
 
-        return report.Blocks
-            ? new ExportCheck(ExportCheckOutcome.Blocked) { Findings = [.. report.Findings.Where(finding => finding.Blocks).Select(finding => new ExportFinding(finding.Code, finding.Kind)).Distinct()] }
-            : new ExportCheck(ExportCheckOutcome.Clear);
-    }
+    private static ExportCheck Audited(DatasetContent content, IReadOnlyDictionary<string, IReadOnlyCollection<string>> names) => ReleaseAudit.Of(DatasetWriter.Of(content), names) switch
+    {
+        { Unchecked.Count: > 0 } => new ExportCheck(ExportCheckOutcome.Unread),
+        { Blocks: true } report => new ExportCheck(ExportCheckOutcome.Blocked) { Findings = [.. report.Findings.Where(finding => finding.Blocks).Select(finding => new ExportFinding(finding.Code, finding.Kind)).Distinct()] },
+        _ => new ExportCheck(ExportCheckOutcome.Clear)
+    };
 }

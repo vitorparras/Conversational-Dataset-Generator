@@ -59,6 +59,21 @@ public sealed class ReleaseCheckTests
         Assert.All(changed, gathering => Assert.Equal(ExportCheckOutcome.Changed, ReleaseCheck.Of(gathering)!.Outcome));
     }
 
+    [Theory]
+    [InlineData(ExportRefusalKind.VersionWithoutText)]
+    [InlineData(ExportRefusalKind.FloorNotDeclared)]
+    [InlineData(ExportRefusalKind.ShiftNotDrawn)]
+    [InlineData(ExportRefusalKind.ShiftLost)]
+    [InlineData(ExportRefusalKind.StepWithoutACase)]
+    public void FaultOfTheServerIsNeverToldAsAChangeOfTheSet(ExportRefusalKind fault)
+    {
+        var alone = new ReleaseGathering { Refusals = [new ExportRefusal(fault)] };
+        var withAChange = new ReleaseGathering { Refusals = [new ExportRefusal(fault), new ExportRefusal(ExportRefusalKind.OutdatedOpinion)] };
+
+        Assert.Equal(ExportCheckOutcome.Unread, ReleaseCheck.Of(alone)!.Outcome);
+        Assert.Equal(ExportCheckOutcome.Changed, ReleaseCheck.Of(withAChange)!.Outcome);
+    }
+
     [Fact]
     public void WhatMayPassIsNoResult()
     {

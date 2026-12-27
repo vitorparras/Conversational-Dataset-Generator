@@ -13,7 +13,7 @@ else
     <p class="status">Campanha @View.Campaign.Number@(Refusals.Count == 0 ? $" · taxonomia versão {View.Campaign.TaxonomyVersion} · encerrada em {ReversalMark.DayOf(View.Campaign.ClosedAt)}" : " · ainda não pode sair")</p>
     @if (NotRecorded)
     {
-        <Notice Kind="Notice.Tone.Error">a cadeia de custódia não aceitou o registro, e nada foi pedido; tente de novo em instantes.</Notice>
+        <Notice Kind="Notice.Tone.Error">o pedido não pôde ser gravado, e nada foi pedido; tente de novo em instantes.</Notice>
     }
     else if (IsAnother)
     {

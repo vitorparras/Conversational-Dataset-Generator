@@ -8,6 +8,18 @@ public static partial class ContentQueries
         "INSERT INTO content.export_request (domain_id, campaign_id, condition, leaves_out, selection_digest, counts, recipient, contract, dek_epoch, dek_wrapped, requested_by) "
         + "VALUES (@domain, @campaign, @condition, @leaves_out, @digest, @counts, @recipient, @contract, @epoch, @wrapped, @person) RETURNING id";
 
+    /// <summary>The campaign of the domain declared that closed last, its number in it and whether no other opened after it. Read by the system.</summary>
+    internal const string ReadLastClosedCampaign =
+        "SELECT c.id, (SELECT pg_catalog.count(*) FROM content.campaign o WHERE o.id <= c.id)::integer, c.taxonomy_version, c.closed_at, "
+        + "NOT EXISTS (SELECT 1 FROM content.campaign o WHERE o.id > c.id) FROM content.campaign c WHERE c.closed_at IS NOT NULL ORDER BY c.id DESC LIMIT 1";
+
+    /// <summary>A page of the requests of the domain declared, the newest first, with nothing that is sealed.</summary>
+    internal const string ReadExportRequests =
+        "SELECT id, (counts::jsonb ->> 'items')::integer, requested_at FROM content.export_request ORDER BY id DESC LIMIT @size OFFSET @skip";
+
+    /// <summary>How many requests the domain declared has.</summary>
+    internal const string ReadExportRequestTotal = "SELECT pg_catalog.count(*) FROM content.export_request";
+
     /// <summary>Every request of the domain declared, as it is stored, for the copy.</summary>
     internal const string ReadCopyExportRequest = "SELECT pg_catalog.to_jsonb(t)::text FROM content.export_request t ORDER BY id";
 

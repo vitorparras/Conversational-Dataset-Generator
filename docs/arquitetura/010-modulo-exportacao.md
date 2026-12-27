@@ -3,9 +3,9 @@
 > Descrição. 2026-12-26.
 > Estado no código: `core/src/Core.Export` diz o que sairia de uma campanha e tudo o que impede a
 > saída, sobre o que `core/src/Core.Persistence/Content/Exporting/` lê, escreve os arquivos do
-> conjunto a partir de registros e tem a regra da auditoria de resíduo, que nada chama ainda. A
-> leitura desses registros no banco, o pedido e a entrega não existem. Ver a
-> [exportação](../roadmap/009-exportacao.md).
+> conjunto a partir de registros e tem a regra da auditoria de resíduo, que nada chama ainda. O
+> pedido tem a guarda, em `content.export_request`, e nenhuma tela o faz. A leitura dos registros no
+> banco e a entrega não existem. Ver a [exportação](../roadmap/009-exportacao.md).
 
 A exportação é a única porta de saída, e o que ela produz não volta: ninguém corrige um dataset que
 já está em outra máquina. É o que torna este o módulo mais conservador do pipeline.

@@ -69,6 +69,11 @@ O **parecer** é de uma campanha: a resposta de cada conferência, as contagens,
 criptográfico do conjunto sobre o qual foi dado, quem pediu e quando. Não muda nem se apaga; se o
 conjunto muda, ele fica desatualizado, e emitir de novo grava outro.
 
+O **pedido de exportação** é de uma campanha encerrada: a condição que o contrato cobre, se o mais
+restrito que ela fica fora, o resumo criptográfico e as contagens do que sairia, quem pediu e
+quando. Quem recebe e a referência do contrato ficam cifrados e não vão à cadeia de custódia. Não
+muda nem se apaga — ver [exportação](010-modulo-exportacao.md).
+
 A **atribuição** liga uma pessoa a um item que ela anota numa campanha: se é a primeira leitura ou a
 segunda, de quando o item volta a ela, a posição na ordem dela, a semente do sorteio, o da abertura
 ou o que repartiu o que alguém deixou, quem atribuiu, quando, e quando foi removida. O estado do

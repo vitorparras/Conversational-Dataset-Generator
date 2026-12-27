@@ -256,7 +256,8 @@ internal sealed class ScratchDatabase : IAsyncDisposable
     {
         var shared = await PostgresFixture.SharedAsync();
         var name = $"zqx_mig_{Guid.NewGuid():N}";
-        await ExecuteAsync(shared.SuperuserConnectionString, $"CREATE DATABASE {name} OWNER owner" + (model is null ? string.Empty : $" TEMPLATE {model}"));
+        // The files of the model are copied whole: the default way writes every page of it to the log.
+        await ExecuteAsync(shared.SuperuserConnectionString, $"CREATE DATABASE {name} OWNER owner" + (model is null ? string.Empty : $" TEMPLATE {model} STRATEGY FILE_COPY"));
 
         // The grants on the database itself are not part of what a copy takes from its model; what is inside it is.
         await ExecuteAsync(shared.SuperuserConnectionString, $"REVOKE ALL ON DATABASE {name} FROM PUBLIC");

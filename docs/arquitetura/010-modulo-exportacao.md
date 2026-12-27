@@ -1,9 +1,10 @@
 # 010 — Módulo de exportação
 
 > Descrição. 2026-10-04.
-> Estado no código: `core/src/Core.Export` só diz o que sairia de uma campanha e tudo o que impede a
-> saída, sobre o que `core/src/Core.Persistence/Content/Exporting/` lê. Pedido, conteúdo, arquivo e
-> entrega não existem. Ver a [exportação](../roadmap/009-exportacao.md).
+> Estado no código: `core/src/Core.Export` diz o que sairia de uma campanha e tudo o que impede a
+> saída, sobre o que `core/src/Core.Persistence/Content/Exporting/` lê, e escreve os arquivos do
+> conjunto a partir de registros. A leitura desses registros no banco, o pedido e a entrega não
+> existem. Ver a [exportação](../roadmap/009-exportacao.md).
 
 A exportação é a única porta de saída, e o que ela produz não volta: ninguém corrige um dataset que
 já está em outra máquina. É o que torna este o módulo mais conservador do pipeline.
@@ -61,10 +62,15 @@ inteira, com a definição de cada categoria em vez de um ponteiro para ela, as 
 distinguíveis por anotador pseudonimizado com a arbitragem marcada como tal, e as versões sob as
 quais foi produzido. Métrica que o artefato não sustente não é publicada.
 
+Os arquivos, os campos e a conferência estão na
+[065](../operacao/065-formato-cdg-dataset-1.md). Do sistema não sai instante nenhum
+([0102](../decisoes/0102-so-saem-instantes-das-mensagens.md)).
+
 ## O que permite reconstruir
 
-Cada linha aponta para o item de onde veio, e o item para o lote de ingestão; com o registro de
-custódia, isso basta para refazer o caminho até o arquivo que entrou
+Cada linha traz o código sorteado do item ([0100](../decisoes/0100-codigo-sorteado-por-item.md)), e
+o arquivo não diz lote nem procedência ([0025](../decisoes/0025-origem-do-material.md)). Dentro do
+sistema, o código leva ao item, e o registro de custódia, ao arquivo que entrou
 ([fluxo do material](003-fluxo-do-material.md)). Mas identificador diz a origem, não o conteúdo: o
 texto sanitizado de um item pode mudar num reprocessamento posterior, que o
 [requisito 009](../requisitos/009-anotacao-de-trecho-estavel.md) prevê. Por isso a exportação guarda

@@ -188,7 +188,7 @@ internal sealed class ReleaseWorld : IAsyncDisposable
                 CompositionRoot.AddReleasing(services, values);
                 return services
                     .AddSingleton(new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(new LabelledKey()).BuildServiceProvider())
-                    .AddSingleton<ILoggerProvider>(log).AddSingleton(TimeProvider.System)
+                    .AddSingleton<ILoggerProvider>(log).AddSingleton(TimeProvider.System).AddSingleton(StartupVersions.Of(Array.Empty<object>()))
                     .AddSingleton(provider => new OperatorAdministration(
                         new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
                     .AddSingleton<DomainGrants>(new RegisteredDomainGrants(source)).AddSingleton(new DomainListing(source)).AddSingleton(world.Submissions.Taxonomies);

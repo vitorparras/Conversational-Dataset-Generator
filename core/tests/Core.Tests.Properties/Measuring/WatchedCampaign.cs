@@ -34,8 +34,7 @@ internal sealed class WatchedCampaign(DrawnCampaign campaign, int limit)
             yield return
             [
                 .. _readings.TakeLast(2).SelectMany(Numbers).Concat(Shown().SelectMany(one => Numbers(one.Moment, one.Shown!.Measured!)))
-                    .Concat(Enumerable.Range(0, _opinions.Count).TakeLast(2).SelectMany(NumbersOfOpinion))
-                    .Select(number => number with { Items = campaign.At(number.Moment).Count(item => !item.Gone) }),
+                    .Concat(Enumerable.Range(0, _opinions.Count).TakeLast(2).SelectMany(NumbersOfOpinion)),
             ];
         }
     }

@@ -44,7 +44,7 @@ pede confirmação quando o serviço acha nome ou quando há identificador. O co
 | Nome inventado em maiúscula | 18 de 24 | 6 passam |
 | Nome inventado em minúscula | 18 de 24 | 6 passam |
 
-A regra fica como está, porque nenhum ajuste medido melhora os dois lados:
+Nenhum ajuste medido melhora os dois lados: cada um troca um erro pelo outro.
 
 | Regra | Barrados à toa, de 36 | Nomes que passam, de 48 |
 |---|---|---|
@@ -54,9 +54,15 @@ A regra fica como está, porque nenhum ajuste medido melhora os dois lados:
 | Perguntar também como frase, com maiúscula e ponto | 24 | 6 |
 | Contar só o que o modelo lê como nome próprio | 9 | 30 |
 
+Perguntar também como frase é uma troca, não uma piora: corta pela metade os nomes que passam, de 12
+para 6, ao custo de 5 confirmações a mais em 36 textos sem nome. A regra fica como está porque o
+pedido de confirmação já aparece em 19 dos 36, e todo ajuste que acha mais nome o faz aparecer mais.
+
 Barrar à toa custa uma confirmação, e nada se perde. Nome que passa não gera aviso: "zqx nav 7" é
 barrado e "texto zqx nav" passa. Por isso a conferência ajuda quem escreve e não garante texto sem
-nome. `FreeTextCheckMeasureTests` refaz as contas da regra com as respostas gravadas, sem o
+nome.
+
+`FreeTextCheckMeasureTests` refaz as contas da regra com as respostas gravadas, sem o
 serviço; `language-service/tests/unit/test_spacy_recognizer.py` confere as respostas com o modelo
 instalado e refaz as contas dos ajustes. Trocado o modelo, grava-se a resposta nova e refaz-se a
 conta. Nome inventado não diz quanto a conferência acerta com nome real.

@@ -74,7 +74,7 @@ public static class ExportChecks
         _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, message: null)
     };
 
-    private static string Of(ResidueKind kind) => kind switch
+    internal static string Of(ResidueKind kind) => kind switch
     {
         ResidueKind.Document => "document",
         ResidueKind.Contact => "contact",
@@ -86,7 +86,8 @@ public static class ExportChecks
     {
         long? of = item.Length == 0 ? null : long.Parse(item, CultureInfo.InvariantCulture);
         var isEmptied = of is { } id && emptied.Contains(id);
-        return new ListedFinding(isEmptied ? null : of, Enum.GetValues<ResidueKind>().Single(known => Of(known) == kind), isEmptied);
+        ResidueKind[] blocking = [ResidueKind.Document, ResidueKind.Contact, ResidueKind.MapName];
+        return new ListedFinding(isEmptied ? null : of, blocking.Single(known => Of(known) == kind), isEmptied);
     }
 
     private static Task<ContentTransaction> OpeningAsync(NpgsqlDataSource dataSource, int domainId, CancellationToken cancellationToken) =>

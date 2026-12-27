@@ -17,7 +17,8 @@ mudam, no manifesto, os campos que **varia_por_entrega** nomeia: a marca e o top
 ## Os arquivos
 
 Tudo em UTF-8, com uma linha por registro nos `.jsonl` e chaves em ordem fixa. As linhas se ordenam
-por códigos, que são sorteados: a ordem não diz qual item ou conversa entrou antes.
+por códigos, que são sorteados: a ordem não diz qual item ou conversa entrou antes. O item
+sem conversa entra na ordem pelo próprio código.
 
 | Arquivo | O que tem | Ordem |
 |---|---|---|
@@ -60,7 +61,8 @@ por códigos, que são sorteados: a ordem não diz qual item ou conversa entrou 
   em pontos de código Unicode, com o fim fora do trecho. **apoio_no_todo** diz que ela se apoia no
   item inteiro.
 - **escopo:** quanto da conversa a pessoa tinha lido: o **primeiro** e o **ultimo** item,
-  **itens_lidos** e, em **vizinho_lido**, se leu o que está em volta do item.
+  **itens_lidos** e, em **vizinho_lido**, se leu algum item fora desse intervalo; é nulo
+  quando a leitura é do material inteiro.
 
 Apoio e escopo omitem o código de item que não está em arquivo nenhum.
 

@@ -16,6 +16,7 @@ public sealed class DatasetManifestTests
         Assert.Equal(DatasetWriter.Of(Content).Select(file => file.Name).Order(StringComparer.Ordinal), Texts(digest["cobre"]!.AsArray()));
         Assert.Equal(["manifesto.json", "o arquivo ZIP"], Texts(digest["nao_cobre"]!.AsArray()));
         Assert.Equal("sha256sum -c RESUMOS", (string?)digest["como_conferir"]);
+        Assert.Equal(("SHA-256", "RESUMOS"), ((string?)digest["algoritmo"], (string?)digest["calculado_sobre"]));
     }
 
     [Fact]
@@ -61,10 +62,14 @@ public sealed class DatasetManifestTests
     [Fact]
     public void ManifestDeclaresTheCutTheCountsAndTheVersions()
     {
-        var manifest = Read(Content);
+        var manifest = Read(Content with { Selection = Content.Selection with { StaleSpans = 6 } });
 
         Assert.Equal("cdg-dataset/1", (string?)manifest["esquema"]);
-        Assert.Equal(("zqx-dominio", "ensaio-1"), ((string?)manifest["recorte"]!["dominio"], (string?)manifest["recorte"]!["taxonomia"]));
+        Assert.Equal(
+            """{"dominio":"zqx-dominio","taxonomia":"ensaio-1","campanha":"5eed00","condicao_do_contrato":"zqx_media","deixa_de_fora_o_mais_restrito":true,"condicoes_da_mais_restrita":["zqx_restrita","zqx_media","zqx_aberta"]}""",
+            manifest["recorte"]!.ToJsonString());
+        Assert.Equal(6, (int)manifest["anotacoes_de_trecho_fora"]!);
+        Assert.Equal("""{"sequencia":41,"resumo":"aa11"}""", manifest["topo_da_cadeia"]!.ToJsonString());
         Assert.Equal(
             """{"total":3,"conteudos_distintos":2,"por_forma":[{"forma":"conversation","itens":3}],"por_categoria":[{"categoria":"zqx-cat-a","itens":2},{"categoria":"zqx-cat-b","itens":2}],"soma_das_categorias_excede_o_total":true}""",
             manifest["itens"]!.ToJsonString());

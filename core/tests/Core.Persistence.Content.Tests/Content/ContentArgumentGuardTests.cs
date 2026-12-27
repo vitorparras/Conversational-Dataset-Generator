@@ -4,6 +4,7 @@ using Core.Persistence.Content.Arbitrating;
 using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Drafting;
+using Core.Persistence.Content.Exporting;
 using Core.Persistence.Content.Measuring;
 using Core.Persistence.Content.Opinions;
 using Core.Persistence.Tests.Campaigning;
@@ -126,6 +127,32 @@ public sealed class ContentArgumentGuardTests
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => assignments.LookupsAsync(new CampaignAct(1, 1), 1, null!, Token))).ParamName,
             ]);
     }
+
+    [Fact]
+    public async Task ExportIsAskedForOnlyWithEverythingItNeeds()
+    {
+        using var dataSource = Unreachable();
+        using var custody = SyntheticCustody.Holding(ContentWorld.Labels);
+        var requests = new ExportRequests(dataSource, custody.Content, TimeProvider.System);
+        var act = new CampaignAct(1, 3);
+
+        Assert.Equal(
+            ["dataSource", "protectedContent", "time", "act", "draft"],
+            [
+                Assert.Throws<ArgumentNullException>(() => new ExportRequests(null!, custody.Content, TimeProvider.System)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new ExportRequests(dataSource, null!, TimeProvider.System)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new ExportRequests(dataSource, custody.Content, null!)).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => requests.AskAsync(null!, SeededExportRequests.Draft(1), Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => requests.AskAsync(act, null!, Token))).ParamName,
+            ]);
+        Assert.Equal("draft.Recipient", (await Assert.ThrowsAsync<ArgumentException>(() => requests.AskAsync(act, SeededExportRequests.Draft(1, recipient: " "), Token))).ParamName);
+        Assert.Equal("draft.Contract", (await Assert.ThrowsAsync<ArgumentException>(() => requests.AskAsync(act, SeededExportRequests.Draft(1, contract: " "), Token))).ParamName);
+    }
+
+    [Fact]
+    public void DraftWrittenAsTextShowsNeitherTheRecipientNorTheContract() =>
+        Assert.Equal(
+            $"ExportRequestDraft {{ Campaign = 7, Digest = {SeededExportRequests.Digest} }}", SeededExportRequests.Draft(7, recipient: "zqx-quem-recebe", contract: "zqx-referencia").ToString());
 
     [Fact]
     public async Task OpinionIsGivenOnlyWithEverythingItNeeds()

@@ -55,6 +55,7 @@ internal static class OpaqueTampering
             "criterion_decision" => ["criterion_decision_change_is_bounded"],
             "glossary_entry" => ["glossary_entry_change_is_bounded"],
             "glossary_doubt" => ["glossary_doubt_change_is_bounded"],
+            "export_request" => ["export_request_change_is_bounded"],
             _ => ["origin_change_is_bounded"],
         };
         // nosemgrep: sql-concatenation-csharp interpolates the names of a column read from the catalog of a throwaway database, never input.

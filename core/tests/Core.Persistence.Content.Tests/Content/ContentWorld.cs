@@ -3,6 +3,7 @@ using Core.Persistence.Content;
 using Core.Persistence.Content.Criteria;
 using Core.Persistence.Content.Dating;
 using Core.Persistence.Content.Emptying;
+using Core.Persistence.Content.Exporting;
 using Core.Persistence.Content.Glossary;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Reversal;
@@ -82,6 +83,9 @@ internal sealed class ContentWorld : IAsyncDisposable
 
     /// <summary>The doubts about a term, sealed with the custody of the world.</summary>
     public GlossaryDoubts Doubts => DoubtsWith(custody);
+
+    /// <summary>The requests to export, sealed with the custody of the world.</summary>
+    public ExportRequests ExportRequests => new(DataSource, custody.Content, TimeProvider.System);
 
     /// <summary>The reader of the requests to reverse a marker, over the reader of the world and the clock of the system.</summary>
     public ReversalRequestReader ReversalRequestReader => new(DataSource, Reader);

@@ -106,8 +106,9 @@ internal static class WrittenDates
     /// <summary>The year after the name of a month.</summary>
     private const string ToYear = $@"(?:(?:{Of}|(?:\s|{Mark}|[,:*~()'’]){{0,4}}){LongYear}|(?:{Of}|[ ]{{0,3}}(?:{Mark}|['’])\s{{0,3}})(?!{FullDay}{Of}{Named}){ShortYear}|{Of}{ShortYearInWords})";
 
-    /// <summary>The minutes of an hour, apart from the date after them, as in "14:30 - 12-03".</summary>
-    private const string MinutesApart = $@"(?:(?<=[0-9][:h])[0-5][0-9][ ]{{1,3}}[-/|][ ]{{1,3}}{FullDay}[-/|][0-9]{{2}})";
+    /// <summary>The minutes of an hour, apart from the date after them, as in "14:30 - 12 - 03" and "14:30 3/2024".</summary>
+    private const string MinutesApart = $@"(?:(?<=[0-9][:h])[0-5][0-9][ ]{{1,3}}(?:(?:[-/|][ ]{{1,3}})?{Month}{Split}{Year}|[-/|][ ]{{1,3}}(?:{FullDay}[-/|][0-9]{{2}}|{FullDay}{Apart}{FullMonth}|{FullMonth}{Apart}[0-9]{{2}})))";
+    private const string Apart = "[ ]{0,3}[-/|][ ]{0,3}";
 
     /// <summary>The dates of three fields in numbers.</summary>
     private const string InThreeNumbers = $@"

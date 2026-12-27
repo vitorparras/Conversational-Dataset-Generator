@@ -40,18 +40,28 @@ public sealed class SanitizationCasesTests
         Assert.Equal(one.Step, Assert.Single(sanitized.Report, step => step.Edits.Count > 0).Name);
     }
 
+    [Theory]
+    [InlineData("invalid2.")]
+    [InlineData("invalid.2")]
+    [InlineData("invalid...pode")]
+    [InlineData("\uFF0Einvalid.")]
+    [InlineData("\uFF20exemplo")]
+    [InlineData("8h30 - ")]
+    public void EveryRuleOfTheAddressAndOfTheHourHasACase(string written) =>
+        Assert.Contains(SanitizationCases.All, one => one.Raw.Contains(written, StringComparison.Ordinal));
+
     /// <summary>The rule of the export refuses with what this gives, which its own tests hold.</summary>
     [Fact]
     public void StepWithoutACaseStopsTheExport() =>
         Assert.Equal(["zqx_nova", "zqx_outra"], SanitizationCases.StepsWithoutACase([Steps[0], "zqx_nova", .. Steps[1..], "zqx_outra"]));
 
-    /// <summary>Nothing of the set is of anyone: a document has the wrong check digits, a telephone the area code 00 and an address the reserved domain.</summary>
+    /// <summary>Nothing of the set is of anyone: a document has the wrong check digits, a telephone the area code 00 and an address the reserved domain, also with a digit after it.</summary>
     [Fact]
     public void NoCaseHoldsAnythingThatCouldBeOfSomeone()
     {
         Assert.All(SanitizationCases.All, one =>
         {
-            var invalid = Found(one.Raw, $@"{Document}|\(00\) \d{{5}}-\d{{4}}|\w+@exemplo\.invalid\b").Select(found => found.Value).ToList();
+            var invalid = Found(one.Raw, $@"{Document}|\(00\) \d{{5}}-\d{{4}}|\w+[@\uFF20]exemplo[.\uFF0E]invalid2?\b").Select(found => found.Value).ToList();
 
             Assert.Equal(one.Step == "identificadores" ? 1 : 0, invalid.Count);
             Assert.Empty(Found(invalid.Aggregate(one.Raw, (text, value) => text.Replace(value, "", StringComparison.Ordinal)), @"@|\d{5}|\d[\d./-]{9,}\d"));

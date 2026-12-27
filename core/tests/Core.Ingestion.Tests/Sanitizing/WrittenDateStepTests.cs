@@ -238,7 +238,7 @@ public sealed class WrittenDateStepTests
     {
         var report = Replaced("de 12/03 a 3 de maio").Report[0];
 
-        Assert.Equal(("datas", 1, 2), (report.Name, report.Version, report.Count));
+        Assert.Equal(("datas", 2, 2), (report.Name, report.Version, report.Count));
     }
 
     [Fact]

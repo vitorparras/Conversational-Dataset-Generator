@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
 using Core.Boundary.Contracts;
 using Core.Host.Endpoints;
@@ -22,6 +23,9 @@ internal static class SampleReviewRealCase
 {
     /// <summary>How many items the sample has, which is also how many messages a conversation of the case has.</summary>
     public const int Items = 3;
+
+    /// <summary>A tag of its own for each conversation, of letters no date is written with, so that the sanitization leaves it whole.</summary>
+    public static string NewTag() => RandomNumberGenerator.GetString("ZQXWVK", 32);
 
     /// <summary>The text of an item of a conversation made up for the run: it must appear beside the item and nowhere else.</summary>
     public static string TextOf(string tag, int position) => $"ZQXTEXTO{tag}ITEM{position.ToString(CultureInfo.InvariantCulture)}";

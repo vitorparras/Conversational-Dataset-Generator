@@ -16,7 +16,7 @@ public static class AuditedTexts
         ArgumentNullException.ThrowIfNull(file);
         try
         {
-            return Path.GetExtension(file.Name) is ".json" or ".jsonl" ? OfJson(file) : [new AuditedText(file.Name, 1, 0, null, Strict.GetString(file.Content.Span))];
+            return Path.GetExtension(file.Name).ToUpperInvariant() is ".JSON" or ".JSONL" ? OfJson(file) : [new AuditedText(file.Name, 1, 0, null, Strict.GetString(file.Content.Span))];
         }
         catch (Exception exception) when (exception is JsonException or InvalidOperationException or DecoderFallbackException)
         {

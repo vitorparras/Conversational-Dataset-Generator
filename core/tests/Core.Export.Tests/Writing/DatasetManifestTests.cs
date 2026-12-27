@@ -43,6 +43,22 @@ public sealed class DatasetManifestTests
     }
 
     [Fact]
+    public void ManifestTellsASetThatLeftNothingOutByTheConditionAndOneThatLostTheContentOfAnItem()
+    {
+        var whole = Read(Whole);
+        var stricterContract = Read(Whole, Cut with { Request = new ExportRequest("zqx_restrita", LeavesOut: false) });
+        var emptied = Read(Whole with
+        {
+            Selection = Whole.Selection with { LeftOut = [.. Whole.Selection.LeftOut, new(ExportItem.Emptied, 1)] },
+            Campaign = Whole.Campaign with { Drawn = [.. Content.Campaign.Drawn.Where(item => item.Code != Stricter)] },
+        });
+
+        Assert.True(Contains(whole, stricterContract));
+        Assert.True(Contains(whole, emptied));
+        Assert.False(Contains(emptied, whole));
+    }
+
+    [Fact]
     public void ManifestDeclaresTheCutTheCountsAndTheVersions()
     {
         var manifest = Read(Content);
@@ -91,12 +107,13 @@ public sealed class DatasetManifestTests
         var (cut, asked) = (one["recorte"]!, other["recorte"]!);
         var degrees = Texts(cut["condicoes_da_mais_restrita"]!.AsArray());
         return (string?)cut["campanha"] == (string?)asked["campanha"]
-            && Array.IndexOf(degrees, (string?)cut["condicao_do_contrato"]) <= Array.IndexOf(degrees, (string?)asked["condicao_do_contrato"])
-            && WithoutContent(one) <= WithoutContent(other);
+            && (OutBy(one, "condição de uso mais restrita que a do contrato") == 0
+                || Array.IndexOf(degrees, (string?)cut["condicao_do_contrato"]) <= Array.IndexOf(degrees, (string?)asked["condicao_do_contrato"]))
+            && OutBy(one, "sem conteúdo disponível") <= OutBy(other, "sem conteúdo disponível");
     }
 
-    private static int WithoutContent(JsonObject manifest) =>
-        manifest["fora"]!.AsArray().Where(reason => (string?)reason!["motivo"] == "sem conteúdo disponível").Sum(reason => (int)reason!["itens"]!);
+    private static int OutBy(JsonObject manifest, string words) =>
+        manifest["fora"]!.AsArray().Where(reason => (string?)reason!["motivo"] == words).Sum(reason => (int)reason!["itens"]!);
 
     private static JsonObject Read(DatasetContent content, DatasetCut? cut = null, DatasetDelivery? delivery = null) => JsonNode.Parse(TextOf(ManifestOf(content, cut, delivery)))!.AsObject();
 }

@@ -8,7 +8,7 @@ public sealed record DatasetCampaign
     /// <summary>The seed the campaign was opened with, which also names it outside.</summary>
     public required string Seed { get; init; }
 
-    /// <summary>The seeds of the shares drawn again after somebody left.</summary>
+    /// <summary>The seeds of the shares drawn again after somebody left, in the order they were drawn.</summary>
     public IReadOnlyList<string> LaterSeeds { get; init; } = [];
 
     /// <summary>Whether the draw named the items by their codes, and not by a number that never leaves.</summary>

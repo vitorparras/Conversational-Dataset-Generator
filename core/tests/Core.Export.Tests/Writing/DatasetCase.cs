@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using Core.Export.Writing;
 
@@ -64,7 +65,11 @@ internal static class DatasetCase
             Rules = new DatasetRules
             {
                 Form = "conversation",
-                PairPercent = 100,
+                PairPercent = 81,
+                RepeatPercent = 12,
+                RepeatDays = 14,
+                FloorPercent = 5,
+                BoundaryTolerance = 3,
                 Credit = "jaccard",
                 Distance = "nominal",
                 Arbitration = "zqx-arbitragem",
@@ -128,6 +133,9 @@ internal static class DatasetCase
         DatasetManifest.Of(content, DatasetWriter.Of(content), cut ?? Cut, delivery ?? Delivery);
 
     internal static string DigestOf(DatasetContent content) => DatasetArchive.DigestOf(DatasetArchive.SumsOf(DatasetWriter.Of(content)));
+
+    internal static string[] NamesOfTheTrue(JsonNode written) =>
+        [.. written.AsObject().Where(field => field.Value?.GetValueKind() == JsonValueKind.True).Select(field => field.Key)];
 
     internal static string?[] Texts(IEnumerable<JsonNode?> nodes) => [.. nodes.Select(node => (string?)node)];
 

@@ -18,7 +18,7 @@ internal sealed class DatasetNames
         }
 
         Missing = [.. content.Selection.LeftOut.Where(reason => reason.Name is ExportItem.Emptied or ExportItem.Stricter)];
-        _conversations = FirstOf(content.Items.OrderBy(item => item.Position), item => item.Conversation);
+        _conversations = FirstOf(content.Items.OrderBy(item => item.Position).ThenBy(item => item.Code, StringComparer.Ordinal), item => item.Conversation);
         _contents = FirstOf(content.Items.OrderBy(item => item.Code, StringComparer.Ordinal), item => item.RepeatedContent);
     }
 

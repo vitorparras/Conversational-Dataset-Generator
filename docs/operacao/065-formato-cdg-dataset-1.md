@@ -16,18 +16,18 @@ mudam, no manifesto, os campos que **varia_por_entrega** nomeia: a marca e o top
 
 ## Os arquivos
 
-Tudo em UTF-8, com uma linha por registro nos `.jsonl`, chaves em ordem fixa e linhas ordenadas pelo
-código, que é sorteado: a ordem não diz qual item entrou antes.
+Tudo em UTF-8, com uma linha por registro nos `.jsonl` e chaves em ordem fixa. As linhas se ordenam
+por códigos, que são sorteados: a ordem não diz qual item ou conversa entrou antes.
 
-| Arquivo | O que tem |
-|---|---|
-| **manifesto.json** | De onde o conjunto saiu, o que ele tem, o que ficou fora e o resumo |
-| **itens.jsonl** | Os itens, um por linha: a mensagem, o comentário ou o documento |
-| **anotacoes.jsonl** | As leituras de cada pessoa, uma por linha, sem juntar nem decidir |
-| **arbitragens.jsonl** | O que uma terceira pessoa decidiu onde duas leituras divergiram |
-| **fora.jsonl** | As leituras dos itens não decidíveis, sem o texto ([0103](../decisoes/0103-nao-decidivel-sai-so-pelas-leituras.md)) |
-| **campanha.json** | O que se declarou antes de anotar, e o sorteio |
-| **taxonomia.json** | A versão inteira da taxonomia, com a definição e os exemplos de cada categoria |
+| Arquivo | O que tem | Ordem |
+|---|---|---|
+| **manifesto.json** | De onde o conjunto saiu, o que ele tem, o que ficou fora e o resumo | — |
+| **itens.jsonl** | Os itens, um por linha: a mensagem, o comentário ou o documento | conversa, posição, código |
+| **anotacoes.jsonl** | As leituras de cada pessoa, uma por linha, sem juntar nem decidir | código, item antes da conversa, pessoa, passagem |
+| **arbitragens.jsonl** | O que uma terceira pessoa decidiu onde duas leituras divergiram | código |
+| **fora.jsonl** | As leituras dos itens não decidíveis, sem o texto ([0103](../decisoes/0103-nao-decidivel-sai-so-pelas-leituras.md)) | código, pessoa, passagem |
+| **campanha.json** | O que se declarou antes de anotar, e os sorteios | itens e pessoas pelo código |
+| **taxonomia.json** | A versão inteira da taxonomia, com a definição e os exemplos de cada categoria | a do arquivo dela |
 
 ## Os itens
 
@@ -39,6 +39,7 @@ código, que é sorteado: a ordem não diz qual item entrou antes.
 - **forma:** `conversation`, `comment` ou `document`.
 - **posicao** e **responde_a:** o lugar na conversa e o lugar da mensagem respondida. Um lugar que
   falta é de item que ficou fora.
+- **autor:** o marcador de quem escreveu a mensagem, nunca o nome. **texto:** o texto sanitizado.
 - **instante:** deslocado ([0102](../decisoes/0102-so-saem-instantes-das-mensagens.md)). Os
   intervalos e a hora do dia são os verdadeiros; a data e o dia da semana, não.
 - **repete:** o menor código entre os itens do conjunto com o mesmo conteúdo, quando não é este.
@@ -47,15 +48,19 @@ código, que é sorteado: a ordem não diz qual item entrou antes.
 
 - **alvo:** o item, ou a conversa inteira. **pessoa** é o código dela na campanha, o mesmo em todas
   as leituras; nome não sai.
+- **codigo:** o do item, ou o do primeiro item da conversa que está no conjunto.
 - **segunda_passagem:** o item voltou para a mesma pessoa, e a leitura só se compara com a primeira
   dela. **independente** é falso nessa e em toda outra leitura de quem já tinha lido o item; na
-  concordância entre pessoas só entram as independentes.
+  concordância entre pessoas só entram as independentes. **com_sugestao** diz que a pessoa viu
+  uma sugestão da ferramenta antes de decidir.
 - **categorias:** em ordem alfabética, que não diz importância. Quem diz é **principal**. As
-  **dimensoes** são outro eixo e não competem com as categorias.
+  **dimensoes**, cada uma com **eixo** e **valor**, não competem com as categorias.
 - **motivo_de_nao_decidir:** o identificador do motivo, que a taxonomia explica.
-- **apoio:** os trechos em que a leitura se apoia, em pontos de código Unicode, com o fim fora do
-  trecho; **apoio_no_todo** diz que ela se apoia no item inteiro.
-- **escopo:** quanto da conversa a pessoa tinha lido.
+- **apoio:** os trechos em que a leitura se apoia: o **codigo** do item, o **inicio** e o **fim**,
+  em pontos de código Unicode, com o fim fora do trecho. **apoio_no_todo** diz que ela se apoia no
+  item inteiro.
+- **escopo:** quanto da conversa a pessoa tinha lido: o **primeiro** e o **ultimo** item,
+  **itens_lidos** e, em **vizinho_lido**, se leu o que está em volta do item.
 
 Apoio e escopo omitem o código de item que não está em arquivo nenhum.
 
@@ -76,29 +81,62 @@ continuam nos outros arquivos. **leitura_escolhida** é o código da pessoa, ou 
 
 ## A campanha e o sorteio
 
-As **regras** são as declaradas antes da primeira leitura. As sementes, os códigos das pessoas e os
-dos itens, com quem já tinha lido cada um, são o que o sorteio usa.
+As **regras** são as declaradas antes da primeira leitura:
+
+| Chave | O que declara |
+|---|---|
+| **forma** | A forma do material |
+| **porcentagem_em_par** | Quanto dos itens duas pessoas leem |
+| **porcentagem_da_segunda_passagem** e **dias_ate_a_segunda_passagem** | Quanto volta para a mesma pessoa, e depois de quantos dias |
+| **porcentagem_minima** | O piso de concordância, que só informa |
+| **conta_categorias**, **conta_principal** e **conta_dimensoes** | O que conta como divergência |
+| **tolerancia_de_limite** | A diferença aceita no limite de um trecho |
+| **credito_parcial** e **distancia** | As funções das medidas |
+| **arbitragem** e **parada** | Como se resolve a divergência e quando a campanha para: **all_decided**, com tudo decidido, ou **date**, numa data que não se diz |
+| **com_sugestao** | Se a ferramenta sugere categorias |
+
+Em **pessoas**, **codigo** é o de cada uma e **saiu** diz se ela deixou a campanha. Em **itens**,
+cada **codigo** sorteado traz **ja_lido_por**, com quem já o tinha lido, e **conteudo_repetido**.
+
+Os **sorteios** vêm na ordem em que aconteceram, e cada um tem a **semente**, o **tipo**,
+**refaz_so_com_o_arquivo** e, quando este é falso, o **motivo**:
+
+- **inicial:** refaz-se só com o arquivo quando não falta item sorteado e **pelo_codigo** é
+  verdadeiro. Se **pelo_codigo** for falso, a campanha foi sorteada por um número que não sai
+  ([0100](../decisoes/0100-codigo-sorteado-por-item.md)).
+- **nova_divisao:** nunca se refaz só com o arquivo, porque ela parte das leituras que restavam
+  naquele momento, que ele não traz. O inicial continua a se conferir.
 
 **A lista só traz código de item que está em algum arquivo do conjunto.** O não decidível está em
 **fora.jsonl** e continua nela. O item sem conteúdo disponível e o que ficou fora pela condição de
-uso não aparecem. Quando falta algum, **refaz_so_com_o_arquivo** é falso, **itens_que_faltam** diz
-quantos e **faltam_por_motivo** os agrupa com as palavras do manifesto. Quando não falta nenhum, o
-sorteio se refaz só com o arquivo, salvo se **pelo_codigo** for falso: a campanha é anterior ao
-código e foi sorteada por um número que não sai
-([0100](../decisoes/0100-codigo-sorteado-por-item.md)).
+uso não aparecem. Dos **itens_sorteados**, **itens_que_faltam** diz quantos são esses, e
+**faltam_por_motivo** os agrupa com as palavras do manifesto.
 
 ## A taxonomia
 
 É o arquivo que a instalação carregou ([064](064-arquivo-da-taxonomia.md)), com as chaves dele. O
 exemplo que apareceu no material não sai: a categoria fica com as listas de exemplos vazias, e
-**exemplos_retirados** diz quantos ela tinha.
+**exemplos_retirados** diz a **categoria** e quantos **exemplos** ela tinha.
 
 ## O manifesto
 
-Declara o domínio, a versão da taxonomia, a campanha (pela semente), as versões do núcleo, da
-sanitização e do modelo, os itens por forma e por categoria, o período coberto, os limites de
-suficiência com o valor medido, a condição de uso e o que ficou **fora**, contado por motivo. A soma
-das categorias passa do total quando um item tem mais de uma, e o manifesto avisa.
+| Chave | O que declara |
+|---|---|
+| **esquema** | O formato e a versão dele |
+| **recorte** | O **dominio**, a versão da **taxonomia**, a **campanha** (pela semente do sorteio inicial), a **condicao_do_contrato**, se **deixa_de_fora_o_mais_restrito**, e as **condicoes_da_mais_restrita** à mais aberta |
+| **versoes** | A do **nucleo**, as da **sanitizacao** e do **modelo**, e **itens_sem_modelo_declarado** |
+| **itens** | O **total**, os **conteudos_distintos**, **por_forma**, **por_categoria**, e **soma_das_categorias_excede_o_total**, verdadeiro quando há item com mais de uma |
+| **periodo_coberto** | A **primeira_mensagem** e a **ultima_mensagem**, deslocadas; nulo se nenhuma tem instante |
+| **datas** | O aviso de que as datas foram deslocadas |
+| **suficiencia** | De **itens**, de **itens_por_categoria** e da **razao_entre_a_maior_e_a_menor**: o **minimo** ou **maximo** exigido e o **medido** |
+| **condicao_de_uso** | A mais restrita entre as dos itens que saem, inteiros ou só pelas leituras |
+| **fora** | Quantos **itens** ficaram fora, por **motivo** |
+| **anotacoes_de_trecho_fora** | Quantas anotações de trecho não saem |
+| **resumo** | O **algoritmo**, o **valor**, sobre o que foi **calculado_sobre**, o que **cobre** e **nao_cobre**, e **como_conferir** |
+| **varia_por_entrega** | As chaves que mudam entre duas entregas do mesmo recorte |
+| **marca** | O que distingue esta entrega |
+| **topo_da_cadeia** | A **sequencia** e o **resumo** do último evento da custódia, sem o instante |
+| **selo** | A situação da proteção da cadeia, em palavras |
 
 **Um conjunto contém o outro** quando três coisas valem:
 

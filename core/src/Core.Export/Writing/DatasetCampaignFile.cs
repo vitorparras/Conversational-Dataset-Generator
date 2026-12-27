@@ -2,7 +2,7 @@ using System.Text.Json.Nodes;
 
 namespace Core.Export.Writing;
 
-/// <summary>What the campaign declared and drew. An item that is in no file is counted and never named, and the file says when that leaves the draw impossible to redo from it alone.</summary>
+/// <summary>What the campaign declared and drew. An item that is in no file is counted and never named, and each draw says whether the file alone is enough to redo it.</summary>
 internal static class DatasetCampaignFile
 {
     internal static DatasetFile Of(DatasetCampaign campaign, DatasetNames names)
@@ -17,18 +17,14 @@ internal static class DatasetCampaignFile
         return DatasetJson.File("campanha.json", new JsonObject
         {
             ["regras"] = RulesOf(campaign.Rules),
-            ["semente"] = campaign.Seed,
-            ["sementes_de_nova_divisao"] = DatasetJson.Sorted(campaign.LaterSeeds),
+            ["sorteios"] = DatasetJson.List(campaign.LaterSeeds.Select(seed => DrawOf("nova_divisao", seed, "parte das leituras que restavam naquele momento, que o arquivo não traz"))
+                .Prepend(DrawOf("inicial", campaign.Seed, WhyTheFirstIsNotRedone(campaign, missing)))),
+            ["pelo_codigo"] = campaign.IsDrawnByCode,
+            ["itens_sorteados"] = campaign.Drawn.Count,
+            ["itens_que_faltam"] = missing,
+            ["faltam_por_motivo"] = DatasetReasons.ListOf(names.Missing),
             ["pessoas"] = DatasetJson.List(campaign.People.OrderBy(person => person.Code, StringComparer.Ordinal)
                 .Select(person => new JsonObject { ["codigo"] = person.Code, ["saiu"] = person.HasLeft })),
-            ["sorteio"] = new JsonObject
-            {
-                ["pelo_codigo"] = campaign.IsDrawnByCode,
-                ["refaz_so_com_o_arquivo"] = campaign.IsDrawnByCode && missing == 0,
-                ["itens_sorteados"] = campaign.Drawn.Count,
-                ["itens_que_faltam"] = missing,
-                ["faltam_por_motivo"] = DatasetReasons.ListOf(names.Missing),
-            },
             ["itens"] = DatasetJson.List(listed.Select(item => new JsonObject
             {
                 ["codigo"] = item.Code,
@@ -37,6 +33,16 @@ internal static class DatasetCampaignFile
             })),
         });
     }
+
+    private static JsonObject DrawOf(string kind, string seed, string? reason) =>
+        new() { ["tipo"] = kind, ["semente"] = seed, ["refaz_so_com_o_arquivo"] = reason is null, ["motivo"] = reason };
+
+    private static string? WhyTheFirstIsNotRedone(DatasetCampaign campaign, int missing) => (campaign.IsDrawnByCode, missing) switch
+    {
+        (false, _) => "a campanha foi sorteada por um número que não sai",
+        (_, > 0) => "falta item sorteado",
+        _ => null,
+    };
 
     private static JsonObject RulesOf(DatasetRules rules) => new()
     {

@@ -15,6 +15,39 @@ public sealed class DatasetWriterTests
             TextOf(Content, "itens.jsonl").Split('\n')[2]);
 
     [Fact]
+    public void ReadingLeavesWithEverythingTheFormatNamesAndNothingElse() =>
+        Assert.Equal(
+            """{"alvo":"item","codigo":"ZQX2","pessoa":"ZQA-222","segunda_passagem":false,"independente":true,"com_sugestao":false,"categorias":["zqx-cat-a","zqx-cat-b"],"principal":"zqx-cat-b","dimensoes":[{"eixo":"zqx-eixo","valor":"alto"}],"motivo_de_nao_decidir":null,"apoio":[],"apoio_no_todo":false,"escopo":{"primeiro":"ZQX2","ultimo":null,"vizinho_lido":true,"itens_lidos":3}}""",
+            TextOf(Content, "anotacoes.jsonl").Split('\n')[0]);
+
+    [Theory]
+    [InlineData("segunda_passagem")]
+    [InlineData("independente")]
+    [InlineData("com_sugestao")]
+    [InlineData("apoio_no_todo")]
+    public void WhatHoldsForTheReadingIsTheOnlyThingSaidToHold(string name)
+    {
+        var reading = Reading with
+        {
+            IsSecondPass = name == "segunda_passagem",
+            IsIndependent = name == "independente",
+            HadSuggestion = name == "com_sugestao",
+            IsSupportedByTheWhole = name == "apoio_no_todo",
+        };
+
+        Assert.Equal([name], NamesOfTheTrue(Assert.Single(LinesOf(Content with { Readings = [reading] }, "anotacoes.jsonl"))));
+    }
+
+    [Fact]
+    public void ConversationWhosePlacesAreEqualIsNamedByTheFirstCodeWhateverTheOrderOfEntry()
+    {
+        DatasetItem[] items = [.. Content.Items.Select(item => item with { Position = 1 })];
+        DatasetItem[][] entries = [items, [.. items.Reverse()]];
+
+        Assert.All(entries, entry => Assert.Equal(["ZQX2", "ZQX8", "ZQX8"], Texts(LinesOf(Content with { Items = entry }, "itens.jsonl").Select(line => line["conversa"]))));
+    }
+
+    [Fact]
     public void OrderOfTheFileIsNotTheOrderOfEntry()
     {
         Assert.Equal(["ZQX2", "ZQX9", "ZQX8"], Texts(LinesOf(Content, "itens.jsonl").Select(line => line["codigo"])));

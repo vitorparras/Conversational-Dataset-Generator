@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- What the ingestion and the database both decide by: types and pure functions, no I/O and no reach into either. The platform is the one reference, as for every project of the core. -->
+  <!-- What the ingestion and the database both decide by, and the forms the export audits with: types, pure functions and one interface, no I/O and no reach into either. The platform is the one reference, as for every project of the core. -->
   <ItemGroup>
     <ProjectReference Include="..\Core.Platform\Core.Platform.csproj" />
   </ItemGroup>

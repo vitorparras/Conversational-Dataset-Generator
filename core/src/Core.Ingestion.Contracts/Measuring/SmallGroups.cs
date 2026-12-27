@@ -60,11 +60,13 @@ public sealed class SmallGroups
     // The agreement measures, and only the opinion tells the counts from the missing on.
     private static (bool Measures, bool Answers) KindOf(CampaignScreen screen) => (screen.Measured is not null, screen.At.Told >= CampaignNumbers.Missing);
 
-    private bool GivenBackBy(CampaignScreen[] screens, int[] moments, CampaignScreen last)
+    // Whoever reads the screens knows the total fell only by two they told. Without the fall the counts may not add up, and give nothing back: they are weighed with it too.
+    private bool GivenBackBy(CampaignScreen[] screens, int[] moments, CampaignScreen last) =>
+        new[] { FallsBetween(screens, _ => true), FallsBetween(screens, TellsTheTotal) }.DistinctBy(fewer => string.Join(',', fewer)).Any(fewer => GivenBackBy(screens, moments, last, fewer));
+
+    private bool GivenBackBy(CampaignScreen[] screens, int[] moments, CampaignScreen last, int[] fewer)
     {
         var numbers = screens.SelectMany((screen, at) => screen.Numbers().Select(number => (Moment: moments[at], number.Counts, number.Told, number.Weighed, Before: !ReferenceEquals(screen, last)))).ToArray();
-        // An item leaves the campaign only when its text is emptied, and the total of the campaign falls with it.
-        int[] fewer = [.. Enumerable.Range(1, screens.Length - 1).Where(at => screens[at].At.Items < screens[at - 1].At.Items)];
         var key = string.Join(',', fewer.Prepend(screens.Length));
         if (!paths.TryGetValue(key, out var every))
         {
@@ -98,6 +100,15 @@ public sealed class SmallGroups
         return all.Groups.Exists(group => !known.Contains(string.Join(',', group)) || (!whole.Contains(string.Join(',', group)) && AreOpen(group)));
 
         bool AreOpen(int[] group) => Enumerable.Range(0, screens.Length).Any(at => Array.TrueForAll(group, way => ways[way].All(path => path[at].IsOpen)));
+    }
+
+    private static bool TellsTheTotal(CampaignScreen screen) => screen.Measured is null && screen.At.Told.HasFlag(CampaignNumbers.Items);
+
+    /// <summary>The moments an item may have left the campaign at, by the totals of some screens. It leaves only when its text is emptied, and the total falls with it, at any moment between the two.</summary>
+    private static int[] FallsBetween(CampaignScreen[] screens, Func<CampaignScreen, bool> known)
+    {
+        int[] totals = [.. Enumerable.Range(0, screens.Length).Where(at => known(screens[at]))];
+        return [.. totals.Zip(totals.Skip(1)).Where(pair => screens[pair.Second].At.Items < screens[pair.First].At.Items).SelectMany(pair => Enumerable.Range(pair.First + 1, pair.Second - pair.First))];
     }
 
     /// <summary>The small groups some counts give back, each by its ways, the ways left open and whether a count is left that no group explains. No item went the ways of a group of none.</summary>

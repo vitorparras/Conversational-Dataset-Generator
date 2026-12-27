@@ -1,10 +1,11 @@
 # 010 — Módulo de exportação
 
-> Descrição. 2026-10-04.
+> Descrição. 2026-12-26.
 > Estado no código: `core/src/Core.Export` diz o que sairia de uma campanha e tudo o que impede a
-> saída, sobre o que `core/src/Core.Persistence/Content/Exporting/` lê, e escreve os arquivos do
-> conjunto a partir de registros. A leitura desses registros no banco, o pedido e a entrega não
-> existem. Ver a [exportação](../roadmap/009-exportacao.md).
+> saída, sobre o que `core/src/Core.Persistence/Content/Exporting/` lê, escreve os arquivos do
+> conjunto a partir de registros e tem a regra da auditoria de resíduo, que nada chama ainda. A
+> leitura desses registros no banco, o pedido e a entrega não existem. Ver a
+> [exportação](../roadmap/009-exportacao.md).
 
 A exportação é a única porta de saída, e o que ela produz não volta: ninguém corrige um dataset que
 já está em outra máquina. É o que torna este o módulo mais conservador do pipeline.
@@ -53,6 +54,30 @@ O que sai é dado pseudonimizado, não anônimo
 ([0012](../decisoes/0012-pseudonimizacao-reversivel.md)). Marca estável carrega informação: a
 frequência com que aparece, e ao lado de quais outras, diz coisas sobre a pessoa mesmo sem o nome.
 
+## A auditoria lê o que sairia
+
+A auditoria recebe os bytes de cada arquivo, todos, e não o que o banco diz que está neles. Num
+arquivo de registros ela lê cada texto, cada nome de campo e cada inteiro já decodificados; num de
+texto, o arquivo inteiro. O que não consegue ler, ela recusa.
+
+Documento, contato e nome do mapa de reversão ainda em claro bloqueiam. O nome é procurado só no
+material da própria conversa, por palavra inteira, sem acento nem caixa, também colado, soletrado,
+partido por pontuação ou seguido de número. Nome de duas ou mais palavras é achado também quando um
+espaço ou uma quebra de linha o parte em outro lugar; o de uma palavra só, partido assim, apenas
+adverte, porque pode ser coincidência. Parte de um nome, como só o primeiro, não é achada.
+
+Registro sem código responde pelos nomes de todas as conversas. O que tem código, mas para o qual
+não vieram os nomes da conversa, também responde por todas, é listado no relatório e bloqueia: a
+conferência não aconteceu. Conversa que não tem nome algum chega com a lista vazia e não bloqueia.
+
+Palavra que o serviço de linguagem toma por nome, data que escapou, feriado e ano solto só advertem:
+aviso que bloqueia por dúvida ensina a ignorá-lo. Os detectores são os da sanitização, alcançados
+por um contrato da ingestão, mais as formas de data que ela deixa passar por escolha; o que nenhum
+dos dois reconhece passa pelas duas camadas.
+
+O achado guarda arquivo, registro e posição, nunca o texto achado. Liberar vale para o trecho exato,
+naquele lugar e com aquele conteúdo, e o achado liberado continua listado.
+
 ## O artefato é autossuficiente
 
 Quem recebe o dataset não tem este sistema nem o repositório, e ainda assim entende cada rótulo e
@@ -61,8 +86,8 @@ refaz as métricas publicadas ([0015](../decisoes/0015-versionamento-e-compatibi
 inteira, com a definição de cada categoria em vez de um ponteiro para ela, as anotações individuais
 distinguíveis por anotador pseudonimizado com a arbitragem marcada como tal, e as versões sob as
 quais foi produzido. As medidas são calculadas a partir desses arquivos já escritos, com as contas
-do `Core.Agreement`, o único projeto que o `Core.Export` usa. A que eles não sustentam é nomeada no
-manifesto ([0105](../decisoes/0105-medidas-do-conjunto-exportado.md)).
+do `Core.Agreement`, o único módulo que o `Core.Export` usa sem ser por contrato. A que eles não
+sustentam é nomeada no manifesto ([0105](../decisoes/0105-medidas-do-conjunto-exportado.md)).
 
 Os arquivos, os campos e a conferência estão na
 [065](../operacao/065-formato-cdg-dataset-1.md). Do sistema não sai instante nenhum

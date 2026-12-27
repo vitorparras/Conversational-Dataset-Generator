@@ -2,7 +2,7 @@ using Core.Tests.Architecture.CodeRules;
 
 namespace Core.Tests.Architecture.Boundaries;
 
-/// <summary>The agreement only does arithmetic and the export only says what leaves: the first with no project and no package, the second with the first alone, so neither the database nor the network can reach them.</summary>
+/// <summary>The agreement only does arithmetic, with no project and no package of its own. The export says what leaves, measures it and reads its bytes, by contracts and that arithmetic alone: neither the database nor the network can reach it.</summary>
 public sealed class PureModuleIsolationTests
 {
     private static readonly HashSet<string> ArithmeticAndJson =
@@ -27,7 +27,8 @@ public sealed class PureModuleIsolationTests
     public void NetworkOfAModuleIsSeen() => Assert.Contains("System.Net.Http", NamespaceUseRules.UsedBy(FilesOf("Core.Boundary")));
 
     [Fact]
-    public void ExportReachesTheAgreementAlone() => Assert.Equal(new HashSet<string> { "Core.Agreement" }, Reached("Core.Export"));
+    public void ExportReachesContractsThePlatformAndTheAgreementAlone() =>
+        Assert.Equal(new HashSet<string> { "Core.Agreement", "Core.Boundary.Contracts", "Core.Ingestion.Contracts", "Core.Platform" }, Reached("Core.Export"));
 
     [Fact]
     public void ProjectsAndPackagesOfAModuleAreSeen()

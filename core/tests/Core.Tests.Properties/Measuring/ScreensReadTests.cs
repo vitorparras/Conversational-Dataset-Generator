@@ -118,6 +118,16 @@ public sealed class ScreensReadTests
         Assert.Equal([(4, false)], found.Select(one => (one.Told, one.StillTheSameFew)));
     }
 
+    [Fact]
+    [Trait("Kind", "Property")]
+    public void MoreNumbersThanTheKeyOfAWayHoldsAreRefused()
+    {
+        ToldNumber[] numbers = [.. Enumerable.Repeat(Told[1] with { Told = 9 }, 64)];
+
+        Assert.Empty(ScreensAttack.Of(numbers, everyoneTwice: true, limit: 5, terms: 1));
+        Assert.Throws<ArgumentOutOfRangeException>(() => ScreensAttack.Of([.. numbers, numbers[0]], everyoneTwice: true, limit: 5, terms: 1));
+    }
+
     private static bool NoneLeaks(DrawnCampaign without) => false;
 
     private static ToldNumber[] Told => [new("opinion ready", Moment, item => item.Decided, 1, Weighed: false), new("decided", Moment, item => item.Decided, 1, Weighed: false)];

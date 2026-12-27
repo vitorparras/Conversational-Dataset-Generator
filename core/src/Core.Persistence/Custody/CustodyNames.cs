@@ -30,6 +30,7 @@ internal static class CustodyNames
         [CustodyItemKind.Measurement] = "measurement",
         [CustodyItemKind.ReadinessOpinion] = "readiness_opinion",
         [CustodyItemKind.LanguageService] = "language_service",
+        [CustodyItemKind.ExportRequest] = "export_request",
     }.ToFrozenDictionary();
 
     private static readonly FrozenDictionary<CustodyStep, string> Steps = new Dictionary<CustodyStep, string>
@@ -117,6 +118,7 @@ internal static class CustodyNames
         [CustodyStep.LanguageServiceRestarted] = "language_service_restarted",
         [CustodyStep.LanguageServiceNotRestarted] = "language_service_not_restarted",
         [CustodyStep.DateShiftDrawn] = "date_shift_drawn",
+        [CustodyStep.ExportRequested] = "export_requested",
     }.ToFrozenDictionary();
 
     private static readonly FrozenDictionary<CustodyReason, string> Reasons = new Dictionary<CustodyReason, string>

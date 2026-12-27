@@ -1,6 +1,7 @@
 using System.Diagnostics.CodeAnalysis;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Criteria;
+using Core.Persistence.Content.Exporting;
 using Core.Persistence.Content.Glossary;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Sealing;
@@ -64,6 +65,9 @@ internal sealed class FidelityWorld : IAsyncDisposable
 
     /// <summary>The doubts about a term, sealed with the custody of the world.</summary>
     public GlossaryDoubts Doubts => new(DataSource, custody.Content, TimeProvider.System);
+
+    /// <summary>The requests to export, sealed with the custody of the world.</summary>
+    public ExportRequests ExportRequests => new(DataSource, custody.Content, TimeProvider.System);
 
     /// <param name="seeded">Whether the two domains and the two people are put in; a database that never held anything is the one a restore loads into.</param>
     public static async Task<FidelityWorld> CreateAsync(bool seeded = true)

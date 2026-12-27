@@ -3,11 +3,11 @@ using Core.Persistence.Tests.Fixtures;
 
 namespace Core.Persistence.Tests.Content;
 
-/// <summary>The rotation and the rewrap say how many keys they wrapped again: one for each sealed row of the domain, whichever of the eight tables with a key holds it.</summary>
+/// <summary>The rotation and the rewrap say how many keys they wrapped again: one for each sealed row of the domain, whichever of the nine tables with a key holds it.</summary>
 [Trait("Category", "Database")]
 public sealed class RotationCountTests
 {
-    private const int OneOfEachTable = 8;
+    private const int OneOfEachTable = 9;
     private const string Register =
         "INSERT INTO public.derivation_label (label) VALUES ('texto-bruto/1/v1'), ('mapa-reversao/1/v1'), ('deslocamento-datas/1/v1'), "
         + "('texto-bruto/1/v2'), ('mapa-reversao/1/v2'), ('deslocamento-datas/1/v2')";

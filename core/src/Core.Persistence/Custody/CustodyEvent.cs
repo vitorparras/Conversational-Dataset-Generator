@@ -749,6 +749,13 @@ public sealed record CustodyEvent
         return new CustodyEvent(CustodyAuthor.System, new CustodyItem(CustodyItemKind.Domain, domainId), CustodyStep.DateShiftDrawn, CustodyReason.AdministrativeAct);
     }
 
+    /// <summary>The event of a request to export asked for by the person; the item is the request.</summary>
+    /// <param name="personId">Who asked.</param>
+    /// <param name="requestId">The request.</param>
+    /// <param name="reference">The campaign, how many items leave and stay out and the digest of the set, as the draft of the request writes them.</param>
+    internal static CustodyEvent ExportRequested(long personId, long requestId, string reference) =>
+        new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.ExportRequest, requestId), CustodyStep.ExportRequested, CustodyReason.AdministrativeAct) { Reference = reference };
+
     private static CustodyEvent AboutCampaign(long personId, long campaignId, CustodyStep step) =>
         new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Campaign, campaignId), step, CustodyReason.AdministrativeAct);
 

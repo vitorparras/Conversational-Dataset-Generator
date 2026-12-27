@@ -198,6 +198,18 @@ public static class ContentColumns
     /// <summary>The key of the term of a doubt, in the column every wrapped key has.</summary>
     public static ProtectedColumn DoubtKey => new(GlossaryDoubt, ItemKey.Name, LabelPurpose.RawText);
 
+    /// <summary>The table of the requests to export, one row for each.</summary>
+    public static string ExportRequest => "export_request";
+
+    /// <summary>Who receives what is exported, under the purpose of the raw text because every domain already has its label.</summary>
+    public static ProtectedColumn ExportRecipient => new(ExportRequest, "recipient", LabelPurpose.RawText);
+
+    /// <summary>The reference of the contract a request is made under.</summary>
+    public static ProtectedColumn ExportContract => new(ExportRequest, "contract", LabelPurpose.RawText);
+
+    /// <summary>The key of the recipient and of the contract, in the column every wrapped key has.</summary>
+    public static ProtectedColumn ExportRequestKey => new(ExportRequest, ItemKey.Name, LabelPurpose.RawText);
+
     /// <summary>The table of the markers held in the installation, one row for each marker drawn.</summary>
     public static string MarkerInUse => "marker_in_use";
 
@@ -210,7 +222,8 @@ public static class ContentColumns
             RawText, SanitizedText, Occurrences, SanitizationTrail, ItemKey, Entries, MapKey, Origin, OriginKey, DateShift, DateShiftKey, PseudonymizedText, ReversalRequestText, ReversalRequestKey,
             CriterionQuestion, CriterionDecision, CriterionReason, CriterionKey,
             GlossaryTerm, GlossaryMeaning, GlossaryContext, GlossaryExample, GlossaryCommonMeaning, GlossaryDistinction, GlossaryKey,
-            DoubtTerm, DoubtKey
+            DoubtTerm, DoubtKey,
+            ExportRecipient, ExportContract, ExportRequestKey
         ];
 
     /// <summary>The columns stored in clear: identifiers, the domain, dates, words and numbers the tables check, and the markers, which keep nothing of an original.</summary>
@@ -564,5 +577,15 @@ public static class ContentColumns
         new(GlossaryDoubt, "raised_by", ClearKind.Identifier),
         new(GlossaryDoubt, "raised_at", ClearKind.Moment),
         new(GlossaryDoubt, "answered_by", ClearKind.Identifier),
+        new(ExportRequest, IdColumn, ClearKind.Identifier),
+        new(ExportRequest, DomainColumn, ClearKind.Domain),
+        new(ExportRequest, "campaign_id", ClearKind.Identifier),
+        new(ExportRequest, "condition", ClearKind.Motive),
+        new(ExportRequest, "leaves_out", ClearKind.Flag),
+        new(ExportRequest, "selection_digest", ClearKind.Motive),
+        new(ExportRequest, "counts", ClearKind.Measures),
+        new(ExportRequest, EpochColumn, ClearKind.Epoch),
+        new(ExportRequest, "requested_by", ClearKind.Identifier),
+        new(ExportRequest, "requested_at", ClearKind.Moment),
     ];
 }

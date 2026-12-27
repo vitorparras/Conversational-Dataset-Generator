@@ -53,5 +53,9 @@ internal sealed class CampaignWriting
         {
             return new CampaignResult(CampaignOutcome.Defective) { Defects = [CampaignDefect.AnotherOpen] };
         }
+        catch (PostgresException failed) when (failed.ConstraintName == "export_request_of_closed_campaign")
+        {
+            return new CampaignResult(CampaignOutcome.NotClosed);
+        }
     }
 }

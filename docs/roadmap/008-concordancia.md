@@ -73,8 +73,8 @@ do exemplo do verbete corre em segundo plano, e a gravação com 1 mil e 30 mil 
 esperado por domínio, cabe nos 10 segundos aceitos. O envio de 500 conversas também cabe (#1518). Os
 tempos, e o que a medida não cobre, estão na [016](../arquitetura/016-telas-ingestao-e-acervo.md).
 
-Fica para a fase 9 a tela de marcar o trecho (#1474), sem a qual a medição guardada deixa as
-anotações de trecho fora, contadas.
+Fica para a [fase 10](010-isolamento-e-maquina-nova.md) a tela de marcar o trecho (#1474), sem a qual a
+medição guardada deixa as anotações de trecho fora, contadas.
 
 ## O que destrava
 

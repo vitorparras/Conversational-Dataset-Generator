@@ -45,8 +45,8 @@ que o prova.
 
 A sequência rotulada ainda é gravada sobre o item, e não sobre o trecho, na tela e na rota JSON sem
 trecho (#1473, [fase 8](008-concordancia.md)); só a rota JSON com trecho grava o alvo certo. Falta a
-tela de marcar o trecho (#1474, [fase 9](009-exportacao.md)). Ficaram também para a fase 8: #1411,
-#1463, #1464 e #1465.
+tela de marcar o trecho (#1474, [fase 10](010-isolamento-e-maquina-nova.md)). Ficaram também para a
+fase 8: #1411, #1463, #1464 e #1465.
 
 ## O que destrava
 

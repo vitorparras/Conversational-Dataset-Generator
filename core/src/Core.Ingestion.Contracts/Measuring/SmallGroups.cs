@@ -38,8 +38,11 @@ public sealed class SmallGroups
         ArgumentNullException.ThrowIfNull(others);
         ArgumentNullException.ThrowIfNull(screen);
 
+        // A screen that told nothing says nothing of its moment either, not even that the total fell since.
+        var telling = others.Where(one => one.Numbers().Any());
+
         // Within a campaign no item comes, and the items decided and the ones read twice only grow: that puts the screens in order.
-        CampaignScreen[] ordered = [.. others.Append(screen).OrderByDescending(one => one.At.Items).ThenBy(one => one.At.Decided + one.At.Twice).ThenBy(one => one.At.Waiting)];
+        CampaignScreen[] ordered = [.. telling.Append(screen).OrderByDescending(one => one.At.Items).ThenBy(one => one.At.Decided + one.At.Twice).ThenBy(one => one.At.Waiting)];
         int[] apart = [.. Enumerable.Range(0, ordered.Length)];
 
         // Two screens of the same counts may be of one moment, or of two with some items gone each way: whoever reads them may take them as either.
@@ -70,7 +73,7 @@ public sealed class SmallGroups
         }
 
         // Ways no count tells apart are one.
-        var ways = every.GroupBy(path => string.Concat(numbers.Select(number => number.Counts(path[number.Moment]) ? '1' : '0'))).ToArray();
+        var ways = every.GroupBy(path => new string(Array.ConvertAll(numbers, number => number.Counts(path[number.Moment]) ? '1' : '0'))).ToArray();
 
         // One row for each count told: one or zero for each way an item may go, by whether it is counted, and at the end the count.
         double[][] rows = [.. numbers.Select((number, row) => (double[])[.. ways.Select(way => way.Key[row] - '0'), number.Told])];
@@ -168,9 +171,8 @@ public sealed class SmallGroups
         // The largest counts first: what is left soon is too little to bring a sum back below the limit.
         basis = [.. basis.OrderByDescending(row => Math.Abs(row[^1]))];
 
-        // The columns no row after the one given changes any more.
-        var settled = Enumerable.Range(0, basis.Length).Select(row => Enumerable.Range(0, basis[0].Length - 1)
-            .Where(column => !IsZero(basis[row][column]) && basis[(row + 1)..].All(later => IsZero(later[column]))).ToArray()).ToArray();
+        // By each row, the columns no row after it changes any more.
+        var settled = Enumerable.Range(0, basis[0].Length - 1).ToLookup(column => Array.FindLastIndex(basis, row => !IsZero(row[column])));
         // The least and the most the count may still change by from each row on.
         double[] least = [.. Enumerable.Range(0, basis.Length + 1).Select(row => basis[row..].Sum(left => Math.Min(left[^1], 0)))];
         double[] most = [.. Enumerable.Range(0, basis.Length + 1).Select(row => basis[row..].Sum(left => Math.Max(left[^1], 0)))];

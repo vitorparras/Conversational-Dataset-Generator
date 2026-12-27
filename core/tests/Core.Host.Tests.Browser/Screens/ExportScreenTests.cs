@@ -87,6 +87,7 @@ public sealed class ExportScreenTests(BrowserFixture browser, ExportHostFixture 
 
         await page.Locator("[aria-labelledby='decidir-legenda'] a").First.FocusAsync();
         await page.Keyboard.PressAsync("Enter");
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Aprovar o pedido 12" })).ToBeVisibleAsync();
         await ReachAsync(page, "aprovar");
         await page.Keyboard.PressAsync("Enter");
         await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Aprovar esta exportação?" })).ToBeVisibleAsync();

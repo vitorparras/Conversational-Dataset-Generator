@@ -111,6 +111,6 @@ public sealed class ExportChecksTests
 
     private static Task CloseAsync(MeasurementCase ready, long request, ExportCheck check) => ExportChecks.CloseAsync(ready.World.Content.DataSource, 1, request, check, Token);
 
-    private static async Task<IReadOnlyList<ListedExport>> ListAsync(MeasurementCase ready) =>
+    private static async Task<IReadOnlyList<AskedExport>> ListAsync(MeasurementCase ready) =>
         (await ExportListing.RequestsAsync(ready.World.Content.DataSource, new CampaignAct(1, ready.World.Curator), 1, Token)).Requests;
 }

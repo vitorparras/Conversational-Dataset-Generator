@@ -9,7 +9,7 @@ using static Core.Persistence.Content.Rerun.RerunRows;
 
 namespace Core.Persistence.Content.Exporting;
 
-/// <summary>Reads a request to export: where it stands, for who decides and for who produces, and who receives it, opened only after the chain recorded who read.</summary>
+/// <summary>Reads who receives an export, opened only after the chain recorded who read.</summary>
 public sealed class ExportRequestReader
 {
     private readonly NpgsqlDataSource dataSource;
@@ -27,14 +27,6 @@ public sealed class ExportRequestReader
         ArgumentNullException.ThrowIfNull(chain);
         (this.dataSource, this.protectedContent, this.chain) = (dataSource, protectedContent, chain);
     }
-
-    /// <summary>The request as it stands now; none when the domain holds no such request or who reads does not curate it.</summary>
-    /// <param name="actor">Who reads: a person, or the system when it produces.</param>
-    /// <param name="domainId">The domain.</param>
-    /// <param name="requestId">The request.</param>
-    /// <param name="cancellationToken">Cancels the reading.</param>
-    public Task<AskedExport?> ReadAsync(ContentActor actor, int domainId, long requestId, CancellationToken cancellationToken) =>
-        ExportListing.InDomainAsync(dataSource, actor, domainId, scope => AskedExport.ReadAsync(scope, requestId, cancellationToken), cancellationToken);
 
     /// <summary>Who receives the export and its contract, with one event for both; with the chain broken, nothing is opened.</summary>
     /// <param name="act">Who reads, and in which domain.</param>

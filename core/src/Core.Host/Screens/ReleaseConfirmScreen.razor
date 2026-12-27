@@ -1,0 +1,50 @@
+@using System.Globalization
+@using Core.Host.Endpoints
+@using Core.Persistence.Content.Exporting
+
+<h1>@TitleOf(Request.Id, Parties is null)</h1>
+@if (Parties is { } parties)
+{
+    <FactList>
+        <Fact Term="Quem recebe">@parties.Recipient</Fact>
+        <Fact Term="Contrato">@parties.Contract</Fact>
+        <Fact Term="Saem">@CampaignFacts.ItemsOf(Request.Totals.Items)</Fact>
+        <Fact Term="Condição de uso">@Request.Condition</Fact>
+    </FactList>
+    @if (Request.Check == ExportCheckOutcome.Blocked)
+    {
+        <Notice>a conferência achou itens que barram o arquivo. Se for aprovado, a produção vai parar nesses itens.</Notice>
+    }
+}
+<p>@(Parties is null ? "Quem pediu vê o motivo. A recusa não se desfaz." : "A aprovação vale por 7 dias, ou até o conjunto mudar. O arquivo entregue não volta.")</p>
+<form class="form" method="post" action="@ScreenPaths.ReleaseOf(Parties is null ? ScreenPaths.ReleaseRefuse : ScreenPaths.ReleaseApprove, Request.Id)" data-wait="decidir-espera" novalidate>
+    <PageDomain />
+    @if (Parties is null)
+    {
+        <ChoiceGroup Name="@ReleaseDecisionEndpoint.ReasonField" Legend="Motivo" Options="Reasons" Required="true" Error="@(IsMissing ? "Escolha o motivo." : null)" Autofocus="@IsMissing" />
+    }
+    <WaitNotice Id="decidir-espera" Text="Gravando a decisão; a resposta pode levar alguns segundos." />
+    <div class="actions actions--foot">
+        <Button Id="confirmar" Kind="Button.Look.Primary">@(Parties is null ? "Recusar pedido" : "Aprovar exportação")</Button>
+        <Button Href="@ScreenPaths.ReleaseOf(ScreenPaths.ReleaseDecision, Request.Id)" Kind="Button.Look.Quiet">Voltar</Button>
+    </div>
+</form>
+
+@code {
+    private static readonly ChoiceGroup.Option[] Reasons =
+        [.. Enum.GetValues<ExportRefusalReason>().Select(reason => new ChoiceGroup.Option(reason.ToString(), ReleaseStandingMark.WordsOf(reason)))];
+
+    /// <summary>The request to decide.</summary>
+    [Parameter, EditorRequired]
+    public AskedExport Request { get; set; } = null!;
+
+    /// <summary>Who receives what is about to be approved, opened again for this confirmation; none when it is a refusal.</summary>
+    [Parameter]
+    public ExportParties? Parties { get; set; }
+
+    /// <summary>Whether the refusal was sent without a reason of the list.</summary>
+    [Parameter]
+    public bool IsMissing { get; set; }
+
+    internal static string TitleOf(long id, bool refuses) => refuses ? string.Create(CultureInfo.InvariantCulture, $"Recusar o pedido {id}") : "Aprovar esta exportação?";
+}

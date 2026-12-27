@@ -78,6 +78,26 @@ public sealed class ExportScreenTests(BrowserFixture browser, ExportHostFixture 
         Assert.DoesNotContain(ReleaseCase.Recipient, await page.ContentAsync(), StringComparison.Ordinal);
     }
 
+    [Fact]
+    public async Task RequestIsApprovedThroughTheConfirmationByTheKeyboardAlone()
+    {
+        await using var tab = await ScreenSession.SignedInAsync(browser, fixture.Host, fixture.Host.Curator);
+        var page = tab.Page;
+        _ = await page.GotoAsync(ScreenPaths.Releases);
+
+        await page.Locator("[aria-labelledby='decidir-legenda'] a").First.FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await ReachAsync(page, "aprovar");
+        await page.Keyboard.PressAsync("Enter");
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = "Aprovar esta exportação?" })).ToBeVisibleAsync();
+        await ReachAsync(page, "confirmar");
+        await page.Keyboard.PressAsync("Enter");
+
+        await Expect(page.GetByText("a aprovação foi gravada")).ToBeVisibleAsync();
+        await Expect(page.GetByText("Aprovado até 27/12/2026")).ToBeVisibleAsync();
+        await Expect(page.Locator("#aprovar")).ToHaveCountAsync(0);
+    }
+
     private static async Task ReachAsync(IPage page, string stop)
     {
         for (var pressed = 0; pressed < MostStops; pressed++)

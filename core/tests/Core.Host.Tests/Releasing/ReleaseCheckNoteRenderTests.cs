@@ -74,8 +74,8 @@ public sealed class ReleaseCheckNoteRenderTests
 
     private static async Task<IElement> NoteAsync(ExportCheckOutcome? outcome, params ListedFinding[] findings)
     {
-        var request = new ListedExport(12, 1240, new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero)) { Check = outcome, Findings = findings };
-        IHtmlDocument page = await ScreenPattern.DocumentAsync(typeof(ReleaseListScreen), new Dictionary<string, object?> { [nameof(ReleaseListScreen.Found)] = new ExportPage([request], 1) });
+        var request = ReleaseCase.Asked with { Check = outcome, Findings = findings };
+        IHtmlDocument page = await ScreenPattern.DocumentAsync(typeof(ReleaseListScreen), ReleaseCase.Listing(new ExportPage([request], 1)));
         return Assert.Single(page.QuerySelectorAll("td[data-header='Conferência']"));
     }
 

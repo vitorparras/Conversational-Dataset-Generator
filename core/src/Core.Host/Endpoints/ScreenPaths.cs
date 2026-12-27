@@ -66,6 +66,11 @@ internal static class ScreenPaths
     /// <summary>The requests to export the set of a campaign, and the form of another.</summary>
     internal const string Releases = "/exportacoes";
     internal const string ReleaseNew = "/exportacoes/nova";
+
+    /// <summary>A request as it stands, and the confirmations of who approves it or refuses it.</summary>
+    internal const string ReleaseDecision = "/exportacoes/{id:long}/aprovacao";
+    internal const string ReleaseApprove = "/exportacoes/{id:long}/aprovar";
+    internal const string ReleaseRefuse = "/exportacoes/{id:long}/recusar";
     internal const string Codebook = "/taxonomia";
     internal const string CollectionItem = "/acervo/itens/{id:long}";
     internal const string Reports = "/relatos";
@@ -158,6 +163,11 @@ internal static class ScreenPaths
 
     /// <summary>The address where another person of the curation decides a request.</summary>
     internal static string ReversalDecideOf(long id) => string.Create(CultureInfo.InvariantCulture, $"/reversao/autorizar/{id}");
+
+    /// <summary>The address of one of the pages of a request to export.</summary>
+    /// <param name="route">The route of the page.</param>
+    /// <param name="id">The request.</param>
+    internal static string ReleaseOf(string route, long id) => route.Replace("{id:long}", id.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
 
     /// <summary>The address where the curation asks who is behind a code of the campaign.</summary>
     internal static string CampaignCodeOf(string code) => $"/campanha/pessoas/{Uri.EscapeDataString(code)}";

@@ -1,14 +1,17 @@
 using Core.Export;
 using Core.Host.Releasing;
+using Core.Persistence.Content;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Exporting;
+using Core.Persistence.Content.Reading;
 using Core.Persistence.Domains;
+using Core.Persistence.People;
 using Core.Platform.Keys;
 using Npgsql;
 
 namespace Core.Host.Endpoints;
 
-/// <summary>What the screens of the request to export ask of the server, each request recomputed whole and sealed with the master key read at that moment.</summary>
+/// <summary>What the screens of the export ask of the server, each request recomputed whole and sealed with the master key read at that moment.</summary>
 internal sealed class ReleaseDesk
 {
     private readonly IServiceProvider startup;
@@ -16,6 +19,7 @@ internal sealed class ReleaseDesk
     private readonly ReleaseSelections selections;
     private readonly TimeProvider time;
     private readonly DomainListing domains;
+    private readonly PersonRegistry registry;
 
     internal ReleaseDesk(IServiceProvider startup, NpgsqlDataSource source, ReleaseSelections selections, TimeProvider time)
     {
@@ -24,11 +28,44 @@ internal sealed class ReleaseDesk
         this.selections = selections;
         this.time = time;
         domains = new DomainListing(source);
+        registry = new PersonRegistry(source);
+        Decisions = new ExportDecisions(source, time);
     }
+
+    /// <summary>What writes the decision on a request.</summary>
+    internal ExportDecisions Decisions { get; }
 
     internal Task<int?> DomainIdOfAsync(string name, CancellationToken cancellationToken) => GrantedDomains.IdOfAsync(domains, name, cancellationToken);
 
     internal Task<ExportPage> RequestsAsync(CampaignAct act, int page, CancellationToken cancellationToken) => ExportListing.RequestsAsync(source, act, page, cancellationToken);
+
+    internal Task<ExportPage> ToDecideAsync(CampaignAct act, CancellationToken cancellationToken) => ExportListing.ToDecideAsync(source, act, cancellationToken);
+
+    internal Task<AskedExport?> RequestAsync(CampaignAct act, long id, CancellationToken cancellationToken) =>
+        ExportListing.RequestAsync(source, ContentActor.Person(act.PersonId), act.DomainId, id, cancellationToken);
+
+    /// <summary>The name of the person, or that the person was removed.</summary>
+    internal async Task<string> NameOfAsync(long id, CancellationToken cancellationToken) =>
+        (await registry.NamesOfAsync([id], cancellationToken).ConfigureAwait(false)).TryGetValue(id, out var name) ? name : "Pessoa removida";
+
+    /// <summary>What the request would take now, selected again as it was asked; none when its condition is not declared anymore or its campaign is not there.</summary>
+    internal async Task<ReleaseView?> MeasuredAsync(int domainId, AskedExport asked, CancellationToken cancellationToken) =>
+        selections.Knows(asked.Condition) && await ExportListing.ClosedAsync(source, domainId, asked.Campaign, cancellationToken).ConfigureAwait(false) is { } campaign
+            ? await selections.OfAsync(domainId, campaign, new ExportRequest(asked.Condition, asked.LeavesOut), cancellationToken).ConfigureAwait(false)
+            : null;
+
+    /// <summary>Who receives the export and its contract, with the reading in the chain; a key that cannot be read opens nothing.</summary>
+    internal async Task<ExportParties> PartiesAsync(CampaignAct act, long id, CancellationToken cancellationToken)
+    {
+        using var reading = await startup.GetRequiredService<IMasterKeySource>().ReadAsync(cancellationToken).ConfigureAwait(false);
+        if (reading.Failure is not null)
+        {
+            return new ExportParties(ContentReadOutcome.LabelMissing);
+        }
+
+        var content = CompositionRoot.ContentOf(reading, await RegisteredLabels.ReadAsync(source, cancellationToken).ConfigureAwait(false));
+        return await CompositionRoot.ReleasePartiesOf(source, content).PartiesAsync(act, id, cancellationToken).ConfigureAwait(false);
+    }
 
     /// <summary>The campaign of the domain that closed last, measured by what was asked; none when no campaign closed.</summary>
     internal async Task<ReleaseView?> ReadAsync(int domainId, ReleaseAsked? asked, CancellationToken cancellationToken)

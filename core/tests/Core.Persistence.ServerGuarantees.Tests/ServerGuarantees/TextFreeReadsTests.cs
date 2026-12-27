@@ -12,8 +12,9 @@ public sealed class TextFreeReadsTests
     private static readonly string[] FreeOfItemText =
     [
         nameof(ContentQueries.CloseExportRequestCheck), nameof(ContentQueries.InsertSanitizationRerun), nameof(ContentQueries.ReadEpochsInUse),
-        nameof(ContentQueries.ReadExportItems), nameof(ContentQueries.ReadExportMaps), nameof(ContentQueries.ReadExportRequests),
-        nameof(ContentQueries.ReadExportStructure), nameof(ContentQueries.ReadItemBatch), nameof(ContentQueries.ReadItemHeld),
+        nameof(ContentQueries.ReadEveryExportRequest), nameof(ContentQueries.ReadExportItems), nameof(ContentQueries.ReadExportMaps), nameof(ContentQueries.ReadExportRequest),
+        nameof(ContentQueries.ReadExportRequests), nameof(ContentQueries.ReadExportRequestsToDecide), nameof(ContentQueries.ReadExportStructure),
+        nameof(ContentQueries.ReadItemBatch), nameof(ContentQueries.ReadItemHeld),
         nameof(ContentQueries.ReadItemKeysAfter), nameof(ContentQueries.ReadItemsNotEmptied), nameof(ContentQueries.ReadItemsNotEmptiedAfter),
         nameof(ContentQueries.ReadOlderItemKeys), nameof(ContentQueries.ReadRerunBatch), nameof(ContentQueries.ReadRerunPending),
         nameof(ContentQueries.ReadRerunRefusals), nameof(ContentQueries.ReadRerunSituation), nameof(ContentQueries.ReadSetDigest),

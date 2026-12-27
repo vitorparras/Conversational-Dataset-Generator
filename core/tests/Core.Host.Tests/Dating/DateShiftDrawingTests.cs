@@ -72,7 +72,7 @@ public sealed class DateShiftDrawingTests
     }
 
     [DatabaseFact]
-    public async Task ChainThatTakesNoEventLeavesTheDomainWithoutAShiftAndTheServerUp()
+    public async Task BrokenChainLeavesTheDomainWithoutAShiftAndTheServerUp()
     {
         await using var database = await WithTwoDomainsAsync(LabelOfOne, LabelOfTwo);
         await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
@@ -124,9 +124,10 @@ public sealed class DateShiftDrawingTests
         using var custody = new CustodyFiles();
         var installed = world.Submissions.Installed(address, custody);
         var labels = custody.WriteText("labels-with-shift", string.Concat(ReversalScreensWorld.Labels.Append(LabelOfOne).Select(label => label + "\n")));
+        string[] arguments = [.. installed.Arguments.Where(argument => !argument.StartsWith("--MasterKey:LabelsFile=", StringComparison.Ordinal)), $"--MasterKey:LabelsFile={labels}"];
         var before = await RowsAsync(world.Submissions.Database);
 
-        using (await HostProcess.StartAsync(installed with { Arguments = [.. installed.Arguments, $"--MasterKey:LabelsFile={labels}"] }, address, HostProcess.StartupTimeout, Token))
+        using (await HostProcess.StartAsync(installed with { Arguments = arguments }, address, HostProcess.StartupTimeout, Token))
         {
             var until = DateTimeOffset.UtcNow + Patience;
             while (await RowsAsync(world.Submissions.Database) == before && DateTimeOffset.UtcNow < until)

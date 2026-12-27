@@ -34,7 +34,7 @@ falha não impede o servidor de subir. Ela vai ao log com o número do domínio,
 a exportação daquele domínio segue recusada:
 
 - **"a partida não o garantiu no domínio"**: falta o rótulo `deslocamento-datas/<id>/v<n>`, a cadeia
-  recusou o evento ou o banco falhou, conforme o tipo da falha. Domínio anterior ao deslocamento
+  de custódia está quebrada ou o banco falhou, conforme o tipo da falha. Domínio anterior ao deslocamento
   ganha o rótulo na [rotação da chave](003-rotacao-da-chave.md). Corrija e reinicie;
 - **"está guardado e não abre"**: confira se os arquivos de rótulos e de épocas são os desta
   instalação;

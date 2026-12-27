@@ -2,6 +2,7 @@ using Core.Persistence.Content.Exporting;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Tests.Fixtures;
 using Core.Persistence.Tests.Reversal;
+using Npgsql;
 
 namespace Core.Persistence.Tests.Campaigning;
 
@@ -15,6 +16,8 @@ public sealed class ExportContentReaderTests
     // The events, the writings they came in, the items they are of and the people who acted.
     private const string Events =
         "SELECT concat_ws('|', count(*), count(DISTINCT xmin::text), count(DISTINCT item_id), count(actor_person_id)) FROM public.custody_event WHERE step = '" + Step + "'";
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [DatabaseFact]
     public async Task WhatIsWrittenMeanwhileDoesNotMixTwoStates()
@@ -63,6 +66,38 @@ public sealed class ExportContentReaderTests
     }
 
     [DatabaseFact]
+    public async Task TextsOfTheFirstBlockStayInWhenTheChainRefusesTheSecond()
+    {
+        await using var ready = await CreateAsync(items: 501);
+        var campaign = (await ready.OpenAsync()).Id;
+        await AtTheEventOfTheLastAsync(ready, "RAISE EXCEPTION 'broken' USING ERRCODE = 'CE002'");
+
+        var gathering = await ExportGathered.AskAsync(ready.World, campaign);
+
+        Assert.Equal(new ExportGathering { Unread = (await CodesAsync(ready))[500], Reason = ContentReadOutcome.NotRecorded }, gathering);
+        Assert.Equal("500|1|500|0", await ready.World.Content.ScalarAsync(Events));
+    }
+
+    [DatabaseFact]
+    public async Task TextsOfTheFirstBlockStayInWhenTheReadingIsCancelledInTheSecond()
+    {
+        await using var ready = await CreateAsync(items: 501);
+        var campaign = (await ready.OpenAsync()).Id;
+        await AtTheEventOfTheLastAsync(ready, "PERFORM pg_advisory_xact_lock(970)");
+        await using var holder = new NpgsqlConnection(ready.World.Content.Database.SuperuserConnectionString);
+        await holder.OpenAsync(Token);
+        _ = await AnswerAsync(holder, "SELECT pg_advisory_lock(970)");
+        using var cancelling = CancellationTokenSource.CreateLinkedTokenSource(Token);
+
+        var gathering = ExportGathered.AskAsync(ready.World, campaign, cancelling: cancelling.Token);
+        await WaitingAsync(holder, gathering);
+        await cancelling.CancelAsync();
+
+        _ = await Assert.ThrowsAnyAsync<OperationCanceledException>(() => gathering.WaitAsync(TimeSpan.FromSeconds(30), Token));
+        Assert.Equal("500|1|500|0", await ready.World.Content.ScalarAsync(Events));
+    }
+
+    [DatabaseFact]
     public async Task ItemWithoutItsTextStopsEverythingByItsCode()
     {
         await using var ready = await CreateAsync();
@@ -102,6 +137,35 @@ public sealed class ExportContentReaderTests
         Assert.Equal(new[] { codes[0], codes[1] }.Order(StringComparer.Ordinal), gathered.Batches.Keys.Order(StringComparer.Ordinal));
         Assert.Equal(4, gathered.Campaign.Drawn.Count);
         Assert.Equal("1|1|1|0", await ready.World.Content.ScalarAsync(Events));
+    }
+
+    // What the chain does when the event of the last item, alone in the second block, reaches it.
+    private static Task AtTheEventOfTheLastAsync(MeasurementCase ready, string does) => ready.World.Content.Database.ExecuteAsSuperuserAsync(
+        "CREATE FUNCTION public.zqx_at_the_last() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+        + $"BEGIN {does}; RETURN NEW; END $f$; "
+        + $"CREATE TRIGGER zqx_at_the_last BEFORE INSERT ON public.custody_event FOR EACH ROW WHEN (NEW.step = '{Step}' AND NEW.item_id = {ready.Items[500]}) "
+        + "EXECUTE FUNCTION public.zqx_at_the_last()");
+
+    // Until the reading waits for the lock the test holds, or thirty seconds go.
+    private static async Task WaitingAsync(NpgsqlConnection holder, Task gathering)
+    {
+        for (var tries = 0; tries < 300 && !gathering.IsCompleted; tries++)
+        {
+            if (await AnswerAsync(holder, "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND objid = 970 AND NOT granted") is 1L)
+            {
+                return;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(100), Token);
+        }
+
+        Assert.Fail("The reading never reached the second block.");
+    }
+
+    private static async Task<object?> AnswerAsync(NpgsqlConnection holder, string statement)
+    {
+        await using var command = new NpgsqlCommand(statement, holder);
+        return await command.ExecuteScalarAsync(Token);
     }
 
     // The rule answers at once, so the writing is waited for here, off the context of the test.

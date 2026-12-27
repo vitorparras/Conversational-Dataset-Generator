@@ -1,3 +1,4 @@
+using System.Globalization;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Exporting;
@@ -114,6 +115,22 @@ public sealed class ExportDecisionsTests
         var approved = await world.ExportDecisions.ApproveAsync(act, request, Digest, Token);
 
         Assert.Equal((ContentReadOutcome.Read, CampaignOutcome.NotCuration, "0|0"), (opened.Outcome, approved.Outcome, await KeptAsync(world)));
+    }
+
+    // The withdrawal and the decision both go to the tip of the chain, so the one that commits second starts again and sees the first.
+    [DatabaseFact]
+    public async Task FunctionTakenByAnotherConnectionWhileTheDecisionIsWrittenIsRefused()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var (request, act) = await AskedAsync(world);
+        var withdrawal = string.Create(CultureInfo.InvariantCulture, $"""
+            WITH gone AS (UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = {act.PersonId} AND domain_id = 1 AND revoked_at IS NULL RETURNING id)
+            INSERT INTO public.custody_event (actor_system, item_kind, item_id, step, reason) SELECT true, 'domain_grant', id, 'domain_grant_revoked', 'administrative_act' FROM gone
+            """);
+
+        var approved = await Contention.WhileHeldAsync(world, () => world.ExportDecisions.ApproveAsync(act, request, Digest, Token), withdrawal, "SELECT 1");
+
+        Assert.Equal((CampaignOutcome.NotCuration, "0|0"), (approved.Outcome, await KeptAsync(world)));
     }
 
     [DatabaseFact]

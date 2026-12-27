@@ -49,7 +49,7 @@ public sealed class ExportRequestReaderTests
     }
 
     [DatabaseFact]
-    public async Task WithTheChainBrokenNothingIsOpenedNorApproved()
+    public async Task WithTheChainBrokenNothingIsOpenedNorDecided()
     {
         await using var world = await ContentWorld.CreateAsync();
         var request = await AskAsync(world);
@@ -59,8 +59,10 @@ public sealed class ExportRequestReaderTests
 
         var parties = await world.ExportRequestReader.PartiesAsync(act, request, Token);
         var approved = await world.ExportDecisions.ApproveAsync(act, request, Digest, Token);
+        var refused = await world.ExportDecisions.RefuseAsync(act, request, ExportRefusalReason.Other, Token);
 
-        Assert.Equal((ContentReadOutcome.NotRecorded, null, null, CampaignOutcome.NotRecorded), (parties.Outcome, parties.Recipient, parties.Contract, approved.Outcome));
+        Assert.Equal((ContentReadOutcome.NotRecorded, null, null), (parties.Outcome, parties.Recipient, parties.Contract));
+        Assert.Equal((CampaignOutcome.NotRecorded, CampaignOutcome.NotRecorded), (approved.Outcome, refused.Outcome));
         Assert.Equal((0L, 0L), (await world.ScalarAsync(Events), await world.AsSuperuserInDomainAsync(1, "SELECT count(*) FROM content.export_decision")));
     }
 

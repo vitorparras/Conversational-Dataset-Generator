@@ -67,10 +67,10 @@ public sealed class DatasetWriterTests
     [Fact]
     public void OnlyMessagesCarryAMoment()
     {
-        var dated = DatasetWriter.Of(Content).Where(file => Regex.IsMatch(TextOf(file), @"\d{4}-\d{2}-\d{2}|\d{2}:\d{2}")).Select(file => file.Name);
+        var dated = DatasetWriter.Of(Content).Where(file => Matches(TextOf(file), @"\d{4}-\d{2}-\d{2}|\d{2}:\d{2}")).Select(file => file.Name);
 
         Assert.Equal(["itens.jsonl"], dated);
-        Assert.All(LinesOf(Content, "itens.jsonl"), line => Assert.Single(line, field => Regex.IsMatch(field.Value?.ToJsonString() ?? "", @"\d{4}-\d{2}-\d{2}")));
+        Assert.All(LinesOf(Content, "itens.jsonl"), line => Assert.Single(line, field => Matches(field.Value?.ToJsonString() ?? "", @"\d{4}-\d{2}-\d{2}")));
     }
 
     [Fact]
@@ -157,4 +157,6 @@ public sealed class DatasetWriterTests
         _ = Assert.Throws<ArgumentException>(() => DatasetWriter.Of(more));
         _ = Assert.Throws<ArgumentException>(() => DatasetWriter.Of(fewer));
     }
+
+    private static bool Matches(string text, string pattern) => Regex.IsMatch(text, pattern, RegexOptions.None, TimeSpan.FromSeconds(1));
 }

@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using Core.Export.Writing;
@@ -13,6 +14,36 @@ public sealed class DatasetArchiveTests
     {
         Assert.Equal(ArchiveOf(Content), ArchiveOf(Reversed));
         Assert.Equal(DigestOf(Content), DigestOf(Reversed));
+    }
+
+    [Fact]
+    public void CultureOfWhoWritesChangesNoByte()
+    {
+        var content = Content with { Selection = Content.Selection with { Ratio = 1.5m } };
+        var expected = ArchiveOf(content);
+        var before = CultureInfo.CurrentCulture;
+        var other = (CultureInfo)CultureInfo.InvariantCulture.Clone();
+        (other.NumberFormat.NumberDecimalSeparator, other.DateTimeFormat.DateSeparator, other.DateTimeFormat.TimeSeparator) = (",", ".", ".");
+        try
+        {
+            CultureInfo.CurrentCulture = other;
+
+            Assert.Equal("1,5", 1.5m.ToString(CultureInfo.CurrentCulture));
+            Assert.Equal(expected, ArchiveOf(content));
+        }
+        finally
+        {
+            CultureInfo.CurrentCulture = before;
+        }
+    }
+
+    [Fact]
+    public void SameMomentToldInAnotherOffsetGivesTheSameBytes()
+    {
+        var elsewhere = Content with { Items = [.. Content.Items.Select(item => item with { SaidAt = item.SaidAt!.Value.ToOffset(TimeSpan.FromHours(-9)) })] };
+
+        Assert.NotEqual(Content.Items[0].SaidAt!.Value.Day, elsewhere.Items[0].SaidAt!.Value.Day);
+        Assert.Equal(ArchiveOf(Content), ArchiveOf(elsewhere));
     }
 
     [Fact]

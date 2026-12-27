@@ -3,14 +3,14 @@
 > Descrição. 2026-12-27.
 > Estado no código: `core/src/Core.Export` diz o que sairia de uma campanha e tudo o que impede a
 > saída, sobre o que `core/src/Core.Persistence/Content/Exporting/` lê, escreve os arquivos do
-> conjunto a partir de registros e tem a regra da auditoria de resíduo, que nada chama ainda. A
-> mesma pasta lê o conteúdo do conjunto numa fotografia do banco, e a leitura de cada texto entra na
-> cadeia de custódia antes de ele sair. `core/src/Core.Host/Releasing` confere a seleção pedida com
-> a do momento, para se algo mudou, e entrega o conteúdo na forma que os arquivos pedem, com o
-> deslocamento das datas do domínio; nenhuma tela chama isso ainda. O pedido é feito na tela da
-> Curadoria (`/exportacoes/nova`) e guardado em `content.export_request`, à espera de outra pessoa;
-> aprovar e entregar não existem. Ver a
-> [exportação](../roadmap/009-exportacao.md).
+> conjunto a partir de registros e tem a regra da auditoria de resíduo. A mesma pasta lê o conteúdo
+> do conjunto numa fotografia do banco, e a leitura de cada texto e de cada mapa entra na cadeia de
+> custódia antes de ele sair. `core/src/Core.Host/Releasing` confere a seleção pedida com a do
+> momento, para se algo mudou, e entrega o conteúdo na forma que os arquivos pedem, com o
+> deslocamento das datas do domínio. O pedido é feito na tela da Curadoria (`/exportacoes/nova`) e
+> guardado em `content.export_request`, à espera de outra pessoa, e o serviço
+> `core/src/Core.Host/ReleaseCheckService.cs` o confere em segundo plano; aprovar e entregar não
+> existem. Ver a [exportação](../roadmap/009-exportacao.md).
 
 A exportação é a única porta de saída, e o que ela produz não volta: ninguém corrige um dataset que
 já está em outra máquina. É o que torna este o módulo mais conservador do pipeline.
@@ -50,15 +50,16 @@ sem razão o limite dela não é atendido. A tela diz só o limite e se ele é a
 medido, a categoria, o rótulo nem o motivo: comparados antes e depois de esvaziar um item, eles
 devolveriam o que uma pessoa respondeu. Resta um limite conhecido: "Atende" que vira "Não atende"
 depois de esvaziar um item, ou de deixar de fora o material mais restrito, diz que o item era de uma
-categoria no limite, sem dizer qual, e a recusa por rótulo fora da versão que some diz que o item
-tinha um. A condição do conjunto é a mais restrita entre as do que sai, e material mais restrito do
-que o contrato cobre recusa o todo ou, a pedido, fica fora e é contado. O deslocamento das datas do
-domínio impede por três razões diferentes: ainda não sorteado, guardado mas que não abre, e não lido
-por falta da chave mestra. A exportação nunca sorteia. Item esvaziado ou que ninguém pôde decidir
-fica fora com o motivo contado, e item com duas categorias conta nas duas. As leituras do não
-decidível saem à parte, sem o texto, então a condição dele também conta; do esvaziado nada sai. O
-resumo do recorte muda com qualquer texto, leitura, condição, versão ou limite do que sairia, e com
-o motivo e as leituras de cada item esvaziado ou não decidível.
+categoria no limite, sem dizer qual. Na razão entre categorias o contrário também acontece: "Não
+atende" que vira "Atende" diz que o item era da maior. A recusa por rótulo fora da versão que some
+diz que o item tinha um. A condição do conjunto é a mais restrita entre as do que sai, e material
+mais restrito do que o contrato cobre recusa o todo ou, a pedido, fica fora e é contado. O
+deslocamento das datas do domínio impede por três razões diferentes: ainda não sorteado, guardado
+mas que não abre, e não lido por falta da chave mestra. A exportação nunca sorteia. Item esvaziado
+ou que ninguém pôde decidir fica fora com o motivo contado, e item com duas categorias conta nas
+duas. As leituras do não decidível saem à parte, sem o texto, então a condição dele também conta; do
+esvaziado nada sai. O resumo do recorte muda com qualquer texto, leitura, condição, versão ou limite
+do que sairia, e com o motivo e as leituras de cada item esvaziado ou não decidível.
 
 ## Nenhum texto bruto sai
 

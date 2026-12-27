@@ -47,6 +47,19 @@ public sealed class ExportScreensRenderTests
         Assert.Null(page.QuerySelector("form"));
     }
 
+    [Theory]
+    [InlineData(OpinionStanding.Ready, true)]
+    [InlineData(OpinionStanding.NotReady, true)]
+    [InlineData(OpinionStanding.Outdated, false)]
+    [InlineData(OpinionStanding.None, false)]
+    public async Task OnlyAnOpinionOfTheSetAsItIsIsLedToForTheReasons(OpinionStanding opinion, bool leads)
+    {
+        var page = await PageAsync(View(Standing with { Opinion = opinion, Pending = opinion == OpinionStanding.NotReady ? ["ZQXI"] : [] }));
+
+        Assert.NotNull(page.QuerySelector("details"));
+        Assert.Equal(leads ? ScreenPaths.Opinion : null, page.QuerySelector("details a")?.GetAttribute("href"));
+    }
+
     [Fact]
     public async Task ItemThatWaitsLeavesTheConditionAndTheLimitsUncheckedAndTheScreenSaysSo()
     {
@@ -135,7 +148,9 @@ public sealed class ExportScreensRenderTests
     {
         var page = await ListAsync(new ExportPage([new ListedExport(12, 1240, new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero))], 1), sent: true);
 
-        Assert.Equal([["Exportação 12", "À espera de aprovação", "1.240", "20/12/2026"]], RowsOf(page, "pedidos"));
+        var row = Assert.Single(RowsOf(page, "pedidos"));
+        Assert.Equal(["Exportação 12", "À espera de aprovação", "1.240", "20/12/2026"], row.Where((_, column) => column != 2));
+        Assert.StartsWith("Conferindo", row[2], StringComparison.Ordinal);
         Assert.Empty(page.QuerySelectorAll("[aria-labelledby='pedidos-legenda'] a"));
         Assert.Contains("Falta outra pessoa da Curadoria aprovar.", Assert.Single(page.QuerySelectorAll(".notice")).TextContent, StringComparison.Ordinal);
     }

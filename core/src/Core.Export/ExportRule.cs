@@ -5,7 +5,7 @@ using System.Text;
 namespace Core.Export;
 
 /// <summary>
-/// Says what leaves of a campaign and everything that stops it at once: the opinion and the items that wait, the reports and the texts held, the labels, the limits, the condition and the shift of the dates.
+/// Says what leaves of a campaign and everything that stops it at once: the synthetic set, which is of the program and not of the campaign, the opinion and the items that wait, the reports and the texts held, the labels, the limits, the condition and the shift of the dates.
 /// While an item waits, nothing is selected: the condition and the limits would be told of a set that still changes, and the selection has no digest.
 /// </summary>
 public static class ExportRule
@@ -34,7 +34,7 @@ public static class ExportRule
         {
             Refusals =
             [
-                .. OfOpinion(standing), .. OfPrivacy(standing), .. OfLabels(standing), .. OfUndeclared(floors), .. selection.Refusals, .. OfShift(standing.Shift)
+                .. OfCases(standing), .. OfOpinion(standing), .. OfPrivacy(standing), .. OfLabels(standing), .. OfUndeclared(floors), .. selection.Refusals, .. OfShift(standing.Shift)
             ]
         };
     }
@@ -46,6 +46,9 @@ public static class ExportRule
         ShiftStanding.Unread => [new ExportRefusal(ExportRefusalKind.ShiftUnread)],
         _ => [new ExportRefusal(ExportRefusalKind.ShiftNotDrawn)],
     };
+
+    private static IEnumerable<ExportRefusal> OfCases(ExportStanding standing) =>
+        standing.StepsWithoutACase.Count == 0 ? [] : [new ExportRefusal(ExportRefusalKind.StepWithoutACase) { Names = standing.StepsWithoutACase }];
 
     // An item that waits refuses by itself, whatever the opinion says, or the set would be left unmeasured with nothing against it.
     private static IEnumerable<ExportRefusal> OfOpinion(ExportStanding standing)

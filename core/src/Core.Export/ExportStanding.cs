@@ -12,6 +12,9 @@ public sealed record ExportStanding(string Version, OpinionStanding Opinion, IRe
     /// <summary>How the shift of the dates of the domain stands.</summary>
     public required ShiftStanding Shift { get; init; }
 
+    /// <summary>The steps of the sanitization that the synthetic set, which leaves with the export, does not show.</summary>
+    public required IReadOnlyList<string> StepsWithoutACase { get; init; }
+
     /// <summary>The codes of the items still waiting for a reading or for a resolution.</summary>
     public IReadOnlyList<string> Pending { get; init; } = [];
 

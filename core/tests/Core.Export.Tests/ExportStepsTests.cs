@@ -48,6 +48,16 @@ public sealed class ExportStepsTests
         Assert.Null(selection.Digest);
     }
 
+    /// <summary>What finds the steps the set does not show is held by the tests of the sanitization.</summary>
+    [Fact]
+    public void StepWithoutACaseIsRefusedBesideTheOpinion()
+    {
+        var selection = Of(Standing with { StepsWithoutACase = ["zqx_nova", "zqx_outra"], Opinion = OpinionStanding.None });
+
+        Assert.Equal([ExportRefusalKind.StepWithoutACase, ExportRefusalKind.WithoutOpinion], selection.Refusals.Select(refusal => refusal.Kind));
+        Assert.Equal(["zqx_nova", "zqx_outra"], selection.Refusals[0].Names);
+    }
+
     [Fact]
     public void NotReadyNamesThePendingItems()
     {

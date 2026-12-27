@@ -37,7 +37,8 @@ internal sealed class ReleaseSelections
         }
 
         var limits = floors(facts.Domain);
-        var standing = ReleaseStanding.Of(facts, await shifts.OfAsync(domainId, cancellationToken).ConfigureAwait(false));
+        var standing = ReleaseStanding.Of(
+            facts, await shifts.OfAsync(domainId, cancellationToken).ConfigureAwait(false), CompositionRoot.StepsOf().Order.Select(step => step.Name));
         return new ReleaseView(campaign, ExportRule.Of(standing, request ?? new ExportRequest(conditions[0], LeavesOut: false), conditions, limits), limits)
         {
             Conditions = conditions,

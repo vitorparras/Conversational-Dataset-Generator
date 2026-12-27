@@ -1,5 +1,7 @@
 using System.Net;
+using Core.Annotation;
 using Core.Host.Endpoints;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Core.Host.Tests.Releasing;
 
@@ -12,7 +14,7 @@ public sealed class ExportRouteWithoutDatabaseTests
     public async Task HostSaysItCannot(string route)
     {
         var token = TestContext.Current.CancellationToken;
-        await using var host = await SessionedHost.StartAsync(services => services, ExportScreensEndpoint.Map, token);
+        await using var host = await SessionedHost.StartAsync(services => services.AddSingleton(new TaxonomiesInForce()), ExportScreensEndpoint.Map, token);
 
         using var read = await host.GetAsync(route, host.Sessions.Open(7), encrypted: true, token);
 

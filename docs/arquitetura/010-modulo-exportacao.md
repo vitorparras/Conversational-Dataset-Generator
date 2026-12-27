@@ -4,7 +4,7 @@
 > Estado no código: `core/src/Core.Export` diz o que sairia de uma campanha e tudo o que impede a
 > saída, sobre o que `core/src/Core.Persistence/Content/Exporting/` lê, escreve os arquivos do
 > conjunto a partir de registros e tem a regra da auditoria de resíduo, que nada chama ainda. O
-> pedido é feito na tela da Curadoria (`/exportacoes/novo`) e guardado em `content.export_request`,
+> pedido é feito na tela da Curadoria (`/exportacoes/nova`) e guardado em `content.export_request`,
 > à espera de outra pessoa; aprovar, a leitura dos registros no banco e a entrega não existem. Ver a
 > [exportação](../roadmap/009-exportacao.md).
 
@@ -34,20 +34,22 @@ diferença aparece no caso ruim: um filtro que silenciosamente deixou de fora me
 produz dataset válido e errado, indistinguível de um correto pela aparência do arquivo.
 
 O recorte é sempre uma campanha inteira, a última encerrada do domínio, e tudo o que o impede vem de
-uma vez: parecer ausente, de outro conjunto ou que não diz pronto; relato aberto ou texto retido;
-rótulo fora da versão ou leituras de versões diferentes, com o nome de cada um; versão da campanha
-guardada sem o texto dela ([064](../operacao/064-arquivo-da-taxonomia.md)); limite de suficiência
-que o domínio não declarou ([060](../operacao/060-configuracao-do-nucleo.md)). A condição de uso e
-os limites declarados são conferidos quando nenhum item está pendente, cada recusa com o valor
-medido; antes disso não há conta a fazer, e a tela diz que eles ainda não foram conferidos. A
-condição do conjunto é a mais restrita entre as do que sai, e material mais restrito do que o
-contrato cobre recusa o todo ou, a pedido, fica fora e é contado. O deslocamento das datas do
-domínio impede por três razões diferentes: ainda não sorteado, guardado mas que não abre, e não lido
-por falta da chave mestra. A exportação nunca sorteia. Item esvaziado ou que ninguém pôde decidir
-fica fora com o motivo contado, e item com duas categorias conta nas duas. As leituras do não
-decidível saem à parte, sem o texto, então a condição dele também conta; do esvaziado nada sai. O
-resumo do recorte muda com qualquer texto, leitura, condição, versão ou limite do que sairia, e com
-o motivo e as leituras de cada item esvaziado ou não decidível.
+uma vez: etapa da sanitização sem caso no conjunto sintético
+([065](../operacao/065-formato-cdg-dataset-1.md)); parecer ausente, de outro conjunto ou que não diz
+pronto; relato aberto ou texto retido; rótulo fora da versão ou leituras de versões diferentes, com
+o nome de cada um; versão da campanha guardada sem o texto dela
+([064](../operacao/064-arquivo-da-taxonomia.md)); limite de suficiência que o domínio não declarou
+([060](../operacao/060-configuracao-do-nucleo.md)). A condição de uso e os limites declarados são
+conferidos quando nenhum item está pendente, cada recusa com o valor medido; antes disso não há
+conta a fazer, e a tela diz que eles ainda não foram conferidos. A condição do conjunto é a mais
+restrita entre as do que sai, e material mais restrito do que o contrato cobre recusa o todo ou, a
+pedido, fica fora e é contado. O deslocamento das datas do domínio impede por três razões
+diferentes: ainda não sorteado, guardado mas que não abre, e não lido por falta da chave mestra. A
+exportação nunca sorteia. Item esvaziado ou que ninguém pôde decidir fica fora com o motivo contado,
+e item com duas categorias conta nas duas. As leituras do não decidível saem à parte, sem o texto,
+então a condição dele também conta; do esvaziado nada sai. O resumo do recorte muda com qualquer
+texto, leitura, condição, versão ou limite do que sairia, e com o motivo e as leituras de cada item
+esvaziado ou não decidível.
 
 ## Nenhum texto bruto sai
 

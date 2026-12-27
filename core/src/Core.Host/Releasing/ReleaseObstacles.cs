@@ -32,6 +32,7 @@ internal static class ReleaseObstacles
         ExportRefusalKind.TooFewInCategory =>
             OfCampaign("Categoria abaixo do mínimo", $"{DivergenceTexts.NameOf(refusal.Names[0], view.InForce)}: {NumberOf(refusal.Measured)} de {NumberOf(refusal.Limit)}"),
         ExportRefusalKind.TooUneven => OfCampaign("Categorias desproporcionais", $"A maior tem {NumberOf(refusal.Measured)} vezes a menor; o limite é {NumberOf(refusal.Limit)}."),
+        ExportRefusalKind.StepWithoutACase => OfServer("Conjunto sintético incompleto", refusal),
         ExportRefusalKind.VersionWithoutText => OfServer("Versão da taxonomia sem o texto", refusal),
         ExportRefusalKind.ShiftNotDrawn or ExportRefusalKind.ShiftLost or ExportRefusalKind.ShiftUnread => OfServer("Deslocamento das datas", refusal),
         _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal.Kind, "A refusal with no words.")

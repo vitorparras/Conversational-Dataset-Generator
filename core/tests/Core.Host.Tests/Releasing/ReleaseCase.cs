@@ -24,11 +24,19 @@ internal static class ReleaseCase
         Version, OpinionStanding.Ready, [Item(1, A, Open), Item(2, A, Open), Item(3, A, Strict), Item(4, B, Open), Item(5, B, Open), Item(6, B, Open) with { LeftOut = ExportItem.Emptied }])
     {
         Versions = [new ExportVersion(Version, [new(A, "aa"), new(B, "bb")], []) { HasText = true }],
-        Shift = ShiftStanding.Kept
+        Shift = ShiftStanding.Kept,
+        StepsWithoutACase = []
     };
 
     /// <summary>A set stopped by everything that can stop one at once.</summary>
-    internal static readonly ExportStanding Blocked = Standing with { Opinion = OpinionStanding.Outdated, OpenReports = 2, HeldTexts = 1, Shift = ShiftStanding.NotDrawn };
+    internal static readonly ExportStanding Blocked = Standing with
+    {
+        StepsWithoutACase = ["zqx_etapa"],
+        Opinion = OpinionStanding.Outdated,
+        OpenReports = 2,
+        HeldTexts = 1,
+        Shift = ShiftStanding.NotDrawn
+    };
 
     /// <summary>A set with one item no one decided yet.</summary>
     internal static readonly ExportStanding Waiting = Standing with { Opinion = OpinionStanding.NotReady, Pending = ["ZQXI"] };

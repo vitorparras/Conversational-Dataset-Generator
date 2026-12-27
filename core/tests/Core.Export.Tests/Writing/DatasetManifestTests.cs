@@ -73,7 +73,7 @@ public sealed class DatasetManifestTests
         Assert.Equal(
             """{"total":3,"conteudos_distintos":2,"por_forma":[{"forma":"conversation","itens":3}],"por_categoria":[{"categoria":"zqx-cat-a","itens":2},{"categoria":"zqx-cat-b","itens":2}],"soma_das_categorias_excede_o_total":true}""",
             manifest["itens"]!.ToJsonString());
-        Assert.Equal("""{"nucleo":"9.9.9","sanitizacao":["7"],"modelo":["zqx@1.0"],"itens_sem_modelo_declarado":1}""", manifest["versoes"]!.ToJsonString());
+        Assert.Equal("""{"nucleo":"9.9.9","sanitizacao":["7"],"sanitizacao_do_conjunto_sintetico":"7","itens_de_outra_sanitizacao":0,"modelo":["zqx@1.0"],"itens_sem_modelo_declarado":1}""", manifest["versoes"]!.ToJsonString());
         Assert.Equal(
             """{"itens":{"minimo":3,"medido":3},"itens_por_categoria":{"minimo":1,"medido":2},"razao_entre_a_maior_e_a_menor":{"maximo":4,"medido":1}}""",
             manifest["suficiencia"]!.ToJsonString());
@@ -104,6 +104,37 @@ public sealed class DatasetManifestTests
                 ("não decidível: zqx-motivo", 1), ("sem conteúdo disponível", 1),
             ],
             Read(content)["fora"]!.AsArray().Select(reason => ((string)reason!["motivo"]!, (int)reason["itens"]!)));
+    }
+
+    [Fact]
+    public void ItemsOfAnotherSanitizationThanTheOneOfTheSyntheticSetAreCounted()
+    {
+        var older = Content with { Items = [Content.Items[0] with { SanitizationVersion = "6" }, .. Content.Items.Skip(1)] };
+
+        Assert.Equal(1, (int)Read(older)["versoes"]!["itens_de_outra_sanitizacao"]!);
+    }
+
+    [Fact]
+    public void ManifestDeclaresWhatWasHeldBack()
+    {
+        var nothing = Whole with
+        {
+            Selection = Whole.Selection with { Undecidable = [], LeftOut = [] },
+            Campaign = Whole.Campaign with
+            {
+                Rules = Whole.Campaign.Rules with { PairPercent = 50 },
+                Drawn = [.. Whole.Campaign.Drawn.Where(item => item.Code != Undecidable)],
+            },
+        };
+
+        Assert.Null(Read(nothing)["comparacao"]);
+        Assert.All([Whole, nothing with { Selection = nothing.Selection with { StaleSpans = 1 } }], content =>
+        {
+            var words = (string)Read(content)["comparacao"]!;
+            Assert.StartsWith("Parte do material anotado não está neste conjunto", words, StringComparison.Ordinal);
+            Assert.EndsWith("é de números e de procedimento.", words, StringComparison.Ordinal);
+            Assert.DoesNotMatch("(?i)remo[vç]|exclu|apag|retir", words);
+        });
     }
 
     // The rule the document of the format gives to who has only the two files.

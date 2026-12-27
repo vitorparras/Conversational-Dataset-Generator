@@ -37,8 +37,8 @@ public sealed class ExportScreensRenderTests
 
         Assert.Equal(
             [
-                "Parecer desatualizado", "Relato de dado pessoal aberto", "Texto retido", "Itens abaixo do mínimo", "Categoria abaixo do mínimo", "Categoria abaixo do mínimo", "Categorias desproporcionais",
-                "Deslocamento das datas"
+                "Conjunto sintético incompleto", "Parecer desatualizado", "Relato de dado pessoal aberto", "Texto retido", "Itens abaixo do mínimo", "Categoria abaixo do mínimo", "Categoria abaixo do mínimo",
+                "Categorias desproporcionais", "Deslocamento das datas"
             ],
             RowsOf(page, Obstacles).Select(row => row[0]));
         Assert.Null(page.QuerySelector("form"));
@@ -120,7 +120,7 @@ public sealed class ExportScreensRenderTests
         var page = await ListAsync(new ExportPage([new ListedExport(12, 1240, new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero))], 1), sent: true);
 
         Assert.Equal([["Exportação 12", "À espera de aprovação", "1.240", "20/12/2026"]], RowsOf(page, "pedidos"));
-        Assert.Empty(page.QuerySelectorAll("#pedidos a"));
+        Assert.Empty(page.QuerySelectorAll("[aria-labelledby='pedidos-legenda'] a"));
         Assert.Contains("Falta outra pessoa da Curadoria aprovar.", Assert.Single(page.QuerySelectorAll(".notice")).TextContent, StringComparison.Ordinal);
     }
 
@@ -147,7 +147,7 @@ public sealed class ExportScreensRenderTests
     private static string? ValueOf(IHtmlDocument page, string id) => page.QuerySelector<IHtmlInputElement>($"#{id}")!.Value;
 
     private static string[][] RowsOf(IHtmlDocument page, string table) =>
-        [.. page.QuerySelectorAll($"#{table} tbody tr").Select(row => row.Children.Select(TextOf).ToArray())];
+        [.. page.QuerySelectorAll($"[aria-labelledby='{table}-legenda'] tbody tr").Select(row => row.Children.Select(TextOf).ToArray())];
 
     private static string TextOf(IElement element) => element.TextContent.Trim();
 }

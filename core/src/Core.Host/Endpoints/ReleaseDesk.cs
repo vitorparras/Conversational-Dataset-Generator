@@ -30,8 +30,7 @@ internal sealed class ReleaseDesk
     /// <param name="provider">The container of the host.</param>
     internal static ReleaseDesk Of(IServiceProvider provider)
     {
-        var startup = provider.GetRequiredService<ServiceProvider>();
-        return startup.GetService<NpgsqlDataSource>() is { } source && provider.GetService<ReleaseSelections>() is { } selections
+        return provider.GetService<ServiceProvider>() is { } startup && startup.GetService<NpgsqlDataSource>() is { } source && provider.GetService<ReleaseSelections>() is { } selections
             ? new ReleaseDesk(startup, source, selections, provider.GetRequiredService<TimeProvider>())
             : null!;
     }

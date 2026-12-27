@@ -35,7 +35,11 @@ public static class AuditedTexts
             if (TextOf(ref reader) is { } text)
             {
                 parts.Add(text);
-                code = isCode && reader.TokenType == JsonTokenType.String ? text : code;
+            }
+
+            if (isCode)
+            {
+                code = reader.TokenType == JsonTokenType.String ? reader.GetString() : string.Empty;
             }
 
             isCode = reader.TokenType == JsonTokenType.PropertyName && reader.CurrentDepth == 1 && reader.ValueTextEquals("codigo"u8);

@@ -8,10 +8,20 @@ namespace Core.Export.Auditing;
 /// Looks for what should not leave in the bytes that would: a document, a contact and a name of the reversal map block, and a word taken for a name, a date, a holiday and a year only
 /// warn, since a doubt that blocks teaches whoever operates to ignore the notice.
 /// </summary>
-/// <param name="forms">Reads the forms in a text.</param>
-/// <param name="boundaries">Splits a text into its code points.</param>
-public sealed class ResidueAudit(IResidueForms forms, ITextBoundaries boundaries)
+public sealed class ResidueAudit
 {
+    private readonly IResidueForms forms;
+    private readonly ITextBoundaries boundaries;
+
+    /// <summary>An audit that reads by the forms and the boundaries given.</summary>
+    /// <param name="forms">Reads the forms in a text.</param>
+    /// <param name="boundaries">Splits a text into its code points.</param>
+    public ResidueAudit(IResidueForms forms, ITextBoundaries boundaries)
+    {
+        this.forms = forms;
+        this.boundaries = boundaries;
+    }
+
     /// <summary>What is found in the files, every one of them.</summary>
     /// <param name="files">The files as they would leave.</param>
     /// <param name="knowledge">The names, the suspicions and the releases.</param>
@@ -27,14 +37,15 @@ public sealed class ResidueAudit(IResidueForms forms, ITextBoundaries boundaries
         List<ResidueFinding> findings = [];
         foreach (var text in texts)
         {
-            // A record of no known conversation answers for every name.
+            // A record of no known conversation answers for every name; one whose code no names came for is told as unchecked besides.
             var names = text.Code is { } code && byCode.TryGetValue(code, out var own) ? own : everyone;
             var words = forms.Words(text.Text);
-            var spans = forms.Find(text.Text).Concat(names.Find(words)).Concat(Suspicions(knowledge.Suspected.GetValueOrDefault(text.Text) ?? [], words));
+            var spans = forms.Find(text.Text).Concat(names.Find(words).Union(Suspicions(knowledge.Suspected.GetValueOrDefault(text.Text) ?? [], words)));
             findings.AddRange(Weighed(text, spans, released));
         }
 
-        return new ResidueReport(findings, texts.Count(text => !knowledge.Suspected.ContainsKey(text.Text)));
+        var uncheckedRecords = texts.Where(text => text.Code is { } code && !byCode.ContainsKey(code)).Select(text => new UncheckedRecord(text.File, text.Record)).Distinct();
+        return new ResidueReport(findings, [.. uncheckedRecords], texts.Count(text => !knowledge.Suspected.ContainsKey(text.Text)));
     }
 
     /// <summary>What the service took for a name, but for what holds no word besides a marker.</summary>

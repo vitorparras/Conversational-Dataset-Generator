@@ -12,7 +12,7 @@ public enum ResidueKind
     /// <summary>A name the reversal map of the conversation holds, still written in clear.</summary>
     MapName = 2,
 
-    /// <summary>A word the language service takes for a name, and that is no marker.</summary>
+    /// <summary>What may be a name: a word the language service takes for one, and that is no marker, or a name of the map that is a single word, split by a space.</summary>
     SuspectedName = 3,
 
     /// <summary>A date the sanitization left, or what may be one.</summary>

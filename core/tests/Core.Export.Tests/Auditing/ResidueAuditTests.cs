@@ -1,3 +1,5 @@
+using System.Text.Json;
+using System.Text.RegularExpressions;
 using Core.Boundary.Contracts;
 using Core.Export.Auditing;
 using Core.Export.Tests.Writing;
@@ -47,6 +49,8 @@ public sealed class ResidueAuditTests
     [InlineData("oi zqxana qzvila2", 3, 16)]
     [InlineData("zqxanaPESSOA_12345678 qzvilaLUGAR_12345678", 0, 28)]
     [InlineData("z q x a n a q z v i l a", 0, 23)]
+    [InlineData("zqx ana qzvila", 0, 14)]
+    [InlineData("zqx\nana qzvi\r\n la", 0, 17)]
     public void NameOfTheMapBlocks(string text, int start, int end)
     {
         var finding = Assert.Single(Found(text, Named));
@@ -57,10 +61,60 @@ public sealed class ResidueAuditTests
     [Theory]
     [InlineData("zqxana qzvilar")]
     [InlineData("zqxana")]
-    [InlineData("zqx ana qzvila")]
-    [InlineData("zqx ana qzvi la")]
+    [InlineData("zqx ana qzvi")]
     [InlineData("vruxo")]
     public void OnlyAWholeNameOfTheOwnConversationIsFound(string text) => Assert.Empty(Found(text, Named));
+
+    [Theory]
+    [InlineData("oi vru xo")]
+    [InlineData("oi vru\nxo")]
+    public void NameOfOneWordSplitByASpaceOnlyWarns(string text)
+    {
+        var report = Report(Named, File("itens.jsonl", JsonSerializer.Serialize(new { codigo = OtherItem, texto = text })));
+
+        Assert.Equal((ResidueKind.SuspectedName, 3, 9), PlaceOf(Assert.Single(report.Findings)));
+        Assert.False(report.Blocks);
+    }
+
+    [Fact]
+    public void LongerSuspicionDoesNotHideTheNameItStartsWith()
+    {
+        var names = new Dictionary<string, IReadOnlyCollection<string>> { [Item] = ["Vruxo", "Vruxoqz"] };
+
+        var finding = Assert.Single(Found("vruxo qz", Nothing with { Names = names }));
+
+        Assert.Equal((ResidueKind.MapName, 0, 5), PlaceOf(finding));
+    }
+
+    [Fact]
+    public void NameWrittenWithAnEscapeOfJsonIsFound()
+    {
+        var report = Report(Named, File("itens.jsonl", $$"""{"codigo":"{{Item}}","texto":"\u007aqxana\/Qzv\u00EDla"}"""));
+
+        Assert.Equal((ResidueKind.MapName, 0, 13), PlaceOf(Assert.Single(report.Findings)));
+    }
+
+    /// <summary>With no names of the conversation there was no check, which is not the same as a conversation that has none.</summary>
+    [Fact]
+    public void RecordWhoseNamesDidNotComeBlocks()
+    {
+        var known = Nothing with { Names = new Dictionary<string, IReadOnlyCollection<string>> { [Item] = [Name], [OtherItem] = [] } };
+        var file = File("itens.jsonl", $$"""
+            {"codigo":"{{Item}}","texto":"zqx"}
+            {"codigo":"{{OtherItem}}","texto":"zqx"}
+            {"codigo":"ZQXSEMNOMESAQUI2","texto":"zqx vruxo"}
+            {"codigo":null,"texto":"{{Name}}"}
+            {"texto":"zqx"}
+            """);
+
+        var report = Report(known, file);
+
+        Assert.Equal([new UncheckedRecord("itens.jsonl", 3), new UncheckedRecord("itens.jsonl", 4)], report.Unchecked);
+        Assert.Equal((4, ResidueKind.MapName), (Assert.Single(report.Findings).Record, report.Findings[0].Kind));
+        Assert.True(report.Blocks);
+        Assert.True((report with { Findings = [] }).Blocks);
+        Assert.False(Report(known, Items("zqx")).Blocks);
+    }
 
     [Fact]
     public void RecordOfNoKnownConversationAnswersForEveryName()
@@ -178,6 +232,18 @@ public sealed class ResidueAuditTests
     }
 
     [Fact]
+    public void ReleaseDoesNotReachAnotherFile()
+    {
+        var files = new[] { "itens.jsonl", "fora.jsonl" }.Select(name => File(name, $$"""{"codigo":"{{Item}}","texto":"{{Document}}"}""")).ToArray();
+        var release = new ReleasedStretch("itens.jsonl", 1, 3, 0, 14, ReleasedStretch.DigestOf(Document));
+
+        var report = Report(Named with { Released = [release] }, files);
+
+        Assert.Equal([("itens.jsonl", false), ("fora.jsonl", true)], report.Findings.Select(finding => (finding.File, finding.Blocks)));
+        Assert.True(report.Blocks);
+    }
+
+    [Fact]
     public void ReleaseIsReadByCodePoints()
     {
         var release = new ReleasedStretch("itens.jsonl", 1, 3, 2, 16, ReleasedStretch.DigestOf(Document));
@@ -197,14 +263,19 @@ public sealed class ResidueAuditTests
     public void MarkerWithMoreDigitsIsNoMarker() =>
         Assert.Equal(ResidueKind.Document, Assert.Single(Found("PESSOA_00000000001")).Kind);
 
-    /// <summary>The set as the core writes it, with its instants, digests and versions, has nothing that stops it.</summary>
+    /// <summary>The set as the core writes it, with codes, a seed and digests of the real length, has nothing that stops it.</summary>
     [Fact]
     public void NothingTheExportWritesOfItsOwnBlocks()
     {
         var files = DatasetWriter.Of(DatasetCase.Content);
         DatasetFile[] written = [.. files, DatasetArchive.SumsOf(files), DatasetCase.ManifestOf(DatasetCase.Content)];
 
-        Assert.DoesNotContain(Report(Named, [.. written.Select(file => new AuditedFile(file.Name, file.Content))]).Findings, finding => finding.Blocks);
+        var codes = Enumerable.Range(0, 10).ToDictionary(at => CodeOf($"{at}"), _ => (IReadOnlyCollection<string>)[Name]);
+
+        var report = Report(Nothing with { Names = codes }, [.. written.Select(file => File(file.Name, InRealForm(DatasetCase.TextOf(file))))]);
+
+        Assert.Empty(report.Unchecked);
+        Assert.DoesNotContain(report.Findings, finding => finding.Blocks);
     }
 
     [Theory]
@@ -235,6 +306,13 @@ public sealed class ResidueAuditTests
         Assert.DoesNotContain("zqxana", printed, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain(release.Digest, printed, StringComparison.Ordinal);
     }
+
+    /// <summary>The written file with a code of sixteen characters for each short one, and a seed and a digest of the chain of sixty-four.</summary>
+    private static string InRealForm(string written) => Regex.Replace(written, "ZQX([0-9])", match => CodeOf(match.Groups[1].Value))
+        .Replace(DatasetCase.Content.Campaign.Seed, ReleasedStretch.DigestOf("seed"), StringComparison.Ordinal)
+        .Replace($"\"{DatasetCase.Delivery.ChainDigest}\"", $"\"{ReleasedStretch.DigestOf("chain")}\"", StringComparison.Ordinal);
+
+    private static string CodeOf(string digit) => $"K7QM2XW9ABCD3FG{digit}";
 
     private static (ResidueKind Kind, int Start, int End) PlaceOf(ResidueFinding finding) => (finding.Kind, finding.Start, finding.End);
 

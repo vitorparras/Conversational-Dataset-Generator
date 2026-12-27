@@ -4,7 +4,7 @@ namespace Core.Export.Auditing;
 /// <param name="File">The name of the file.</param>
 /// <param name="Record">The record of the file, from one; a file that is not of lines has one.</param>
 /// <param name="Part">Which text of the record it is, from zero, in the order they are written.</param>
-/// <param name="Code">The code at the root of the record, of an item or a conversation; null when it has none.</param>
+/// <param name="Code">The code at the root of the record, of an item or a conversation; null when it has none, and empty when it is no text.</param>
 /// <param name="Text">The text.</param>
 public sealed record AuditedText(string File, int Record, int Part, string? Code, string Text)
 {

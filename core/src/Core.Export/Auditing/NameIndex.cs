@@ -26,22 +26,27 @@ internal sealed class NameIndex
     internal IEnumerable<ResidueSpan> Find(IReadOnlyList<ResidueWord> words) =>
         Enumerable.Range(0, words.Count).Select(at => LongestAt(words, at)).OfType<ResidueSpan>();
 
-    /// <summary>The longest name that starts at the word. Pieces with no space between them are one, and letters written one by one spell a name; other pieces do only when the name has as many words, or "li a" would be one.</summary>
+    /// <summary>
+    /// The longest name that starts at the word, or else the longest that may be one. Pieces with no space between them are one, and letters written one by one spell a name. A name of
+    /// more than one word is found however it is spaced; one of a single word, split by a space, is only suspected, since "li a" may be a coincidence.
+    /// </summary>
     private ResidueSpan? LongestAt(IReadOnlyList<ResidueWord> words, int first)
     {
-        ResidueSpan? found = null;
+        var (found, suspected) = (default(ResidueSpan), default(ResidueSpan));
         var (joined, spelled, pieces) = (string.Empty, true, 0);
         for (var at = first; at < words.Count && joined.Length + words[at].Text.Length <= longest; at++)
         {
             joined = string.Concat(joined, words[at].Text);
             pieces += at == first || words[at].Spaced ? 1 : 0;
             spelled &= words[at].Text.Length == 1;
-            if (wordsOf.TryGetValue(joined, out var count) && (spelled || pieces <= count))
+            if (wordsOf.TryGetValue(joined, out var count))
             {
-                found = new ResidueSpan(words[first].Start, words[at].End, ResidueKind.MapName);
+                var isName = spelled || count > 1 || pieces <= count;
+                found = isName ? new ResidueSpan(words[first].Start, words[at].End, ResidueKind.MapName) : found;
+                suspected = isName ? suspected : new ResidueSpan(words[first].Start, words[at].End, ResidueKind.SuspectedName);
             }
         }
 
-        return found;
+        return found ?? suspected;
     }
 }

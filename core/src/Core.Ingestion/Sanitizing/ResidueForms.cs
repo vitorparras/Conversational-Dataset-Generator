@@ -6,8 +6,7 @@ using Core.Ingestion.Pseudonymizing;
 namespace Core.Ingestion.Sanitizing;
 
 /// <summary>Reads what the sanitization should have removed, by its own detectors, over a text in which the markers and the digests the core writes are blanked first.</summary>
-/// <param name="boundaries">Splits the text into its code points.</param>
-public sealed class ResidueForms(ITextBoundaries boundaries) : IResidueForms
+public sealed class ResidueForms : IResidueForms
 {
     private const string Blank = "\uFFFD";
     private const int MostReads = 16;
@@ -20,6 +19,12 @@ public sealed class ResidueForms(ITextBoundaries boundaries) : IResidueForms
 
     private static readonly Regex Written = new(
         string.Join('|', Enum.GetValues<SanitizationMarker>().Select(marker => Regex.Escape(SanitizationMarkers.Text(marker)))), RegexOptions.CultureInvariant, Regex.InfiniteMatchTimeout);
+
+    private readonly ITextBoundaries boundaries;
+
+    /// <summary>The forms of the texts the boundaries given split.</summary>
+    /// <param name="boundaries">Splits the text into its code points.</param>
+    public ResidueForms(ITextBoundaries boundaries) => this.boundaries = boundaries;
 
     /// <inheritdoc />
     public IReadOnlyList<ResidueSpan> Find(string text)
@@ -46,7 +51,7 @@ public sealed class ResidueForms(ITextBoundaries boundaries) : IResidueForms
     {
         ArgumentNullException.ThrowIfNull(text);
         var points = boundaries.CodePoints(Blanked(Written, Blanked(Drawn, text)));
-        var (words, at) = (new List<ResidueWord>(), 0);
+        var (words, at, spaced) = (new List<ResidueWord>(), 0, true);
         while (at < points.Count)
         {
             var (start, end) = (at, at);
@@ -63,11 +68,14 @@ public sealed class ResidueForms(ITextBoundaries boundaries) : IResidueForms
 
             if (letters.Count > 0)
             {
-                var spaced = words.Count == 0 || points.Skip(words[^1].End).Take(start - words[^1].End).Any(point => char.IsWhiteSpace(point, 0));
                 words.Add(new ResidueWord(start, end, spaced, NameFolding.Folded(string.Concat(letters), boundaries)));
+                spaced = false;
             }
-
-            at += letters.Count > 0 ? 0 : 1;
+            else if (at < points.Count)
+            {
+                spaced |= char.IsWhiteSpace(points[at], 0);
+                at++;
+            }
         }
 
         return words;

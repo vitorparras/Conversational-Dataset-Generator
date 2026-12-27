@@ -8,9 +8,11 @@
 > cadeia de custódia antes de ele sair. `core/src/Core.Host/Releasing` confere a seleção pedida com
 > a do momento, para se algo mudou, e entrega o conteúdo na forma que os arquivos pedem, com o
 > deslocamento das datas do domínio; nenhuma tela chama isso ainda. O pedido é feito na tela da
-> Curadoria (`/exportacoes/nova`) e guardado em `content.export_request`, à espera de outra pessoa;
-> aprovar e entregar não existem. Ver a
-> [exportação](../roadmap/009-exportacao.md).
+> Curadoria (`/exportacoes/nova`) e guardado em `content.export_request`, à espera de outra pessoa.
+> A decisão dela fica em `content.export_decision`: o banco recusa a de quem pediu, a de quem não é
+> da Curadoria e a segunda, e a cadeia de custódia leva as duas pessoas; abrir quem recebe e o
+> contrato também entra na cadeia, sem o valor. Nenhuma tela chama a decisão ainda, e entregar não
+> existe. Ver a [exportação](../roadmap/009-exportacao.md).
 
 A exportação é a única porta de saída, e o que ela produz não volta: ninguém corrige um dataset que
 já está em outra máquina. É o que torna este o módulo mais conservador do pipeline.

@@ -108,7 +108,7 @@ internal sealed class RerunCase
         new ContentWriter(application, custody.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck)).AddItemTextAsync(DomainId, DomainId, new NewItemText(Raw), TestContext.Current.CancellationToken);
 
     /// <summary>A pseudonymized item of the accepted batch of the domain, with its map and its markers, as the writer answers it: written, or the markers held already.</summary>
-    public Task<PseudonymizedWrite> PseudonymizedAsync(NewItemText item, long? batch = null) =>
+    public Task<PseudonymizedItemWrite> PseudonymizedAsync(NewItemText item, long? batch = null) =>
         new ContentWriter(application, custody.Content).As(ContentActor.Of(SystemWork.GuaranteeCheck)).AddPseudonymizedItemAsync(DomainId, batch ?? DomainId, item, TestContext.Current.CancellationToken);
 
     /// <summary>A second accepted batch of the domain, seeded by the owner as the first one is, for an item of another conversation.</summary>

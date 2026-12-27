@@ -24,13 +24,23 @@ internal sealed class ActingWriter
         Inner.AddItemTextAsync(Actor, domainId, batchId, item, cancellationToken);
 
     /// <summary>Adds the pseudonymized item to the batch of the domain with its map and its markers, in one transaction.</summary>
-    public Task<PseudonymizedWrite> AddPseudonymizedItemAsync(int domainId, long batchId, NewItemText item, CancellationToken cancellationToken) =>
-        Inner.AddPseudonymizedItemAsync(Actor, domainId, batchId, item, cancellationToken);
+    public async Task<PseudonymizedItemWrite> AddPseudonymizedItemAsync(int domainId, long batchId, NewItemText item, CancellationToken cancellationToken)
+    {
+        var written = await AddPseudonymizedItemsAsync(domainId, new(batchId, [item]), cancellationToken);
+        return new(written.Taken.Count == 0 ? written.ItemIds[0] : null, written.Taken);
+    }
+
+    /// <summary>Adds the group of pseudonymized items of the domain, in one transaction.</summary>
+    public Task<PseudonymizedWrite> AddPseudonymizedItemsAsync(int domainId, NewItemGroup group, CancellationToken cancellationToken) =>
+        Inner.AddPseudonymizedItemsAsync(Actor, domainId, group, cancellationToken);
 
     /// <summary>Holds for the batch the markers given, all or none.</summary>
     public Task<IReadOnlyList<string>> ReserveMarkersAsync(int domainId, long batchId, IReadOnlyList<string> markers, CancellationToken cancellationToken) =>
         Inner.ReserveMarkersAsync(Actor, domainId, batchId, markers, cancellationToken);
 }
+
+/// <summary>What became of a group of one item: its identifier, or none and the markers another batch held.</summary>
+internal sealed record PseudonymizedItemWrite(long? ItemId, IReadOnlyList<string> Taken);
 
 /// <summary>The writer of a test for an actor, as the tests called it before the actor went into each call.</summary>
 internal static class ActingWriters

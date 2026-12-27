@@ -101,7 +101,7 @@ internal static class SubmissionStoring
         {
             return Keeping.Cancelled;
         }
-        catch (Exception collided) when (collided is CustodyCollisionException or PostgresException { SqlState: PostgresErrorCodes.SerializationFailure })
+        catch (Exception collided) when (collided is CustodyCollisionException or PostgresException { SqlState: PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected })
         {
             return Keeping.Collided;
         }

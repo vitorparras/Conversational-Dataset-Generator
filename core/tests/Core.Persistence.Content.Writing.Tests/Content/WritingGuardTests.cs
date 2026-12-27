@@ -48,7 +48,7 @@ public sealed class WritingGuardTests
         {
             "item" => () => writer.AddItemTextAsync(null!, 1, 1, new NewItemText("zqx", null, []), token),
             "reversal map" => () => writer.AddReversalMapAsync(null!, 1, new NewReversalMap(1, 1, "[]"), token),
-            "pseudonymized item" => () => writer.AddPseudonymizedItemAsync(null!, 1, 1, ItemTexts.PseudonymizedItem("zqx", "zqx", "zqx"), token),
+            "pseudonymized item" => () => writer.AddPseudonymizedItemsAsync(null!, 1, new(1, [ItemTexts.PseudonymizedItem("zqx", "zqx", "zqx")]), token),
             _ => () => writer.ReserveMarkersAsync(null!, 1, 1, ["ZQXA"], token),
         };
 

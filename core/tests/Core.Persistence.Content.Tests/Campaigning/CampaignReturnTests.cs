@@ -17,8 +17,8 @@ public sealed class CampaignReturnTests
     private const string Returning =
         "SELECT string_agg(item_id::text, ',' ORDER BY position) FROM content.assignment WHERE person_id = @person AND passage = 2 AND campaign_id = (SELECT max(id) FROM content.campaign)";
 
-    // The mark needs the occurrence it is of, and neither is written after the batch is accepted.
-    private const string Replicate =
+    /// <summary>Marks the one message of the item as repeated by itself; the mark needs the occurrence it is of, and neither is written after the batch is accepted.</summary>
+    internal const string Replicate =
         "ALTER TABLE content.replication_occurrence DISABLE TRIGGER USER; ALTER TABLE content.replication_mark DISABLE TRIGGER USER; "
         + "INSERT INTO content.replication_occurrence (domain_id, batch_id, item_id, message_position, text_digest, sender_digest, text_length, said_at) "
         + "SELECT t.domain_id, t.batch_id, t.id, 0, repeat('a', 64), repeat('b', 64), 40, now() FROM content.item_text t WHERE t.id = @item; "

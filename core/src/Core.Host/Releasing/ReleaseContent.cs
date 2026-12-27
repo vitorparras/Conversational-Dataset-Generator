@@ -30,7 +30,7 @@ internal static class ReleaseContent
         Code = item.Code,
         Conversation = item.Form == Loose ? null : batch,
         Position = item.Form == Loose ? null : item.Position,
-        RepliesTo = item.RepliesTo,
+        RepliesTo = item.Form == Loose ? null : item.RepliesTo,
         SaidAt = item.SaidAt,
         AuthorMarker = item.AuthorMarker,
         Form = item.Form,

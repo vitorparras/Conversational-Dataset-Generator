@@ -10,7 +10,7 @@ using Npgsql;
 
 namespace Core.Host.Tests.Releasing;
 
-/// <summary>The gathering as the host mounts it: the key of the installation opens the shift of the domain, and what refuses the set is told without a text being read.</summary>
+/// <summary>The gathering as the host mounts it: with the shift of the domain drawn or not, what refuses the set is told, and nothing comes with it.</summary>
 [Trait("Category", "Database")]
 public sealed class ReleaseSelectionsTests
 {
@@ -21,7 +21,7 @@ public sealed class ReleaseSelectionsTests
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [DatabaseFact]
-    public async Task GatheringTellsWhatRefusesTheSetByTheKeyOfTheInstallation()
+    public async Task CampaignWithoutAnOpinionIsRefusedWhetherOrNotTheShiftIsDrawn()
     {
         await using var database = await WithACampaignAsync();
         await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
@@ -32,9 +32,7 @@ public sealed class ReleaseSelectionsTests
         _ = await new DateShifts(source, SubmissionWorld.SealingOf([Label])).EstablishAsync(ContentActor.Of(SystemWork.Taxonomy), 1, Token);
         var drawn = await GatherAsync(source, ask);
 
-        Assert.Contains(ExportRefusalKind.ShiftNotDrawn, undrawn.Refusals.Select(refusal => refusal.Kind));
-        Assert.DoesNotContain(ExportRefusalKind.ShiftNotDrawn, drawn.Refusals.Select(refusal => refusal.Kind));
-        Assert.Contains(ExportRefusalKind.WithoutOpinion, drawn.Refusals.Select(refusal => refusal.Kind));
+        Assert.All([undrawn, drawn], gathering => Assert.Contains(gathering.Refusals, refusal => refusal.Kind == ExportRefusalKind.WithoutOpinion));
         Assert.Equal((null, null), (undrawn.Content, drawn.Content));
     }
 

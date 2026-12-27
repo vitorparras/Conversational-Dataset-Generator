@@ -3,7 +3,9 @@ using System.Text.Json.Nodes;
 using Core.Export;
 using Core.Export.Writing;
 using Core.Host.Releasing;
+using Core.Host.Tests.Submissions;
 using Core.Persistence.Content.Exporting;
+using Npgsql;
 
 namespace Core.Host.Tests.Releasing;
 
@@ -96,7 +98,7 @@ public sealed class ReleaseContentTests
         var content = ReleaseContent.Of(Gathered([Item with { Form = "comment" }], []), Selection, 0, "zqx-base");
 
         var comment = Assert.Single(content.Items);
-        Assert.Equal((null, null), (comment.Conversation, comment.Position));
+        Assert.Equal((null, null, null), (comment.Conversation, comment.Position, comment.RepliesTo));
     }
 
     [Fact]
@@ -112,6 +114,27 @@ public sealed class ReleaseContentTests
         Assert.Equal(["ZQX1", "ZQX1"], LinesOf(files, "itens.jsonl").Select(line => (string?)line["conversa"]));
         var line = Assert.Single(LinesOf(files, "anotacoes.jsonl"));
         Assert.Equal(("conversa", "ZQX1"), ((string?)line["alvo"], (string?)line["codigo"]));
+    }
+
+    [Fact]
+    public void CutTellsWhatTheInstallationDeclares()
+    {
+        using var source = NpgsqlDataSource.Create("Host=zqx-nenhum");
+        var request = new ExportRequest("restrita", LeavesOut: true);
+        var terms = new ReleaseTerms(["restrita", "aberta"], domain => new ExportFloors(domain.Length, 5, 60), "zqx-base", "9.9.9");
+
+        var cut = new ReleaseSelections(source, new DomainShifts(source, new LabelledKeySource("zqx-rotulo")), terms).CutOf("zqx-dominio-1", request, "zqx-selo");
+
+        var expected = new DatasetCut
+        {
+            CoreVersion = "9.9.9",
+            SanitizationVersion = CompositionRoot.StepsOf().Version,
+            Request = request,
+            Conditions = terms.Conditions,
+            Floors = new ExportFloors("zqx-dominio-1".Length, 5, 60),
+            SealWords = "zqx-selo",
+        };
+        Assert.Equal(expected, cut);
     }
 
     private static object ItemThere => new

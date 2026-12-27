@@ -45,7 +45,7 @@ sem conversa entra na ordem pelo próprio código.
   juntam do mesmo jeito, pelo código da primeira que está no conjunto. Comentário traz nulo.
 - **forma:** `conversation`, `comment` ou `document`.
 - **posicao** e **responde_a:** o lugar na conversa e o lugar da mensagem respondida. Um lugar que
-  falta é de item que ficou fora. Comentário traz **posicao** nula.
+  falta é de item que ficou fora. Comentário traz os dois nulos.
 - **autor:** o marcador de quem escreveu a mensagem, nunca o nome. **texto:** o texto sanitizado.
 - **instante:** deslocado ([0102](../decisoes/0102-so-saem-instantes-das-mensagens.md)). Os
   intervalos e a hora do dia são os verdadeiros; a data e o dia da semana, não.

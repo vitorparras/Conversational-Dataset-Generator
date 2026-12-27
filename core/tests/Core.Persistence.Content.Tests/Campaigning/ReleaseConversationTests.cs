@@ -36,19 +36,19 @@ public sealed class ReleaseConversationTests
     public async Task NothingOutsideTheFilesIsNamed()
     {
         await using var ready = await ReleaseCase.CreateAsync();
-        var (campaign, leaving, batches) = await ConversationsAsync(ready);
+        var (campaign, leaving, others) = await ConversationsAsync(ready);
         var names = await ready.World.Content.Database.FirstColumnAsOwnerAsync("SELECT name FROM public.person");
-        var numbers = batches.Concat(leaving).Select(number => number.ToString(CultureInfo.InvariantCulture)).ToList();
+        var numbers = others.Concat(leaving).Select(number => number.ToString(CultureInfo.InvariantCulture)).ToList();
 
         var files = await ReleaseCase.FilesAsync(ready, campaign);
 
-        Assert.All(batches.Concat(leaving), number => Assert.True(number >= Start));
+        Assert.All(others.Concat(leaving), number => Assert.True(number >= Start));
         Assert.NotEmpty(names);
         Assert.All(files.Values, text => Assert.All([.. names, .. numbers, "bruto zqx", "sanitizado zqx"], secret => Assert.DoesNotContain(secret, text, StringComparison.Ordinal)));
     }
 
-    /// <summary>A closed campaign over a conversation of three items decided and one of an item nobody decided, each with a reading of the whole.</summary>
-    private static async Task<(long Campaign, IReadOnlyList<long> Leaving, IReadOnlyList<long> Batches)> ConversationsAsync(MeasurementCase ready)
+    /// <summary>A closed campaign over a conversation of three items decided and one of an item nobody decided, each with a reading of the whole; the others are the two and that item.</summary>
+    private static async Task<(long Campaign, IReadOnlyList<long> Leaving, IReadOnlyList<long> Others)> ConversationsAsync(MeasurementCase ready)
     {
         var world = ready.World;
         _ = await world.Content.AsSuperuserAsync(
@@ -68,7 +68,7 @@ public sealed class ReleaseConversationTests
         await ReleaseCase.UndecidedAsync(ready, [.. staying]);
         var campaign = Assert.IsType<Campaign>(await campaigns.LatestAsync(1, Token)).Id;
         await ReleaseCase.JudgeAsync(ready, campaign);
-        return (campaign, leaving, [decided, undecided]);
+        return (campaign, leaving, [decided, undecided, .. staying]);
     }
 
     private static CampaignDeclaration Declared(AssignmentWorld world) => new()

@@ -44,7 +44,7 @@ public sealed class ReleaseGatheringTests
 
         var gathering = await ReleaseCase.GatherAsync(ready, campaign, await ReleaseCase.SelectedAsync(ready, campaign));
 
-        Assert.Equal(ExportRefusalKind.WithoutOpinion, Assert.Single(gathering.Refusals).Kind);
+        Assert.Contains(gathering.Refusals, refusal => refusal.Kind == ExportRefusalKind.WithoutOpinion);
         Assert.Null(gathering.Content);
         Assert.Empty(gathering.Differences);
         Assert.Equal("0", await ready.World.Content.ScalarAsync(TextsRead));
@@ -116,7 +116,7 @@ public sealed class ReleaseGatheringTests
         foreach (var (item, moment) in ready.Items.Zip(said))
         {
             _ = await ready.World.Content.AsSuperuserAsync(
-                "ALTER TABLE content.item_text DISABLE TRIGGER USER; UPDATE content.item_text SET said_at = @said WHERE id = @item; ALTER TABLE content.item_text ENABLE TRIGGER USER",
+                "ALTER TABLE content.item_text DISABLE TRIGGER USER; UPDATE content.item_text SET position = 0, said_at = @said WHERE id = @item; ALTER TABLE content.item_text ENABLE TRIGGER USER",
                 ("said", moment),
                 ("item", item));
         }

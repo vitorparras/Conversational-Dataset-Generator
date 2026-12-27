@@ -39,7 +39,7 @@ internal sealed class ReleaseSelections
                 facts => SelectionOf(facts, shift, ask.Request),
                 (gathered, selection) => ReleaseContent.Of(gathered, selection, moved, terms.LegalBasis),
                 cancellationToken).ConfigureAwait(false)
-            : new ReleaseGathering { Refusals = (await OfAsync(ask.Domain, ask.Campaign, ask.Request, cancellationToken).ConfigureAwait(false))?.Refusals ?? [] },
+            : await RefusedAsync(ask, shift, cancellationToken).ConfigureAwait(false),
         cancellationToken);
 
     /// <summary>What the manifest says was asked, and of what wrote it.</summary>
@@ -55,6 +55,11 @@ internal sealed class ReleaseSelections
         Floors = terms.Floors(domain),
         SealWords = sealWords,
     };
+
+    private async Task<ReleaseGathering> RefusedAsync(ReleaseAsk ask, ShiftStanding shift, CancellationToken cancellationToken) =>
+        await ExportReading.ReadAsync(source, ask.Domain, ask.Campaign, cancellationToken).ConfigureAwait(false) is { } facts
+            ? new ReleaseGathering { Refusals = SelectionOf(facts, shift, ask.Request).Refusals }
+            : new ReleaseGathering();
 
     private ExportSelection SelectionOf(ExportFacts facts, ShiftStanding shift, ExportRequest request) => ExportRule.Of(
         ReleaseStanding.Of(facts, shift, CompositionRoot.StepsOf().Order.Select(step => step.Name)), request, terms.Conditions, terms.Floors(facts.Domain));

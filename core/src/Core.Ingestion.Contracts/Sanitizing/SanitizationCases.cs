@@ -7,8 +7,8 @@ namespace Core.Ingestion.Contracts.Sanitizing;
 /// </summary>
 public static class SanitizationCases
 {
-    /// <summary>The cases, in the order the steps run.</summary>
-    public static IReadOnlyList<SanitizationCase> All { get; } =
+    /// <summary>The cases, in the order the steps run, made at each reading: whoever goes over them more than once keeps the list.</summary>
+    public static IReadOnlyList<SanitizationCase> All =>
     [
         new("codificacao", "Isso n\u00C3\u00A3o chegou aqui ainda.", "Isso n\u00E3o chegou aqui ainda."),
         new("artefatos", "p\u00E1gina 1 de 3\na entrega chegou.\fp\u00E1gina 2 de 3\nfalta conferir.\fp\u00E1gina 3 de 3\ntudo certo.", "a entrega chegou.\ffalta conferir.\ftudo certo."),

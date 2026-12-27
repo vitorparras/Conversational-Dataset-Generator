@@ -2,7 +2,7 @@ using Core.Persistence.Custody;
 
 namespace Core.Persistence.Tests.Custody;
 
-/// <summary>The event of a request to export: by the person who asked, about the request, with the reference the draft writes.</summary>
+/// <summary>The events of a request to export and of the decision on it: by who asked or decided, about the request, with the reference given.</summary>
 public sealed class CustodyExportRequestEventTests
 {
     [Fact]
@@ -13,5 +13,17 @@ public sealed class CustodyExportRequestEventTests
         Assert.Equal(
             (CustodyAuthor.Person(3), new CustodyItem(CustodyItemKind.ExportRequest, 5), CustodyStep.ExportRequested, CustodyReason.AdministrativeAct, "campanha=7;itens=1;fora=0"),
             (requested.Author, requested.Item, requested.Step, requested.Reason, requested.Reference));
+    }
+
+    [Theory]
+    [InlineData(true, CustodyStep.ExportApproved)]
+    [InlineData(false, CustodyStep.ExportRefused)]
+    public void DecisionNamesWhoDecidedTheRequestAndTheReferenceGiven(bool approved, CustodyStep step)
+    {
+        var decided = CustodyEvent.ExportDecided(4, 5, approved, "campanha=7;pediu=3");
+
+        Assert.Equal(
+            (CustodyAuthor.Person(4), new CustodyItem(CustodyItemKind.ExportRequest, 5), step, CustodyReason.AdministrativeAct, "campanha=7;pediu=3"),
+            (decided.Author, decided.Item, decided.Step, decided.Reason, decided.Reference));
     }
 }

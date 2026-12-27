@@ -55,6 +55,19 @@ public sealed class AccessSeriesTests
     }
 
     [DatabaseFact]
+    public async Task RequestToExportOpenedSaysWhoReadAndWhichRequest()
+    {
+        await using var database = await WorldAsync();
+        await database.RunAsOwnerAsync(
+            "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason) "
+            + $"SELECT id, false, 'export_request', 7, 'export_request_read', 'administrative_act' FROM public.person WHERE name = '{Person}'");
+
+        var line = (await PageAsync(database, Day))[0];
+
+        Assert.Equal((Person, CustodyStep.ExportRequestRead, new CustodyItem(CustodyItemKind.ExportRequest, 7)), (line.Person, line.Step, line.Item));
+    }
+
+    [DatabaseFact]
     public async Task RefusalsAloneKeepOnlyTheRouteRefused()
     {
         await using var database = await WorldAsync();

@@ -4,7 +4,7 @@ using Npgsql;
 
 namespace Core.Persistence.Tests.Custody;
 
-/// <summary>The migration 202612270100: the chain takes the request of an export by a person, with the campaign, the counts and the digest of the set, and no other shape of it.</summary>
+/// <summary>The chain takes the request of an export, the decision on it and the reading of who receives it, each by a person and in its own shape, and no other shape of them.</summary>
 [Trait("Category", "Database")]
 public sealed class CustodyExportRequestTests : IClassFixture<CustodyDatabase>
 {
@@ -30,12 +30,32 @@ public sealed class CustodyExportRequestTests : IClassFixture<CustodyDatabase>
     }
 
     [DatabaseTheory]
+    [InlineData("export_approved", "'" + Reference + ";pediu=3;ate=20270103T120000Z'")]
+    [InlineData("export_refused", "'" + Reference + ";pediu=3;motivo=wrong_recipient'")]
+    [InlineData("export_request_read", "NULL")]
+    public async Task TheDecisionAndTheReadingAreTakenAsTheApplicationWritesThem(string step, string reference)
+    {
+        var person = await database.PersonAsync(active: true);
+
+        await database.RunAsOwnerAsync(Row($"{person}, false, 'export_request', 6, '{step}', 'administrative_act', NULL, {reference}"));
+
+        Assert.Equal(1L, await database.CountAsOwnerAsync($"SELECT count(*) FROM public.custody_event WHERE step = '{step}'"));
+    }
+
+    [DatabaseTheory]
     [InlineData("'export_request', 5, 'export_requested', 'verification_passed', NULL, '" + Reference + "'", "custody_event_export_request_shape")]
     [InlineData("'report', 5, 'export_requested', 'administrative_act', NULL, '" + Reference + "'", "custody_event_export_request_shape")]
     [InlineData("'export_request', 5, 'export_requested', 'administrative_act', NULL, 'campanha=0;itens=12;fora=0;conjunto=" + Digest + "'", "custody_event_export_request_shape")]
     [InlineData("'export_request', 5, 'export_requested', 'administrative_act', NULL, 'campanha=7;itens=12;conjunto=" + Digest + "'", "custody_event_export_request_shape")]
     [InlineData("'export_request', 5, 'export_requested', 'administrative_act', NULL, '" + Reference + ";recebe=zqx'", "custody_event_export_request_shape")]
     [InlineData("'export_request', 5, 'export_requested', 'administrative_act', NULL, NULL", "custody_event_emptying_shape")]
+    [InlineData("'export_request', 5, 'export_approved', 'administrative_act', NULL, '" + Reference + "'", "custody_event_export_request_shape")]
+    [InlineData("'export_request', 5, 'export_approved', 'administrative_act', NULL, '" + Reference + ";pediu=3;motivo=other'", "custody_event_export_request_shape")]
+    [InlineData("'export_request', 5, 'export_approved', 'administrative_act', NULL, '" + Reference + ";pediu=0;ate=20270103T120000Z'", "custody_event_export_request_shape")]
+    [InlineData("'export_request', 5, 'export_refused', 'administrative_act', NULL, '" + Reference + ";pediu=3;motivo=zqx'", "custody_event_export_request_shape")]
+    [InlineData("'export_request', 5, 'export_refused', 'administrative_act', NULL, '" + Reference + ";pediu=3;ate=20270103T120000Z'", "custody_event_export_request_shape")]
+    [InlineData("'export_request', 5, 'export_request_read', 'administrative_act', NULL, '" + Reference + "'", "custody_event_emptying_shape")]
+    [InlineData("'export_request', 5, 'export_approved', 'administrative_act', NULL, NULL", "custody_event_emptying_shape")]
     public async Task ARequestWithAnotherShapeIsRefused(string values, string constraint)
     {
         var person = await database.PersonAsync(active: true);

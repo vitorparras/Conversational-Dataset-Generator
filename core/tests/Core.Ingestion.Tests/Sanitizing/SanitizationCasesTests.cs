@@ -9,6 +9,8 @@ namespace Core.Ingestion.Tests.Sanitizing;
 /// <summary>The synthetic set that leaves with an export, against the steps the core runs.</summary>
 public sealed class SanitizationCasesTests
 {
+    private const string Document = @"\d{3}\.\d{3}\.\d{3}-\d{2}";
+
     private static readonly string[] Steps = [.. StepConformance.Registered().Select(step => step.Name)];
 
     public static TheoryData<int> Places => [.. Enumerable.Range(0, SanitizationCases.All.Count)];
@@ -47,13 +49,15 @@ public sealed class SanitizationCasesTests
     [Fact]
     public void NoCaseHoldsAnythingThatCouldBeOfSomeone()
     {
-        var raw = string.Join('\n', SanitizationCases.All.Select(one => one.Raw));
+        Assert.All(SanitizationCases.All, one =>
+        {
+            var invalid = Found(one.Raw, $@"{Document}|\(00\) \d{{5}}-\d{{4}}|\w+@exemplo\.invalid\b").Select(found => found.Value).ToList();
 
-        Assert.All(Found(raw, @"\S+@\S+").Select(found => found.Value), address => Assert.EndsWith("@exemplo.invalid.", address, StringComparison.Ordinal));
-        Assert.All(Found(raw, @"\((\d\d)\) ?\d").Select(found => found.Groups[1].Value), area => Assert.Equal("00", area));
-        Assert.All(
-            Found(raw, @"\d{3}\.\d{3}\.\d{3}-\d{2}").Select(found => found.Value.Where(char.IsAsciiDigit).Select(digit => digit - '0').ToArray()),
-            digits => Assert.False(CheckOf(digits[..9]) == digits[9] && CheckOf(digits[..10]) == digits[10]));
+            Assert.Equal(one.Step == "identificadores" ? 1 : 0, invalid.Count);
+            Assert.Empty(Found(invalid.Aggregate(one.Raw, (text, value) => text.Replace(value, "", StringComparison.Ordinal)), @"@|\d{5}|\d[\d./-]{9,}\d"));
+        });
+        var documents = SanitizationCases.All.SelectMany(one => Found(one.Raw, Document)).Select(found => found.Value.Where(char.IsAsciiDigit).Select(digit => digit - '0').ToArray());
+        Assert.False(documents.Any(digits => CheckOf(digits[..9]) == digits[9] && CheckOf(digits[..10]) == digits[10]));
     }
 
     private static MatchCollection Found(string text, string pattern) => Regex.Matches(text, pattern, RegexOptions.None, TimeSpan.FromSeconds(1));

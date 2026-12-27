@@ -1,4 +1,6 @@
+using System.Text.Json.Nodes;
 using Core.Export.Writing;
+using Core.Ingestion.Contracts.Sanitizing;
 using static Core.Export.Tests.Writing.DatasetCase;
 
 namespace Core.Export.Tests.Writing;
@@ -70,6 +72,10 @@ public sealed class DatasetSheetTests
         var set = TextOf(Content, "sanitizacao.jsonl");
 
         Assert.Equal(set, TextOf(MeasuredCase.Content, "sanitizacao.jsonl"));
+        Assert.Equal(
+            SanitizationCases.All.Select(one => (one.Step, one.Raw, one.Sanitized, one.Occurrences.Count)),
+            set.TrimEnd('\n').Split('\n').Select(line => JsonNode.Parse(line)!).Select(line =>
+                ((string)line["regra"]!, (string)line["entrada"]!, (string)line["saida"]!, line["ocorrencias"]!.AsArray().Count)));
         Assert.Contains("""{"regra":"identificadores","entrada":"O documento é 123.456.789-00, pode anotar.","ocorrencias":[],"saida":"O documento é [documento], pode anotar."}""" + "\n", set, StringComparison.Ordinal);
         Assert.EndsWith(
             """{"regra":"destinos","entrada":"Passei na Prefeitura agora cedo.","ocorrencias":[{"inicio":10,"fim":20,"tipo":"LOCATION","classe":"NOUN","funcao":"obl"}],"saida":"Passei na [dado] agora cedo."}""" + "\n",

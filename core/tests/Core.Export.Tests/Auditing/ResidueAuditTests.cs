@@ -291,6 +291,8 @@ public sealed class ResidueAuditTests
 
         Assert.Empty(Report(Nothing, File(name, set)).Findings);
         Assert.Contains(Report(Nothing, File(name, set[..^1] + " \n")).Findings, finding => finding.Blocks);
+        Assert.Contains(Report(Nothing, File(name, set + "\n")).Findings, finding => finding.Blocks);
+        Assert.Contains(Report(Nothing, File(name, $"{set}{{\"entrada\":\"{Document}\"}}\n")).Findings, finding => finding.Blocks);
         Assert.Contains(Report(Nothing, File(name, set[(set.IndexOf('\n', StringComparison.Ordinal) + 1)..])).Findings, finding => finding.Blocks);
     }
 

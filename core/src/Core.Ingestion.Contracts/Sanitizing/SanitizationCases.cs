@@ -1,8 +1,9 @@
 namespace Core.Ingestion.Contracts.Sanitizing;
 
 /// <summary>
-/// The synthetic set that shows each step of the sanitization at work, which leaves with every export and is held against the steps by their tests. Every value has the look of personal data and none
-/// is valid: the check digits are wrong, the area code 00 does not exist and the domain .invalid is reserved. An output is written by hand, never copied from what the code gives.
+/// The synthetic set that shows each step of the sanitization at work, which leaves with every export and is held against the steps by their tests. Every value is made up, and what has the
+/// look of a document, a telephone or an address is not valid: the check digits are wrong, the area code 00 does not exist and the domain .invalid is reserved. An output
+/// is written by hand, never copied from what the code gives.
 /// </summary>
 public static class SanitizationCases
 {

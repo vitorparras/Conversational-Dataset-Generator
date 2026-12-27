@@ -43,8 +43,9 @@ public static class DatasetSheet
             - A pseudonimização é a que troca os nomes, e quem recebe não a refaz: ela depende do mapa, que não
               está no conjunto.
             - **sanitizacao.jsonl** mostra as etapas da sanitização, cada uma com ao menos um caso: a entrada, o que o
-              serviço de linguagem acha nela e a saída esperada. Os valores são inventados e inválidos. Na versão que
-              **manifesto.json** declara para esse arquivo, a entrada tem de dar aquela saída.
+              serviço de linguagem acha nela e a saída esperada. Os valores são inventados, e o documento, o
+              telefone e o e-mail são também inválidos. Na versão que **manifesto.json** declara para esse arquivo, a
+              entrada tem de dar aquela saída.
             - Os instantes das mensagens foram deslocados por um mesmo número de dias inteiros, que não é declarado.
 
             ## Vieses e limites

@@ -172,7 +172,8 @@ conteúdo. A medida de contagem **uma_vez** que mudaria com isso vai para **nao_
 
 **ficha.md** só tem frases fixas, contas feitas sobre os outros arquivos e a base legal, que a
 instalação declara em `Export:LegalBasis` ([060](060-configuracao-do-nucleo.md)). A ferramenta
-imprime a base e não a confere. A ficha não traz nome de pessoa, de instituição nem de fonte.
+imprime a base como foi declarada e não a confere. Fora dela, a ficha não traz nome de pessoa, de
+instituição nem de fonte.
 
 ## O conjunto sintético
 
@@ -189,9 +190,9 @@ imprime a base e não a confere. A ficha não traz nome de pessoa, de instituiç
   fim fora do trecho. Só `destinos` depende dele.
 - **saida:** o texto esperado, escrito à mão.
 
-Os valores parecem dado pessoal de propósito, e nenhum é válido: o dígito verificador do documento
-está errado, o DDD 00 não existe e o domínio `.invalid` é reservado
-([RFC 2606](https://www.rfc-editor.org/rfc/rfc2606), 1999).
+Os valores são inventados e parecem dado pessoal de propósito. O documento, o telefone e o e-mail
+são também inválidos: o dígito verificador está errado, o DDD 00 não existe e o domínio `.invalid` é
+reservado ([RFC 2606](https://www.rfc-editor.org/rfc/rfc2606), 1999).
 
 Quem recebe confere regra a regra. Com o programa na versão de
 **sanitizacao_do_conjunto_sintetico**, no manifesto, cada entrada tem de dar a sua saída. Sem o

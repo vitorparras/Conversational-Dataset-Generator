@@ -13,13 +13,18 @@ public static class DatasetWriter
     {
         ArgumentNullException.ThrowIfNull(content);
         var names = new DatasetNames(content);
+        if (content.Readings.Any(reading => reading.Item is null && names.ConversationOf(reading.Conversation) is null))
+        {
+            throw new ArgumentException("A reading of a whole material is of one of which nothing leaves.", nameof(content));
+        }
+
         DatasetFile[] files =
         [
             DatasetJson.Lines("itens.jsonl", content.Items
                 .OrderBy(item => names.ConversationOf(item.Conversation) ?? item.Code, StringComparer.Ordinal).ThenBy(item => item.Position).ThenBy(item => item.Code, StringComparer.Ordinal)
                 .Select(item => DatasetJson.Of(ItemOf(item, names, content.ShiftDays)))),
             DatasetJson.Lines("anotacoes.jsonl", ReadingsOf(
-                content.Readings.Where(reading => reading.Item is null ? names.ConversationOf(reading.Conversation) is not null : names.IsLeaving(reading.Item)), names)),
+                content.Readings.Where(reading => reading.Item is null || names.IsLeaving(reading.Item)), names)),
             DatasetJson.Lines("arbitragens.jsonl", content.Resolutions.Where(resolution => names.Known(resolution.Item) is not null)
                 .Select(resolution => (resolution.Item, Line: DatasetJson.Of(ResolutionOf(resolution))))
                 .OrderBy(one => one.Item, StringComparer.Ordinal).ThenBy(one => one.Line, StringComparer.Ordinal).Select(one => one.Line)),

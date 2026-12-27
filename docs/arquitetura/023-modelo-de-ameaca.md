@@ -191,7 +191,8 @@ com o limiar, na [0060](../decisoes/0060-correferencia-na-resposta-da-fronteira.
   servidor antes de `TransportSecurity` e não traz os cabeçalhos. Não leva conteúdo, e o 400 não é
   guardado por cache sem ordem explícita
   ([RFC 9110, seção 15.1](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.1)).
-- **Exportação.** Aplicar o deslocamento de datas e declarar a unidade é da fase de exportação.
+- **Exportação.** O deslocamento de datas é aplicado ao escrever os arquivos do conjunto; declarar a
+  unidade é da fase de exportação.
 - **Ator declarado pela aplicação.** O banco confere a concessão da pessoa que a aplicação declara
   como ator da transação; quem é a pessoa, prova a sessão na aplicação, não o banco.
 - **Separação da custódia.** A declaração dos guardiões torna visível que a chave e a credencial

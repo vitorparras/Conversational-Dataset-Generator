@@ -14,6 +14,12 @@ public sealed record DatasetContent
     public required DatasetCampaign Campaign { get; init; }
     public required DatasetTaxonomy Taxonomy { get; init; }
 
+    /// <summary>The spans of support a new text left behind, which no reading brings.</summary>
+    public int StaleSupports { get; init; }
+
+    /// <summary>The readings of a whole material of which nothing leaves, which are not among the ones given.</summary>
+    public int WholeReadingsLeftOut { get; init; }
+
     /// <summary>The legal basis the installation declares, in one line, printed in the sheet as it comes.</summary>
     public required string LegalBasis { get; init; }
 

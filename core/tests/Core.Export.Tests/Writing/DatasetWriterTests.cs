@@ -131,11 +131,13 @@ public sealed class DatasetWriterTests
     }
 
     [Fact]
-    public void ConversationOfWhichNothingLeavesTakesItsReadingsWithIt()
+    public void ReadingOfAConversationOfWhichNothingLeavesIsRefusedAndNeverDropped()
     {
         var content = Content with { Readings = [.. Content.Readings, new() { Conversation = 910013, Person = PersonA, Categories = ["zqx-cat-a"], Principal = "zqx-cat-a", IsPrincipalDerived = false }] };
 
-        Assert.Equal(TextOf(Content, "anotacoes.jsonl"), TextOf(content, "anotacoes.jsonl"));
+        var refused = Assert.Throws<ArgumentException>(() => DatasetWriter.Of(content));
+
+        Assert.DoesNotContain("910013", refused.Message, StringComparison.Ordinal);
     }
 
     [Fact]

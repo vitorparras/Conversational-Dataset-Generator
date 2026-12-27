@@ -9,6 +9,10 @@ namespace Core.Export.Tests.Writing;
 public sealed class DatasetWriterTests
 {
     [Fact]
+    public void ShiftIsNotWrittenByWhoLogsTheContent() =>
+        Assert.DoesNotContain("4321", (Content with { ShiftDays = -4321 }).ToString(), StringComparison.Ordinal);
+
+    [Fact]
     public void ItemLeavesWithEverythingTheFormatNamesAndNothingElse() =>
         Assert.Equal(
             """{"codigo":"ZQX8","conversa":"ZQX9","posicao":2,"responde_a":1,"instante":"2019-05-05T08:01:30Z","autor":"AUTOR_1","forma":"conversation","texto":"TEXTO_ZQX8: é\n\u0022fim\u0022","repete":null}""",
@@ -131,11 +135,13 @@ public sealed class DatasetWriterTests
     }
 
     [Fact]
-    public void ConversationOfWhichNothingLeavesTakesItsReadingsWithIt()
+    public void ReadingOfAConversationOfWhichNothingLeavesIsRefusedAndNeverDropped()
     {
         var content = Content with { Readings = [.. Content.Readings, new() { Conversation = 910013, Person = PersonA, Categories = ["zqx-cat-a"], Principal = "zqx-cat-a", IsPrincipalDerived = false }] };
 
-        Assert.Equal(TextOf(Content, "anotacoes.jsonl"), TextOf(content, "anotacoes.jsonl"));
+        var refused = Assert.Throws<ArgumentException>(() => DatasetWriter.Of(content));
+
+        Assert.DoesNotContain("910013", refused.Message, StringComparison.Ordinal);
     }
 
     [Fact]

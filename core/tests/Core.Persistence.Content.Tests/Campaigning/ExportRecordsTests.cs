@@ -168,6 +168,7 @@ public sealed class ExportRecordsTests
         var reading = Assert.Single(gathered.Readings);
         Assert.Equal((null, chosen, new GatheredScope(null, null, null, 1)), (reading.Item, reading.Batch, reading.Scope));
         Assert.Equal(new Dictionary<string, long> { [code] = chosen }, gathered.Batches);
+        Assert.Equal(1, gathered.WholeReadingsLeftOut);
     }
 
     private static async Task<MeasurementCase> CreateAsync()

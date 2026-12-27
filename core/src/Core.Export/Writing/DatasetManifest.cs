@@ -42,6 +42,8 @@ public static class DatasetManifest
             ["condicao_de_uso"] = selection.Condition,
             ["fora"] = DatasetReasons.ListOf(selection.LeftOut),
             ["anotacoes_de_trecho_fora"] = selection.StaleSpans,
+            ["apoios_fora"] = content.StaleSupports,
+            ["leituras_do_todo_fora"] = content.WholeReadingsLeftOut,
             ["comparacao"] = selection.LeftOut.Count > 0 || selection.StaleSpans > 0 ? Comparison : null,
             ["medidas_nao_publicadas"] = DatasetMeasuresFile.NotPublishedIn(files),
             ["resumo"] = new JsonObject

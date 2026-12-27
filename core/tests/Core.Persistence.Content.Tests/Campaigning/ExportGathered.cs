@@ -18,10 +18,11 @@ internal static class ExportGathered
         Assert.IsType<GatheredContent>((await AskAsync(world, campaign, choosing)).Content);
 
     /// <summary>Keeps a text for the version, with the digest that proves it: the one seeded is of no text, and the database refuses another in its place to everyone but the superuser.</summary>
-    internal static async Task GiveTheTextAsync(AssignmentWorld world) => _ = await world.Content.AsSuperuserAsync(
+    internal static async Task GiveTheTextAsync(AssignmentWorld world, string document = "{}") => _ = await world.Content.AsSuperuserAsync(
         "ALTER TABLE content.taxonomy_version DISABLE TRIGGER ALL; "
-        + "UPDATE content.taxonomy_version SET document = '{}', digest = encode(sha256(convert_to('{}', 'UTF8')), 'hex'); "
-        + "ALTER TABLE content.taxonomy_version ENABLE TRIGGER ALL");
+        + "UPDATE content.taxonomy_version SET document = @document, digest = encode(sha256(convert_to(@document, 'UTF8')), 'hex'); "
+        + "ALTER TABLE content.taxonomy_version ENABLE TRIGGER ALL",
+        ("document", document));
 
     /// <summary>The one text the statement answers, read by the system, who sees what each person did.</summary>
     internal static async Task<string> ReadAsync(AssignmentWorld world, string statement) =>

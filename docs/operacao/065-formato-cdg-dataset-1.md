@@ -41,19 +41,21 @@ sem conversa entra na ordem pelo próprio código.
 {"codigo":"K7QM2XW9ABCD3FGH","conversa":"K7QM2XW9ABCD3FGH","posicao":1,"responde_a":null,"instante":"2019-05-05T08:00:00Z","autor":"PESSOA_1","forma":"conversation","texto":"TEXTO_1","repete":null}
 ```
 
-- **conversa:** o código do primeiro item dela que está no conjunto. Item sem conversa traz nulo.
+- **conversa:** o código do primeiro item dela que está no conjunto. As partes de um documento se
+  juntam do mesmo jeito, pelo código da primeira que está no conjunto. Comentário traz nulo.
 - **forma:** `conversation`, `comment` ou `document`.
 - **posicao** e **responde_a:** o lugar na conversa e o lugar da mensagem respondida. Um lugar que
-  falta é de item que ficou fora.
+  falta é de item que ficou fora. Comentário traz os dois nulos.
 - **autor:** o marcador de quem escreveu a mensagem, nunca o nome. **texto:** o texto sanitizado.
 - **instante:** deslocado ([0102](../decisoes/0102-so-saem-instantes-das-mensagens.md)). Os
-  intervalos e a hora do dia são os verdadeiros; a data e o dia da semana, não.
+  intervalos e a hora do dia são os verdadeiros; a data e o dia da semana, não. Só mensagem de
+  conversa o traz: em comentário e em documento é nulo.
 - **repete:** o menor código entre os itens do conjunto com o mesmo conteúdo, quando não é este.
 
 ## As leituras
 
-- **alvo:** o item, ou a conversa inteira. **pessoa** é o código dela na campanha, o mesmo em todas
-  as leituras; nome não sai.
+- **alvo:** `item`, ou `conversa` para a conversa ou o documento inteiro. **pessoa** é o
+  código dela na campanha, o mesmo em todas as leituras; nome não sai.
 - **codigo:** o do item, ou o do primeiro item da conversa que está no conjunto.
 - **segunda_passagem:** o item voltou para a mesma pessoa, e a leitura só se compara com a primeira
   dela. **independente** é falso nessa e em toda outra leitura de quem já tinha lido o item; na
@@ -73,8 +75,9 @@ sem conversa entra na ordem pelo próprio código.
   **itens_lidos** e, em **vizinho_lido**, se leu algum item fora desse intervalo; é nulo
   quando a leitura é do material inteiro.
 
-Apoio e escopo omitem o código de item que não está em arquivo nenhum. A leitura de uma conversa em
-que nenhum item sai fica fora do conjunto, e nenhum arquivo a conta.
+Apoio e escopo omitem o código de item que não está em arquivo nenhum. A leitura de uma conversa ou
+de um documento inteiro só entra quando algum item dele está em **itens.jsonl**; o manifesto conta
+as outras em **leituras_do_todo_fora**.
 
 ## As arbitragens
 
@@ -221,6 +224,8 @@ quem recebe **não a refaz**: ela depende do mapa de reversão, que nunca sai.
 | **condicao_de_uso** | A mais restrita entre as dos itens que saem, inteiros ou só pelas leituras |
 | **fora** | Quantos **itens** ficaram fora, por **motivo** |
 | **anotacoes_de_trecho_fora** | Quantas anotações de trecho não saem |
+| **apoios_fora** | Quantos trechos de apoio não saem, por estarem marcados sobre um texto que mudou depois |
+| **leituras_do_todo_fora** | Quantas leituras de uma conversa ou de um documento inteiro não saem, por nenhum item dele estar em **itens.jsonl** |
 | **comparacao** | Quando algo ficou fora, o aviso de que quem produziu e quem recebe comparam números e procedimento, e não o material; nulo quando nada ficou |
 | **medidas_nao_publicadas** | A lista **nao_publicadas** de **medidas.json** |
 | **resumo** | O **algoritmo**, o **valor**, sobre o que foi **calculado_sobre**, o que **cobre** e **nao_cobre**, e **como_conferir** |

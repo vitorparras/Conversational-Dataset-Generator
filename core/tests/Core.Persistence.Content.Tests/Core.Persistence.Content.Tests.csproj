@@ -26,6 +26,9 @@
     <Compile Include="..\..\src\Core.Host\Campaigning\CampaignOpinion.cs" Link="Campaigning\CampaignOpinion.cs" />
     <Compile Include="..\..\src\Core.Host\Campaigning\CampaignReadingsMeasure.cs" Link="Campaigning\CampaignReadingsMeasure.cs" />
     <Compile Include="..\..\src\Core.Host\Campaigning\ToldMeasurement.cs" Link="Campaigning\ToldMeasurement.cs" />
+    <Compile Include="..\..\src\Core.Host\Releasing\ReleaseAsk.cs" Link="Campaigning\ReleaseAsk.cs" />
+    <Compile Include="..\..\src\Core.Host\Releasing\ReleaseContent.cs" Link="Campaigning\ReleaseContent.cs" />
+    <Compile Include="..\..\src\Core.Host\Releasing\ReleaseGathering.cs" Link="Campaigning\ReleaseGathering.cs" />
     <Compile Include="..\..\src\Core.Host\Releasing\ReleaseStanding.cs" Link="Campaigning\ReleaseStanding.cs" />
   </ItemGroup>
 </Project>

@@ -23,15 +23,16 @@ internal static class ExportRecords
 
         var items = await RowsAsync(scope, ContentQueries.ReadExportStructure, asked, row => (Id: row.GetInt64(0), Batch: row.GetInt64(1), Item: whole.Contains(codes[row.GetInt64(0)]) ? ItemOf(row, codes) : null), cancellationToken).ConfigureAwait(false);
         var batches = items.ToDictionary(item => codes[item.Id], item => item.Batch, StringComparer.Ordinal);
-        var materials = batches.Values.ToHashSet();
+        var materials = items.Where(item => item.Item is not null).Select(item => (long?)item.Batch).ToHashSet();
         var readings = await RowsAsync(scope, ContentQueries.ReadExportReadings, of, row => (Reading: ReadingOf(row, codes), Stale: row.GetInt32(19)), cancellationToken).ConfigureAwait(false);
-        var kept = readings.Where(one => one.Reading.Item is { } item ? inFiles.Contains(item) : materials.Contains(one.Reading.Batch.GetValueOrDefault())).ToList();
+        var kept = readings.Where(one => one.Reading.Item is { } item ? inFiles.Contains(item) : materials.Contains(one.Reading.Batch)).ToList();
         var resolutions = await RowsAsync(scope, ContentQueries.ReadExportResolutions, of, row => ResolutionOf(row, codes), cancellationToken).ConfigureAwait(false);
         var content = new GatheredContent
         {
             Domain = facts.Domain,
             Batches = batches,
             Readings = [.. kept.Select(one => one.Reading)],
+            WholeReadingsLeftOut = readings.Count(one => one.Reading is { Item: null, Batch: { } batch } && !materials.Contains(batch)),
             StaleSupports = kept.Sum(one => one.Stale),
             Resolutions = [.. resolutions.Where(resolution => inFiles.Contains(resolution.Item))],
             Campaign = await CampaignAsync(scope, facts.Version, of, codes, cancellationToken).ConfigureAwait(false),

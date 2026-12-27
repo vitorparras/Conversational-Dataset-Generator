@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using AngleSharp.Html.Parser;
 using Core.Host.Campaigning;
 using Core.Host.Endpoints;
 using Core.Host.Operators;
@@ -31,6 +32,9 @@ internal sealed class ReleaseWorld : IAsyncDisposable
 {
     private const string ShiftLabel = "deslocamento-datas/1/v1";
 
+    /// <summary>Every category of the taxonomy of the world, one for each item, so that none is below the limit.</summary>
+    private static readonly string[] Categories = ["zqx-cat-a", "zqx-cat-a1", "zqx-cat-b"];
+
     private readonly RecordedLog log;
     private readonly SessionedHost host;
     private readonly IReadOnlyList<KeyValuePair<string, string>> declared;
@@ -59,7 +63,7 @@ internal sealed class ReleaseWorld : IAsyncDisposable
             CampaignTyped.RepeatField => new(field.Key, "0"),
             _ => field
         })];
-        Assert.Equal(HttpStatusCode.SeeOther, (await inner.PostAsync(ScreenPaths.Campaign, declared)).Status);
+        AssertStatus(HttpStatusCode.SeeOther, await inner.PostAsync(ScreenPaths.Campaign, declared));
         await ReadAsync(inner);
         await JudgeAsync(inner);
         await inner.Submissions.Database.RunAsOwnerAsync($"INSERT INTO public.derivation_label (label) VALUES ('{ShiftLabel}')");
@@ -71,12 +75,26 @@ internal sealed class ReleaseWorld : IAsyncDisposable
     /// <summary>The identifier of the campaign opened last.</summary>
     internal async Task<long> CampaignAsync() => Number(await Inner.ScalarAsync("SELECT max(id)::text FROM content.campaign"));
 
-    /// <summary>Opens another campaign, over new items of the domain.</summary>
+    /// <summary>Opens another campaign, over the items of the first, which nobody is left to pair, and two new ones, which are what a pair can come from.</summary>
     internal async Task OpenAnotherAsync()
     {
         _ = await Inner.UnassignedAsync("comment", ("zqx quatro", null), ("zqx cinco", null));
-        var typed = await CampaignReady.ReviewedAsync(Inner, [.. declared.Where(field => field.Key is not (CampaignTyped.VersionField or CampaignTyped.ItemsField))]);
-        Assert.Equal(HttpStatusCode.SeeOther, (await Inner.PostAsync(ScreenPaths.Campaign, typed)).Status);
+        var typed = await CampaignReady.ReviewedAsync(
+            Inner,
+            [
+                .. declared.Where(field => field.Key is not (CampaignTyped.VersionField or CampaignTyped.ItemsField or CampaignTyped.PairField)),
+                new(CampaignTyped.PairField, "40")
+            ]);
+        AssertStatus(HttpStatusCode.SeeOther, await Inner.PostAsync(ScreenPaths.Campaign, typed));
+    }
+
+    /// <summary>Holds the status of an answer and, when it is another, tells what the page says.</summary>
+    internal static void AssertStatus(HttpStatusCode expected, Reply answer)
+    {
+        if (answer.Status != expected)
+        {
+            Assert.Fail($"Expected {expected}, answered {answer.Status}: {new HtmlParser().ParseDocument(answer.Page).QuerySelector("main")?.TextContent}");
+        }
     }
 
     /// <summary>Takes the text of the first item of the first campaign away, so that its set is no longer the one the opinion is of.</summary>
@@ -103,7 +121,7 @@ internal sealed class ReleaseWorld : IAsyncDisposable
         await Inner.DisposeAsync();
     }
 
-    /// <summary>The two people read every item alike: the first two into one category and the last into the other.</summary>
+    /// <summary>The two people read every item alike, each item into a category of its own.</summary>
     private static async Task ReadAsync(ReversalScreensWorld world)
     {
         var source = world.Submissions.DataSource;
@@ -114,7 +132,7 @@ internal sealed class ReleaseWorld : IAsyncDisposable
         {
             foreach (var person in new[] { ReversalScreensWorld.Annotator, second })
             {
-                var row = await SeededAnnotations.InOpenCampaignAsync(source, SeededAnnotations.Row(SubmissionWorld.Domain, person, item, place == items.Count - 1 ? "zqx-cat-b" : "zqx-cat-a"));
+                var row = await SeededAnnotations.InOpenCampaignAsync(source, SeededAnnotations.Row(SubmissionWorld.Domain, person, item, Categories[place]));
                 Assert.Equal(AnnotationOutcome.Recorded, (await annotations.RecordAsync(row, Token)).Outcome);
             }
         }

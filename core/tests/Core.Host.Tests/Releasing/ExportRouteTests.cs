@@ -23,11 +23,12 @@ public sealed class ExportRouteTests
 
         var shown = await world.AnswerAsync(HttpMethod.Get, ScreenPaths.ReleaseNew, curator);
         var sent = await world.AnswerAsync(HttpMethod.Post, ScreenPaths.ReleaseNew, curator, await FormAsync(world));
+        ReleaseWorld.AssertStatus(HttpStatusCode.SeeOther, sent);
         var listed = await world.AnswerAsync(HttpMethod.Get, sent.Location!, curator);
 
         Assert.Contains("3 itens", shown.Page, StringComparison.Ordinal);
         Assert.DoesNotContain("O que impede", shown.Page, StringComparison.Ordinal);
-        Assert.Equal((HttpStatusCode.SeeOther, $"{ScreenPaths.Releases}?{ReleaseListScreen.SentKey}"), (sent.Status, sent.Location));
+        Assert.Equal($"{ScreenPaths.Releases}?{ReleaseListScreen.SentKey}", sent.Location);
         Assert.Contains("Falta outra pessoa da Curadoria aprovar.", listed.Page, StringComparison.Ordinal);
         Assert.Contains("À espera de aprovação", listed.Page, StringComparison.Ordinal);
         Assert.Equal("1|1", await world.Inner.ScalarAsync(Kept));
@@ -123,7 +124,7 @@ public sealed class ExportRouteTests
 
         var sent = await world.AnswerAsync(HttpMethod.Post, ScreenPaths.ReleaseNew, world.Inner.Curator, form);
 
-        Assert.Equal(HttpStatusCode.SeeOther, sent.Status);
+        ReleaseWorld.AssertStatus(HttpStatusCode.SeeOther, sent);
         Assert.NotEqual(form[ReleaseAsked.CampaignField], (await world.CampaignAsync()).ToString(CultureInfo.InvariantCulture));
         Assert.Equal(form[ReleaseAsked.CampaignField], await world.Inner.ScalarAsync("SELECT campaign_id::text FROM content.export_request"));
     }
@@ -152,7 +153,7 @@ public sealed class ExportRouteTests
 
         var sent = await world.AnswerAsync(HttpMethod.Post, ScreenPaths.ReleaseNew, world.Inner.Curator, await FormAsync(world));
 
-        Assert.Equal(HttpStatusCode.ServiceUnavailable, sent.Status);
+        ReleaseWorld.AssertStatus(HttpStatusCode.ServiceUnavailable, sent);
         Assert.Contains("nada foi pedido", sent.Page, StringComparison.Ordinal);
         Assert.Contains($"value=\"{ReleaseCase.Contract}\"", sent.Page, StringComparison.Ordinal);
         Assert.Equal("0|0", await world.Inner.ScalarAsync(Kept));

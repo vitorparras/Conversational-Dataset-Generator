@@ -443,6 +443,18 @@ public sealed class CampaignScreensPropertyTests
         Assert.Empty(KindsOf(campaign, limit: 5));
     }
 
+    // Drawn once: weighed only by the totals told, the numbers did not add up, and the few they gave were left told; weighed with the real fall too, they are hidden.
+    [Fact]
+    public void FewGivenBackByNumbersThatOnlyAddUpWithTheRealFallAreNotTold()
+    {
+        var campaign = WrittenCampaign.Read(
+            double.PositiveInfinity,
+            "Agreement@0.24394681910049226 Agreement@0.4358754832689973 Progress@0.5213271881471085 Progress@0.689950885955582 Progress@0.8269650799617179",
+            "3x20:00002 1x2u1:00aaa 1x20:02222 4x20:12ccc 6x20:00aaa 1x2d0:00123 4x2d0:00aaa 1x20:00012 4x20:22ccc 2x20:00022 1x2d0:23ddd 3x20:00000 1x20:22222 2x2d0:12ccc 1x2d0:02222 2x2d1:00aaa 1x2u1:22222 1x2d0:00002 1x2d1:00012 1x2d0:02333 1x2d0:00133 1x20:02ccc 1x2ud2:02222");
+
+        Assert.Empty(KindsOf(campaign, limit: 3));
+    }
+
     /// <summary>The numbers the rule leaves told, with the limit 3, in the campaigns of the two tests that tell one more.</summary>
     private static bool LeftToldWithTheLimitThree(ToldNumber number) =>
         number.Name is not ("read twice" or "undecided" or "repeated" or "opinion missing" or "opinion reason 1" or "opinion reason 2");

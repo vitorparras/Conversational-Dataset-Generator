@@ -43,6 +43,7 @@ public sealed class ExportScreensRenderTests
             ],
             RowsOf(page, Obstacles).Select(row => row[0]));
         Assert.Equal([["Itens no total", "40", "Não atende"], ["Itens por categoria", "9", "Não atende"], ["Maior categoria dividida pela menor", "até 1", "Não atende"]], RowsOf(page, Limits));
+        Assert.Null(page.QuerySelector("details a"));
         Assert.Null(page.QuerySelector("form"));
     }
 

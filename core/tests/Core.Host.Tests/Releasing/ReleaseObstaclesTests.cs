@@ -52,6 +52,18 @@ public sealed class ReleaseObstaclesTests
         Assert.Equal((words, ScreenPaths.Opinion), Said(last));
         Assert.Equal((words, ScreenPaths.Campaign), Said(last with { Campaign = last.Campaign with { IsLast = false } }));
 
-        (string, string?) Said(ReleaseView view) => ReleaseObstacles.Of(refusal, view) is var said ? (said.Detail, said.Href) : default;
+        (string, string?) Said(ReleaseView view)
+        {
+            var said = ReleaseObstacles.Of(refusal, view);
+            return (said.Detail, said.Href);
+        }
+    }
+
+    [Fact]
+    public void ReadingsOfSeveralVersionsNameTheVersionsAndNoCategory()
+    {
+        var refusal = new ExportRefusal(ExportRefusalKind.MixedVersions) { Names = ["ensaio-0", "ensaio-1"], Details = [ReleaseCase.A] };
+
+        Assert.Equal("Versões ensaio-0, ensaio-1", ReleaseObstacles.Of(refusal, ReleaseCase.View(ReleaseCase.Standing)).Detail);
     }
 }

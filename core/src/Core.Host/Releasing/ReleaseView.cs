@@ -1,4 +1,3 @@
-using Core.Annotation;
 using Core.Export;
 using Core.Persistence.Content.Exporting;
 
@@ -16,9 +15,6 @@ public sealed record ReleaseView(ClosedCampaign Campaign, ExportSelection Select
     /// <summary>When the last opinion on the campaign was given; none when there is none.</summary>
     public DateTimeOffset? OpinionAt { get; init; }
 
-    /// <summary>The taxonomy that names the categories; none leaves the codes.</summary>
-    public Taxonomy? InForce { get; init; }
-
     /// <summary>Whether the condition and the limits were measured, which waits for every item to be decided.</summary>
     internal bool IsMeasured => Selection.Digest is not null;
 
@@ -27,8 +23,6 @@ public sealed record ReleaseView(ClosedCampaign Campaign, ExportSelection Select
 
     /// <summary>Whether what was typed is whole and nothing stops what it asks.</summary>
     internal bool Takes(ReleaseAsked asked) => IsMeasured && Selection.Refusals.Count == 0 && asked.Campaign == Campaign.Id && asked.IsWhole && Knows(asked.Condition);
-
-    internal ReleaseView In(Taxonomy? inForce) => this with { InForce = inForce };
 
     internal bool Knows(string condition) => Conditions.Contains(condition, StringComparer.Ordinal);
 }

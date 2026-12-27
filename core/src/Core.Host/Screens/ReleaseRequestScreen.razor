@@ -116,7 +116,7 @@ else
     {
         <details class="more" open="@(Refusals.Count > 0)">
             <summary>O que fica fora e os mínimos</summary>
-            @if (View.Campaign.IsLast)
+            @if (View.Campaign.IsLast && !Refusals.Any(refusal => refusal.Kind is ExportRefusalKind.WithoutOpinion or ExportRefusalKind.OutdatedOpinion))
             {
                 <p>Os motivos do que fica fora estão no <a href="@ScreenPaths.Opinion">parecer</a>.</p>
             }

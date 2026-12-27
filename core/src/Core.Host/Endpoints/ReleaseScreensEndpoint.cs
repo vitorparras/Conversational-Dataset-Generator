@@ -1,5 +1,4 @@
 using System.Globalization;
-using Core.Annotation;
 using Core.Host.Releasing;
 using Core.Host.Screens;
 using Core.Persistence.Content.Campaigning;
@@ -33,14 +32,14 @@ internal static class ReleaseScreensEndpoint
         });
     });
 
-    private static Task<IResult> ShowAsync(HttpContext context, [FromServices] ReleaseDesk? desk, [FromServices] TaxonomiesInForce kept) =>
-        ActingAsync(context, desk, async (acting, act) => Showing(context, (await acting.ReadAsync(act.DomainId, asked: null, context.RequestAborted))?.In(kept.Of(act.DomainId)?.Taxonomy)));
+    private static Task<IResult> ShowAsync(HttpContext context, [FromServices] ReleaseDesk? desk) =>
+        ActingAsync(context, desk, async (acting, act) => Showing(context, await acting.ReadAsync(act.DomainId, asked: null, context.RequestAborted)));
 
     /// <summary>Measures again by what was chosen, whatever the page showed, and keeps the request only when nothing stops it.</summary>
-    private static Task<IResult> AskAsync(HttpContext context, [FromServices] ReleaseDesk? desk, [FromServices] TaxonomiesInForce kept) => ActingAsync(context, desk, async (acting, act) =>
+    private static Task<IResult> AskAsync(HttpContext context, [FromServices] ReleaseDesk? desk) => ActingAsync(context, desk, async (acting, act) =>
     {
         var asked = ReleaseAsked.Of(await RequestReader.FormAsync(context) ?? FormCollection.Empty);
-        var view = (await acting.ReadAsync(act.DomainId, asked, context.RequestAborted))?.In(kept.Of(act.DomainId)?.Taxonomy);
+        var view = await acting.ReadAsync(act.DomainId, asked, context.RequestAborted);
         if (view is null || !view.Takes(asked))
         {
             return Showing(context, view, asked);

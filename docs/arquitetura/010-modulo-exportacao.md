@@ -46,15 +46,17 @@ conferidos quando nenhum item está pendente, cada recusa com o valor medido; an
 conta a fazer, e a tela diz que eles ainda não foram conferidos. Categoria vazia não tem razão, e
 sem razão o limite dela não é atendido. A tela diz só o limite e se ele é atendido, nunca o valor
 medido, a categoria, o rótulo nem o motivo: comparados antes e depois de esvaziar um item, eles
-devolveriam o que uma pessoa respondeu. A condição do conjunto é a mais
-restrita entre as do que sai, e material mais restrito do que o contrato cobre recusa o todo ou, a
-pedido, fica fora e é contado. O deslocamento das datas do domínio impede por três razões
-diferentes: ainda não sorteado, guardado mas que não abre, e não lido por falta da chave mestra. A
-exportação nunca sorteia. Item esvaziado ou que ninguém pôde decidir fica fora com o motivo contado,
-e item com duas categorias conta nas duas. As leituras do não decidível saem à parte, sem o texto,
-então a condição dele também conta; do esvaziado nada sai. O resumo do recorte muda com qualquer
-texto, leitura, condição, versão ou limite do que sairia, e com o motivo e as leituras de cada item
-esvaziado ou não decidível.
+devolveriam o que uma pessoa respondeu. Resta um limite conhecido: "Atende" que vira "Não atende"
+depois de esvaziar um item, ou de deixar de fora o material mais restrito, diz que o item era de uma
+categoria no limite, sem dizer qual, e a recusa por rótulo fora da versão que some diz que o item
+tinha um. A condição do conjunto é a mais restrita entre as do que sai, e material mais restrito do
+que o contrato cobre recusa o todo ou, a pedido, fica fora e é contado. O deslocamento das datas do
+domínio impede por três razões diferentes: ainda não sorteado, guardado mas que não abre, e não lido
+por falta da chave mestra. A exportação nunca sorteia. Item esvaziado ou que ninguém pôde decidir
+fica fora com o motivo contado, e item com duas categorias conta nas duas. As leituras do não
+decidível saem à parte, sem o texto, então a condição dele também conta; do esvaziado nada sai. O
+resumo do recorte muda com qualquer texto, leitura, condição, versão ou limite do que sairia, e com
+o motivo e as leituras de cada item esvaziado ou não decidível.
 
 ## Nenhum texto bruto sai
 

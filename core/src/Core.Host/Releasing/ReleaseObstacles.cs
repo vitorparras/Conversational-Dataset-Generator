@@ -25,7 +25,7 @@ internal static class ReleaseObstacles
         ExportRefusalKind.OpenReport => new("Relato de dado pessoal aberto", refusal.Measured == 1 ? "1 relato" : $"{CampaignFacts.Number((long)(refusal.Measured ?? 0))} relatos", "Relatos", ScreenPaths.Reports),
         ExportRefusalKind.HeldText => new("Texto retido", $"{ItemsOf(refusal)} à espera de nova sanitização", RerunScreen.Title, ScreenPaths.Rerun),
         ExportRefusalKind.ForeignLabel => OfCampaign("Rótulo fora da versão", "Há rótulo que a versão da campanha não tem."),
-        ExportRefusalKind.MixedVersions => OfCampaign("Leituras de versões diferentes", MixedOf(refusal, view)),
+        ExportRefusalKind.MixedVersions => OfCampaign("Leituras de versões diferentes", $"Versões {NamesOf(refusal)}"),
         ExportRefusalKind.ConditionNotCovered => new("Condição que o contrato não cobre", $"{NamesOf(refusal)}: {ItemsOf(refusal)}", "Neste pedido"),
         ExportRefusalKind.FloorNotDeclared => new("Mínimo não declarado", string.Join(", ", refusal.Names.Select(FloorOf)), Server),
         ExportRefusalKind.TooFewItems => OfLimit("Itens abaixo do mínimo", $"O mínimo é {LimitOf(refusal)}.", view),
@@ -55,10 +55,6 @@ internal static class ReleaseObstacles
     private static ReleaseObstacle OfCampaign(string name, string detail) => new(name, detail, CampaignScreen.Title, ScreenPaths.Campaign);
 
     private static ReleaseObstacle OfServer(string name, ExportRefusal refusal) => new(name, ReleaseWords.Of(refusal)!, Server);
-
-    private static string MixedOf(ExportRefusal refusal, ReleaseView view) => refusal.Details.Count == 0
-        ? $"Versões {NamesOf(refusal)}"
-        : $"Versões {NamesOf(refusal)}; mudaram entre elas: {string.Join(", ", refusal.Details.Select(category => DivergenceTexts.NameOf(category, view.InForce)))}";
 
     private static string NamesOf(ExportRefusal refusal) => string.Join(", ", refusal.Names);
 

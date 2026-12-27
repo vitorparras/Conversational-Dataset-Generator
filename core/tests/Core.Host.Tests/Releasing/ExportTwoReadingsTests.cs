@@ -27,12 +27,16 @@ public sealed class ExportTwoReadingsTests
         item => item with { LeftOut = ReadinessItem.Several },
     ];
 
-    [Fact]
-    public async Task EmptyingAnItemChangesOnlyTheCountsAlreadyKnown()
+    [Theory]
+    [InlineData(2, 2)]
+    [InlineData(9, 4)]
+    public async Task EmptyingAnItemChangesOnlyTheCountsAlreadyKnown(int items, int perCategory)
     {
+        var floors = new ExportFloors(items, perCategory, 9);
+
         foreach (var answer in Answers)
         {
-            var (before, after) = (await PageAsync(View(With(0, answer), floors: Loose)), await PageAsync(View(With(0, item => Emptied(answer(item))), floors: Loose)));
+            var (before, after) = (await PageAsync(View(With(0, answer), floors: floors)), await PageAsync(View(With(0, item => Emptied(answer(item))), floors: floors)));
 
             Assert.NotEqual(before.Body!.InnerHtml, after.Body!.InnerHtml);
             Assert.Equal(WithoutTheKnown(before), WithoutTheKnown(after));

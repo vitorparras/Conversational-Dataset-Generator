@@ -37,7 +37,7 @@ public sealed record AskedExport
     public ExportCheckOutcome? Check { get; init; }
 
     /// <summary>Where it stands.</summary>
-    public required ExportStanding Standing { get; init; }
+    public required ExportRequestStanding Standing { get; init; }
 
     /// <summary>Why it was refused, only when it was.</summary>
     public ExportRefusalReason? Reason { get; init; }
@@ -47,7 +47,7 @@ public sealed record AskedExport
 
     /// <summary>Whether the set of the digest given can leave: the request was approved, the approval has not run out, and it was given to this set.</summary>
     /// <param name="digest">The digest of the set as it is now.</param>
-    public bool HoldsFor(string digest) => Standing == ExportStanding.Approved && string.Equals(Digest, digest, StringComparison.Ordinal);
+    public bool HoldsFor(string digest) => Standing == ExportRequestStanding.Approved && string.Equals(Digest, digest, StringComparison.Ordinal);
 
     /// <summary>The name the database keeps for the reason; it accepts no other.</summary>
     internal static string NameOf(ExportRefusalReason reason) => reason switch
@@ -79,9 +79,9 @@ public sealed record AskedExport
             Check = row.IsDBNull(12) ? null : ExportChecks.OutcomeOf(row.GetString(12)),
             Standing = (row.GetBoolean(11), reason, row.GetBoolean(10)) switch
             {
-                (false, _, _) => ExportStanding.Waiting,
-                (_, not null, _) => ExportStanding.Refused,
-                (_, _, var holds) => holds ? ExportStanding.Approved : ExportStanding.Expired,
+                (false, _, _) => ExportRequestStanding.Waiting,
+                (_, not null, _) => ExportRequestStanding.Refused,
+                (_, _, var holds) => holds ? ExportRequestStanding.Approved : ExportRequestStanding.Expired,
             },
             Reason = reason,
             ValidUntil = row.IsDBNull(9) ? null : row.GetFieldValue<DateTimeOffset>(9),

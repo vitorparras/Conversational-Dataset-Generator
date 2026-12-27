@@ -27,7 +27,7 @@ public sealed class ExportDecisionsTests
         var approved = await world.ExportDecisions.ApproveAsync(act, request, Digest, Token);
 
         var read = await ReadAsync(world, request);
-        Assert.Equal((CampaignOutcome.Done, ExportStanding.Approved, null, "1|1"), (approved.Outcome, read.Standing, read.Reason, await KeptAsync(world)));
+        Assert.Equal((CampaignOutcome.Done, ExportRequestStanding.Approved, null, "1|1"), (approved.Outcome, read.Standing, read.Reason, await KeptAsync(world)));
         Assert.True(read.HoldsFor(Digest));
         Assert.NotNull(read.ValidUntil);
     }
@@ -60,7 +60,7 @@ public sealed class ExportDecisionsTests
         var refused = await world.ExportDecisions.RefuseAsync(act, request, ExportRefusalReason.Other, Token);
 
         Assert.Equal((CampaignOutcome.CheckForbids, "0|0", CampaignOutcome.Done), (approved.Outcome, before, refused.Outcome));
-        Assert.Equal((check, ExportStanding.Refused), ((await ReadAsync(world, request)).Check, (await ReadAsync(world, request)).Standing));
+        Assert.Equal((check, ExportRequestStanding.Refused), ((await ReadAsync(world, request)).Check, (await ReadAsync(world, request)).Standing));
     }
 
     [DatabaseFact]
@@ -87,7 +87,7 @@ public sealed class ExportDecisionsTests
         var read = await ReadAsync(world, request);
         var again = await world.ExportDecisions.ApproveAsync(act, request, Digest, Token);
 
-        Assert.Equal((ExportStanding.Expired, false, CampaignOutcome.AlreadyDecided, "1|1"), (read.Standing, read.HoldsFor(Digest), again.Outcome, await KeptAsync(world)));
+        Assert.Equal((ExportRequestStanding.Expired, false, CampaignOutcome.AlreadyDecided, "1|1"), (read.Standing, read.HoldsFor(Digest), again.Outcome, await KeptAsync(world)));
     }
 
     [DatabaseTheory]
@@ -105,7 +105,7 @@ public sealed class ExportDecisionsTests
 
         var read = await ReadAsync(world, request);
         Assert.Equal((CampaignOutcome.Done, CampaignOutcome.AlreadyDecided, "1|1"), (refused.Outcome, approved.Outcome, await KeptAsync(world)));
-        Assert.Equal((ExportStanding.Refused, reason, null, false), (read.Standing, read.Reason, read.ValidUntil, read.HoldsFor(Digest)));
+        Assert.Equal((ExportRequestStanding.Refused, reason, null, false), (read.Standing, read.Reason, read.ValidUntil, read.HoldsFor(Digest)));
         Assert.EndsWith($";pediu=3;motivo={name}", await ReferenceAsync(world), StringComparison.Ordinal);
     }
 

@@ -766,7 +766,10 @@ public sealed record CustodyEvent
             CustodyAuthor.Person(personId),
             new CustodyItem(CustodyItemKind.ExportRequest, requestId),
             approved ? CustodyStep.ExportApproved : CustodyStep.ExportRefused,
-            CustodyReason.AdministrativeAct) { Reference = reference };
+            CustodyReason.AdministrativeAct)
+        {
+            Reference = reference,
+        };
 
     private static CustodyEvent AboutCampaign(long personId, long campaignId, CustodyStep step) =>
         new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Campaign, campaignId), step, CustodyReason.AdministrativeAct);

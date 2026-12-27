@@ -1,7 +1,7 @@
 namespace Core.Persistence.Content.Exporting;
 
 /// <summary>Where a request to export stands, by the clock of the database.</summary>
-public enum ExportStanding
+public enum ExportRequestStanding
 {
     /// <summary>Nobody decided on it.</summary>
     Waiting,

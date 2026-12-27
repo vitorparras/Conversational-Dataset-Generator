@@ -75,7 +75,7 @@ public sealed class ExportDecisions
     {
         null => CampaignOutcome.RequestUnknown,
         _ when asked.RequestedBy == person => CampaignOutcome.OwnRequest,
-        { Standing: not ExportStanding.Waiting } => CampaignOutcome.AlreadyDecided,
+        { Standing: not ExportRequestStanding.Waiting } => CampaignOutcome.AlreadyDecided,
         _ when digest is null => null,
         { Check: not (ExportCheckOutcome.Clear or ExportCheckOutcome.Blocked) } => CampaignOutcome.CheckForbids,
         _ => string.Equals(asked.Digest, digest, StringComparison.Ordinal) ? null : CampaignOutcome.Changed,

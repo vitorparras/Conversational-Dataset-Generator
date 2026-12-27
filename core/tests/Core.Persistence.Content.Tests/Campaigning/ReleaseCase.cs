@@ -28,7 +28,8 @@ internal static class ReleaseCase
         {"version":"ensaio-1","categories":[
           {"id":"zqx-cat-a","label":"ROTULO_A","definition":"DEFINICAO_A","includes":["{{ExampleOfA}}"],"excludes":[],"parent":null,"key":"1"},
           {"id":"zqx-cat-b","label":"ROTULO_B","definition":"DEFINICAO_B","includes":[],"excludes":["{{ExampleOfB}}"],"parent":null,"key":"2"}],
-         "axes":[],"undecided_reasons":[]}
+         "axes":[{"id":"zqx-eixo","label":"ROTULO_EIXO","values":[{"id":"baixo","label":"ROTULO_BAIXO"},{"id":"alto","label":"ROTULO_ALTO"}]}],
+         "undecided_reasons":[{"id":"contexto-insuficiente","label":"ROTULO_1"},{"id":"fora-da-taxonomia","label":"ROTULO_2"}]}
         """;
 
     private static readonly ExportRequest Request = new(TestConditions.Strictest, LeavesOut: false);

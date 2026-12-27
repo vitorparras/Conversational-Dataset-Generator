@@ -241,7 +241,7 @@ public sealed partial class IngestionBatches
     private static async Task<CustodyResult?> CloseInAsync(CustodyScope scope, Closing closing, StrongBox<BatchOutcome?> early, CancellationToken cancellationToken)
     {
         await ContentTransaction.DeclareInScopeAsync(scope, closing.Request.Actor, closing.Request.DomainId, cancellationToken).ConfigureAwait(false);
-        if (await BatchStateReading.ClosingRefusalAsync(scope, closing.Request.BatchId, closing.State, cancellationToken).ConfigureAwait(false) is { } refused)
+        if (await BatchStateReading.ClosingRefusalAsync(scope, closing.Request.BatchId, closing.State, closing.Motive, cancellationToken).ConfigureAwait(false) is { } refused)
         {
             early.Value = refused;
             return null;

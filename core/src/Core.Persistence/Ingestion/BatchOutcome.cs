@@ -47,4 +47,7 @@ public enum BatchOutcome
 
     /// <summary>The batch was not accepted: the submission that opened it has not ended, so part of its material may be missing.</summary>
     Unfinished,
+
+    /// <summary>The batch was not rejected as interrupted: the chain says its submission ended, so it is whole.</summary>
+    SubmissionEnded,
 }

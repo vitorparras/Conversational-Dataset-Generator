@@ -77,7 +77,7 @@ internal static class SampleReviewEndpoint
     private static Task<IResult> InterruptedAsync(HttpContext context, long id, [AsParameters] SampleReviewSources sources) =>
         GuardedAsync(context, (id, sources), async (found, reviewer) =>
             found.Standing == SubmissionStanding.Interrupted
-            && await sources.Desk!.RejectInterruptedAsync(found.Batch, reviewer, context.RequestAborted).ConfigureAwait(false) is not (BatchOutcome.Rejected or BatchOutcome.AlreadyClosed)
+            && await sources.Desk!.RejectInterruptedAsync(found.Batch, reviewer, context.RequestAborted).ConfigureAwait(false) is not (BatchOutcome.Rejected or BatchOutcome.AlreadyClosed or BatchOutcome.SubmissionEnded)
                 ? ScreenResult.Unavailable(context)
                 : PageRedirect.Of(context, ScreenPaths.BatchOf(id)));
 

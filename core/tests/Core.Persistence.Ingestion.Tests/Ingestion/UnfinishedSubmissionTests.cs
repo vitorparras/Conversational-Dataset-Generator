@@ -20,6 +20,8 @@ public sealed class UnfinishedSubmissionTests
 
     private const string Ended = "SELECT count(*) FROM public.custody_event WHERE item_kind = 'ingestion_batch' AND item_id = @id AND step = 'batch_sanitized'";
 
+    private const string Closings = "SELECT count(*) FROM public.custody_event WHERE item_kind = 'ingestion_batch' AND item_id = @id AND step = 'batch_closed'";
+
     /// <summary>The draw as a statement of its own, with the event the database asks of it.</summary>
     private const string Draw =
         "INSERT INTO public.custody_event (actor_person_id, item_kind, item_id, step, reason) VALUES (1, 'ingestion_batch', @id, 'batch_sampled', 'administrative_act'); "
@@ -104,6 +106,22 @@ public sealed class UnfinishedSubmissionTests
 
         Assert.Equal((BatchOutcome.Rejected, null), (rejected.Outcome, ended));
         Assert.Equal((0L, 0L), ((long)(await world.AsSuperuserAsync(Items, ("id", batch)))!, (long)(await world.AsSuperuserAsync(Ended, ("id", batch)))!));
+    }
+
+    [DatabaseFact]
+    public async Task ABatchWhoseSubmissionEndedIsNotRejectedAsInterruptedAndKeepsItsItems()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var batch = await PartialAsync(world, 'a');
+        await ReviewedBatches.EndSubmissionAsync(world.DataSource, IngestionWorld.Domain, batch, IngestionWorld.Person);
+
+        var refused = await RejectAsync(world, batch);
+        var held = ((string)(await world.AsSuperuserAsync(State, ("id", batch)))!, (long)(await world.AsSuperuserAsync(Items, ("id", batch)))!);
+        var closings = await world.AsSuperuserAsync(Closings, ("id", batch));
+        var otherwise = await IngestionWorld.BatchesOf(world).RejectAsync(Closing(batch), "zqx_motive", Token);
+
+        Assert.Equal((BatchOutcome.SubmissionEnded, BatchOutcome.Rejected), (refused.Outcome, otherwise.Outcome));
+        Assert.Equal((("open,-,-", 2L), 0L), (held, (long)closings!));
     }
 
     [DatabaseFact]

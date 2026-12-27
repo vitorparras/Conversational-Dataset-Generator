@@ -48,11 +48,17 @@ public static class ExportListing
                     scope,
                     ContentQueries.ReadExportRequests,
                     cut,
-                    row => new ListedExport(row.GetInt64(0), row.GetInt32(1), row.GetFieldValue<DateTimeOffset>(2)),
+                    ListedOf,
                     cancellationToken).ConfigureAwait(false),
                 (int)(await ScalarAsync(scope, (ContentQueries.ReadExportRequestTotal, []), cancellationToken).ConfigureAwait(false) as long? ?? 0)),
             cancellationToken).ConfigureAwait(false);
     }
+
+    private static ListedExport ListedOf(NpgsqlDataReader row) => new(row.GetInt64(0), row.GetInt32(1), row.GetFieldValue<DateTimeOffset>(2))
+    {
+        Check = row.IsDBNull(3) ? null : ExportChecks.OutcomeOf(row.GetString(3)),
+        Findings = row.IsDBNull(4) ? [] : ExportChecks.FindingsOf(row.GetString(4), row.GetFieldValue<long[]>(5)),
+    };
 
     private static async Task<T> InDomainAsync<T>(NpgsqlDataSource dataSource, ContentActor actor, int domainId, Func<CustodyScope, Task<T>> read, CancellationToken cancellationToken)
     {

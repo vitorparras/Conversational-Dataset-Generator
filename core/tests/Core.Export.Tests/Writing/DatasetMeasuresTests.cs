@@ -127,6 +127,51 @@ public sealed class DatasetMeasuresTests
     }
 
     [Fact]
+    public void PersonWhoOnlyReadARepeatedItemAgainIsStillSaid()
+    {
+        var content = MeasuredCase.Of([Reading("ZQM1", A, "zqx-a"), Reading("ZQM2", B, "zqx-a"), Again("ZQM1", A, "zqx-a")], new() { ["ZQM1"] = 1 }, []) with { Resolutions = [] };
+
+        var own = Measure(content, "consigo_total", "sem_repetidas", A);
+
+        Assert.Null(own["valor"]);
+        Assert.Equal("""{"conteudo_repetido":1,"sem_a_primeira_leitura":0,"sem_decisao":0,"principal_escolhido_contra_empate":0}""", own["fora"]!.ToJsonString());
+    }
+
+    [Fact]
+    public void SecondPassTiedOrNotDecidedIsCountedApart()
+    {
+        var undecided = new DatasetReading { Item = "ZQM2", Person = A, IsPrincipalDerived = false, IsSecondPass = true, IsIndependent = false, UndecidedReason = "zqx-motivo" };
+        DatasetReading[] readings =
+        [
+            Reading("ZQM1", A, "zqx-a"), Reading("ZQM2", A, "zqx-a"), Reading("ZQM3", A, "zqx-b"),
+            Again("ZQM1", A, "zqx-a zqx-b") with { IsPrincipalDerived = true }, undecided, Again("ZQM3", A, "zqx-c"),
+        ];
+        var content = MeasuredCase.Of(readings, [], []) with { Resolutions = [] };
+
+        var own = Measure(content, "consigo_principal", "sem_repetidas", A);
+
+        Assert.Equal((0m, 1), ((decimal)own["valor"]!, (int)own["denominador"]!));
+        Assert.Equal("""{"conteudo_repetido":0,"sem_a_primeira_leitura":0,"sem_decisao":1,"principal_escolhido_contra_empate":1}""", own["fora"]!.ToJsonString());
+        Assert.Equal(new MeasuresRedone(content).WithThemselves(), ValuesOf(content, "sem_repetidas").Where(measure => measure.Key.StartsWith("consigo", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void ItemTiedByBothIsCounted()
+    {
+        DatasetReading[] readings =
+        [
+            Reading("ZQM1", A, "zqx-a zqx-b") with { IsPrincipalDerived = true }, Reading("ZQM1", B, "zqx-a zqx-b") with { IsPrincipalDerived = true },
+            Reading("ZQM2", A, "zqx-a"), Reading("ZQM2", B, "zqx-b"),
+        ];
+        var content = MeasuredCase.Of(readings, [], []) with { Resolutions = [] };
+
+        var principal = Measure(content, "concordancia_principal", "uma_vez");
+
+        Assert.Equal((1, 2, 0.5m), ((int)principal["detalhe"]!["itens_com_empate"]!, (int)principal["denominador"]!, (decimal)principal["valor"]!));
+        Assert.Equal(0, (int)principal["fora"]!["principal_escolhido_contra_empate"]!);
+    }
+
+    [Fact]
     public void ItemThatRepeatsPointsToItsReference() =>
         Assert.Equal([null, null, "ZQM1", null, null, null, null], Texts(LinesOf(MeasuredCase.Content, "itens.jsonl").Select(line => line["repete"])));
 

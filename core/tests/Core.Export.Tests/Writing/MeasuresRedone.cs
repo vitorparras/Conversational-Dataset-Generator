@@ -53,10 +53,12 @@ internal sealed class MeasuresRedone
         foreach (var person in _said.Where(one => one.Again).GroupBy(one => one.Person))
         {
             var twice = person.Where(one => !_repeated.Contains(one.Item))
-                .SelectMany(again => _said.Where(one => one.Item == again.Item && one.Person == again.Person && one.Independent && !one.Again), (Other, One) => (One, Other)).ToList();
+                .SelectMany(again => _said.Where(one => one.Item == again.Item && one.Person == again.Person && one.Independent && !one.Again), (Other, One) => (One, Other))
+                .Where(pair => pair.One.Categories.Count > 0 && pair.Other.Categories.Count > 0).ToList();
+            var alike = twice.Where(pair => pair.One.Tied == pair.Other.Tied).ToList();
             told[$"consigo_total {person.Key}"] = Over(twice.Sum(pair => Same(pair)), twice.Count);
             told[$"consigo_parcial {person.Key}"] = Over(twice.Sum(pair => Overlap(pair)), twice.Count);
-            told[$"consigo_principal {person.Key}"] = Over(twice.Count(pair => pair.One.Principal == pair.Other.Principal), twice.Count);
+            told[$"consigo_principal {person.Key}"] = Over(alike.Count(pair => pair.One.Principal == pair.Other.Principal), alike.Count);
         }
 
         return told;

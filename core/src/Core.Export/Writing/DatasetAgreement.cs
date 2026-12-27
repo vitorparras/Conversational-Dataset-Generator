@@ -45,7 +45,7 @@ internal static class DatasetAgreement
                 ["sem_a_primeira_leitura"] = own.All.Base.SingleReading,
                 ["sem_decisao"] = own.All.Base.Undecided,
                 [OtherOrigin] = measure.Name == "consigo_principal" ? own.All.Principal.ChosenAgainstTied : 0,
-            },
+            }
         }));
     }
 
@@ -91,7 +91,7 @@ internal static class DatasetAgreement
             DatasetMeasure.Observed("concordancia_principal", principal.Observed, PeopleOf(items, HasSameOrigin)) with
             {
                 LeftOut = new JsonObject { [OtherOrigin] = principal.ChosenAgainstTied },
-                Detail = new JsonObject { ["itens_com_empate"] = principal.Tied },
+                Detail = new JsonObject { ["itens_com_empate"] = principal.Tied }
             },
             Alpha("alfa_uniforme", measured.Alpha, measured.Alpha.Uniform),
             Alpha("alfa_de_sobreposicao", measured.Alpha, measured.Alpha.Overlap)
@@ -124,7 +124,7 @@ internal static class DatasetAgreement
                 ["concordancia_observada"] = pair.Observed.Value?.Rounded(),
                 ["concordancia_ao_acaso"] = pair.Chance?.Rounded(),
                 ["peso_da_categoria_mais_usada"] = pair.Concentration?.Rounded(),
-            },
+            }
         };
     }
 

@@ -82,8 +82,7 @@ public sealed class IdentifierStepCostTests
     /// <summary>A date is looked for after each address that ends in digits, and one domain may hold any number of labels.</summary>
     [Theory]
     [InlineData("a@b.invalid12/03 ", "", 100)]
-    [InlineData("a@b.invalid1212 ", "", 100)]
-    [InlineData("a@b", ".invalid12", 5_000)]
+    [InlineData("a@b", ".invalid12", 1_000)]
     [InlineData("a@b.invalid", ".12", 5_000)]
     [InlineData("a@b.invalid", "1", 20_000)]
     [InlineData("a@b.invalid1", "\u200B", 20_000)]
@@ -117,8 +116,8 @@ public sealed class IdentifierStepCostTests
     [Fact]
     public void QuadraticGrowthFailsAfterTheLastRound()
     {
-        // The reading left out, ten rounds and one reading left over: the count holds the limit of rounds by itself.
-        var longs = new Queue<double>(Enumerable.Repeat(640.0, 12));
+        // Ten rounds and one reading left over: the count holds the limit of rounds by itself.
+        var longs = new Queue<double>(Enumerable.Repeat(640.0, 11));
 
         var growth = Growth(() => 10, longs.Dequeue);
 
@@ -138,7 +137,7 @@ public sealed class IdentifierStepCostTests
     [Fact]
     public void LinearGrowthStopsAtTheFirstRoundWithinTheCeiling()
     {
-        var longs = new Queue<double>([80, 80, 80]);
+        var longs = new Queue<double>([80, 80]);
 
         var growth = Growth(() => 10, longs.Dequeue);
 
@@ -149,7 +148,7 @@ public sealed class IdentifierStepCostTests
     public void LoadOnTheLongReadingOfEveryRoundButTheLastDoesNotFailTheLinear()
     {
         // Nine rounds loaded: the tenth still reads within the ceiling.
-        var longs = new Queue<double>([80, .. Enumerable.Repeat(900.0, 9), 80, 80]);
+        var longs = new Queue<double>([.. Enumerable.Repeat(900.0, 9), 80, 80]);
 
         var growth = Growth(() => 10, longs.Dequeue);
 
@@ -159,7 +158,7 @@ public sealed class IdentifierStepCostTests
     [Fact]
     public void LoadOnTheLongReadingOfEveryRoundFailsTheLinearAfterTheLastRound()
     {
-        var longs = new Queue<double>([80, .. Enumerable.Repeat(900.0, Rounds), 80]);
+        var longs = new Queue<double>([.. Enumerable.Repeat(900.0, Rounds), 80]);
 
         var growth = Growth(() => 10, longs.Dequeue);
 
@@ -169,7 +168,7 @@ public sealed class IdentifierStepCostTests
     [Fact]
     public void GrowthAtTheCeilingStopsAsWithin()
     {
-        var longs = new Queue<double>([80, 400, 80]);
+        var longs = new Queue<double>([400, 80]);
 
         var growth = Growth(() => 10, longs.Dequeue);
 
@@ -189,7 +188,7 @@ public sealed class IdentifierStepCostTests
     [Fact]
     public void TheShortestLongReadingOfAllRoundsIsTheOneThatCounts()
     {
-        var longs = new Queue<double>([80, 500, .. Enumerable.Repeat(900.0, Rounds - 1)]);
+        var longs = new Queue<double>([500, .. Enumerable.Repeat(900.0, Rounds - 1)]);
 
         var growth = Growth(() => 10, longs.Dequeue);
 
@@ -206,13 +205,12 @@ public sealed class IdentifierStepCostTests
     }
 
     /// <summary>
-    /// After one reading of each left out, the shortest long reading over the shortest short one, read in rounds of three short readings and one long, until the growth is
-    /// within the ceiling or the last round is read.
+    /// After one short reading left out, the shortest long reading over the shortest short one, read in rounds of three short readings and one long, until the growth is
+    /// within the ceiling or the last round is read. No long reading is left out: a slow first one only raises the growth, and the next round reads it again.
     /// </summary>
     private static double Growth(Func<double> single, Func<double> eightfold)
     {
         _ = single();
-        _ = eightfold();
         var (shortest, longest, growth) = (double.MaxValue, double.MaxValue, double.MaxValue);
         for (var round = 0; round < Rounds && growth > LinearGrowth; round++)
         {

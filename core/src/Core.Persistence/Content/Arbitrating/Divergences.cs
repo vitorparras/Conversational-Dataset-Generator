@@ -182,7 +182,8 @@ public sealed class Divergences
         new("reason", NpgsqlDbType.Text, resolution.UndecidedReason),
     ];
 
-    private static string CodeOf(ResolutionMotive motive) => motive switch
+    /// <summary>The motive as the database keeps it.</summary>
+    internal static string CodeOf(ResolutionMotive motive) => motive switch
     {
         ResolutionMotive.OtherDoesNotFit => "other_does_not_fit",
         ResolutionMotive.DefinitionAmbiguous => "definition_ambiguous",

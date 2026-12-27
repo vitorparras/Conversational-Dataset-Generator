@@ -24,6 +24,7 @@ public sealed partial class ContentQueriesTests
         nameof(ContentQueries.ReadCountedCollection), // only how far each item is, of no reading and of no person
         nameof(ContentQueries.ReadSetDigest), // a digest
         nameof(ContentQueries.ReadExportItems), // what the rule of what leaves takes, of no person
+        nameof(ContentQueries.ReadExportResolutions), // what the files take, read by the system alone
         nameof(ContentQueries.ReadCopyDivergence), // the copy of the data
     ];
 

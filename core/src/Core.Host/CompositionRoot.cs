@@ -234,6 +234,7 @@ internal static class CompositionRoot
         new([new EncodingRepairStep(new TextBoundaries()), new FormatArtifactStep(new TextBoundaries()), new IdentifierStep(new TextBoundaries()), new WrittenDateStep(new TextBoundaries()), new DestinationsStep()]);
     /// <summary>The closed forms of identifier and no other step: the text is kept as typed, so a line another step would take away must be looked at too.</summary>
     internal static Sanitizer FormsOf() => new(new([new IdentifierStep(new TextBoundaries())]), new TextBoundaries());
+    internal static Export.Auditing.ResidueAudit ResidueAuditOf() => new(new ResidueForms(new TextBoundaries()), new TextBoundaries());
     internal static Ingestion.Pseudonymizing.PseudonymSwap SwapOf() => new(new TextBoundaries(), (elsewhere, known) => new(new Ingestion.Pseudonymizing.MarkerDraw(), elsewhere, known));
     /// <summary>What takes a file in over the key a reading holds: the gate, the conference, the sealing and the writer are services, built here; the last three are none without the key.</summary>
     internal static SubmissionIntake IntakeOf(NpgsqlDataSource source, MasterKeyReading reading, SubmissionSettings settings)
@@ -349,6 +350,7 @@ internal static class CompositionRoot
             .AddHostedService(provider => new SealSendingService(provider))
             .AddHostedService(provider => new ConfigurationInForce(provider))
             .AddHostedService(provider => new GlossaryCheckService(provider))
+            .AddHostedService(provider => new ReleaseCheckService(provider))
             .AddHostedService(DateShiftDrawing.Of)
             .AddHostedService(provider => new RerunService(provider, new SanitizationRerun(new Sanitizer(StepsOf(), new TextBoundaries()))));
         _ = builder.Services.AddSingleton(provider => provider.GetService<ServiceProvider>()?.GetService<TaxonomiesInForce>() ?? new TaxonomiesInForce());

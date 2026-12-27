@@ -4,6 +4,7 @@ using AngleSharp.Html.Parser;
 using Core.Host.Campaigning;
 using Core.Host.Endpoints;
 using Core.Host.Operators;
+using Core.Host.Releasing;
 using Core.Host.Screens;
 using Core.Host.Tests.Campaigning;
 using Core.Host.Tests.Submissions;
@@ -51,6 +52,12 @@ internal sealed class ReleaseWorld : IAsyncDisposable
 
     /// <summary>The lines the host logged, of every level.</summary>
     internal IReadOnlyList<string> Logged => log.Lines;
+
+    /// <summary>What gathers a set, with the parts of the root.</summary>
+    internal ReleaseSelections Selections => host.Services.GetRequiredService<ReleaseSelections>();
+
+    /// <summary>Every label the key of the domain needs, the one of the shift included.</summary>
+    internal static IReadOnlyList<string> Labels => [.. ReversalScreensWorld.Labels, ShiftLabel];
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -211,7 +218,7 @@ internal sealed class ReleaseWorld : IAsyncDisposable
         public Task<MasterKeyReading> ReadAsync(CancellationToken cancellationToken)
         {
             var epochs = CustodyEpochs.Of(new Dictionary<int, byte[]> { [1] = CustodyFiles.SyntheticEpoch(1) });
-            return Task.FromResult(MasterKeyReading.FromBytes(SubmissionWorld.KeyBytes(), DerivationLabels.Of([.. ReversalScreensWorld.Labels, ShiftLabel]), epochs, Origin));
+            return Task.FromResult(MasterKeyReading.FromBytes(SubmissionWorld.KeyBytes(), DerivationLabels.Of(Labels), epochs, Origin));
         }
     }
 }

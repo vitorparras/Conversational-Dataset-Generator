@@ -33,9 +33,9 @@ está guardado não muda, e o que não abre continua como está: nenhum outro é
 falha não impede o servidor de subir. Ela vai ao log com o número do domínio, sem valor nem data, e
 a exportação daquele domínio segue recusada:
 
-- **"a partida não o garantiu no domínio"**: falta o rótulo `deslocamento-datas/<id>/v<n>`, a cadeia
-  de custódia está quebrada ou o banco falhou, conforme o tipo da falha. Domínio anterior ao deslocamento
-  ganha o rótulo na [rotação da chave](003-rotacao-da-chave.md). Corrija e reinicie;
+- **"a partida não o garantiu no domínio"**: falta o rótulo `deslocamento-datas/<id>/v<n>`, a
+  cadeia de custódia está quebrada ou o banco falhou, conforme o tipo da falha. Domínio anterior ao
+  deslocamento ganha o rótulo na [rotação da chave](003-rotacao-da-chave.md). Corrija e reinicie;
 - **"está guardado e não abre"**: confira se os arquivos de rótulos e de épocas são os desta
   instalação;
 - **"a chave mestra não foi lida"** ou **"os domínios não foram lidos"**: confira o arquivo da chave

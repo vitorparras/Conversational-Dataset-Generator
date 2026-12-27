@@ -141,6 +141,8 @@ public sealed class TextFreeReadsTests
     [InlineData("SELECT pg_catalog.to_jsonb(item_text) FROM content.item_text")]
     [InlineData("SELECT t.id FROM content.item_text t WHERE t IS NOT NULL")]
     [InlineData("SELECT t.unknown_column FROM content.item_text t")]
+    [InlineData("SELECT t.item_id FROM content.item_text t")]
+    [InlineData("SELECT t.entries FROM content.item_text t")]
     [InlineData("SELECT b FROM content.item_text AS t(a, b)")]
     [InlineData("SELECT t.id FROM content.item_text t NATURAL JOIN content.ingestion_batch b")]
     [InlineData("TABLE content.item_text")]

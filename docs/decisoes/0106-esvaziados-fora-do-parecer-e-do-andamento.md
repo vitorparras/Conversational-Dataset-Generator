@@ -30,7 +30,8 @@ Curadoria segue vendo a condição de cada item no acervo.
 ## O que foi medido
 
 Campanhas sorteadas de 40 a 400 itens, todas com item esvaziado e parecer. **Não é dado real.** Cada
-caso é uma campanha num dos limites 2, 3, 5 e 10, e quem ataca soma também os esvaziados.
+caso é uma campanha num dos limites 2, 3, 5 e 10, e quem ataca soma também os esvaziados. As tabelas
+contam só o que passa dos casos raros que a 0098 já aceita; a frequência refeita deles vem depois.
 
 | Parecer | Casos | Devolvem um grupo pequeno | Por limite: 2, 3, 5 e 10 |
 |---|---|---|---|

@@ -41,10 +41,11 @@ public sealed class ExportRequests
         var values = Sealed(act, draft);
         return writing.RunAsync(act, WriteAsync, () => new CampaignResult(CampaignOutcome.NotClosed), cancellationToken);
 
-        async Task<CustodyEvent?> WriteAsync(CustodyScope scope) =>
-            await ScalarAsync(scope, (ContentQueries.InsertExportRequest, values), cancellationToken).ConfigureAwait(false) is long request
-                ? CustodyEvent.ExportRequested(act.PersonId, request, draft.Reference)
-                : null;
+        async Task<CustodyEvent?> WriteAsync(CustodyScope scope)
+        {
+            var request = (long)(await ScalarAsync(scope, (ContentQueries.InsertExportRequest, values), cancellationToken).ConfigureAwait(false))!;
+            return CustodyEvent.ExportRequested(act.PersonId, request, draft.Reference);
+        }
     }
 
     private Bound[] Sealed(CampaignAct act, ExportRequestDraft draft)
@@ -52,7 +53,7 @@ public sealed class ExportRequests
         using var sealing = protectedContent.Begin(ContentColumns.ExportRequestKey, act.DomainId);
         return
         [
-            new("person", NpgsqlDbType.Bigint, act.PersonId), new("campaign", NpgsqlDbType.Bigint, draft.Campaign),
+            new("domain", NpgsqlDbType.Integer, act.DomainId), new("person", NpgsqlDbType.Bigint, act.PersonId), new("campaign", NpgsqlDbType.Bigint, draft.Campaign),
             new("condition", NpgsqlDbType.Text, draft.Condition), new("leaves_out", NpgsqlDbType.Boolean, draft.LeavesOut),
             new("digest", NpgsqlDbType.Text, draft.Digest), new("counts", NpgsqlDbType.Text, JsonSerializer.Serialize(draft.Counts, JsonSerializerOptions.Web)),
             new("recipient", NpgsqlDbType.Bytea, sealing.Seal(ContentColumns.ExportRecipient, draft.Recipient).Envelope.ToArray()),

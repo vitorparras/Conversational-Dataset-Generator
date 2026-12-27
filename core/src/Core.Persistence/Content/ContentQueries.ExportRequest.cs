@@ -3,11 +3,10 @@ namespace Core.Persistence.Content;
 /// <summary>The statements of the requests to export, whose recipient and contract are stored and read sealed.</summary>
 public static partial class ContentQueries
 {
-    /// <summary>Keeps a request in the name of the person, dated by the database; no row for a campaign that is not of the domain declared or is still open.</summary>
+    /// <summary>Keeps a request in the name of the person, dated by the database, which refuses a campaign that is not of the domain declared or is still open.</summary>
     internal const string InsertExportRequest =
         "INSERT INTO content.export_request (domain_id, campaign_id, condition, leaves_out, selection_digest, counts, recipient, contract, dek_epoch, dek_wrapped, requested_by) "
-        + "SELECT c.domain_id, c.id, @condition, @leaves_out, @digest, @counts, @recipient, @contract, @epoch, @wrapped, @person "
-        + "FROM content.campaign c WHERE c.id = @campaign AND c.closed_at IS NOT NULL RETURNING id";
+        + "VALUES (@domain, @campaign, @condition, @leaves_out, @digest, @counts, @recipient, @contract, @epoch, @wrapped, @person) RETURNING id";
 
     /// <summary>Every request of the domain declared, as it is stored, for the copy.</summary>
     internal const string ReadCopyExportRequest = "SELECT pg_catalog.to_jsonb(t)::text FROM content.export_request t ORDER BY id";

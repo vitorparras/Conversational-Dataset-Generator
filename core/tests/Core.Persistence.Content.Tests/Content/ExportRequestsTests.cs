@@ -135,6 +135,7 @@ public sealed class ExportRequestsTests
         var ofNone = await world.ExportRequests.AskAsync(new CampaignAct(2, Curator), Draft(closed + 1000), Token);
 
         Assert.Equal((CampaignOutcome.NotClosed, CampaignOutcome.NotClosed), (ofAnother.Outcome, ofNone.Outcome));
+        Assert.Equal((0L, 0L), (await world.AsSuperuserInDomainAsync(1, Rows), await world.ScalarAsync(Events)));
     }
 
     [DatabaseTheory]

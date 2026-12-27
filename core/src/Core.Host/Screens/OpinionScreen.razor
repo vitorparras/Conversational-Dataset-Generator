@@ -1,5 +1,6 @@
 @using System.Globalization
 @using Core.Agreement
+@using Core.Annotation
 @using Core.Host.Campaigning
 @using Core.Host.Endpoints
 
@@ -74,7 +75,7 @@ else
                 <tbody role="rowgroup">
                     @foreach (var (reason, count) in shown.Excluded)
                     {
-                        <CountRow Columns="ExcludedColumns" Name="@ReasonOf(reason)" Count="count" />
+                        <CountRow Columns="ExcludedColumns" Name="@ReasonOf(reason, View.InForce)" Count="count" />
                     }
                 </tbody>
             </DataTable>
@@ -140,18 +141,19 @@ else
     private string ImpedimentOf(ReadinessItem item) => item.State switch
     {
         ItemReadiness.Open => "Divergência aberta",
-        ItemReadiness.Excluded => ReasonOf(ReadinessCounts.Unstated),
+        ItemReadiness.Excluded => ReasonOf(ReadinessCounts.Unstated, View?.InForce),
         _ when item.Asked - item.Readers is > 1 and var lacking => $"Faltam {lacking.ToString(CultureInfo.InvariantCulture)} leituras",
         _ => "Falta uma leitura",
     };
 
-    private string ReasonOf(string code) => code switch
+    /// <summary>The words of the reason an item is left out for, one of the opinion or of the taxonomy.</summary>
+    internal static string ReasonOf(string code, Taxonomy? inForce) => code switch
     {
         ReadinessItem.Emptied => "Esvaziado",
         ReadinessItem.Neither => "Não decidível: nenhuma das duas serve",
         ReadinessItem.Several => "Não decidível: motivos diferentes",
         ReadinessCounts.Unstated => "Sem motivo registrado",
-        _ => $"Não decidível: {DivergenceTexts.ReasonOf(code[ReadinessItem.OfTheTaxonomy.Length..], View?.InForce)}",
+        _ => $"Não decidível: {DivergenceTexts.ReasonOf(code[ReadinessItem.OfTheTaxonomy.Length..], inForce)}",
     };
 
     private RenderFragment? Issuing(long campaign, string caption) => !View!.Read.ByTheEvaluation ? null : @<form class="form" method="post" action="@ScreenPaths.OpinionNew" data-wait="emitir-espera">

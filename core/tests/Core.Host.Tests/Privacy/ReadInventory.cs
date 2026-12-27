@@ -56,6 +56,8 @@ internal static class ReadInventory
         ["/concordancia"] = "The last measurement of the campaign, which only the evaluation reaches: numbers, the codes of the categories and of the people, never a name nor a word of the material.",
         ["/concordancia/{id:long}"] = "The same, of the campaign asked for.",
         ["/parecer"] = "The last opinion on the set of the campaign: its answers and counts, with the numbers of the items only to the curation, never a name nor a word of the material.",
+        ["/exportacoes"] = "The requests to export of the domain: number, count of items and day, never who receives them nor a word of the material.",
+        ["/exportacoes/nova"] = "What would leave of the campaign that closed last and what stops it: counts, conditions and the codes of the categories, never an item nor a word of the material.",
         ["/campanha"] = "The campaign of the domain: what was declared and when, who annotates, by name, and the counts of its items, never a word of the material.",
         ["/campanha/nova"] = "The form that declares a campaign, with who annotates in the domain, by name.",
         ["/campanha/conferir"] = "Nothing: it leads to the form that declares a campaign.",

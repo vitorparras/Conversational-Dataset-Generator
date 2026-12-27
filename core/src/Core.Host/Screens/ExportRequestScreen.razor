@@ -1,0 +1,177 @@
+@using System.Globalization
+@using Core.Export
+@using Core.Host.Endpoints
+@using Core.Host.Releasing
+
+<h1>@Title</h1>
+@if (View is null)
+{
+    <EmptyState Title="Nenhuma campanha encerrada."><p>Só sai material de campanha encerrada, com parecer.</p></EmptyState>
+}
+else
+{
+    <p class="status">Campanha @View.Campaign.Number@(Refusals.Count == 0 ? $" · taxonomia versão {View.Campaign.TaxonomyVersion} · encerrada em {ReversalMark.DayOf(View.Campaign.ClosedAt)}" : " · ainda não pode sair")</p>
+    @if (NotRecorded)
+    {
+        <Notice Kind="Notice.Tone.Error">a cadeia de custódia não aceitou o registro, e nada foi pedido; tente de novo em instantes.</Notice>
+    }
+    else if (IsAnother)
+    {
+        <Notice Kind="Notice.Tone.Error">outra campanha encerrou depois que a página abriu, e nada foi pedido. Confira o que sairia desta e envie de novo.</Notice>
+    }
+    else if (Asked is not null && Refusals.Count > 0)
+    {
+        <Notice Kind="Notice.Tone.Error">nada foi pedido. A tabela diz tudo o que impede.</Notice>
+    }
+    @if (Undeclared is not null)
+    {
+        <Notice Kind="Notice.Tone.Error">Este domínio não declara os mínimos de exportação. Peça à Administração técnica.</Notice>
+    }
+    @if (!View.IsMeasured)
+    {
+        <Notice>A condição de uso e os mínimos ainda não foram conferidos: a conta espera todos os itens decididos.</Notice>
+    }
+    @if (Refusals.Count > 0)
+    {
+        <DataTable Id="impedimentos" Caption="O que impede" Headers="ObstacleColumns">
+            <tbody role="rowgroup">
+                @foreach (var obstacle in Refusals.Select(refusal => ReleaseObstacles.Of(refusal, View)))
+                {
+                    <tr role="row">
+                        <th data-header="@ObstacleColumns[0]" scope="row" role="rowheader" class="data-table__plain">@obstacle.Name</th>
+                        <td data-header="@ObstacleColumns[1]" role="cell">@obstacle.Detail</td>
+                        <td data-header="@ObstacleColumns[2]" role="cell">
+                            @if (obstacle.Href is { } href)
+                            {
+                                <a href="@href">@obstacle.Where</a>
+                            }
+                            else
+                            {
+                                @obstacle.Where
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </DataTable>
+    }
+    @if (Undeclared is { } missing)
+    {
+        <DataTable Id="a-declarar" Caption="O que falta declarar" Headers="MissingColumns">
+            <tbody role="rowgroup">
+                @foreach (var name in missing.Names)
+                {
+                    <tr role="row">
+                        <th data-header="@MissingColumns[0]" scope="row" role="rowheader" class="data-table__plain">@ReleaseObstacles.FloorOf(name)</th>
+                        <td data-header="@MissingColumns[1]" role="cell"><StateMark Kind="StateMark.Tone.Bad">Não declarado</StateMark></td>
+                    </tr>
+                }
+            </tbody>
+        </DataTable>
+    }
+    @if (View.IsMeasured)
+    {
+        <FactList>
+            <Fact Term="Saem">@CampaignFacts.ItemsOf(View.Selection.Items.Count)</Fact>
+            <Fact Term="Ficam fora">@CampaignFacts.ItemsOf(View.Selection.LeftOut.Sum(reason => (long)reason.Items))</Fact>
+            @if (View.Selection.Condition is { } condition)
+            {
+                <Fact Term="Condição de uso">@condition</Fact>
+            }
+            @if (!Refusals.Any(refusal => refusal.Kind is ExportRefusalKind.WithoutOpinion or ExportRefusalKind.OutdatedOpinion or ExportRefusalKind.NotReady))
+            {
+                <Fact Term="Parecer">Pronto, @ReversalMark.DayOf(View.OpinionAt)</Fact>
+            }
+            @if (!Refusals.Any(refusal => refusal.Kind is ExportRefusalKind.ShiftNotDrawn or ExportRefusalKind.ShiftLost or ExportRefusalKind.ShiftUnread))
+            {
+                <Fact Term="Datas">deslocadas em dias inteiros</Fact>
+            }
+        </FactList>
+    }
+    @if (Asked is not null || View.CanBeAsked)
+    {
+        <form class="form" method="post" action="@ScreenPaths.ExportNew" data-wait="enviar-espera" novalidate>
+            <PageDomain />
+            <input type="hidden" name="@ExportAsked.CampaignField" value="@View.Campaign.Id.ToString(CultureInfo.InvariantCulture)" />
+            <p class="field__hint">Quem recebe, o contrato e a condição são obrigatórios.</p>
+            <Field Id="@ExportAsked.RecipientField" Caption="Quem recebe" Hint="Fica cifrado. Não vai no arquivo nem no registro." Value="@Asked?.Recipient" Autocomplete="off" Spellcheck="false" Required="true"
+                   Error="@RecipientError" Autofocus="@(RecipientError is not null)" />
+            <Field Id="@ExportAsked.ContractField" Caption="Referência do contrato" Value="@Asked?.Contract" Autocomplete="off" Spellcheck="false" Required="true"
+                   Error="@ContractError" Autofocus="@(RecipientError is null && ContractError is not null)" />
+            <ChoiceGroup Name="@ExportAsked.ConditionField" Legend="Condição que o contrato cobre" Options="Conditions()" Value="@(Asked?.Condition ?? View.Selection.Condition)" Required="true"
+                         Error="@ConditionError" Autofocus="@(RecipientError is null && ContractError is null && ConditionError is not null)" />
+            <Checkbox Id="@ExportAsked.LeavesOutField" Caption="Deixar de fora o material mais restrito que isso" Checked="@(Asked is { LeavesOut: true })" />
+            <WaitNotice Id="enviar-espera" Text="Conferindo a campanha; a resposta pode levar alguns segundos." />
+            <div class="actions actions--foot">
+                <Button Id="enviar" Kind="Button.Look.Primary">Enviar para aprovação</Button>
+                <Button Href="@ScreenPaths.Exports" Kind="Button.Look.Quiet">Voltar</Button>
+            </div>
+        </form>
+    }
+    @if (View.IsMeasured)
+    {
+        <details class="more" open="@(Refusals.Count > 0)">
+            <summary>O que fica fora e os mínimos</summary>
+            @if (View.Selection.LeftOut.Count > 0)
+            {
+                <DataTable Id="fora" Caption="Fora, por motivo" Headers="LeftOutColumns">
+                    <tbody role="rowgroup">
+                        @foreach (var reason in View.Selection.LeftOut)
+                        {
+                            <CountRow Columns="LeftOutColumns" Name="@ReasonOf(reason.Name)" Count="reason.Items" />
+                        }
+                    </tbody>
+                </DataTable>
+            }
+            <ReleaseFloors View="View" />
+        </details>
+    }
+}
+
+@code {
+    /// <summary>The title of the page and of the button that leads to it.</summary>
+    internal const string Title = "Pedir exportação";
+
+    private static readonly string[] ObstacleColumns = ["Impedimento", "Detalhe", "Onde resolver"];
+    private static readonly string[] MissingColumns = ["Mínimo", "Valor"];
+    private static readonly string[] LeftOutColumns = ["Motivo", "Itens"];
+
+    /// <summary>The campaign that closed last and what would leave of it; none when no campaign closed.</summary>
+    [Parameter]
+    public ReleaseView? View { get; set; }
+
+    /// <summary>The request as typed, when the server gave it back; none when the page was just asked for.</summary>
+    [Parameter]
+    public ExportAsked? Asked { get; set; }
+
+    /// <summary>Whether nothing stopped the request and it still could not be kept.</summary>
+    [Parameter]
+    public bool NotRecorded { get; set; }
+
+    private IReadOnlyList<ExportRefusal> Refusals => View!.Selection.Refusals;
+
+    private ExportRefusal? Undeclared => Refusals.FirstOrDefault(refusal => refusal.Kind is ExportRefusalKind.FloorNotDeclared);
+
+    private bool IsAnother => Asked is { } asked && asked.Campaign != View!.Campaign.Id;
+
+    private IReadOnlyList<ChoiceGroup.Option> Conditions() => [.. View!.Conditions.Select(condition => new ChoiceGroup.Option(condition, condition))];
+
+    private string? RecipientError => Asked is { Recipient: "" } ? "Informe quem recebe." : null;
+
+    private string? ContractError => Asked is { Contract: "" } ? "Informe a referência do contrato." : null;
+
+    private string? ConditionError => Asked switch
+    {
+        null => null,
+        { } asked when !View!.Knows(asked.Condition) => "Escolha a condição que o contrato cobre.",
+        _ when Refusals.FirstOrDefault(refusal => refusal.Kind is ExportRefusalKind.ConditionNotCovered) is { } stricter => $"O conjunto tem material de condição {string.Join(", ", stricter.Names)}.",
+        _ => null
+    };
+
+    private string ReasonOf(string code) => code switch
+    {
+        ExportItem.Emptied => "Sem conteúdo disponível",
+        ExportItem.Stricter => "Condição mais restrita que a do contrato",
+        _ => OpinionScreen.ReasonOf(code, View!.InForce)
+    };
+}

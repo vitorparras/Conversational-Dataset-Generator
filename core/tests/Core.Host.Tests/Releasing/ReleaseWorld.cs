@@ -1,0 +1,199 @@
+using System.Globalization;
+using System.Net;
+using Core.Host.Campaigning;
+using Core.Host.Endpoints;
+using Core.Host.Operators;
+using Core.Host.Screens;
+using Core.Host.Tests.Campaigning;
+using Core.Host.Tests.Submissions;
+using Core.Persistence.Content;
+using Core.Persistence.Content.Campaigning;
+using Core.Persistence.Content.Emptying;
+using Core.Persistence.Content.Measuring;
+using Core.Persistence.Content.Opinions;
+using Core.Persistence.Domains;
+using Core.Persistence.People;
+using Core.Persistence.Tests.Fixtures;
+using Core.Platform.Keys;
+using Core.Platform.Sessions;
+using Core.Tests.Support.Custody;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+namespace Core.Host.Tests.Releasing;
+
+/// <summary>
+/// A campaign of the first domain read whole by two people who agree, measured, closed and with an opinion that says ready, and the screens of the request to export over it, with the parts of the
+/// root and the real gate.
+/// </summary>
+internal sealed class ReleaseWorld : IAsyncDisposable
+{
+    private const string ShiftLabel = "deslocamento-datas/1/v1";
+
+    private readonly RecordedLog log;
+    private readonly SessionedHost host;
+    private readonly IReadOnlyList<KeyValuePair<string, string>> declared;
+
+    private ReleaseWorld(ReversalScreensWorld inner, SessionedHost host, RecordedLog log, IReadOnlyList<KeyValuePair<string, string>> declared)
+    {
+        Inner = inner;
+        this.host = host;
+        this.log = log;
+        this.declared = declared;
+    }
+
+    internal ReversalScreensWorld Inner { get; }
+
+    /// <summary>The lines the host logged, of every level.</summary>
+    internal IReadOnlyList<string> Logged => log.Lines;
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    internal static async Task<ReleaseWorld> StartAsync()
+    {
+        var inner = await ReversalScreensWorld.StartAsync();
+        List<KeyValuePair<string, string>> declared = [.. (await CampaignReady.OfAsync(inner)).Select(field => field.Key switch
+        {
+            CampaignTyped.PairField => new(field.Key, "100"),
+            CampaignTyped.RepeatField => new(field.Key, "0"),
+            _ => field
+        })];
+        Assert.Equal(HttpStatusCode.SeeOther, (await inner.PostAsync(ScreenPaths.Campaign, declared)).Status);
+        await ReadAsync(inner);
+        await JudgeAsync(inner);
+        await inner.Submissions.Database.RunAsOwnerAsync($"INSERT INTO public.derivation_label (label) VALUES ('{ShiftLabel}')");
+        var log = new RecordedLog();
+        await DrawShiftAsync(inner, log);
+        return new ReleaseWorld(inner, await HostAsync(inner, log), log, declared);
+    }
+
+    /// <summary>The identifier of the campaign opened last.</summary>
+    internal async Task<long> CampaignAsync() => Number(await Inner.ScalarAsync("SELECT max(id)::text FROM content.campaign"));
+
+    /// <summary>Opens another campaign, over new items of the domain.</summary>
+    internal async Task OpenAnotherAsync()
+    {
+        _ = await Inner.UnassignedAsync("comment", ("zqx quatro", null), ("zqx cinco", null));
+        var typed = await CampaignReady.ReviewedAsync(Inner, [.. declared.Where(field => field.Key is not (CampaignTyped.VersionField or CampaignTyped.ItemsField))]);
+        Assert.Equal(HttpStatusCode.SeeOther, (await Inner.PostAsync(ScreenPaths.Campaign, typed)).Status);
+    }
+
+    /// <summary>Takes the text of the first item of the first campaign away, so that its set is no longer the one the opinion is of.</summary>
+    internal async Task EmptyOneAsync()
+    {
+        var item = Number(await Inner.ScalarAsync("SELECT min(item_id)::text FROM content.campaign_item"));
+        var emptied = await new ContentEmptier(Inner.Submissions.DataSource).EmptyAsync(
+            new ItemEmptying(ContentActor.Person(Inner.Curator), SubmissionWorld.Domain, item, EmptyingMotive.ContractRequirement, "PROT-2026/0042"), Token);
+        Assert.Equal(EmptyingOutcome.Emptied, emptied.Outcome);
+    }
+
+    internal async Task<Reply> AnswerAsync(HttpMethod method, string route, long person, IEnumerable<KeyValuePair<string, string>>? form = null)
+    {
+        using var request = new HttpRequestMessage(method, new Uri(route, UriKind.Relative)) { Content = form is null ? null : new FormUrlEncodedContent(form) };
+        request.Headers.Accept.ParseAdd(SampleReviewWorld.Browser);
+        using var response = await host.SendAsync(request, host.Sessions.Open(person), encrypted: true, Token);
+        return new Reply(response.StatusCode, response.Headers.Location?.OriginalString, WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Token)));
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        await host.DisposeAsync();
+        log.Dispose();
+        await Inner.DisposeAsync();
+    }
+
+    /// <summary>The two people read every item alike: the first two into one category and the last into the other.</summary>
+    private static async Task ReadAsync(ReversalScreensWorld world)
+    {
+        var source = world.Submissions.DataSource;
+        var annotations = new Annotations(source, TimeProvider.System, DivergenceReading.Compare);
+        var items = (await world.ScalarAsync("SELECT string_agg(item_id::text, ',' ORDER BY item_id) FROM content.campaign_item")).Split(',').Select(Number).ToList();
+        var second = Number(await world.ScalarAsync("SELECT id::text FROM public.person WHERE name = 'zqx-anotadora-b'"));
+        foreach (var (item, place) in items.Select((item, place) => (item, place)))
+        {
+            foreach (var person in new[] { ReversalScreensWorld.Annotator, second })
+            {
+                var row = await SeededAnnotations.InOpenCampaignAsync(source, SeededAnnotations.Row(SubmissionWorld.Domain, person, item, place == items.Count - 1 ? "zqx-cat-b" : "zqx-cat-a"));
+                Assert.Equal(AnnotationOutcome.Recorded, (await annotations.RecordAsync(row, Token)).Outcome);
+            }
+        }
+    }
+
+    /// <summary>Measures the campaign, closes it and gives the opinion, which says ready.</summary>
+    private static async Task JudgeAsync(ReversalScreensWorld world)
+    {
+        var source = world.Submissions.DataSource;
+        var campaign = Number(await world.ScalarAsync("SELECT max(id)::text FROM content.campaign"));
+        var evaluates = new CampaignAct(SubmissionWorld.Domain, await PersonAsync(world, "zqx-avaliadora", ProgressScreen.Evaluation, SubmissionWorld.Domain));
+        var measured = await new Measurements(source, TimeProvider.System, CampaignReadingsMeasure.Measure, ToldMeasurement.Telling)
+            .MeasureAsync(evaluates, new MeasurementRequest([campaign], EveryReplicated: false, 1), Token);
+        Assert.Equal(MeasurementOutcome.Kept, measured.Outcome);
+        var closed = await new Campaigns(source, TimeProvider.System, CampaignDraws.Drawing).CloseAsync(new CampaignAct(SubmissionWorld.Domain, world.Curator), campaign, Token);
+        Assert.Equal(CampaignOutcome.Done, closed.Outcome);
+        var given = await new ReadinessOpinions(source, TimeProvider.System, CampaignOpinion.Judge, CampaignReadingsMeasure.Measure, ToldMeasurement.Telling)
+            .IssueAsync(evaluates, campaign, 1, Token);
+        Assert.Equal(OpinionOutcome.Done, given);
+    }
+
+    private static async Task DrawShiftAsync(ReversalScreensWorld world, RecordedLog log)
+    {
+        using var loggers = new LoggerFactory([log]);
+        using var drawing = new DateShiftDrawing(world.Submissions.DataSource, new LabelledKey(), loggers.CreateLogger<DateShiftDrawing>());
+        await drawing.StartAsync(Token);
+        await drawing.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(30), Token);
+        Assert.Equal("1", await world.ScalarAsync("SELECT count(*)::text FROM content.date_shift"));
+    }
+
+    internal static async Task<long> PersonAsync(ReversalScreensWorld world, string name, string function, int domain)
+    {
+        await world.Submissions.Database.RunAsOwnerAsync($"INSERT INTO public.person (name, function_name) VALUES ('{name}', '{function}')");
+        var person = Number(await world.ScalarAsync($"SELECT id::text FROM public.person WHERE name = '{name}'"));
+        await SeededGrants.GrantAsync(world.Submissions.Database, person, SubmissionWorld.NameOf(domain), function);
+        return person;
+    }
+
+    private static Task<SessionedHost> HostAsync(ReversalScreensWorld world, RecordedLog log)
+    {
+        var source = world.Submissions.DataSource;
+        var domain = SubmissionWorld.NameOf(SubmissionWorld.Domain);
+        var values = new Dictionary<string, string>(StringComparer.Ordinal)
+        {
+            [AdmissionConfiguration.ConditionsPath] = string.Join(',', TestConditions.Known.Names),
+            [ReleaseConfiguration.MinimumItemsPath] = $"{domain}=2",
+            [ReleaseConfiguration.MinimumOfEachPath] = $"{domain}=1",
+            [ReleaseConfiguration.LargestRatioPath] = $"{domain}=5"
+        };
+        return SessionedHost.StartAsync(
+            services =>
+            {
+                CompositionRoot.AddReleasing(services, values);
+                return services
+                    .AddSingleton(new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(new LabelledKey()).BuildServiceProvider())
+                    .AddSingleton<ILoggerProvider>(log).AddSingleton(TimeProvider.System)
+                    .AddSingleton(provider => new OperatorAdministration(
+                        new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
+                    .AddSingleton<DomainGrants>(new RegisteredDomainGrants(source)).AddSingleton(new DomainListing(source)).AddSingleton(world.Submissions.Taxonomies);
+            },
+            routes =>
+            {
+                ScreenGate.Use((IApplicationBuilder)routes);
+                ExportScreensEndpoint.Map(routes);
+            },
+            Token);
+    }
+
+    private static long Number(string text) => long.Parse(text, CultureInfo.InvariantCulture);
+
+    /// <summary>The synthetic key of the host tests, with the label of the shift of the first domain.</summary>
+    private sealed class LabelledKey : IMasterKeySource
+    {
+        public string Origin => "zqx-test";
+
+        public Task<MasterKeyReading> ReadAsync(CancellationToken cancellationToken)
+        {
+            var epochs = CustodyEpochs.Of(new Dictionary<int, byte[]> { [1] = CustodyFiles.SyntheticEpoch(1) });
+            return Task.FromResult(MasterKeyReading.FromBytes(SubmissionWorld.KeyBytes(), DerivationLabels.Of([.. ReversalScreensWorld.Labels, ShiftLabel]), epochs, Origin));
+        }
+    }
+}

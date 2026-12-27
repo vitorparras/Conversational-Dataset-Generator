@@ -1,0 +1,64 @@
+@using System.Globalization
+@using Core.Host.Endpoints
+@using Core.Persistence.Content.Exporting
+
+<h1>@Title</h1>
+@if (Sent)
+{
+    <Notice Kind="Notice.Tone.Success">Pedido enviado. Falta outra pessoa da Curadoria aprovar.</Notice>
+}
+<div class="actions">
+    <Button Id="pedir" Href="@ScreenPaths.ExportNew" Kind="Button.Look.Primary">@ExportRequestScreen.Title</Button>
+</div>
+@if (Found.Total == 0)
+{
+    <EmptyState Title="Nenhum pedido de exportação."><p>O pedido leva a última campanha encerrada, com parecer.</p></EmptyState>
+}
+else if (Found.Requests.Count == 0)
+{
+    <EmptyState Title="Esta página não tem pedidos."><p>A lista acaba antes dela. <a href="@Address(1)">Voltar à primeira página</a>.</p></EmptyState>
+}
+else
+{
+    <DataTable Id="pedidos" Caption="Pedidos" Headers="Columns">
+        <tbody role="rowgroup">
+            @foreach (var request in Found.Requests)
+            {
+                <tr role="row">
+                    <th data-header="@Columns[0]" scope="row" role="rowheader" class="data-table__plain">Exportação @request.Id.ToString(CultureInfo.InvariantCulture)</th>
+                    <td data-header="@Columns[1]" role="cell"><StateMark Kind="StateMark.Tone.Waiting">À espera de aprovação</StateMark></td>
+                    <td data-header="@Columns[2]" role="cell">@CampaignFacts.Number(request.Items)</td>
+                    <td data-header="@Columns[3]" role="cell">@ReversalMark.DayOf(request.RequestedAt)</td>
+                </tr>
+            }
+        </tbody>
+    </DataTable>
+    <Pager Caption="pedidos" Page="Page" PageCount="Pages" PageSize="ExportPage.Size" Address="Address" />
+}
+
+@code {
+    /// <summary>The title of the page and of its entry in the menu.</summary>
+    internal const string Title = "Exportações";
+
+    internal const string PageKey = "pagina";
+
+    /// <summary>The mark in the address of a request just sent.</summary>
+    internal const string SentKey = "enviado";
+
+    private static readonly string[] Columns = ["Pedido", "Situação", "Itens", "Pedido em"];
+
+    /// <summary>The page of the requests, which never says who receives them.</summary>
+    [Parameter, EditorRequired]
+    public ExportPage Found { get; set; } = null!;
+
+    [Parameter]
+    public int Page { get; set; } = 1;
+
+    /// <summary>Whether the person just sent a request.</summary>
+    [Parameter]
+    public bool Sent { get; set; }
+
+    private int Pages => Math.Max(1, (Found.Total + ExportPage.Size - 1) / ExportPage.Size);
+
+    private static string Address(int page) => $"{ScreenPaths.Exports}?{PageKey}={page.ToString(CultureInfo.InvariantCulture)}";
+}

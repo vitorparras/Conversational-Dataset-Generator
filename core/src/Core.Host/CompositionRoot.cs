@@ -106,6 +106,7 @@ internal static class CompositionRoot
             .AddSingleton(CodebookDesk.Of)
             .AddSingleton(RerunDesk.Of)
             .AddSingleton(ReversalDesk.Of)
+            .AddSingleton(ReleaseDesk.Of)
             .AddSingleton(ItemDesk.Of)
             .AddSingleton(ReadingDeskOf)
             .AddSingleton(DivergenceDesk.Of)
@@ -200,6 +201,7 @@ internal static class CompositionRoot
     internal static EpochRotation RotationOf(NpgsqlDataSource dataSource, ItemKeys keys) => new(dataSource, keys);
     internal static ProtectedContent ContentOf(MasterKeyReading reading, IReadOnlySet<string> known) => new(reading.Labels, KeysOf(reading), known);
     internal static Persistence.Content.Criteria.CriterionDecisions CriteriaOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content);
+    internal static Persistence.Content.Exporting.ExportRequests ExportRequestsOf(NpgsqlDataSource source, ProtectedContent content, TimeProvider time) => new(source, content, time);
     internal static Persistence.Content.Glossary.GlossaryEntries GlossaryOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content);
     internal static Persistence.Content.Glossary.ExampleCheck ExampleCheckOf(NpgsqlDataSource source, ProtectedContent content) => new(source, ReadingOf(source, content));
     internal static Persistence.Content.Glossary.GlossaryChecking GlossaryCheckingOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content, ExampleCheckOf(source, content));

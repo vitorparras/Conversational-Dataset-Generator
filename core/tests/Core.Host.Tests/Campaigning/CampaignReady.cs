@@ -32,6 +32,12 @@ internal static partial class CampaignReady
             new(CampaignTyped.SuggestionField, CampaignTyped.No),
             new(CampaignTyped.StopField, CampaignTyped.AllDecided),
         ];
+        return await ReviewedAsync(world, typed);
+    }
+
+    /// <summary>What was typed with what the page that reviews it adds: the version in force and the items of the domain as they are now.</summary>
+    internal static async Task<List<KeyValuePair<string, string>>> ReviewedAsync(ReversalScreensWorld world, IReadOnlyList<KeyValuePair<string, string>> typed)
+    {
         var review = await world.PostAsync(ScreenPaths.CampaignReview, typed);
         return [.. typed, .. Shown().Matches(review.Page).Select(found => KeyValuePair.Create(found.Groups[1].Value, found.Groups[2].Value))];
     }

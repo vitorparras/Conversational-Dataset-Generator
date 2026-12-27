@@ -23,11 +23,24 @@ internal sealed class ReleaseSelections
         this.terms = terms;
     }
 
-    /// <summary>The selection; null when the domain has no campaign with that number. Who asks has to be judged before.</summary>
-    internal async Task<ExportSelection?> OfAsync(int domainId, long campaign, ExportRequest request, CancellationToken cancellationToken) =>
-        await ExportReading.ReadAsync(source, domainId, campaign, cancellationToken).ConfigureAwait(false) is { } facts
-            ? SelectionOf(facts, await shifts.OfAsync(domainId, cancellationToken).ConfigureAwait(false), request)
-            : null;
+    /// <summary>Whether the installation knows the condition.</summary>
+    internal bool Knows(string condition) => terms.Conditions.Contains(condition, StringComparer.Ordinal);
+
+    /// <summary>What would leave of the campaign as it is asked, or under the strictest condition, which covers everything, when nothing was asked yet. Who asks has to be judged before.</summary>
+    internal async Task<ReleaseView?> OfAsync(int domainId, ClosedCampaign campaign, ExportRequest? request, CancellationToken cancellationToken)
+    {
+        if (await ExportReading.ReadAsync(source, domainId, campaign.Id, cancellationToken).ConfigureAwait(false) is not { } facts)
+        {
+            return null;
+        }
+
+        var shift = await shifts.OfAsync(domainId, cancellationToken).ConfigureAwait(false);
+        return new ReleaseView(campaign, SelectionOf(facts, shift, request ?? new ExportRequest(terms.Conditions[0], LeavesOut: false)), terms.Floors(facts.Domain))
+        {
+            Conditions = terms.Conditions,
+            OpinionAt = facts.Opinion?.IssuedAt
+        };
+    }
 
     /// <summary>Everything the files are written from, if what is recorded now is still what was asked for. Who asks has to be judged before.</summary>
     internal Task<ReleaseGathering> GatherAsync(ReleaseAsk ask, CancellationToken cancellationToken) => shifts.WithAsync(

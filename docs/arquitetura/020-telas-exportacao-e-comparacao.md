@@ -1,14 +1,15 @@
 # 020 — Telas de exportação e comparação
 
-> Descrição. 2026-11-04.
-> Estado no código: nenhuma tela existe; as rotas estão em `core/src/Core.Host/Endpoints/`.
+> Descrição. 2026-12-27.
+> Estado no código: a X1 é `/exportacoes/nova`, e `/exportacoes` lista os pedidos, com quando e à
+> espera de quê; as outras não existem. As rotas estão em `core/src/Core.Host/Endpoints/`.
 
 Exportação é ato de duas pessoas distintas (requisito 030) e sai sem identidade (requisito 015).
 A comparação entre domínios é trabalho futuro ([0081](../decisoes/0081-um-dominio-por-agora.md)).
 
 | ID | Tela | Função | Mostra | Faz | Fase | Issue |
 |---|---|---|---|---|---|---|
-| X1 | Pedir exportação | Curadoria | Domínio, recorte, taxonomia, pisos de suficiência, parecer, condição mais restritiva, deslocamento de datas, manifesto previsto | Submete o pedido | 9 | #626 (regra #153, #154, #158, #162, #167) |
+| X1 | Pedir exportação | Curadoria | Última campanha encerrada, quantos itens saem e ficam fora, o que impede, parecer, condição mais restritiva, se cada piso de suficiência é atendido, deslocamento de datas | Submete o pedido | 9 | #626 (regra #153, #154, #158, #162, #167) |
 | X2 | Aprovar exportação | Quem responde pelo acervo | O recorte exato e as condições, não o conteúdo item a item | Aprova ou recusa; a mesma pessoa é recusada; recorte alterado invalida | 9 | #627 (regra #156) |
 | X3 | Produção | Curadoria | Conferências que bloqueiam: cadeia e selo, auditoria de resíduo, pisos; motivo do bloqueio | Acompanha | 9 | #628 (regra #155, #165) |
 | X4 | Entrega | Curadoria | Artefato, marca da entrega, quem recebe | Retira o artefato, registrado como evento | 9 | #629 (regra #157, #164) |

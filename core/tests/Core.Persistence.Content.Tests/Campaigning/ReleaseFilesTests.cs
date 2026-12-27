@@ -58,7 +58,9 @@ public sealed class ReleaseFilesTests
     {
         await using var ready = await ReleaseCase.CreateAsync();
         var campaign = (await ready.OpenAsync()).Id;
-        await ready.AgreeAsync(0, 1);
+        await ready.AgreeAsync(0);
+        _ = await ready.ReadAsync(1, ready.World.First, MeasurementCase.CategoryB);
+        _ = await ready.ReadAsync(1, ready.World.Second, MeasurementCase.CategoryB);
         await ready.DivergeAsync(2, 3);
         await ReleaseCase.ArbitrateAsync(ready, undecidable: ready.Items[3]);
         await ReleaseCase.JudgeAsync(ready, campaign);

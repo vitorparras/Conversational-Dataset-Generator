@@ -62,6 +62,10 @@ internal static class ScreenPaths
     /// <summary>The opinion on the set of the last campaign, and the request of another.</summary>
     internal const string Opinion = "/parecer";
     internal const string OpinionNew = "/parecer/emitir";
+
+    /// <summary>The requests to export the set of a campaign, and the form of another.</summary>
+    internal const string Releases = "/exportacoes";
+    internal const string ReleaseNew = "/exportacoes/nova";
     internal const string Codebook = "/taxonomia";
     internal const string CollectionItem = "/acervo/itens/{id:long}";
     internal const string Reports = "/relatos";

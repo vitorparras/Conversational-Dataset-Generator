@@ -152,6 +152,20 @@ public sealed class ExportRequestsTests
         Assert.Equal((CampaignOutcome.NotRecorded, refusal, 0L), (asked.Outcome, asked.Refusal?.Outcome, await world.AsSuperuserInDomainAsync(1, Rows)));
     }
 
+    // Only the refusal of the campaign still open has an answer of its own: any other is a defect, and must not be told as that one.
+    [DatabaseTheory]
+    [InlineData("zqx", "zqx_restrito")]
+    [InlineData(Digest, "Zqx Restrito")]
+    public async Task RefusalOfTheDatabaseForAnotherReasonIsThrown(string digest, string condition)
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var draft = Draft(await ClosedCampaignAsync(world)) with { Digest = digest, Condition = condition };
+
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => world.ExportRequests.AskAsync(new CampaignAct(1, Curator), draft, Token));
+
+        Assert.Equal((PostgresErrorCodes.CheckViolation, 0L, 0L), (refused.SqlState, await world.AsSuperuserInDomainAsync(1, Rows), await world.ScalarAsync(Events)));
+    }
+
     [DatabaseFact]
     public async Task OnlyWhoCuratesReadsARequest()
     {

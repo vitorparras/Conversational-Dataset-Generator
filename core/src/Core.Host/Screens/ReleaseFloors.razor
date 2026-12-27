@@ -1,0 +1,51 @@
+@using Core.Export
+@using Core.Host.Releasing
+
+@if (Rows.Any())
+{
+    <DataTable Id="minimos" Caption="Mínimos do domínio" Headers="Columns">
+        <tbody role="rowgroup">
+            @foreach (var (name, asked, meets) in Rows)
+            {
+                <tr role="row">
+                    <th data-header="@Columns[0]" scope="row" role="rowheader" class="data-table__plain">@name</th>
+                    <td data-header="@Columns[1]" role="cell">@asked</td>
+                    <td data-header="@Columns[2]" role="cell"><StateMark Kind="@(meets ? StateMark.Tone.Good : StateMark.Tone.Bad)">@(meets ? "Atende" : "Não atende")</StateMark></td>
+                </tr>
+            }
+        </tbody>
+    </DataTable>
+}
+
+@code {
+    private static readonly string[] Columns = ["Mínimo", "Pedido", "Resultado"];
+
+    /// <summary>What was measured, and the limits it is held against.</summary>
+    [Parameter, EditorRequired]
+    public ReleaseView View { get; set; } = null!;
+
+    /// <summary>Each limit declared and whether it is met, never what was measured.</summary>
+    private IEnumerable<(string Name, string Asked, bool Meets)> Rows
+    {
+        get
+        {
+            var floors = View.Floors;
+            if (floors.Items is { } items)
+            {
+                yield return (ReleaseObstacles.FloorOf(nameof(floors.Items)), CampaignFacts.Number(items), !IsRefused(ExportRefusalKind.TooFewItems));
+            }
+
+            if (floors.PerCategory is { } each)
+            {
+                yield return (ReleaseObstacles.FloorOf(nameof(floors.PerCategory)), CampaignFacts.Number(each), !IsRefused(ExportRefusalKind.TooFewInCategory));
+            }
+
+            if (floors.Ratio is { } most)
+            {
+                yield return (ReleaseObstacles.FloorOf(nameof(floors.Ratio)), $"até {CampaignFacts.Number(most)}", !IsRefused(ExportRefusalKind.TooUneven));
+            }
+        }
+    }
+
+    private bool IsRefused(ExportRefusalKind kind) => View.Selection.Refusals.Any(refusal => refusal.Kind == kind);
+}

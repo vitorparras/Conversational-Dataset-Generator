@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.Json;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Sealing;
@@ -39,7 +40,7 @@ public sealed class ExportRequests
         ArgumentException.ThrowIfNullOrWhiteSpace(draft.Recipient);
         ArgumentException.ThrowIfNullOrWhiteSpace(draft.Contract);
         var values = Sealed(act, draft);
-        return writing.RunAsync(act, WriteAsync, () => new CampaignResult(CampaignOutcome.NotClosed), cancellationToken);
+        return writing.RunAsync(act, WriteAsync, () => throw new UnreachableException("A request kept has its event."), cancellationToken);
 
         async Task<CustodyEvent?> WriteAsync(CustodyScope scope)
         {

@@ -1,0 +1,94 @@
+using System.Text.RegularExpressions;
+using Core.Host.Endpoints;
+using Core.Host.Releasing;
+using Core.Host.Screens;
+using Core.Host.Tests.Browser.Accessibility;
+using Core.Host.Tests.Browser.Fixtures;
+using Core.Host.Tests.Releasing;
+using Microsoft.Playwright;
+using static Microsoft.Playwright.Assertions;
+
+namespace Core.Host.Tests.Browser.Screens;
+
+/// <summary>
+/// The screens of the request to export in a real Chromium: asked for without the mouse, each error tied to its field, and every state with no violation of WCAG 2.2 A and AA on the width of a phone
+/// and of a desk, with nothing scrolling sideways.
+/// </summary>
+[Trait("Category", "Browser")]
+public sealed class ExportScreenTests(BrowserFixture browser, ExportHostFixture fixture) : IClassFixture<ExportHostFixture>
+{
+    private const int MostStops = 80;
+    private const string Overflow = "() => document.documentElement.scrollWidth - document.documentElement.clientWidth";
+    private const string Stop = "() => document.activeElement.id || document.activeElement.name || ''";
+
+    public static TheoryData<string, int, int, string> EveryStateAtBothSizes()
+    {
+        var data = new TheoryData<string, int, int, string>();
+        foreach (var slug in ExportPieceCase.Slugs)
+        {
+            data.Add(slug, 390, 844, "celular");
+            data.Add(slug, 1366, 768, "1366");
+        }
+
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(EveryStateAtBothSizes))]
+    public async Task EveryStatePassesTheAccessibilityCheckAtBothSizes(string slug, int width, int height, string size)
+    {
+        await using var tab = await ScreenSession.SignedInAsync(browser, fixture.Host, fixture.Host.Curator);
+        await tab.Page.SetViewportSizeAsync(width, height);
+        _ = await tab.Page.GotoAsync(ExportPieceCase.AddressOf(slug));
+        await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Level = 1 })).ToBeVisibleAsync();
+
+        var overflow = await tab.Page.EvaluateAsync<int>(Overflow);
+
+        Assert.True(overflow <= 0, $"The page is {overflow} px wider than {width} px.");
+        await AccessibilityCheck.AssertNoViolationsAsync(tab.Page);
+        await RealBackgroundContrast.AssertAaAsync(tab.Page);
+        await ModeCapture.SaveAsync(tab.Page, size, $"exportacao-{slug}");
+    }
+
+    [Fact]
+    public async Task RequestIsSentByTheKeyboardAloneAndTheErrorIsTiedToItsField()
+    {
+        await using var tab = await ScreenSession.SignedInAsync(browser, fixture.Host, fixture.Host.Curator);
+        var page = tab.Page;
+        _ = await page.GotoAsync(ScreenPaths.ReleaseNew);
+
+        await ReachAsync(page, ReleaseAsked.ContractField);
+        await page.Keyboard.TypeAsync(ReleaseCase.Contract);
+        await page.Keyboard.PressAsync("Enter");
+
+        var recipient = page.Locator($"#{ReleaseAsked.RecipientField}");
+        await Expect(recipient).ToBeFocusedAsync();
+        await Expect(recipient).ToHaveAttributeAsync("aria-invalid", "true");
+        await Expect(recipient).ToHaveAttributeAsync("aria-describedby", new Regex($"{ReleaseAsked.RecipientField}-erro", RegexOptions.None, TimeSpan.FromSeconds(1)));
+        await Expect(page.Locator($"#{ReleaseAsked.RecipientField}-erro")).ToHaveTextAsync("Informe quem recebe.");
+        await Expect(page.Locator($"#{ReleaseAsked.ContractField}")).ToHaveValueAsync(ReleaseCase.Contract);
+
+        await page.Keyboard.TypeAsync(ReleaseCase.Recipient);
+        await ReachAsync(page, "enviar");
+        await page.Keyboard.PressAsync("Enter");
+
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = ReleaseListScreen.Title })).ToBeVisibleAsync();
+        await Expect(page.GetByText("Falta outra pessoa da Curadoria aprovar.")).ToBeVisibleAsync();
+        Assert.DoesNotContain(ReleaseCase.Recipient, page.Url, StringComparison.Ordinal);
+        Assert.DoesNotContain(ReleaseCase.Recipient, await page.ContentAsync(), StringComparison.Ordinal);
+    }
+
+    private static async Task ReachAsync(IPage page, string stop)
+    {
+        for (var pressed = 0; pressed < MostStops; pressed++)
+        {
+            await page.Keyboard.PressAsync("Tab");
+            if (await page.EvaluateAsync<string>(Stop) == stop)
+            {
+                return;
+            }
+        }
+
+        Assert.Fail($"The keyboard did not reach {stop}.");
+    }
+}

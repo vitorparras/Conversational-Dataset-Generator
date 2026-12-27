@@ -9,8 +9,8 @@ namespace Core.Host;
 
 /// <summary>
 /// Checks the requests to export in the background, the oldest of each domain at a time; with none waiting it waits <see cref="Pause"/>. The queue is the requests with no result, so what a stopped
-/// process left is checked again when the next one starts. A failure of the database, of the key or of the chain is tried again; any other ends the check, which says it could not be made. With no
-/// database it does nothing.
+/// process left is checked again when the next one starts. A failure of the database, of the key or of the chain is tried again, after a wait of that domain alone that grows; any other ends the
+/// check, which says it could not be made. With no database it does nothing.
 /// </summary>
 internal sealed class ReleaseCheckService : BackgroundService
 {
@@ -20,13 +20,14 @@ internal sealed class ReleaseCheckService : BackgroundService
     private readonly Parts? parts;
     private readonly TimeProvider time;
     private readonly ILoggerFactory loggers;
+    private readonly ReleaseWaits waits;
 
     internal ReleaseCheckService(IServiceProvider host)
         : this(PartsOf(host), host.GetRequiredService<TimeProvider>(), host.GetRequiredService<ILoggerFactory>())
     {
     }
 
-    internal ReleaseCheckService(Parts? parts, TimeProvider time, ILoggerFactory loggers) => (this.parts, this.time, this.loggers) = (parts, time, loggers);
+    internal ReleaseCheckService(Parts? parts, TimeProvider time, ILoggerFactory loggers) => (this.parts, this.time, this.loggers, waits) = (parts, time, loggers, new ReleaseWaits(time));
 
     private ILogger Logger => loggers.CreateLogger<ReleaseCheckService>();
 
@@ -74,19 +75,30 @@ internal sealed class ReleaseCheckService : BackgroundService
         }
     }
 
-    // A domain that fails does not keep the requests of the others waiting.
+    // A domain that fails does not keep the requests of the others waiting. Each try may record every reading in the chain again, so what does not pass is tried less and less.
     private async Task<bool> TryStepAsync(Parts work, int domainId, CancellationToken cancellationToken)
     {
+        if (waits.Holds(domainId))
+        {
+            return false;
+        }
+
         try
         {
-            return await ExportChecks.OldestAsync(work.Source, domainId, cancellationToken).ConfigureAwait(false) is { } request
-                && await StepAsync(work, domainId, request, cancellationToken).ConfigureAwait(false);
+            var request = await ExportChecks.OldestAsync(work.Source, domainId, cancellationToken).ConfigureAwait(false);
+            if (request is null || await StepAsync(work, domainId, request, cancellationToken).ConfigureAwait(false))
+            {
+                waits.End(domainId);
+                return request is not null;
+            }
         }
         catch (Exception failure) when (ServingFailure.CanReport(failure) && !cancellationToken.IsCancellationRequested)
         {
             Logger.ReleaseCheckInterrupted(domainId, failure.GetType().Name);
-            return false;
         }
+
+        waits.Lengthen(domainId);
+        return false;
     }
 
     private async Task<bool> StepAsync(Parts work, int domainId, ExportToCheck request, CancellationToken cancellationToken)

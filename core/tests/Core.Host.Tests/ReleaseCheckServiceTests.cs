@@ -66,7 +66,7 @@ public sealed class ReleaseCheckServiceTests
         {
             Arguments =
             [
-                .. installed.Arguments,
+                .. installed.Arguments.Where(argument => !argument.StartsWith("--MasterKey:LabelsFile=", StringComparison.Ordinal)),
                 $"--MasterKey:LabelsFile={custody.WriteText("labels-of-the-shift", string.Concat(ReleaseWorld.Labels.Select(label => label + "\n")))}",
                 $"--{ReleaseConfiguration.MinimumItemsPath}={domain}=2",
                 $"--{ReleaseConfiguration.MinimumOfEachPath}={domain}=1",
@@ -106,16 +106,40 @@ public sealed class ReleaseCheckServiceTests
     {
         await using var world = await ReleaseWorld.StartAsync();
         await AskAsync(world);
-        await world.Inner.Submissions.Database.ExecuteAsSuperuserAsync(
-            "SET session_replication_role = replica; CREATE TEMP TABLE zqx_other AS SELECT * FROM content.export_request; UPDATE zqx_other SET id = id + 1, domain_id = 2; "
-            + "INSERT INTO content.export_request OVERRIDING SYSTEM VALUE SELECT * FROM zqx_other; RESET session_replication_role; "
-            + "CREATE FUNCTION public.zqx_refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'zqx'; END $$; "
-            + "CREATE TRIGGER zqx_refuse BEFORE UPDATE ON content.export_request FOR EACH ROW WHEN (OLD.domain_id = 1) EXECUTE FUNCTION public.zqx_refuse()");
+        await AskInTheOtherDomainAsync(world);
+        await RefuseTheFirstDomainAsync(world);
 
         var lines = await RunUntilIdleAsync(world.Inner.Submissions.DataSource, world.Selections);
 
         Assert.Equal("1:none,2:unread", await world.Inner.ScalarAsync(Results));
         Assert.Contains(lines, line => line.StartsWith("Error: Conferência da exportação interrompida no domínio 1:", StringComparison.Ordinal));
+    }
+
+    [DatabaseFact]
+    public async Task DomainThatKeepsFailingIsTriedLessAndLessWithNoDelayOfTheOthers()
+    {
+        await using var world = await ReleaseWorld.StartAsync();
+        await AskAsync(world);
+        await RefuseTheFirstDomainAsync(world);
+        using var log = new RecordedLog();
+        using var loggers = new LoggerFactory([log]);
+        var clock = new ManualClock();
+        using var worker = new ReleaseCheckService(new ReleaseCheckService.Parts(world.Inner.Submissions.DataSource, world.Selections), clock, loggers);
+        await worker.StartAsync(Token);
+        await IdleAsync(clock);
+
+        await PassAsync(clock, TimeSpan.FromMinutes(10));
+        var tries = log.Lines.Count(line => line.StartsWith("Error:", StringComparison.Ordinal));
+        await AskInTheOtherDomainAsync(world);
+        await PassAsync(clock, ReleaseCheckService.Pause);
+        var other = await world.Inner.ScalarAsync(Results);
+        await world.Inner.Submissions.Database.ExecuteAsSuperuserAsync("DROP TRIGGER zqx_refuse ON content.export_request");
+        await PassAsync(clock, TimeSpan.FromMinutes(1));
+        await worker.StopAsync(Token);
+
+        // Of the 121 rounds of the ten minutes, the ones at 0, 5, 15, 35, 75, 155 and 315 seconds.
+        Assert.Equal((7, "1:none,2:unread", "1:clear,2:unread"), (tries, other, await world.Inner.ScalarAsync(Results)));
+        Assert.All(log.Lines, line => Assert.DoesNotContain("zqx", line, StringComparison.Ordinal));
     }
 
     [Fact]
@@ -153,6 +177,13 @@ public sealed class ReleaseCheckServiceTests
         var clock = new ManualClock();
         using var worker = new ReleaseCheckService(new ReleaseCheckService.Parts(source, selections), clock, loggers);
         await worker.StartAsync(Token);
+        await IdleAsync(clock);
+        await worker.StopAsync(Token);
+        return log.Lines;
+    }
+
+    private static async Task IdleAsync(ManualClock clock)
+    {
         var until = DateTimeOffset.UtcNow + Patience;
         while (clock.Waiting == 0 && DateTimeOffset.UtcNow < until)
         {
@@ -160,9 +191,27 @@ public sealed class ReleaseCheckServiceTests
         }
 
         Assert.Equal((1, (TimeSpan?)ReleaseCheckService.Pause), (clock.Waiting, clock.NextDue));
-        await worker.StopAsync(Token);
-        return log.Lines;
     }
+
+    /// <summary>Lets the time pass one pause of the worker at a time, each with its round.</summary>
+    private static async Task PassAsync(ManualClock clock, TimeSpan time)
+    {
+        for (var passed = TimeSpan.Zero; passed < time; passed += ReleaseCheckService.Pause)
+        {
+            clock.Advance(ReleaseCheckService.Pause);
+            await IdleAsync(clock);
+        }
+    }
+
+    /// <summary>The request of the first domain, copied to the other, which has nothing to gather.</summary>
+    private static Task AskInTheOtherDomainAsync(ReleaseWorld world) => world.Inner.Submissions.Database.ExecuteAsSuperuserAsync(
+        "ALTER TABLE content.export_request DISABLE TRIGGER export_request_needs_event; SET session_replication_role = replica; CREATE TEMP TABLE zqx_other AS SELECT * FROM content.export_request WHERE domain_id = 1; UPDATE zqx_other SET id = id + 1, domain_id = 2; "
+        + "INSERT INTO content.export_request OVERRIDING SYSTEM VALUE SELECT * FROM zqx_other; DROP TABLE zqx_other; RESET session_replication_role; "
+        + "ALTER TABLE content.export_request ENABLE ALWAYS TRIGGER export_request_needs_event");
+
+    private static Task RefuseTheFirstDomainAsync(ReleaseWorld world) => world.Inner.Submissions.Database.ExecuteAsSuperuserAsync(
+        "CREATE FUNCTION public.zqx_refuse() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'zqx'; END $$; "
+        + "CREATE TRIGGER zqx_refuse BEFORE UPDATE ON content.export_request FOR EACH ROW WHEN (OLD.domain_id = 1) EXECUTE FUNCTION public.zqx_refuse()");
 
     private static async Task AskAsync(ReleaseWorld world) =>
         ReleaseWorld.AssertStatus(HttpStatusCode.SeeOther, await world.AnswerAsync(HttpMethod.Post, ScreenPaths.ReleaseNew, world.Inner.Curator, await ExportRouteTests.FormAsync(world)));

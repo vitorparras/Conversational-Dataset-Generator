@@ -13,13 +13,13 @@ internal static partial class ReleaseCheckLogMessages
     [LoggerMessage(
         EventId = 392,
         Level = LogLevel.Error,
-        Message = "Conferência da exportação: o pedido {RequestId} do domínio {DomainId} espera, porque a chave mestra não foi lida ou a cadeia não gravou a leitura; nova tentativa no ciclo seguinte")]
+        Message = "Conferência da exportação: o pedido {RequestId} do domínio {DomainId} espera, porque a chave mestra não foi lida ou a cadeia não gravou a leitura; nova tentativa mais tarde, cada uma após espera maior")]
     internal static partial void ReleaseCheckPutOff(this ILogger logger, long requestId, int domainId);
 
     [LoggerMessage(
         EventId = 393,
         Level = LogLevel.Error,
-        Message = "Conferência da exportação interrompida no domínio {DomainId}: {FailureType}; o pedido segue sem resultado, e o ciclo seguinte recomeça")]
+        Message = "Conferência da exportação interrompida no domínio {DomainId}: {FailureType}; o pedido segue sem resultado; nova tentativa mais tarde, cada uma após espera maior")]
     internal static partial void ReleaseCheckInterrupted(this ILogger logger, int domainId, string failureType);
 
     [LoggerMessage(EventId = 394, Level = LogLevel.Error, Message = "Conferência da exportação: o pedido {RequestId} do domínio {DomainId} não pôde ser conferido, falha {FailureType}")]

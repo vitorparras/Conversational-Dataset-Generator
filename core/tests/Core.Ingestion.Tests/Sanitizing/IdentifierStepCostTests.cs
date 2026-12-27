@@ -79,6 +79,23 @@ public sealed class IdentifierStepCostTests
         Assert.InRange(growth, 0, LinearGrowth);
     }
 
+    /// <summary>The detectors as the audit of residue runs them, over what the steps leave.</summary>
+    [Theory]
+    [InlineData("000.000.000-01 , ", 1_000)]
+    [InlineData("a@b.invalid ", 1_000)]
+    [InlineData("3, ", 5_000)]
+    [InlineData("12 03 ", 3_000)]
+    [InlineData("\u200B", 50_000)]
+    public void LongRunOfResidueIsReadInLinearTime(string unit, int length)
+    {
+        var (shortRun, longRun) = (Run(unit, length), Run(unit, 8 * length));
+
+        var growth = Growth(() => Auditing(shortRun), () => Auditing(longRun));
+
+        Told(growth);
+        Assert.InRange(growth, 0, LinearGrowth);
+    }
+
     [Fact]
     public void QuadraticGrowthFailsAfterTheLastRound()
     {
@@ -219,6 +236,14 @@ public sealed class IdentifierStepCostTests
     {
         var clock = Started();
         _ = new WrittenDateStep(Boundaries).Edits(new StepInput(raw, []));
+        return clock.Elapsed.TotalMilliseconds;
+    }
+
+    /// <summary>One reading of the residue of the text given, in milliseconds.</summary>
+    private static double Auditing(string raw)
+    {
+        var clock = Started();
+        _ = new ResidueForms(Boundaries).Find(raw);
         return clock.Elapsed.TotalMilliseconds;
     }
 

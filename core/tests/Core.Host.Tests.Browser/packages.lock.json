@@ -487,7 +487,11 @@
         }
       },
       "core.export": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Core.Boundary.Contracts": "[0.1.0, )",
+          "Core.Ingestion.Contracts": "[0.1.0, )"
+        }
       },
       "core.host": {
         "type": "Project",
@@ -505,6 +509,7 @@
         "type": "Project",
         "dependencies": {
           "Core.Boundary.Contracts": "[0.1.0, )",
+          "Core.Ingestion.Contracts": "[0.1.0, )",
           "Core.Platform": "[0.1.0, )"
         }
       },

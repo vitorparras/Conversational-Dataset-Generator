@@ -1,6 +1,7 @@
 using System.Globalization;
 using Core.Export;
 using Core.Host.Releasing;
+using Core.Ingestion.Contracts.Sanitizing;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Arbitrating;
 using Core.Persistence.Content.Exporting;
@@ -249,6 +250,17 @@ public sealed class ExportReadingTests
     }
 
     [DatabaseFact]
+    public async Task StepWithoutACaseRefusesTheRequest()
+    {
+        await using var ready = await CreateAsync();
+        var campaign = await ReadyAsync(ready);
+
+        var selection = await SelectedAsync(ready, campaign, steps: [SanitizationCases.All[0].Step, "zqx_nova"]);
+
+        Assert.Equal(ExportRefusalKind.StepWithoutACase, Assert.Single(selection.Refusals).Kind);
+    }
+
+    [DatabaseFact]
     public async Task VersionWithoutItsTextRefusesTheRequest()
     {
         await using var ready = await MeasurementCase.CreateAsync();
@@ -359,6 +371,6 @@ public sealed class ExportReadingTests
     private static async Task<ExportFacts> SelectionFactsAsync(MeasurementCase ready, long campaign) =>
         Assert.IsType<ExportFacts>(await ExportReading.ReadAsync(ready.World.Content.DataSource, 1, campaign, Token));
 
-    private static async Task<ExportSelection> SelectedAsync(MeasurementCase ready, long campaign, ExportFloors? floors = null, ExportRequest? request = null, ShiftStanding shift = ShiftStanding.Kept) => ExportRule.Of(
-        ReleaseStanding.Of(await SelectionFactsAsync(ready, campaign), shift), request ?? new ExportRequest(TestConditions.Strictest, LeavesOut: false), TestConditions.Known.Names, floors ?? Enough);
+    private static async Task<ExportSelection> SelectedAsync(MeasurementCase ready, long campaign, ExportFloors? floors = null, ExportRequest? request = null, ShiftStanding shift = ShiftStanding.Kept, params string[] steps) => ExportRule.Of(
+        ReleaseStanding.Of(await SelectionFactsAsync(ready, campaign), shift, steps), request ?? new ExportRequest(TestConditions.Strictest, LeavesOut: false), TestConditions.Known.Names, floors ?? Enough);
 }

@@ -49,12 +49,14 @@ public sealed class SanitizationCasesTests
     {
         var raw = string.Join('\n', SanitizationCases.All.Select(one => one.Raw));
 
-        Assert.All(Regex.Matches(raw, @"\S+@\S+").Select(found => found.Value), address => Assert.EndsWith("@exemplo.invalid.", address, StringComparison.Ordinal));
-        Assert.All(Regex.Matches(raw, @"\((\d\d)\) ?\d").Select(found => found.Groups[1].Value), area => Assert.Equal("00", area));
+        Assert.All(Found(raw, @"\S+@\S+").Select(found => found.Value), address => Assert.EndsWith("@exemplo.invalid.", address, StringComparison.Ordinal));
+        Assert.All(Found(raw, @"\((\d\d)\) ?\d").Select(found => found.Groups[1].Value), area => Assert.Equal("00", area));
         Assert.All(
-            Regex.Matches(raw, @"\d{3}\.\d{3}\.\d{3}-\d{2}").Select(found => found.Value.Where(char.IsAsciiDigit).Select(digit => digit - '0').ToArray()),
+            Found(raw, @"\d{3}\.\d{3}\.\d{3}-\d{2}").Select(found => found.Value.Where(char.IsAsciiDigit).Select(digit => digit - '0').ToArray()),
             digits => Assert.False(CheckOf(digits[..9]) == digits[9] && CheckOf(digits[..10]) == digits[10]));
     }
+
+    private static MatchCollection Found(string text, string pattern) => Regex.Matches(text, pattern, RegexOptions.None, TimeSpan.FromSeconds(1));
 
     private static int CheckOf(int[] body) => body.Select((digit, at) => digit * (body.Length + 1 - at)).Sum() * 10 % 11 % 10;
 

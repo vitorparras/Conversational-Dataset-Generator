@@ -28,6 +28,8 @@ internal sealed class ReleaseSelections
     /// <summary>The selection; null when the domain has no campaign with that number. Who asks has to be judged before.</summary>
     internal async Task<ExportSelection?> OfAsync(int domainId, long campaign, ExportRequest request, CancellationToken cancellationToken) =>
         await ExportReading.ReadAsync(source, domainId, campaign, cancellationToken).ConfigureAwait(false) is { } facts
-            ? ExportRule.Of(ReleaseStanding.Of(facts, await shifts.OfAsync(domainId, cancellationToken).ConfigureAwait(false)), request, conditions, floors(facts.Domain))
+            ? ExportRule.Of(
+                ReleaseStanding.Of(facts, await shifts.OfAsync(domainId, cancellationToken).ConfigureAwait(false), CompositionRoot.StepsOf().Order.Select(step => step.Name)),
+                request, conditions, floors(facts.Domain))
             : null;
 }

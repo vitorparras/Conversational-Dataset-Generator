@@ -60,7 +60,9 @@ refaz as métricas publicadas ([0015](../decisoes/0015-versionamento-e-compatibi
 [requisito 016](../requisitos/016-metricas-recalculaveis.md)). Então o artefato carrega a taxonomia
 inteira, com a definição de cada categoria em vez de um ponteiro para ela, as anotações individuais
 distinguíveis por anotador pseudonimizado com a arbitragem marcada como tal, e as versões sob as
-quais foi produzido. Métrica que o artefato não sustente não é publicada.
+quais foi produzido. As medidas são calculadas a partir desses arquivos já escritos, com as contas
+do `Core.Agreement`, o único projeto que o `Core.Export` usa. A que eles não sustentam é nomeada no
+manifesto ([0105](../decisoes/0105-medidas-do-conjunto-exportado.md)).
 
 Os arquivos, os campos e a conferência estão na
 [065](../operacao/065-formato-cdg-dataset-1.md). Do sistema não sai instante nenhum

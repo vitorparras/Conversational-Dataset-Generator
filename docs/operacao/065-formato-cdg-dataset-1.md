@@ -64,7 +64,8 @@ sem conversa entra na ordem pelo próprio código.
   **itens_lidos** e, em **vizinho_lido**, se leu algum item fora desse intervalo; é nulo
   quando a leitura é do material inteiro.
 
-Apoio e escopo omitem o código de item que não está em arquivo nenhum.
+Apoio e escopo omitem o código de item que não está em arquivo nenhum. A leitura de uma conversa em
+que nenhum item sai fica fora do conjunto, e nenhum arquivo a conta.
 
 ## As arbitragens
 
@@ -98,7 +99,9 @@ As **regras** são as declaradas antes da primeira leitura:
 | **com_sugestao** | Se a ferramenta sugere categorias |
 
 Em **pessoas**, **codigo** é o de cada uma e **saiu** diz se ela deixou a campanha. Em **itens**,
-cada **codigo** sorteado traz **ja_lido_por**, com quem já o tinha lido, e **conteudo_repetido**.
+cada **codigo** sorteado traz **ja_lido_por**, com quem já o tinha lido, e **conteudo_repetido**,
+verdadeiro quando outro item da campanha tem o mesmo conteúdo. O outro pode ter ficado fora: então
+**repete** é nulo, e o par não aparece no conjunto.
 
 Os **sorteios** vêm na ordem em que aconteceram, e cada um tem a **semente**, o **tipo**,
 **refaz_so_com_o_arquivo** e, quando este é falso, o **motivo**:
@@ -139,6 +142,10 @@ exemplo que apareceu no material não sai: a categoria fica com as listas de exe
 | **marca** | O que distingue esta entrega |
 | **topo_da_cadeia** | A **sequencia** e o **resumo** do último evento da custódia, sem o instante |
 | **selo** | A situação da proteção da cadeia, em palavras |
+
+Um item conta em **itens_sem_modelo_declarado** quando não há versão gravada, e também quando a
+versão antiga dele tinha um hífen depois do número, como `nome-3.8.0-dev1`: a passagem para a forma
+`nome@versão` não separa o nome dela, e a deixa sem valor.
 
 **Um conjunto contém o outro** quando três coisas valem:
 

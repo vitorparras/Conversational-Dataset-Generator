@@ -96,6 +96,7 @@ public sealed class ItemGroupTests
     [InlineData("RAISE EXCEPTION 'zqx' USING ERRCODE = '40001'")]
     [InlineData("RAISE EXCEPTION 'zqx' USING ERRCODE = '40P01'")]
     [InlineData(ChainTaken)]
+    [InlineData("RAISE EXCEPTION 'zqx' USING ERRCODE = '23505', CONSTRAINT = 'custody_event_pkey'")]
     public async Task CommitRefusedAfterAConflictTellsThatItKnowsNoItem(string conflict)
     {
         await using var world = await IngestionWorld.CreateAsync();

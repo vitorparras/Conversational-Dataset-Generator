@@ -13,7 +13,7 @@ public sealed class ReleaseCheckNoteRenderTests
     [Theory]
     [InlineData(null, "Conferindo", "Atualize a página para ver o resultado.")]
     [InlineData(ExportCheckOutcome.Clear, "Nada que a produção barre", null)]
-    [InlineData(ExportCheckOutcome.Changed, "O conjunto mudou", "Já não é o que foi pedido. Peça de novo.")]
+    [InlineData(ExportCheckOutcome.Changed, "O conjunto mudou", "Já não é o que foi pedido, ou algo passou a impedir. O pedido novo mostra o que resolver antes.")]
     [InlineData(ExportCheckOutcome.Unread, "Não pôde ser conferido", "Peça de novo. Se repetir, fale com a Administração técnica.")]
     public async Task EachResultHasItsWordsAndWhatToDo(ExportCheckOutcome? outcome, string state, string? next)
     {

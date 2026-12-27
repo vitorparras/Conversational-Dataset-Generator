@@ -61,4 +61,5 @@ pseudonimizado continua sob custódia e sob controle de acesso, e é a exportaç
 
 Data e hora absolutas de cada mensagem ficam no acervo, porque a cronologia é parte do que está sob
 custódia. O que sai leva as datas deslocadas por uma mesma quantidade em cada acervo, que preserva
-os intervalos e perde a ancoragem ([0020](../decisoes/0020-exportacao-desloca-datas.md)).
+os intervalos e perde a ancoragem ([0020](../decisoes/0020-exportacao-desloca-datas.md)). A
+quantidade é sorteada uma vez, na partida do servidor, e sem ela guardada o acervo não é exportado.

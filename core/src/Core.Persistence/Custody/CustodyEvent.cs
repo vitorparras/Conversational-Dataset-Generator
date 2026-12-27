@@ -741,6 +741,14 @@ public sealed record CustodyEvent
         return new CustodyEvent(CustodyAuthor.System, new CustodyItem(CustodyItemKind.LanguageService, attempt), step, CustodyReason.AdministrativeAct);
     }
 
+    /// <summary>The event of the shift of the dates drawn for a domain, written by the system in the transaction that keeps it. It says nothing of the shift.</summary>
+    /// <param name="domainId">The domain the shift was drawn for.</param>
+    public static CustodyEvent DateShiftDrawn(int domainId)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(domainId);
+        return new CustodyEvent(CustodyAuthor.System, new CustodyItem(CustodyItemKind.Domain, domainId), CustodyStep.DateShiftDrawn, CustodyReason.AdministrativeAct);
+    }
+
     private static CustodyEvent AboutCampaign(long personId, long campaignId, CustodyStep step) =>
         new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Campaign, campaignId), step, CustodyReason.AdministrativeAct);
 

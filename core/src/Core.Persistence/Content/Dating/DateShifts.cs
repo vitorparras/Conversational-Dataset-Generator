@@ -1,8 +1,9 @@
 using Core.Ingestion.Contracts.Dating;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Sealing;
+using Core.Persistence.Content.Writing;
 using Core.Persistence.Custody;
-using Core.Persistence.Custody.Chain;
+using Core.Persistence.Custody.Chain.Append;
 using Core.Platform.Keys;
 using Npgsql;
 
@@ -14,6 +15,9 @@ namespace Core.Persistence.Content.Dating;
 /// </summary>
 public sealed class DateShifts
 {
+    // Another writer of the chain is a passing conflict, and the whole draw is tried again after it.
+    private static readonly RetryPlan Conflicts = RetryPlan.OfTheChain();
+
     private readonly NpgsqlDataSource dataSource;
     private readonly ProtectedContent protectedContent;
 
@@ -30,12 +34,46 @@ public sealed class DateShifts
 
     /// <summary>
     /// The shift of the domain, drawn and kept the first time and read every time after; when two draw at once the second loses to the first and reads it. A row that does not open
-    /// answers the loss, and nothing is drawn over it.
+    /// answers the loss, and nothing is drawn over it. The draw that is kept leaves an event in the chain, in the same transaction.
     /// </summary>
     /// <param name="actor">Who the shift is established for.</param>
     /// <param name="domainId">The domain whose shift it is.</param>
     /// <param name="cancellationToken">Cancels the reading and the keeping.</param>
+    /// <exception cref="InvalidOperationException">The chain did not take the event; nothing was kept.</exception>
     public async Task<DateShiftReading> EstablishAsync(ContentActor actor, int domainId, CancellationToken cancellationToken)
+    {
+        var (reading, refused) = await ConflictRetry.RunAsync(OnceAsync, tried => tried.Refused is { } conflict && WriteRefusals.Conflicts(conflict), Conflicts, cancellationToken)
+            .ConfigureAwait(false);
+        return reading ?? throw WriteRefusals.Of(refused!) ?? new InvalidOperationException("The shift of the dates could not be kept.", refused);
+
+        async Task<(DateShiftReading? Reading, PostgresException? Refused)> OnceAsync()
+        {
+            try
+            {
+                return (await EstablishingAsync(actor, domainId, cancellationToken).ConfigureAwait(false), null);
+            }
+            catch (PostgresException conflict) when (WriteRefusals.Conflicts(conflict) || WriteRefusals.Of(conflict) is not null)
+            {
+                return (null, conflict);
+            }
+        }
+    }
+
+    /// <summary>The shift the domain holds, or its loss, without ever drawing one; null when it holds none.</summary>
+    /// <param name="actor">Who the shift is read for.</param>
+    /// <param name="domainId">The domain whose shift it is.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public async Task<DateShiftReading?> ReadAsync(ContentActor actor, int domainId, CancellationToken cancellationToken)
+    {
+        var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            var stored = await StoredAsync(transaction, domainId, cancellationToken).ConfigureAwait(false);
+            return stored.Held ? DateShiftRule.Establish(stored) : null;
+        }
+    }
+
+    private async Task<DateShiftReading> EstablishingAsync(ContentActor actor, int domainId, CancellationToken cancellationToken)
     {
         var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
@@ -55,14 +93,9 @@ public sealed class DateShifts
     private async Task KeepAsync(ContentTransaction transaction, int domainId, DateShift drawn, CancellationToken cancellationToken)
     {
         using var sealing = protectedContent.Begin(ContentColumns.DateShiftKey, domainId);
-        try
+        if (await DateShiftStatements.InsertAsync(transaction, domainId, sealing.Seal(ContentColumns.DateShift, drawn.Stored), sealing.Stored, cancellationToken).ConfigureAwait(false))
         {
-            await DateShiftStatements.InsertAsync(transaction, domainId, sealing.Seal(ContentColumns.DateShift, drawn.Stored), sealing.Stored, cancellationToken)
-                .ConfigureAwait(false);
-        }
-        catch (PostgresException refused) when (refused.SqlState == CustodyStatements.ChainBrokenSqlState)
-        {
-            throw new CustodyChainBrokenException();
+            _ = await CustodyAppend.AppendOrRefuseAsync(transaction.AsCustodyScope(), CustodyEvent.DateShiftDrawn(domainId), cancellationToken).ConfigureAwait(false);
         }
     }
 

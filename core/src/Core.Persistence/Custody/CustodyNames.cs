@@ -116,6 +116,7 @@ internal static class CustodyNames
         [CustodyStep.OpinionIssued] = "opinion_issued",
         [CustodyStep.LanguageServiceRestarted] = "language_service_restarted",
         [CustodyStep.LanguageServiceNotRestarted] = "language_service_not_restarted",
+        [CustodyStep.DateShiftDrawn] = "date_shift_drawn",
     }.ToFrozenDictionary();
 
     private static readonly FrozenDictionary<CustodyReason, string> Reasons = new Dictionary<CustodyReason, string>

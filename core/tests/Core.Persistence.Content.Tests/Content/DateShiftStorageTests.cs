@@ -18,6 +18,7 @@ namespace Core.Persistence.Tests.Content;
 public sealed class DateShiftStorageTests
 {
     private const string Rows = "SELECT count(*) FROM content.date_shift";
+    private const string Draws = "SELECT count(*) FROM public.custody_event WHERE step = 'date_shift_drawn'";
     private const string Wrapped = "SELECT dek_wrapped FROM content.date_shift";
     private const string WaitingToInsert = "SELECT count(*) FROM pg_stat_activity WHERE datname = @database AND wait_event_type = 'Lock' AND query LIKE 'INSERT INTO content.date_shift%'";
 
@@ -73,6 +74,7 @@ public sealed class DateShiftStorageTests
 
             var kept = await second.WaitAsync(TimeSpan.FromSeconds(30), Token);
             Assert.Equal((DateShiftOutcome.Kept, -1234, 1L), (kept.Outcome, kept.Shift?.Days, (long)(await world.OwnerInDomainAsync(1, Rows))!));
+            Assert.Equal(0L, await world.OwnerInDomainAsync(1, Draws)); // The first was written straight in the table, and the second, which lost, says no draw of its own.
         }
     }
 
@@ -151,6 +153,23 @@ public sealed class DateShiftStorageTests
         Assert.Equal(
             (DateShiftOutcome.Lost, null, 1L, drawn.Shift!.Days),
             (lost.Outcome, lost.Shift, (long)(await world.OwnerInDomainAsync(1, Rows))!, (await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Token)).Shift?.Days));
+    }
+
+    [DatabaseFact]
+    public async Task ReadingNeverDrawsAndTellsNoneFromKeptAndFromLost()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        using var withoutTheLabel = SyntheticCustody.Holding(ContentWorld.Labels.Where(label => !label.StartsWith("deslocamento-datas/", StringComparison.Ordinal)));
+
+        var none = await world.DateShifts.ReadAsync(ContentActor.Of(SystemWork.Assignment), 1, Token);
+        var rows = (long)(await world.OwnerInDomainAsync(1, Rows))!;
+        var drawn = await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.Taxonomy), 1, Token);
+        var kept = await world.DateShifts.ReadAsync(ContentActor.Of(SystemWork.Assignment), 1, Token);
+        var lost = await new DateShifts(world.DataSource, withoutTheLabel.Content).ReadAsync(ContentActor.Of(SystemWork.Assignment), 1, Token);
+
+        Assert.Equal((null, 0L), (none, rows));
+        Assert.Equal((DateShiftOutcome.Kept, drawn.Shift!.Days), (kept?.Outcome, kept?.Shift?.Days));
+        Assert.Equal((DateShiftOutcome.Lost, null), (lost?.Outcome, lost?.Shift));
     }
 
     private static string Hex(string text) => Convert.ToHexStringLower(Encoding.UTF8.GetBytes(text));

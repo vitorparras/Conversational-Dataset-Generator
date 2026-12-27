@@ -144,6 +144,14 @@ quando cada leitura entrava sozinha na cadeia; hoje entram juntas, até 500 iten
 Partir de novo com a versão em uso não confere nada, e o domínio que nunca trocou de versão não
 paga esse tempo. O material que outro processo do núcleo grava durante a partida não é visto.
 
+## Versão guardada sem o texto
+
+Versão gravada antes de o banco guardar o arquivo fica sem o texto até uma partida carregar o
+arquivo dela. A exportação de campanha feita nessa versão é recusada, porque o texto acompanha o
+conjunto. Ponha de volta na pasta o arquivo daquela versão, sem mudar nada nele, e reinicie: a
+partida confere o resumo e completa a linha. Depois de exportar, volte o arquivo em uso e reinicie
+de novo. Com campanha aberta em outra versão, a partida recusa a troca: espere a campanha encerrar.
+
 ## O que a partida recusa
 
 A partida para, e a recusa nomeia o domínio, o arquivo e o defeito, quando:
@@ -179,5 +187,6 @@ Até a #1396, valores e motivos eram textos soltos, e o eixo não tinha `label`.
 formato pelo caminho, como `$.axes[0].values[0]`. Para atualizar, escreva os rótulos, mantenha os
 identificadores e declare versão nova em `version`. A versão já gravada continua como está, e as
 anotações feitas com ela também. Dela o banco tem só os identificadores: como o arquivo já não é
-lido, o texto dele não entra. Se o domínio já tem anotação, leia antes o limite descrito na
+lido, o texto dele não entra, e a exportação de campanha feita nela é recusada. Se o domínio já tem
+anotação, leia antes o limite descrito na
 [060](060-configuracao-do-nucleo.md).

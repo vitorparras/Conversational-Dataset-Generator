@@ -24,6 +24,9 @@ public enum ExportRefusalKind
     /// <summary>The readings were made under more than one version; the names are the versions, and the details the categories that keep them from being put together.</summary>
     MixedVersions,
 
+    /// <summary>The version of the campaign, which the name is, is kept without its text, and the file carries it.</summary>
+    VersionWithoutText,
+
     /// <summary>There is material stricter than what the contract covers; the names are its conditions.</summary>
     ConditionNotCovered,
 
@@ -38,4 +41,13 @@ public enum ExportRefusalKind
 
     /// <summary>The largest category is more times the smallest than the domain accepts.</summary>
     TooUneven,
+
+    /// <summary>The domain holds no shift of the dates yet: the start of the server draws it, never the export.</summary>
+    ShiftNotDrawn,
+
+    /// <summary>The domain holds a shift of the dates that does not open, and no other takes its place.</summary>
+    ShiftLost,
+
+    /// <summary>The master key was not read, so the shift of the dates could not be opened now.</summary>
+    ShiftUnread,
 }

@@ -23,7 +23,27 @@ finalidades no arquivo de custódia antes do registro no banco, e a
 4. **Rode o comando de novo.** Numa transação serializável, ele grava o domínio com esse id, as
    três linhas de `public.derivation_label` e o evento da criação na cadeia; se qualquer uma das
    gravações falhar, nenhuma fica. Sai com 0 e diz o id e a sequência do evento.
-5. **Reinicie o servidor**, que lê os rótulos e a taxonomia só na partida.
+5. **Reinicie o servidor**, que lê os rótulos e a taxonomia só na partida. A mesma partida sorteia o
+   deslocamento das datas do domínio, uma única vez. Sem ela, a exportação do domínio é recusada.
+
+## O deslocamento das datas
+
+Em toda partida, o servidor procura os domínios sem deslocamento e sorteia um para cada. O sorteio
+que grava deixa na cadeia de custódia um evento do sistema sobre o domínio, sem o valor; se a cadeia
+não aceita o evento, o deslocamento também não é gravado. O deslocamento sorteado antes da migração
+`202612262300-date-shift-drawn-event` fica sem evento, e nenhum é acrescentado depois.
+
+O que já está guardado não muda, e o que não abre continua como está: nenhum outro é sorteado no
+lugar. A falha não impede o servidor de subir. Ela vai ao log com o número do domínio, sem valor nem
+data, e a exportação daquele domínio segue recusada:
+
+- **"a partida não o garantiu no domínio"**: falta o rótulo `deslocamento-datas/<id>/v<n>`, a
+  cadeia de custódia está quebrada ou o banco falhou, conforme o tipo da falha. Domínio anterior ao
+  deslocamento ganha o rótulo na [rotação da chave](003-rotacao-da-chave.md). Corrija e reinicie;
+- **"está guardado e não abre"**: confira se os arquivos de rótulos e de épocas são os desta
+  instalação;
+- **"a chave mestra não foi lida"** ou **"os domínios não foram lidos"**: confira o arquivo da chave
+  ou o banco, e reinicie.
 
 ## Códigos de saída
 

@@ -21,13 +21,14 @@ internal static class ExportCase
         Current, OpinionStanding.Ready, [Item("ZQX4", CategoryB), Item("ZQX2", CategoryA), Item("ZQX3", CategoryB), Item("ZQX1", CategoryA)])
     {
         Versions = [VersionOf(Current)],
+        Shift = ShiftStanding.Kept,
     };
 
     internal static ExportItem Item(string code, params string[] categories) =>
         new(code, Open) { TextDigest = $"texto-{code}", ReadingsDigest = $"leituras-{code}", Categories = categories, Labels = [.. categories, "zqx-eixo/alto"] };
 
     internal static ExportVersion VersionOf(string name, string? digestOfB = "bb") =>
-        new(name, [new(CategoryA, "aa"), new(CategoryB, digestOfB)], ["zqx-eixo/baixo", "zqx-eixo/alto"]);
+        new(name, [new(CategoryA, "aa"), new(CategoryB, digestOfB)], ["zqx-eixo/baixo", "zqx-eixo/alto"]) { HasText = true };
 
     /// <summary>The standing with the item at the place given changed.</summary>
     internal static ExportStanding With(int place, Func<ExportItem, ExportItem> change) =>

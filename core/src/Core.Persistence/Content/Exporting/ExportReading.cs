@@ -52,7 +52,7 @@ public static class ExportReading
 
         // A category inside another is kept with the one above it, and an annotation names it alone.
         var categories = LinesOf(row, 1).Select(entry => entry[(entry.LastIndexOf('/') + 1)..]);
-        return new ExportedVersion(row.GetString(0), [.. categories.Select(category => KeyValuePair.Create(category, digests.GetValueOrDefault(category)))], LinesOf(row, 3));
+        return new ExportedVersion(row.GetString(0), [.. categories.Select(category => KeyValuePair.Create(category, digests.GetValueOrDefault(category)))], LinesOf(row, 3)) { HasText = row.GetBoolean(4) };
     }
 
     private static ExportedItem ItemOf(NpgsqlDataReader row, StandingItem standing) => new(standing, row.GetString(1), row.GetString(2))

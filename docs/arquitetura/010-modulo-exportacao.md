@@ -34,11 +34,14 @@ produz dataset válido e errado, indistinguível de um correto pela aparência d
 
 O recorte é sempre uma campanha inteira, e a conta para na primeira etapa que reprova: parecer
 ausente, de outro conjunto ou que não diz pronto; relato aberto ou texto retido; rótulo fora da
-versão ou leituras de versões diferentes, com o nome de cada um. Só então vêm, juntas, a condição
+versão ou leituras de versões diferentes, com o nome de cada um; versão da campanha guardada sem o
+texto dela ([064](../operacao/064-arquivo-da-taxonomia.md)). Só então vêm, juntas, a condição
 de uso e os limites de suficiência que o domínio declara
 ([060](../operacao/060-configuracao-do-nucleo.md)), cada recusa com o valor medido. A condição do
 conjunto é a mais restrita entre as do que sai, e material mais restrito do que o contrato cobre
-recusa o todo ou, a pedido, fica fora e é contado. Item esvaziado ou que ninguém pôde decidir fica
+recusa o todo ou, a pedido, fica fora e é contado. Por último vem o deslocamento das datas do
+domínio, com três recusas diferentes: ainda não sorteado, guardado mas que não abre, e não lido por
+falta da chave mestra. A exportação nunca sorteia. Item esvaziado ou que ninguém pôde decidir fica
 fora com o motivo contado, e item com duas categorias conta nas duas. As leituras do não
 decidível saem à parte, sem o texto, então a condição dele também conta; do esvaziado nada sai.
 O resumo do recorte muda com qualquer texto, leitura, condição, versão ou limite do que sairia,

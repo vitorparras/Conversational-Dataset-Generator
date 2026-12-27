@@ -12,10 +12,14 @@ namespace Core.Persistence.ServerGuarantees;
 /// </summary>
 internal static class TextFreeReads
 {
-    /// <summary>What hides what a query takes: a comment, a quoted name, every column at once, columns given other names, a view, or a function that is not one of the server's own.</summary>
+    /// <summary>The words that open a parenthesis with nothing hidden behind it; a function whose name is not one of them may read the table itself.</summary>
+    private const string Opening =
+        "AND|ANY|ARRAY|AS|COALESCE|CONFLICT|EXISTS|EXTRACT|FILTER|IN|JOIN|LATERAL|NOT|NULLIF|OVER|count|greatest|max|split_part|unnest";
+
+    /// <summary>What hides what a query takes: a comment, a quoted name, every column at once, a join or columns given another name, a view, or a function that is not one of the server's own.</summary>
     private const string Unread =
-        @"--|/\*|""|(?<!\()\*|\b(?:NATURAL|TABLE|select|from|as)\b|\bpublic\.(?!custody_event\b)|(?<!INTO )\b(?!pg_catalog\.)\w+\.\w+\s*\("
-        + @"|(?<![\w.])(?<!AS )(?!(?:count|max|coalesce|greatest|split_part|unnest)\b)[a-z_]\w*\s*\(|\bcontent\.\w+\s+(?:AS\s+)?[a-z]\w*\s*\(";
+        @"--|""|(?<!\()\*|\b(?:NATURAL|TABLE)\b|_to_xml|\bpublic\.(?!custody_event\b)|\((?!\s*SELECT\b)[^()]*\bJOIN\b|\bcontent\.\w+\s+AS\s+\w+\s*\("
+        + @"|(?<!INTO )\b(?!pg_catalog\.)\w+\.\w+\s*\(|(?<![\w.])(?<!AS )(?!(?:" + Opening + @")\b)[^\W\d]\w*\s*\(";
 
     private static readonly Regex Hidden = Of(Unread);
 
@@ -38,10 +42,10 @@ internal static class TextFreeReads
     internal static bool TakesNoText(string table, string query)
     {
         var texts = string.Join('|', ContentColumns.Protected.Where(column => column.Table == table && !IsKey(column)).Select(column => column.Name));
-        var source = Of($@"\bcontent\.{table}\b(?:\s+(?:AS\s+)?(?<alias>[a-z]\w*))?");
+        var source = Of($@"\bcontent\.{table}\b(?:\s+(?:AS\s+)?(?!(?:WHERE|UNION)\b)(?<alias>[^\W\d]\w*))?");
 
         // The columns of the list are stored sealed, so the digest is of the sealed value, and no guess of the text can be tried against it.
-        var digest = Of($@"\bpg_catalog\.sha256\(pg_catalog\.convert_to\((?:COALESCE\((?:\w+\.)?(?:{texts})::text, ''\)|(?:\w+\.)?(?:{texts})::text), 'UTF8'\)\)");
+        var digest = Of($@"\bpg_catalog\.sha256\(pg_catalog\.convert_to\((?:COALESCE\(\w+\.(?:{texts})::text, ''\)|\w+\.(?:{texts})::text), 'UTF8'\)\)");
         var rest = digest.Replace(query, string.Empty);
         return source.IsMatch(rest)
             && !Hidden.IsMatch(rest)
@@ -52,13 +56,16 @@ internal static class TextFreeReads
 
     /// <summary>Whether every use of the alias names a column kept in clear or a key; the alias alone is the whole row.</summary>
     private static bool TakesOnlyClearColumns(string table, string alias, string query) =>
-        Of($@"(?<![\w.@$]){alias}\b(?:\.(?<column>\w+))?").Matches(query).Select(match => match.Groups["column"].Value)
-            .All(name => ContentColumns.Clear.Any(column => column.Table == table && column.Name == name)
-                || ContentColumns.Protected.Any(column => column.Table == table && IsKey(column) && column.Name == name));
+        Of($@"\b{alias}\b(?:\.(?<column>\w+))?").Matches(query).Select(match => match.Groups["column"].Value)
+            .All(name => ContentColumns.Clear.Any(column => column.Table == table && Same(column.Name, name))
+                || ContentColumns.Protected.Any(column => column.Table == table && IsKey(column) && Same(column.Name, name)));
 
     private static bool IsKey(ProtectedColumn column) => column.Name == ContentColumns.ItemKey.Name;
 
+    private static bool Same(string column, string name) => string.Equals(column, name, StringComparison.OrdinalIgnoreCase);
+
     private static string Unnamed(string statement) => Parameter.Replace(statement, "$$");
 
-    private static Regex Of(string pattern) => new(pattern, RegexOptions.CultureInvariant, Regex.InfiniteMatchTimeout);
+    // The server reads a name in any case as the same name.
+    private static Regex Of(string pattern) => new(pattern, RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, Regex.InfiniteMatchTimeout);
 }

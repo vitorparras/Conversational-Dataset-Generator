@@ -102,7 +102,7 @@ public sealed class ContentAuditFidelityTests
     }
 
     [DatabaseFact]
-    public async Task QueriesOfTheExportThatOpenNoTextAskForNoEventInTheLogOfTheServer()
+    public async Task QueriesOfTheExportThatOpenNoTextAreNoDifferenceAndAReadWithNoEventBesideThemIsOne()
     {
         var from = DateTimeOffset.UtcNow.AddMinutes(-1);
         var token = TestContext.Current.CancellationToken;
@@ -111,26 +111,12 @@ public sealed class ContentAuditFidelityTests
         await RunTheTextFreeQueriesOfTheExportAsync(world, item);
         _ = await world.Reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.RawText, 1, item), token);
 
-        var differences = await AuditFidelity.DifferencesAsync(world.DataSource, from);
-
-        Assert.DoesNotContain(differences, difference => difference.Role == "app");
-    }
-
-    [DatabaseFact]
-    public async Task ReadWithNoEventBesideTheQueriesOfTheExportThatOpenNoTextIsStillADifference()
-    {
-        var from = DateTimeOffset.UtcNow.AddMinutes(-1);
-        var token = TestContext.Current.CancellationToken;
-        await using var world = await FidelityWorld.CreateAsync();
-        var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("texto bruto sintetico zqx"), token);
-        await RunTheTextFreeQueriesOfTheExportAsync(world, item);
+        var before = await AuditFidelity.DifferencesAsync(world.DataSource, from);
         _ = await world.InDomainAsync(1, "SELECT raw_text FROM content.item_text WHERE id = @id", ("id", item));
-        await RunTheTextFreeQueriesOfTheExportAsync(world, item);
-        _ = await world.Reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.RawText, 1, item), token);
+        var after = await AuditFidelity.DifferencesAsync(world.DataSource, from);
 
-        var differences = await AuditFidelity.DifferencesAsync(world.DataSource, from);
-
-        var difference = Assert.Single(differences, found => found.Role == "app");
+        Assert.DoesNotContain(before, difference => difference.Role == "app");
+        var difference = Assert.Single(after, found => found.Role == "app");
         Assert.Equal(("content.item_text", 2, 1, null), (difference.Table, difference.Seen, difference.Recorded, difference.KnownGap));
     }
 

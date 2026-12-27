@@ -65,6 +65,17 @@ public sealed class ServerAuditLogTests : IDisposable
     }
 
     [Fact]
+    public async Task LineThatEndsBeforeTheStatementIsNotMarkedAsFreeOfText()
+    {
+        var line = ServerLogFolder.AuditLine(Noon, "app", "SELECT", "content.item_text").Replace(",SELECT 1,<not logged>", string.Empty, StringComparison.Ordinal);
+        _ = folder.Write("postgresql-a.csv", Noon, line);
+
+        var entry = Assert.Single(await ReadAsync(Noon, Noon.AddHours(1)));
+
+        Assert.Equal(("content.item_text", false), (entry.ObjectName, entry.TextFree));
+    }
+
+    [Fact]
     public async Task LineThatNamesNoObjectHasNoneAndLinesThatAreNotAuditAreLeftOut()
     {
         var other = ServerLogFolder.AuditLine(Noon, "app", "INSERT", null).Replace("AUDIT: SESSION,1,1,WRITE,INSERT,,,SELECT 1,<not logged>", "connection authorized", StringComparison.Ordinal);

@@ -1,0 +1,102 @@
+using System.Text.Json.Nodes;
+using Core.Export.Writing;
+using static Core.Export.Tests.Writing.DatasetCase;
+
+namespace Core.Export.Tests.Writing;
+
+/// <summary>What the set declares of itself.</summary>
+public sealed class DatasetManifestTests
+{
+    [Fact]
+    public void ManifestSaysWhatTheDigestCovers()
+    {
+        var digest = Read(Content)["resumo"]!;
+
+        Assert.Equal(DigestOf(Content), (string?)digest["valor"]);
+        Assert.Equal(DatasetWriter.Of(Content).Select(file => file.Name).Order(StringComparer.Ordinal), Texts(digest["cobre"]!.AsArray()));
+        Assert.Equal(["manifesto.json", "o arquivo ZIP"], Texts(digest["nao_cobre"]!.AsArray()));
+        Assert.Equal("sha256sum -c RESUMOS", (string?)digest["como_conferir"]);
+    }
+
+    [Fact]
+    public void TwoDeliveriesDifferOnlyInWhatTheManifestNames()
+    {
+        var one = Read(Content);
+        var other = Read(Content, delivery: new DatasetDelivery("zqx-marca-2", 42, "bb22"));
+
+        var different = one.Where(field => !JsonNode.DeepEquals(field.Value, other[field.Key])).Select(field => field.Key);
+
+        Assert.Equal(Texts(one["varia_por_entrega"]!.AsArray()), different);
+        Assert.Equal(["marca", "topo_da_cadeia"], different);
+    }
+
+    [Fact]
+    public void ManifestAnswersWhetherOneContainsTheOther()
+    {
+        var part = Read(Content);
+        var whole = Read(Whole, Cut with { Request = new ExportRequest("zqx_restrita", LeavesOut: false) });
+        var another = Read(Whole with { Campaign = Whole.Campaign with { Seed = "5eed01" } }, Cut with { Request = new ExportRequest("zqx_restrita", LeavesOut: false) });
+
+        Assert.True(Contains(whole, part));
+        Assert.False(Contains(part, whole));
+        Assert.False(Contains(another, part));
+    }
+
+    [Fact]
+    public void ManifestDeclaresTheCutTheCountsAndTheVersions()
+    {
+        var manifest = Read(Content);
+
+        Assert.Equal("cdg-dataset/1", (string?)manifest["esquema"]);
+        Assert.Equal(("zqx-dominio", "ensaio-1"), ((string?)manifest["recorte"]!["dominio"], (string?)manifest["recorte"]!["taxonomia"]));
+        Assert.Equal(
+            """{"total":3,"conteudos_distintos":2,"por_forma":[{"forma":"conversation","itens":3}],"por_categoria":[{"categoria":"zqx-cat-a","itens":2},{"categoria":"zqx-cat-b","itens":2}],"soma_das_categorias_excede_o_total":true}""",
+            manifest["itens"]!.ToJsonString());
+        Assert.Equal("""{"nucleo":"9.9.9","sanitizacao":["7"],"modelo":["zqx@1.0"],"itens_sem_modelo_declarado":1}""", manifest["versoes"]!.ToJsonString());
+        Assert.Equal(
+            """{"itens":{"minimo":3,"medido":3},"itens_por_categoria":{"minimo":1,"medido":2},"razao_entre_a_maior_e_a_menor":{"maximo":4,"medido":1}}""",
+            manifest["suficiencia"]!.ToJsonString());
+        Assert.Equal(("zqx_media", "PALAVRAS_DO_SELO"), ((string?)manifest["condicao_de_uso"], (string?)manifest["selo"]));
+    }
+
+    [Fact]
+    public void ManifestSaysTheDatesWereMovedByWholeDaysAndThePeriodTheyCover()
+    {
+        var manifest = Read(Content);
+
+        Assert.Equal("""{"primeira_mensagem":"2019-05-05T08:00:00Z","ultima_mensagem":"2019-05-07T08:00:00Z"}""", manifest["periodo_coberto"]!.ToJsonString());
+        Assert.Contains("dias inteiros", (string?)manifest["datas"], StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void SetWithNoMessageCoversNoPeriod() =>
+        Assert.Null(Read(Content with { Items = [.. Content.Items.Select(item => item with { SaidAt = null })] })["periodo_coberto"]);
+
+    [Fact]
+    public void ReasonsOfWhatStaysOutAreCountedInWordsThatSpeakOfNoRemoval()
+    {
+        var content = Content with { Selection = Content.Selection with { LeftOut = [.. Content.Selection.LeftOut, new("neither", 2), new("several", 3)] } };
+
+        Assert.Equal(
+            [
+                ("condição de uso mais restrita que a do contrato", 1), ("não decidível: leituras com motivos diferentes", 3), ("não decidível: nenhuma das leituras serve", 2),
+                ("não decidível: zqx-motivo", 1), ("sem conteúdo disponível", 1),
+            ],
+            Read(content)["fora"]!.AsArray().Select(reason => ((string)reason!["motivo"]!, (int)reason["itens"]!)));
+    }
+
+    // The rule the document of the format gives to who has only the two files.
+    private static bool Contains(JsonObject one, JsonObject other)
+    {
+        var (cut, asked) = (one["recorte"]!, other["recorte"]!);
+        var degrees = Texts(cut["condicoes_da_mais_restrita"]!.AsArray());
+        return (string?)cut["campanha"] == (string?)asked["campanha"]
+            && Array.IndexOf(degrees, (string?)cut["condicao_do_contrato"]) <= Array.IndexOf(degrees, (string?)asked["condicao_do_contrato"])
+            && WithoutContent(one) <= WithoutContent(other);
+    }
+
+    private static int WithoutContent(JsonObject manifest) =>
+        manifest["fora"]!.AsArray().Where(reason => (string?)reason!["motivo"] == "sem conteúdo disponível").Sum(reason => (int)reason!["itens"]!);
+
+    private static JsonObject Read(DatasetContent content, DatasetCut? cut = null, DatasetDelivery? delivery = null) => JsonNode.Parse(TextOf(ManifestOf(content, cut, delivery)))!.AsObject();
+}

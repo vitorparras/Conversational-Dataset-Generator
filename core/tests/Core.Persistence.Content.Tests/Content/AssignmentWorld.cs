@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Assigning;
+using Core.Persistence.Content.Writing;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
 
@@ -60,12 +61,7 @@ internal sealed class AssignmentWorld : IAsyncDisposable
     {
         await Content.Database.RunAsOwnerAsync(SeededBatches.StatementsOfForm(1, form));
         var batch = (long)(await Content.OwnerInDomainAsync(1, "SELECT max(id) FROM content.ingestion_batch"))!;
-        var items = new List<long>();
-        for (var item = 0; item < count; item++)
-        {
-            var written = await Content.Writer.Inner.AddPseudonymizedItemAsync(1, batch, ItemTexts.PseudonymizedItem("bruto zqx", "sanitizado zqx", "pseudonimizado zqx"), Token);
-            items.Add(Assert.NotNull(written.ItemId));
-        }
+        var items = count == 0 ? [] : await ItemsAsync(batch, count);
 
         if (covered)
         {
@@ -73,6 +69,15 @@ internal sealed class AssignmentWorld : IAsyncDisposable
         }
 
         return (batch, items);
+    }
+
+    // In one group: written one by one, hundreds of items cost seconds of transactions.
+    private async Task<IReadOnlyList<long>> ItemsAsync(long batch, int count)
+    {
+        var texts = Enumerable.Range(0, count).Select(_ => ItemTexts.PseudonymizedItem("bruto zqx", "sanitizado zqx", "pseudonimizado zqx"));
+        var written = await Content.Writer.Inner.AddPseudonymizedItemsAsync(1, new NewItemGroup(batch, [.. texts]), Token);
+        Assert.Empty(written.Taken);
+        return written.ItemIds;
     }
 
     /// <summary>An accepted conversation of the first domain, of one item assigned to nobody.</summary>

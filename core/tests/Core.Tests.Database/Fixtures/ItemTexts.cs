@@ -7,6 +7,11 @@ namespace Core.Persistence.Tests.Fixtures;
 /// <summary>The texts of an item for the tests that are not about the occurrences: the decision is explicit, and it is that no occurrence was found.</summary>
 public static class ItemTexts
 {
+    /// <summary>How many markers eight digits write.</summary>
+    private const int Markers = 100_000_000;
+
+    private static int lastMarker = RandomNumberGenerator.GetInt32(Markers);
+
     /// <summary>The steps of the sanitization the tests declare: one step, in its first version.</summary>
     public static readonly string Steps = "destinations@1";
 
@@ -97,8 +102,10 @@ public static class ItemTexts
         + $"SELECT domain_id, batch_id, id, '\x06', 1, '\x07' FROM content.item_text WHERE domain_id = {domain}",
     ];
 
-    /// <summary>A marker of a person drawn at random, so that tests sharing the database do not draw the same one.</summary>
-    public static string Marker() => $"PESSOA_{RandomNumberGenerator.GetInt32(100_000_000):D8}";
+    /// <summary>
+    /// A marker of a person this process has not given yet: two items of a batch may not hold the same one. The first is drawn at random, so that processes sharing the database start apart.
+    /// </summary>
+    public static string Marker() => $"PESSOA_{(uint)Interlocked.Increment(ref lastMarker) % Markers:D8}";
 
     /// <summary>What a sanitization of one step that made no edit leaves with an item, with the sanitized text given.</summary>
     /// <param name="sanitized">The sanitized text.</param>

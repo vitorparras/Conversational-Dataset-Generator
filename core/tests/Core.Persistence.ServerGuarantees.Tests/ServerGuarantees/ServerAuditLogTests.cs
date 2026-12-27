@@ -1,3 +1,4 @@
+using Core.Persistence.Content;
 using Core.Persistence.ServerGuarantees;
 
 namespace Core.Persistence.Tests.ServerGuarantees;
@@ -48,6 +49,45 @@ public sealed class ServerAuditLogTests : IDisposable
 
         Assert.Equal("INSERT", entry.Command);
         Assert.DoesNotContain("zqx-tag", entry.ToString(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("SELECT", nameof(ContentQueries.ReadExportStructure), true)]
+    [InlineData("SELECT", nameof(ContentQueries.ReadRawText), false)]
+    [InlineData("UPDATE", nameof(ContentQueries.RewrapItemKey), false)]
+    public async Task OnlyAReadByAQueryThatOpensNoTextIsMarkedAsFreeOfText(string command, string query, bool free)
+    {
+        _ = folder.Write("postgresql-a.csv", Noon, ServerLogFolder.AuditLine(Noon, "app", command, "content.item_text", ContentQueries.All[query]));
+
+        var entry = Assert.Single(await ReadAsync(Noon, Noon.AddHours(1)));
+
+        Assert.Equal(free, entry.TextFree);
+    }
+
+    [Theory]
+    [InlineData("PREPARE", "PREPARE reading AS {1}; {0}")]
+    [InlineData("two statements", "{0}; {1}; {0}")]
+    public async Task ReadThatOpensATextAmongOthersThatDoNotIsNotMarkedAsFreeOfText(string form, string shape)
+    {
+        var statement = shape
+            .Replace("{0}", ContentQueries.All[nameof(ContentQueries.ReadExportStructure)], StringComparison.Ordinal)
+            .Replace("{1}", ContentQueries.All[nameof(ContentQueries.ReadRawText)], StringComparison.Ordinal);
+        _ = folder.Write("postgresql-a.csv", Noon, ServerLogFolder.AuditLine(Noon, "app", "SELECT", "content.item_text", statement));
+
+        var entry = Assert.Single(await ReadAsync(Noon, Noon.AddHours(1)));
+
+        Assert.False(entry.TextFree, form);
+    }
+
+    [Fact]
+    public async Task LineThatEndsBeforeTheStatementIsNotMarkedAsFreeOfText()
+    {
+        var line = ServerLogFolder.AuditLine(Noon, "app", "SELECT", "content.item_text").Replace(",SELECT 1,<not logged>", string.Empty, StringComparison.Ordinal);
+        _ = folder.Write("postgresql-a.csv", Noon, line);
+
+        var entry = Assert.Single(await ReadAsync(Noon, Noon.AddHours(1)));
+
+        Assert.Equal(("content.item_text", false), (entry.ObjectName, entry.TextFree));
     }
 
     [Fact]

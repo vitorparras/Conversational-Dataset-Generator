@@ -11,4 +11,8 @@ namespace Core.Persistence.ServerGuarantees;
 /// <param name="Command">The command, such as INSERT or TRUNCATE TABLE.</param>
 /// <param name="ObjectType">The kind of object the statement touched, such as TABLE; null when the line names none.</param>
 /// <param name="ObjectName">The object, with its schema, such as public.person; null when the line names none.</param>
-public sealed record ServerAuditEntry(DateTimeOffset At, string Role, string Database, string Class, string Command, string? ObjectType, string? ObjectName);
+public sealed record ServerAuditEntry(DateTimeOffset At, string Role, string Database, string Class, string Command, string? ObjectType, string? ObjectName)
+{
+    /// <summary>Whether the line is of a read that opens no text of the object, which the chain has no event for.</summary>
+    internal bool TextFree { get; init; }
+}

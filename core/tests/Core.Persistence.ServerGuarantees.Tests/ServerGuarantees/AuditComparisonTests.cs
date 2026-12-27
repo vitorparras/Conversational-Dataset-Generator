@@ -162,6 +162,30 @@ public sealed class AuditComparisonTests
     }
 
     [Fact]
+    public void ReadsThatOpenNoTextAskForNoEventAndAreNotCompared()
+    {
+        var free = Entry(App, "content.item_text", "SELECT") with { TextFree = true };
+
+        var differences = AuditComparison.Compare([free, free], App, new Dictionary<CustodyStep, int>());
+
+        Assert.Equal((0, AuditLineVerdict.NotCompared), (differences.Count, AuditComparison.VerdictOf(free, "cdg", differences)));
+    }
+
+    [Fact]
+    public void ReadOfATextWithNoEventIsAccusedBesideTheReadsThatOpenNone()
+    {
+        var (text, free) = (Entry(App, "content.item_text", "SELECT"), Entry(App, "content.item_text", "SELECT") with { TextFree = true });
+
+        var differences = AuditComparison.Compare([free, text, free, text], App, new Dictionary<CustodyStep, int> { [CustodyStep.RawTextRead] = 1 });
+
+        var difference = Assert.Single(differences);
+        Assert.Equal((App, "content.item_text", 2, 1, null), (difference.Role, difference.Table, difference.Seen, difference.Recorded, difference.KnownGap));
+        Assert.Equal(
+            (AuditLineVerdict.WithoutEvent, AuditLineVerdict.NotCompared),
+            (AuditComparison.VerdictOf(text, "cdg", differences), AuditComparison.VerdictOf(free, "cdg", differences)));
+    }
+
+    [Fact]
     public void LineOnATableOutsideTheMapOrOfAnotherDatabaseIsNotCompared()
     {
         var outside = Entry(App, "public.custody_event", "INSERT");

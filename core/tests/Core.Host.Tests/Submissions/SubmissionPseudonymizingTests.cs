@@ -124,11 +124,12 @@ public sealed partial class SubmissionPseudonymizingTests
             (cancelling.IsCancellationRequested, detail!.State, detail.Reason, Assert.Single(await world.StoredAsync(Rows)), Assert.Single(await world.StoredAsync(HeldOf(outcome.Batch.Value)))));
     }
 
+    // The conversation is swapped in one draw, so a failure of the draw is of no item and the position is left empty.
     [DatabaseTheory]
-    [InlineData(nameof(InvalidOperationException), SubmissionSwapping.DrawStep, 0)]
-    [InlineData(nameof(ArgumentException), SubmissionSwapping.DrawStep, 0)]
+    [InlineData(nameof(InvalidOperationException), SubmissionSwapping.DrawStep, null)]
+    [InlineData(nameof(ArgumentException), SubmissionSwapping.DrawStep, null)]
     [InlineData(nameof(PostgresException), SubmissionSwapping.WriteStep, 1)]
-    public async Task ExceptionWhilePseudonymizingLogsBatchPositionStepAndReasonOnly(string reason, string step, int position)
+    public async Task ExceptionWhilePseudonymizingLogsBatchPositionStepAndReasonOnly(string reason, string step, int? position)
     {
         const string Processed = "ZQX-FAKE-PERSON-1 viu";
         await using var world = await SubmissionWorld.CreateAsync(recognizer: new FakeRecognizer());

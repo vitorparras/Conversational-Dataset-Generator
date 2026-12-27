@@ -6,13 +6,13 @@ namespace Core.Persistence.Content.Writing;
 internal sealed class GroupStatements
 {
     private readonly NpgsqlBatch batch;
-    private readonly Action<int> at;
+    private readonly Action<int?> at;
     private readonly List<(int Item, NpgsqlBatchCommand Command)> statements = [];
 
     /// <summary>Statements none of which was sent yet.</summary>
     /// <param name="batch">What carries the statements, in the transaction of the group.</param>
-    /// <param name="at">Told the index of the item whose statement the database refused.</param>
-    internal GroupStatements(NpgsqlBatch batch, Action<int> at)
+    /// <param name="at">Told the index of the item whose statement the database refused, or null when none of the statements is known to be the one.</param>
+    internal GroupStatements(NpgsqlBatch batch, Action<int?> at)
     {
         this.batch = batch;
         this.at = at;
@@ -39,10 +39,10 @@ internal sealed class GroupStatements
                 return await ResultsOfAsync(reader, cancellationToken).ConfigureAwait(false);
             }
         }
-        catch (PostgresException)
+        catch (PostgresException refused) when (WriteRefusals.IsOfTheStatement(refused))
         {
             // The type of a statement is known only once the database completed it, so the first without one is the statement refused.
-            at(statements.Find(statement => statement.Command.StatementType == StatementType.Unknown).Item);
+            at(statements.Where(statement => statement.Command.StatementType == StatementType.Unknown).Select(statement => (int?)statement.Item).FirstOrDefault());
             throw;
         }
     }

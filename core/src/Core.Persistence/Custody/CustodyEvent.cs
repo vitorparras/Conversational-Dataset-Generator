@@ -756,6 +756,21 @@ public sealed record CustodyEvent
     internal static CustodyEvent ExportRequested(long personId, long requestId, string reference) =>
         new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.ExportRequest, requestId), CustodyStep.ExportRequested, CustodyReason.AdministrativeAct) { Reference = reference };
 
+    /// <summary>The event of the decision of the person on a request to export; the item is the request.</summary>
+    /// <param name="personId">Who decided.</param>
+    /// <param name="requestId">The request.</param>
+    /// <param name="approved">Whether it was approved, and not refused.</param>
+    /// <param name="reference">What the database says of the decision it kept, which it compares at the commit.</param>
+    internal static CustodyEvent ExportDecided(long personId, long requestId, bool approved, string reference) =>
+        new(
+            CustodyAuthor.Person(personId),
+            new CustodyItem(CustodyItemKind.ExportRequest, requestId),
+            approved ? CustodyStep.ExportApproved : CustodyStep.ExportRefused,
+            CustodyReason.AdministrativeAct)
+        {
+            Reference = reference,
+        };
+
     private static CustodyEvent AboutCampaign(long personId, long campaignId, CustodyStep step) =>
         new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Campaign, campaignId), step, CustodyReason.AdministrativeAct);
 

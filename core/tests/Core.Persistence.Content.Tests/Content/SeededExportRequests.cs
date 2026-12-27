@@ -1,3 +1,4 @@
+using Core.Ingestion.Contracts.Residue;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Exporting;
@@ -59,12 +60,32 @@ internal static class SeededExportRequests
     /// <param name="world">The world.</param>
     /// <param name="recipient">Who receives it.</param>
     /// <param name="contract">The reference of the contract.</param>
-    public static async Task<long> AskAsync(ContentWorld world, string recipient = "zqx-destino", string contract = "zqx-contrato")
+    public static async Task<long> AskAsync(ContentWorld world, string recipient = "zqx-destino", string contract = "zqx-contrato") =>
+        await AskOfAsync(world, await ClosedCampaignAsync(world), recipient, contract);
+
+    /// <summary>Asks for the export of a campaign already closed, and answers the identifier of the request.</summary>
+    /// <param name="world">The world.</param>
+    /// <param name="campaign">The campaign.</param>
+    /// <param name="recipient">Who receives it.</param>
+    /// <param name="contract">The reference of the contract.</param>
+    public static async Task<long> AskOfAsync(ContentWorld world, long campaign, string recipient = "zqx-destino", string contract = "zqx-contrato")
     {
-        var draft = Draft(await ClosedCampaignAsync(world), recipient, contract);
+        var draft = Draft(campaign, recipient, contract);
         Assert.Equal(CampaignOutcome.Done, (await world.ExportRequests.AskAsync(new CampaignAct(1, Curator), draft, TestContext.Current.CancellationToken)).Outcome);
         return (long)(await world.AsSuperuserInDomainAsync(1, "SELECT max(id) FROM content.export_request"))!;
     }
+
+    /// <summary>Writes how the check of the request ended, as the system does; the one that stops the production has a finding.</summary>
+    /// <param name="world">The world.</param>
+    /// <param name="request">The request.</param>
+    /// <param name="outcome">The end of the check.</param>
+    public static Task CheckAsync(ContentWorld world, long request, ExportCheckOutcome outcome = ExportCheckOutcome.Clear) =>
+        ExportChecks.CloseAsync(
+            world.DataSource,
+            1,
+            request,
+            new ExportCheck(outcome) { Findings = outcome == ExportCheckOutcome.Blocked ? [new ExportFinding(null, ResidueKind.Document)] : [] },
+            TestContext.Current.CancellationToken);
 
     /// <summary>What a sealed column of the request says, opened with the content given.</summary>
     /// <param name="world">The world.</param>

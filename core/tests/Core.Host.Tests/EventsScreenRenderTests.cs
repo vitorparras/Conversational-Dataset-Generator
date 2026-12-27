@@ -20,4 +20,15 @@ public sealed class EventsScreenRenderTests
         var said = Assert.Single(page.QuerySelectorAll("tbody td"), cell => cell.TextContent.Contains("ZQX-234", StringComparison.Ordinal)).TextContent;
         Assert.Contains("7", said, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task ReadingOfWhoReceivesAnExportSaysWhichRequest()
+    {
+        var reading = new AccessEvent(
+            new DateTimeOffset(2026, 12, 27, 12, 0, 0, TimeSpan.Zero), "zqx-curadora", "zqx-domain-a", CustodyStep.ExportRequestRead, CustodyReason.AdministrativeAct, new CustodyItem(CustodyItemKind.ExportRequest, 41));
+
+        var page = await ScreenPattern.DocumentAsync(typeof(EventsScreen), new Dictionary<string, object?> { [nameof(EventsScreen.Rows)] = new[] { reading } });
+
+        Assert.Contains(page.QuerySelectorAll("tbody td"), cell => cell.TextContent.Contains("Leu quem recebe e o contrato do pedido de exportação 41", StringComparison.Ordinal));
+    }
 }

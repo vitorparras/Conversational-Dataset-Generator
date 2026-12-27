@@ -76,6 +76,12 @@ foi pedido não muda nem se apaga. Guarda também o resultado da conferência do
 ela acabar: só o sistema o grava, uma vez, e ele não é refeito se o conjunto muda depois — ver
 [exportação](010-modulo-exportacao.md).
 
+A **decisão de exportação** é de um pedido, uma só, de outra pessoa da Curadoria: aprovado ou
+recusado, com o motivo da recusa, quem decidiu e quando. Só se aprova pedido já conferido, e não o
+que mudou ou não pôde ser conferido; recusar cabe sempre. A aprovação vale 7 dias pelo relógio do
+banco e só para o conjunto do pedido. Não muda nem se apaga; recusado ou vencido, faz-se outro
+pedido.
+
 A **atribuição** liga uma pessoa a um item que ela anota numa campanha: se é a primeira leitura ou a
 segunda, de quando o item volta a ela, a posição na ordem dela, a semente do sorteio, o da abertura
 ou o que repartiu o que alguém deixou, quem atribuiu, quando, e quando foi removida. O estado do

@@ -268,4 +268,13 @@ public enum CustodyStep
 
     /// <summary>An export was asked for; the item is the request, and the reference the campaign, how many items leave and stay out and the digest of the set, never who receives it nor the contract.</summary>
     ExportRequested,
+
+    /// <summary>An export asked for by another person was approved; the item is the request, and the reference repeats what the event of the request said, with who asked and until when it holds.</summary>
+    ExportApproved,
+
+    /// <summary>An export asked for by another person was refused; the item is the request, and the reference repeats what the event of the request said, with who asked and the reason.</summary>
+    ExportRefused,
+
+    /// <summary>Who receives an export and its contract were opened; the item is the request, and nothing says what they are.</summary>
+    ExportRequestRead,
 }

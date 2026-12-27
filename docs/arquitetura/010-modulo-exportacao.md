@@ -9,8 +9,11 @@
 > momento, para se algo mudou, e entrega o conteúdo na forma que os arquivos pedem, com o
 > deslocamento das datas do domínio. O pedido é feito na tela da Curadoria (`/exportacoes/nova`) e
 > guardado em `content.export_request`, à espera de outra pessoa, e o serviço
-> `core/src/Core.Host/ReleaseCheckService.cs` o confere em segundo plano; aprovar e entregar não
-> existem. Ver a [exportação](../roadmap/009-exportacao.md).
+> `core/src/Core.Host/ReleaseCheckService.cs` o confere em segundo plano. A decisão da outra pessoa
+> fica em `content.export_decision`: o banco recusa a de quem pediu, a de quem não é da Curadoria, a
+> segunda e a aprovação do que a conferência não liberou, e a cadeia de custódia leva as duas
+> pessoas; abrir quem recebe e o contrato também entra na cadeia, sem o valor. Nenhuma tela chama a
+> decisão ainda, e entregar não existe. Ver a [exportação](../roadmap/009-exportacao.md).
 
 A exportação é a única porta de saída, e o que ela produz não volta: ninguém corrige um dataset que
 já está em outra máquina. É o que torna este o módulo mais conservador do pipeline.

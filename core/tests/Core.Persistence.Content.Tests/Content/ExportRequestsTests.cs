@@ -81,7 +81,7 @@ public sealed class ExportRequestsTests
     [InlineData("UPDATE content.export_request SET requested_by = 1")]
     [InlineData("UPDATE content.export_request SET requested_at = now()")]
     [InlineData("DELETE FROM content.export_request")]
-    [InlineData("TRUNCATE content.export_request")]
+    [InlineData("TRUNCATE content.export_request CASCADE")]
     public async Task RequestNeverChanges(string statement)
     {
         await using var world = await ContentWorld.CreateAsync();
@@ -89,7 +89,7 @@ public sealed class ExportRequestsTests
 
         var refused = await Assert.ThrowsAsync<PostgresException>(() => world.AsSuperuserInDomainAsync(1, statement));
 
-        Assert.Equal((CustodyStatements.BatchSqlState, 1L), (refused.SqlState, await world.AsSuperuserInDomainAsync(1, Rows)));
+        Assert.Equal((CustodyStatements.BatchSqlState, "export_request", 1L), (refused.SqlState, refused.TableName, await world.AsSuperuserInDomainAsync(1, Rows)));
     }
 
     [DatabaseFact]

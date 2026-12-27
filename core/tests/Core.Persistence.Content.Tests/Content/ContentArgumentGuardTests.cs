@@ -7,6 +7,7 @@ using Core.Persistence.Content.Drafting;
 using Core.Persistence.Content.Exporting;
 using Core.Persistence.Content.Measuring;
 using Core.Persistence.Content.Opinions;
+using Core.Persistence.Custody.Chain;
 using Core.Persistence.Tests.Campaigning;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
@@ -147,6 +148,31 @@ public sealed class ContentArgumentGuardTests
             ]);
         Assert.Equal("draft.Recipient", (await Assert.ThrowsAsync<ArgumentException>(() => requests.AskAsync(act, SeededExportRequests.Draft(1, recipient: " "), Token))).ParamName);
         Assert.Equal("draft.Contract", (await Assert.ThrowsAsync<ArgumentException>(() => requests.AskAsync(act, SeededExportRequests.Draft(1, contract: " "), Token))).ParamName);
+    }
+
+    [Fact]
+    public async Task ExportIsDecidedAndReadOnlyWithEverythingItNeeds()
+    {
+        using var dataSource = Unreachable();
+        using var custody = SyntheticCustody.Holding(ContentWorld.Labels);
+        var chain = new CustodyChain(dataSource);
+        var decisions = new ExportDecisions(dataSource, TimeProvider.System);
+        var act = new CampaignAct(1, 3);
+
+        Assert.Equal(
+            ["dataSource", "time", "act", "digest", "act", "reason", "dataSource", "protectedContent", "chain", "act"],
+            [
+                Assert.Throws<ArgumentNullException>(() => new ExportDecisions(null!, TimeProvider.System)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new ExportDecisions(dataSource, null!)).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => decisions.ApproveAsync(null!, 1, SeededExportRequests.Digest, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentException>(() => decisions.ApproveAsync(act, 1, " ", Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => decisions.RefuseAsync(null!, 1, ExportRefusalReason.Other, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => decisions.RefuseAsync(act, 1, (ExportRefusalReason)9, Token))).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new ExportRequestReader(null!, custody.Content, chain)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new ExportRequestReader(dataSource, null!, chain)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new ExportRequestReader(dataSource, custody.Content, null!)).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => new ExportRequestReader(dataSource, custody.Content, chain).PartiesAsync(null!, 1, Token))).ParamName,
+            ]);
     }
 
     [Fact]

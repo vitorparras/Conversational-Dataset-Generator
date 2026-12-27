@@ -26,6 +26,20 @@ public sealed class ExportCampaignTests
     }
 
     [DatabaseFact]
+    public async Task CampaignThatCountsOtherwiseAndWasDrawnByNumberSaysSo()
+    {
+        await using var ready = await CampaignCase.CreateAsync();
+        await ExportGathered.GiveTheTextAsync(ready.World);
+        Assert.Equal(CampaignOutcome.Done, (await ready.OpenAsync(ready.Declared with { CountsPrincipal = true, CountsAxes = false })).Outcome);
+        _ = await ready.World.Content.AsSuperuserAsync(
+            "ALTER TABLE content.campaign DISABLE TRIGGER USER; UPDATE content.campaign SET drawn_by = 'number'; ALTER TABLE content.campaign ENABLE TRIGGER USER");
+
+        var told = (await ExportGathered.ContentAsync(ready.World, (await ready.LatestAsync()).Id)).Campaign;
+
+        Assert.Equal((true, true, false, false, false), (told.CountsCategories, told.CountsPrincipal, told.CountsAxes, told.HasSuggestion, told.IsDrawnByCode));
+    }
+
+    [DatabaseFact]
     public async Task CategoryWhoseExampleWasWithheldIsNamed()
     {
         await using var ready = await CreateAsync();

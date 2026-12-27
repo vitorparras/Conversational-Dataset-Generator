@@ -57,6 +57,7 @@ public sealed class ExportRecordsTests
         {
             Categories = "zqx-cat-a\nzqx-cat-b",
             PrincipalDerived = true,
+            Scope = new AnnotationScope(ready.Items[0], ready.Items[1], NeighbourRead: true, ItemsRead: 2),
             Support = await SupportAsync(ready, first, 0, (7, 10), (0, 6)),
         });
         await RecordAsync(ready, SeededAnnotations.Row(1, second, ready.Items[0]) with
@@ -69,10 +70,12 @@ public sealed class ExportRecordsTests
         });
 
         var readings = (await ExportGathered.ContentAsync(ready.World, campaign)).Readings;
-        var code = (await CodesAsync(ready))[0];
+        var codes = await CodesAsync(ready);
+        var code = codes[0];
 
         Assert.Equal([await ExportGathered.LabelAsync(ready.World, campaign, first), await ExportGathered.LabelAsync(ready.World, campaign, second)], readings.Select(reading => reading.Person));
-        Assert.All(readings, reading => Assert.Equal((code, null, new GatheredScope(code, code, false, 1)), (reading.Item, reading.Batch, reading.Scope)));
+        Assert.All(readings, reading => Assert.Equal((code, null), (reading.Item, reading.Batch)));
+        Assert.Equal([new GatheredScope(code, codes[1], true, 2), new GatheredScope(code, code, false, 1)], readings.Select(reading => reading.Scope));
         Assert.All(readings, reading => Assert.Equal((false, true, false), (reading.IsSecondPass, reading.IsIndependent, reading.HadSuggestion)));
         var (decided, undecided) = (readings[0], readings[1]);
         Assert.Equal(["zqx-cat-a", "zqx-cat-b"], decided.Categories);

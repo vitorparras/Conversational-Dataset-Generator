@@ -112,7 +112,7 @@ public sealed class ReleaseCheckServiceTests
         var lines = await RunUntilIdleAsync(world.Inner.Submissions.DataSource, world.Selections);
 
         Assert.Equal("1:none,2:unread", await world.Inner.ScalarAsync(Results));
-        Assert.Contains(lines, line => line.StartsWith("Error: Conferência da exportação interrompida no domínio 1:", StringComparison.Ordinal));
+        Assert.Contains(lines, line => line.StartsWith("Error: Conferência da exportação interrompida no domínio 1: PostgresException P0001;", StringComparison.Ordinal));
     }
 
     [DatabaseFact]

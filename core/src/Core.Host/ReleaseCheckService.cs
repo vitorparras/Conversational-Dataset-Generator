@@ -94,7 +94,7 @@ internal sealed class ReleaseCheckService : BackgroundService
         }
         catch (Exception failure) when (ServingFailure.CanReport(failure) && !cancellationToken.IsCancellationRequested)
         {
-            Logger.ReleaseCheckInterrupted(domainId, failure.GetType().Name);
+            Logger.ReleaseCheckInterrupted(domainId, failure is NpgsqlException { SqlState: { } state } ? $"{failure.GetType().Name} {state}" : failure.GetType().Name);
         }
 
         waits.Lengthen(domainId);

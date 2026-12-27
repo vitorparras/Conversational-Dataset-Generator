@@ -25,7 +25,7 @@ public static class DatasetWriter
                 .OrderBy(one => one.Item, StringComparer.Ordinal).ThenBy(one => one.Line, StringComparer.Ordinal).Select(one => one.Line)),
             DatasetJson.Lines("fora.jsonl", ReadingsOf(content.Readings.Where(reading => names.IsUndecidable(reading.Item)), names)),
             DatasetCampaignFile.Of(content.Campaign, names),
-            DatasetTaxonomyFile.Of(content.Taxonomy),
+            DatasetTaxonomyFile.Of(content.Taxonomy)
         ];
     }
 

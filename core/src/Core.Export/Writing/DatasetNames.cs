@@ -1,7 +1,7 @@
 namespace Core.Export.Writing;
 
 /// <summary>The names things have outside: the code of an item, and for what has none, the code of the first item of it that leaves.</summary>
-internal sealed class DatasetNames
+internal sealed record DatasetNames
 {
     private readonly HashSet<string> _undecidable;
     private readonly HashSet<string> _leaving;

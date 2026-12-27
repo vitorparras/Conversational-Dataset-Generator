@@ -90,21 +90,21 @@ else
     }
     @if (Asked is not null || View.CanBeAsked)
     {
-        <form class="form" method="post" action="@ScreenPaths.ExportNew" data-wait="enviar-espera" novalidate>
+        <form class="form" method="post" action="@ScreenPaths.ReleaseNew" data-wait="enviar-espera" novalidate>
             <PageDomain />
-            <input type="hidden" name="@ExportAsked.CampaignField" value="@View.Campaign.Id.ToString(CultureInfo.InvariantCulture)" />
+            <input type="hidden" name="@ReleaseAsked.CampaignField" value="@View.Campaign.Id.ToString(CultureInfo.InvariantCulture)" />
             <p class="field__hint">Quem recebe, o contrato e a condição são obrigatórios.</p>
-            <Field Id="@ExportAsked.RecipientField" Caption="Quem recebe" Hint="Fica cifrado. Não vai no arquivo nem no registro." Value="@Asked?.Recipient" Autocomplete="off" Spellcheck="false" Required="true"
+            <Field Id="@ReleaseAsked.RecipientField" Caption="Quem recebe" Hint="Fica cifrado. Não vai no arquivo nem no registro." Value="@Asked?.Recipient" Autocomplete="off" Spellcheck="false" Required="true"
                    Error="@RecipientError" Autofocus="@(RecipientError is not null)" />
-            <Field Id="@ExportAsked.ContractField" Caption="Referência do contrato" Value="@Asked?.Contract" Autocomplete="off" Spellcheck="false" Required="true"
+            <Field Id="@ReleaseAsked.ContractField" Caption="Referência do contrato" Value="@Asked?.Contract" Autocomplete="off" Spellcheck="false" Required="true"
                    Error="@ContractError" Autofocus="@(RecipientError is null && ContractError is not null)" />
-            <ChoiceGroup Name="@ExportAsked.ConditionField" Legend="Condição que o contrato cobre" Options="Conditions()" Value="@(Asked?.Condition ?? View.Selection.Condition)" Required="true"
+            <ChoiceGroup Name="@ReleaseAsked.ConditionField" Legend="Condição que o contrato cobre" Options="Conditions()" Value="@(Asked?.Condition ?? View.Selection.Condition)" Required="true"
                          Error="@ConditionError" Autofocus="@(RecipientError is null && ContractError is null && ConditionError is not null)" />
-            <Checkbox Id="@ExportAsked.LeavesOutField" Caption="Deixar de fora o material mais restrito que isso" Checked="@(Asked is { LeavesOut: true })" />
+            <Checkbox Id="@ReleaseAsked.LeavesOutField" Caption="Deixar de fora o material mais restrito que isso" Checked="@(Asked is { LeavesOut: true })" />
             <WaitNotice Id="enviar-espera" Text="Conferindo a campanha; a resposta pode levar alguns segundos." />
             <div class="actions actions--foot">
                 <Button Id="enviar" Kind="Button.Look.Primary">Enviar para aprovação</Button>
-                <Button Href="@ScreenPaths.Exports" Kind="Button.Look.Quiet">Voltar</Button>
+                <Button Href="@ScreenPaths.Releases" Kind="Button.Look.Quiet">Voltar</Button>
             </div>
         </form>
     }
@@ -142,7 +142,7 @@ else
 
     /// <summary>The request as typed, when the server gave it back; none when the page was just asked for.</summary>
     [Parameter]
-    public ExportAsked? Asked { get; set; }
+    public ReleaseAsked? Asked { get; set; }
 
     /// <summary>Whether nothing stopped the request and it still could not be kept.</summary>
     [Parameter]

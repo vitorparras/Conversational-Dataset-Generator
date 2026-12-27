@@ -9,12 +9,12 @@ namespace Core.Host.Tests.Releasing;
 public sealed class ExportRouteWithoutDatabaseTests
 {
     [Theory]
-    [InlineData(ScreenPaths.Exports)]
-    [InlineData(ScreenPaths.ExportNew)]
+    [InlineData(ScreenPaths.Releases)]
+    [InlineData(ScreenPaths.ReleaseNew)]
     public async Task HostSaysItCannot(string route)
     {
         var token = TestContext.Current.CancellationToken;
-        await using var host = await SessionedHost.StartAsync(services => services.AddSingleton(new TaxonomiesInForce()), ExportScreensEndpoint.Map, token);
+        await using var host = await SessionedHost.StartAsync(services => services.AddSingleton(new TaxonomiesInForce()), ReleaseScreensEndpoint.Map, token);
 
         using var read = await host.GetAsync(route, host.Sessions.Open(7), encrypted: true, token);
 

@@ -17,7 +17,7 @@ internal sealed class ReleaseDesk
     private readonly TimeProvider time;
     private readonly DomainListing domains;
 
-    private ReleaseDesk(IServiceProvider startup, NpgsqlDataSource source, ReleaseSelections selections, TimeProvider time)
+    internal ReleaseDesk(IServiceProvider startup, NpgsqlDataSource source, ReleaseSelections selections, TimeProvider time)
     {
         this.startup = startup;
         this.source = source;
@@ -26,21 +26,12 @@ internal sealed class ReleaseDesk
         domains = new DomainListing(source);
     }
 
-    /// <summary>The desk of the root; none when no database was declared.</summary>
-    /// <param name="provider">The container of the host.</param>
-    internal static ReleaseDesk Of(IServiceProvider provider)
-    {
-        return provider.GetService<ServiceProvider>() is { } startup && startup.GetService<NpgsqlDataSource>() is { } source && provider.GetService<ReleaseSelections>() is { } selections
-            ? new ReleaseDesk(startup, source, selections, provider.GetRequiredService<TimeProvider>())
-            : null!;
-    }
-
     internal Task<int?> DomainIdOfAsync(string name, CancellationToken cancellationToken) => GrantedDomains.IdOfAsync(domains, name, cancellationToken);
 
     internal Task<ExportPage> RequestsAsync(CampaignAct act, int page, CancellationToken cancellationToken) => ExportListing.RequestsAsync(source, act, page, cancellationToken);
 
     /// <summary>The campaign of the domain that closed last, measured by what was asked; none when no campaign closed.</summary>
-    internal async Task<ReleaseView?> ReadAsync(int domainId, ExportAsked? asked, CancellationToken cancellationToken)
+    internal async Task<ReleaseView?> ReadAsync(int domainId, ReleaseAsked? asked, CancellationToken cancellationToken)
     {
         var request = asked is not null && selections.Knows(asked.Condition) ? new ExportRequest(asked.Condition, asked.LeavesOut) : null;
         return await ExportListing.LastClosedAsync(source, domainId, cancellationToken).ConfigureAwait(false) is { } campaign
@@ -49,7 +40,7 @@ internal sealed class ReleaseDesk
     }
 
     /// <summary>Keeps the request over what was just measured; none when the key cannot be read.</summary>
-    internal async Task<CampaignResult?> AskAsync(CampaignAct act, ReleaseView view, ExportAsked asked, CancellationToken cancellationToken)
+    internal async Task<CampaignResult?> AskAsync(CampaignAct act, ReleaseView view, ReleaseAsked asked, CancellationToken cancellationToken)
     {
         using var reading = await startup.GetRequiredService<IMasterKeySource>().ReadAsync(cancellationToken).ConfigureAwait(false);
         if (reading.Failure is not null)
@@ -68,7 +59,7 @@ internal sealed class ReleaseDesk
             Recipient = asked.Recipient,
             Contract = asked.Contract
         };
-        return await CompositionRoot.ExportRequestsOf(source, content, time).AskAsync(act, draft, cancellationToken).ConfigureAwait(false);
+        return await CompositionRoot.ReleaseRequestsOf(source, content, time).AskAsync(act, draft, cancellationToken).ConfigureAwait(false);
     }
 
     private static ExportRequestCounts CountsOf(ExportSelection selection) => new()

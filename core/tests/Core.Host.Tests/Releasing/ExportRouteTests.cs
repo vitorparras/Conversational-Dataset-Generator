@@ -21,13 +21,13 @@ public sealed class ExportRouteTests
         await using var world = await ReleaseWorld.StartAsync();
         var curator = world.Inner.Curator;
 
-        var shown = await world.AnswerAsync(HttpMethod.Get, ScreenPaths.ExportNew, curator);
-        var sent = await world.AnswerAsync(HttpMethod.Post, ScreenPaths.ExportNew, curator, await FormAsync(world));
+        var shown = await world.AnswerAsync(HttpMethod.Get, ScreenPaths.ReleaseNew, curator);
+        var sent = await world.AnswerAsync(HttpMethod.Post, ScreenPaths.ReleaseNew, curator, await FormAsync(world));
         var listed = await world.AnswerAsync(HttpMethod.Get, sent.Location!, curator);
 
         Assert.Contains("3 itens", shown.Page, StringComparison.Ordinal);
         Assert.DoesNotContain("O que impede", shown.Page, StringComparison.Ordinal);
-        Assert.Equal((HttpStatusCode.SeeOther, $"{ScreenPaths.Exports}?{ExportListScreen.SentKey}"), (sent.Status, sent.Location));
+        Assert.Equal((HttpStatusCode.SeeOther, $"{ScreenPaths.Releases}?{ReleaseListScreen.SentKey}"), (sent.Status, sent.Location));
         Assert.Contains("Falta outra pessoa da Curadoria aprovar.", listed.Page, StringComparison.Ordinal);
         Assert.Contains("À espera de aprovação", listed.Page, StringComparison.Ordinal);
         Assert.Equal("1|1", await world.Inner.ScalarAsync(Kept));
@@ -41,8 +41,8 @@ public sealed class ExportRouteTests
         await using var world = await ReleaseWorld.StartAsync();
         await world.EmptyOneAsync();
 
-        var shown = await world.AnswerAsync(HttpMethod.Get, ScreenPaths.ExportNew, world.Inner.Curator);
-        var sent = await world.AnswerAsync(HttpMethod.Post, ScreenPaths.ExportNew, world.Inner.Curator, await FormAsync(world));
+        var shown = await world.AnswerAsync(HttpMethod.Get, ScreenPaths.ReleaseNew, world.Inner.Curator);
+        var sent = await world.AnswerAsync(HttpMethod.Post, ScreenPaths.ReleaseNew, world.Inner.Curator, await FormAsync(world));
 
         Assert.Contains("Parecer desatualizado", shown.Page, StringComparison.Ordinal);
         Assert.DoesNotContain("<form class=\"form\"", shown.Page, StringComparison.Ordinal);
@@ -58,7 +58,7 @@ public sealed class ExportRouteTests
     {
         await using var world = await ReleaseWorld.StartAsync();
 
-        var sent = await world.AnswerAsync(HttpMethod.Post, ScreenPaths.ExportNew, world.Inner.Curator, await FormAsync(world, recipient: "  "));
+        var sent = await world.AnswerAsync(HttpMethod.Post, ScreenPaths.ReleaseNew, world.Inner.Curator, await FormAsync(world, recipient: "  "));
 
         Assert.Equal(HttpStatusCode.OK, sent.Status);
         Assert.Contains("Informe quem recebe.", sent.Page, StringComparison.Ordinal);
@@ -73,14 +73,14 @@ public sealed class ExportRouteTests
         var form = await FormAsync(world);
         Dictionary<string, string>[] forged =
         [
-            new(form) { [ExportAsked.CampaignField] = "999" },
-            new(form) { [ExportAsked.ConditionField] = "zqx_inventada" },
-            new(form) { [ExportAsked.ConditionField] = TestConditions.Loosest },
+            new(form) { [ReleaseAsked.CampaignField] = "999" },
+            new(form) { [ReleaseAsked.ConditionField] = "zqx_inventada" },
+            new(form) { [ReleaseAsked.ConditionField] = TestConditions.Loosest },
         ];
 
         foreach (var sent in forged)
         {
-            Assert.Equal(HttpStatusCode.OK, (await world.AnswerAsync(HttpMethod.Post, ScreenPaths.ExportNew, world.Inner.Curator, sent)).Status);
+            Assert.Equal(HttpStatusCode.OK, (await world.AnswerAsync(HttpMethod.Post, ScreenPaths.ReleaseNew, world.Inner.Curator, sent)).Status);
         }
 
         Assert.Equal("0|0", await world.Inner.ScalarAsync(Kept));
@@ -95,16 +95,16 @@ public sealed class ExportRouteTests
         var elsewhere = await ReleaseWorld.PersonAsync(world.Inner, "zqx-curadora-de-fora", PersonFunctions.Curation, SubmissionWorld.OtherDomain);
         var form = await FormAsync(world);
 
-        foreach (var route in new[] { ScreenPaths.Exports, ScreenPaths.ExportNew })
+        foreach (var route in new[] { ScreenPaths.Releases, ScreenPaths.ReleaseNew })
         {
             AssertAlike(
                 await world.AnswerAsync(HttpMethod.Get, $"{route}?{DomainPicker.Field}={Nowhere}", elsewhere), await world.AnswerAsync(HttpMethod.Get, $"{route}?{DomainPicker.Field}={there}", elsewhere));
         }
 
         AssertAlike(
-            await world.AnswerAsync(HttpMethod.Post, ScreenPaths.ExportNew, elsewhere, new Dictionary<string, string>(form) { [ActiveDomain.Field] = Nowhere }),
-            await world.AnswerAsync(HttpMethod.Post, ScreenPaths.ExportNew, elsewhere, new Dictionary<string, string>(form) { [ActiveDomain.Field] = there }));
-        Assert.Equal(HttpStatusCode.NotFound, (await world.AnswerAsync(HttpMethod.Get, ScreenPaths.ExportNew, ReversalScreensWorld.Annotator)).Status);
+            await world.AnswerAsync(HttpMethod.Post, ScreenPaths.ReleaseNew, elsewhere, new Dictionary<string, string>(form) { [ActiveDomain.Field] = Nowhere }),
+            await world.AnswerAsync(HttpMethod.Post, ScreenPaths.ReleaseNew, elsewhere, new Dictionary<string, string>(form) { [ActiveDomain.Field] = there }));
+        Assert.Equal(HttpStatusCode.NotFound, (await world.AnswerAsync(HttpMethod.Get, ScreenPaths.ReleaseNew, ReversalScreensWorld.Annotator)).Status);
         Assert.Equal("0|0", await world.Inner.ScalarAsync(Kept));
 
         void AssertAlike(Reply none, Reply reached)
@@ -121,11 +121,11 @@ public sealed class ExportRouteTests
         var form = await FormAsync(world);
         await world.OpenAnotherAsync();
 
-        var sent = await world.AnswerAsync(HttpMethod.Post, ScreenPaths.ExportNew, world.Inner.Curator, form);
+        var sent = await world.AnswerAsync(HttpMethod.Post, ScreenPaths.ReleaseNew, world.Inner.Curator, form);
 
         Assert.Equal(HttpStatusCode.SeeOther, sent.Status);
-        Assert.NotEqual(form[ExportAsked.CampaignField], (await world.CampaignAsync()).ToString(CultureInfo.InvariantCulture));
-        Assert.Equal(form[ExportAsked.CampaignField], await world.Inner.ScalarAsync("SELECT campaign_id::text FROM content.export_request"));
+        Assert.NotEqual(form[ReleaseAsked.CampaignField], (await world.CampaignAsync()).ToString(CultureInfo.InvariantCulture));
+        Assert.Equal(form[ReleaseAsked.CampaignField], await world.Inner.ScalarAsync("SELECT campaign_id::text FROM content.export_request"));
     }
 
     [DatabaseFact]
@@ -136,7 +136,7 @@ public sealed class ExportRouteTests
         await world.OpenAnotherAsync();
         await world.EmptyOneAsync();
 
-        var sent = await world.AnswerAsync(HttpMethod.Post, ScreenPaths.ExportNew, world.Inner.Curator, form);
+        var sent = await world.AnswerAsync(HttpMethod.Post, ScreenPaths.ReleaseNew, world.Inner.Curator, form);
 
         Assert.Equal(HttpStatusCode.OK, sent.Status);
         Assert.Contains("Parecer desatualizado", sent.Page, StringComparison.Ordinal);
@@ -150,7 +150,7 @@ public sealed class ExportRouteTests
         await using var world = await ReleaseWorld.StartAsync();
         await world.Inner.LoseEveryLinkAsync("export_requested");
 
-        var sent = await world.AnswerAsync(HttpMethod.Post, ScreenPaths.ExportNew, world.Inner.Curator, await FormAsync(world));
+        var sent = await world.AnswerAsync(HttpMethod.Post, ScreenPaths.ReleaseNew, world.Inner.Curator, await FormAsync(world));
 
         Assert.Equal(HttpStatusCode.ServiceUnavailable, sent.Status);
         Assert.Contains("nada foi pedido", sent.Page, StringComparison.Ordinal);
@@ -161,10 +161,10 @@ public sealed class ExportRouteTests
 
     private static async Task<Dictionary<string, string>> FormAsync(ReleaseWorld world, string recipient = ReleaseCase.Recipient) => new()
     {
-        [ExportAsked.CampaignField] = (await world.CampaignAsync()).ToString(CultureInfo.InvariantCulture),
-        [ExportAsked.RecipientField] = recipient,
-        [ExportAsked.ContractField] = ReleaseCase.Contract,
-        [ExportAsked.ConditionField] = TestConditions.Strictest
+        [ReleaseAsked.CampaignField] = (await world.CampaignAsync()).ToString(CultureInfo.InvariantCulture),
+        [ReleaseAsked.RecipientField] = recipient,
+        [ReleaseAsked.ContractField] = ReleaseCase.Contract,
+        [ReleaseAsked.ConditionField] = TestConditions.Strictest
     };
 
     /// <summary>Neither who receives nor the contract is in a line of the log, nor in the pages given.</summary>

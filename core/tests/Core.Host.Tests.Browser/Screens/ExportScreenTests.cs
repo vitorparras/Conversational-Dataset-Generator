@@ -55,24 +55,24 @@ public sealed class ExportScreenTests(BrowserFixture browser, ExportHostFixture 
     {
         await using var tab = await ScreenSession.SignedInAsync(browser, fixture.Host, fixture.Host.Curator);
         var page = tab.Page;
-        _ = await page.GotoAsync(ScreenPaths.ExportNew);
+        _ = await page.GotoAsync(ScreenPaths.ReleaseNew);
 
-        await ReachAsync(page, ExportAsked.ContractField);
+        await ReachAsync(page, ReleaseAsked.ContractField);
         await page.Keyboard.TypeAsync(ReleaseCase.Contract);
         await page.Keyboard.PressAsync("Enter");
 
-        var recipient = page.Locator($"#{ExportAsked.RecipientField}");
+        var recipient = page.Locator($"#{ReleaseAsked.RecipientField}");
         await Expect(recipient).ToBeFocusedAsync();
         await Expect(recipient).ToHaveAttributeAsync("aria-invalid", "true");
-        await Expect(recipient).ToHaveAttributeAsync("aria-describedby", new Regex($"{ExportAsked.RecipientField}-erro", RegexOptions.None, TimeSpan.FromSeconds(1)));
-        await Expect(page.Locator($"#{ExportAsked.RecipientField}-erro")).ToHaveTextAsync("Informe quem recebe.");
-        await Expect(page.Locator($"#{ExportAsked.ContractField}")).ToHaveValueAsync(ReleaseCase.Contract);
+        await Expect(recipient).ToHaveAttributeAsync("aria-describedby", new Regex($"{ReleaseAsked.RecipientField}-erro", RegexOptions.None, TimeSpan.FromSeconds(1)));
+        await Expect(page.Locator($"#{ReleaseAsked.RecipientField}-erro")).ToHaveTextAsync("Informe quem recebe.");
+        await Expect(page.Locator($"#{ReleaseAsked.ContractField}")).ToHaveValueAsync(ReleaseCase.Contract);
 
         await page.Keyboard.TypeAsync(ReleaseCase.Recipient);
         await ReachAsync(page, "enviar");
         await page.Keyboard.PressAsync("Enter");
 
-        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = ExportListScreen.Title })).ToBeVisibleAsync();
+        await Expect(page.GetByRole(AriaRole.Heading, new() { Name = ReleaseListScreen.Title })).ToBeVisibleAsync();
         await Expect(page.GetByText("Falta outra pessoa da Curadoria aprovar.")).ToBeVisibleAsync();
         Assert.DoesNotContain(ReleaseCase.Recipient, page.Url, StringComparison.Ordinal);
         Assert.DoesNotContain(ReleaseCase.Recipient, await page.ContentAsync(), StringComparison.Ordinal);

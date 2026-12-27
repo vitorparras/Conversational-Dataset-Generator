@@ -8,7 +8,7 @@
     <Notice Kind="Notice.Tone.Success">Pedido enviado. Falta outra pessoa da Curadoria aprovar.</Notice>
 }
 <div class="actions">
-    <Button Id="pedir" Href="@ScreenPaths.ExportNew" Kind="Button.Look.Primary">@ExportRequestScreen.Title</Button>
+    <Button Id="pedir" Href="@ScreenPaths.ReleaseNew" Kind="Button.Look.Primary">@ReleaseRequestScreen.Title</Button>
 </div>
 @if (Found.Total == 0)
 {
@@ -60,5 +60,5 @@ else
 
     private int Pages => Math.Max(1, (Found.Total + ExportPage.Size - 1) / ExportPage.Size);
 
-    private static string Address(int page) => $"{ScreenPaths.Exports}?{PageKey}={page.ToString(CultureInfo.InvariantCulture)}";
+    private static string Address(int page) => $"{ScreenPaths.Releases}?{PageKey}={page.ToString(CultureInfo.InvariantCulture)}";
 }

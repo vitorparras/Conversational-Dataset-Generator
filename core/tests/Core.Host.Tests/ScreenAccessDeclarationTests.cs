@@ -116,7 +116,7 @@ public sealed class ScreenAccessDeclarationTests
     [Fact]
     public void ExportScreensRequireCurationOnlyAndOnlyTheListIsInTheMenu()
     {
-        var declared = MappedRoutes.Read().Where(route => route.Pattern.StartsWith(ScreenPaths.Exports, StringComparison.Ordinal)).ToList();
+        var declared = MappedRoutes.Read().Where(route => route.Pattern.StartsWith(ScreenPaths.Releases, StringComparison.Ordinal)).ToList();
 
         Assert.Equal(["GET /exportacoes", "GET /exportacoes/nova", "POST /exportacoes/nova"], declared.Select(route => route.ToString()).Order(StringComparer.Ordinal));
         Assert.All(declared, route => Assert.Equal([PersonFunctions.Curation], FunctionsOf(route)));

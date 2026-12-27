@@ -106,7 +106,7 @@ internal static class CompositionRoot
             .AddSingleton(CodebookDesk.Of)
             .AddSingleton(RerunDesk.Of)
             .AddSingleton(ReversalDesk.Of)
-            .AddSingleton(ReleaseDesk.Of)
+            .AddSingleton(ReleaseDeskOf)
             .AddSingleton(ItemDesk.Of)
             .AddSingleton(ReadingDeskOf)
             .AddSingleton(DivergenceDesk.Of)
@@ -135,6 +135,12 @@ internal static class CompositionRoot
         _ = services.AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
             ? new ReleaseSelections(source, new DomainShifts(source, provider.GetRequiredService<ServiceProvider>().GetRequiredService<IMasterKeySource>()), AdmissionConfiguration.Conditions(values).Names, domain => ReleaseConfiguration.Floors(values, domain))
             : null!);
+
+    /// <summary>The desk of the requests to export; none with no database.</summary>
+    internal static ReleaseDesk ReleaseDeskOf(IServiceProvider provider) =>
+        provider.GetService<ServiceProvider>() is { } startup && startup.GetService<NpgsqlDataSource>() is { } source && provider.GetService<ReleaseSelections>() is { } selections
+            ? new ReleaseDesk(startup, source, selections, provider.GetRequiredService<TimeProvider>())
+            : null!;
 
     /// <summary>The desk of the readings, over the queue of each person; none with no database.</summary>
     internal static ReadingDesk ReadingDeskOf(IServiceProvider provider)
@@ -201,7 +207,7 @@ internal static class CompositionRoot
     internal static EpochRotation RotationOf(NpgsqlDataSource dataSource, ItemKeys keys) => new(dataSource, keys);
     internal static ProtectedContent ContentOf(MasterKeyReading reading, IReadOnlySet<string> known) => new(reading.Labels, KeysOf(reading), known);
     internal static Persistence.Content.Criteria.CriterionDecisions CriteriaOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content);
-    internal static Persistence.Content.Exporting.ExportRequests ExportRequestsOf(NpgsqlDataSource source, ProtectedContent content, TimeProvider time) => new(source, content, time);
+    internal static Persistence.Content.Exporting.ExportRequests ReleaseRequestsOf(NpgsqlDataSource source, ProtectedContent content, TimeProvider time) => new(source, content, time);
     internal static Persistence.Content.Glossary.GlossaryEntries GlossaryOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content);
     internal static Persistence.Content.Glossary.ExampleCheck ExampleCheckOf(NpgsqlDataSource source, ProtectedContent content) => new(source, ReadingOf(source, content));
     internal static Persistence.Content.Glossary.GlossaryChecking GlossaryCheckingOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content, ExampleCheckOf(source, content));

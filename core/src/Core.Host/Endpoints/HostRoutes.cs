@@ -41,7 +41,7 @@ internal static class HostRoutes
         ProgressScreensEndpoint.Map(app);
         MeasurementScreensEndpoint.Map(app);
         OpinionScreensEndpoint.Map(app);
-        ExportScreensEndpoint.Map(app);
+        ReleaseScreensEndpoint.Map(app);
         CodebookScreensEndpoint.Map(app);
         AuditEndpoint.Map(app);
         EventsScreensEndpoint.Map(app);

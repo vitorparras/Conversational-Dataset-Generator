@@ -42,10 +42,10 @@ internal static class ReleaseCase
     internal static readonly ExportStanding Waiting = Standing with { Opinion = OpinionStanding.NotReady, Pending = ["ZQXI"] };
 
     /// <summary>What was typed, whole, for the campaign shown.</summary>
-    internal static readonly ExportAsked Typed = new() { Campaign = Campaign.Id, Recipient = Recipient, Contract = Contract, Condition = Strict };
+    internal static readonly ReleaseAsked Typed = new() { Campaign = Campaign.Id, Recipient = Recipient, Contract = Contract, Condition = Strict };
 
     /// <summary>The page of each state, by the name of its address.</summary>
-    internal static IReadOnlyDictionary<string, (ReleaseView? View, ExportAsked? Asked)> States { get; } = new Dictionary<string, (ReleaseView? View, ExportAsked? Asked)>(StringComparer.Ordinal)
+    internal static IReadOnlyDictionary<string, (ReleaseView? View, ReleaseAsked? Asked)> States { get; } = new Dictionary<string, (ReleaseView? View, ReleaseAsked? Asked)>(StringComparer.Ordinal)
     {
         ["pronta"] = (View(Standing), null),
         ["impedida"] = (View(Blocked, floors: new ExportFloors(40, 9, 1)), null),

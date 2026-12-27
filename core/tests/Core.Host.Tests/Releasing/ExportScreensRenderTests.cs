@@ -25,9 +25,9 @@ public sealed class ExportScreensRenderTests
         Assert.Equal(["5 itens", "1 item"], page.QuerySelectorAll("dd").Take(2).Select(TextOf));
         Assert.Equal([["Sem conteúdo disponível", "1"]], RowsOf(page, "fora"));
         Assert.Equal([["Itens no total", "4", "5", "Atende"], [$"Menor categoria: {B}", "2", "2", "Atende"], ["Maior categoria dividida pela menor", "até 3", "1,5", "Atende"]], RowsOf(page, Limits));
-        Assert.Equal(ScreenPaths.ExportNew, page.QuerySelector("form")!.GetAttribute("action"));
-        Assert.Equal("7", page.QuerySelector<IHtmlInputElement>($"[name={ExportAsked.CampaignField}]")!.Value);
-        Assert.Equal(Strict, page.QuerySelector<IHtmlInputElement>($"[name={ExportAsked.ConditionField}]:checked")!.Value);
+        Assert.Equal(ScreenPaths.ReleaseNew, page.QuerySelector("form")!.GetAttribute("action"));
+        Assert.Equal("7", page.QuerySelector<IHtmlInputElement>($"[name={ReleaseAsked.CampaignField}]")!.Value);
+        Assert.Equal(Strict, page.QuerySelector<IHtmlInputElement>($"[name={ReleaseAsked.ConditionField}]:checked")!.Value);
     }
 
     [Fact]
@@ -71,12 +71,12 @@ public sealed class ExportScreensRenderTests
     {
         var page = await PageAsync(View(Standing), Typed with { Recipient = "" });
 
-        var field = page.GetElementById(ExportAsked.RecipientField)!;
+        var field = page.GetElementById(ReleaseAsked.RecipientField)!;
         Assert.Equal("true", field.GetAttribute("aria-invalid"));
         Assert.True(field.HasAttribute("autofocus"));
         Assert.Equal("Informe quem recebe.", TextOf(Assert.Single(page.QuerySelectorAll(".field__error"))));
         Assert.Contains(Assert.Single(page.QuerySelectorAll(".field__error")).Id!, field.GetAttribute("aria-describedby")!.Split(' '));
-        Assert.Equal(Contract, page.QuerySelector<IHtmlInputElement>($"#{ExportAsked.ContractField}")!.Value);
+        Assert.Equal(Contract, page.QuerySelector<IHtmlInputElement>($"#{ReleaseAsked.ContractField}")!.Value);
     }
 
     [Fact]
@@ -85,7 +85,7 @@ public sealed class ExportScreensRenderTests
         var page = await PageAsync(View(Standing, Open), Typed with { Condition = Open });
 
         Assert.Equal([["Condição que o contrato não cobre", $"{Strict}: 1 item", "Neste pedido"]], RowsOf(page, Obstacles));
-        Assert.Equal((Recipient, Contract), (ValueOf(page, ExportAsked.RecipientField), ValueOf(page, ExportAsked.ContractField)));
+        Assert.Equal((Recipient, Contract), (ValueOf(page, ReleaseAsked.RecipientField), ValueOf(page, ReleaseAsked.ContractField)));
         Assert.Contains($"O conjunto tem material de condição {Strict}.", page.QuerySelector("form")!.TextContent, StringComparison.Ordinal);
     }
 
@@ -95,7 +95,7 @@ public sealed class ExportScreensRenderTests
         var page = await PageAsync(View(Standing), Typed with { Campaign = 6 });
 
         Assert.Contains("outra campanha encerrou depois que a página abriu", Assert.Single(page.QuerySelectorAll(".notice")).TextContent, StringComparison.Ordinal);
-        Assert.Equal("7", page.QuerySelector<IHtmlInputElement>($"[name={ExportAsked.CampaignField}]")!.Value);
+        Assert.Equal("7", page.QuerySelector<IHtmlInputElement>($"[name={ReleaseAsked.CampaignField}]")!.Value);
     }
 
     [Theory]
@@ -138,16 +138,16 @@ public sealed class ExportScreensRenderTests
         Assert.DoesNotContain(Contract, Typed.ToString(), StringComparison.Ordinal);
     }
 
-    private static Task<IHtmlDocument> PageAsync(ReleaseView? view, ExportAsked? asked = null) => ScreenPattern.DocumentAsync(
-        typeof(ExportRequestScreen), new Dictionary<string, object?> { [nameof(ExportRequestScreen.View)] = view, [nameof(ExportRequestScreen.Asked)] = asked });
+    private static Task<IHtmlDocument> PageAsync(ReleaseView? view, ReleaseAsked? asked = null) => ScreenPattern.DocumentAsync(
+        typeof(ReleaseRequestScreen), new Dictionary<string, object?> { [nameof(ReleaseRequestScreen.View)] = view, [nameof(ReleaseRequestScreen.Asked)] = asked });
 
     private static Task<IHtmlDocument> ListAsync(ExportPage found, bool sent = false) => ScreenPattern.DocumentAsync(
-        typeof(ExportListScreen), new Dictionary<string, object?> { [nameof(ExportListScreen.Found)] = found, [nameof(ExportListScreen.Sent)] = sent });
+        typeof(ReleaseListScreen), new Dictionary<string, object?> { [nameof(ReleaseListScreen.Found)] = found, [nameof(ReleaseListScreen.Sent)] = sent });
 
     private static string? ValueOf(IHtmlDocument page, string id) => page.QuerySelector<IHtmlInputElement>($"#{id}")!.Value;
 
     private static string[][] RowsOf(IHtmlDocument page, string table) =>
-        [.. page.QuerySelectorAll($"[aria-labelledby='{table}-legenda'] tbody tr").Select(row => row.Children.Select(TextOf).ToArray())];
+        page.QuerySelector($"[aria-labelledby='{table}-legenda']") is { } found ? ScreenPattern.RowsOf(found) : [];
 
     private static string TextOf(IElement element) => element.TextContent.Trim();
 }

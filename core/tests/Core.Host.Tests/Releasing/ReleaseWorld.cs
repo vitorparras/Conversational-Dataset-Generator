@@ -178,7 +178,7 @@ internal sealed class ReleaseWorld : IAsyncDisposable
             routes =>
             {
                 ScreenGate.Use((IApplicationBuilder)routes);
-                ExportScreensEndpoint.Map(routes);
+                ReleaseScreensEndpoint.Map(routes);
             },
             Token);
     }

@@ -26,7 +26,7 @@ public sealed record ReleaseView(ClosedCampaign Campaign, ExportSelection Select
     internal bool CanBeAsked => IsMeasured && Selection.Refusals.All(refusal => refusal.Kind is ExportRefusalKind.ConditionNotCovered or ExportRefusalKind.TooUneven);
 
     /// <summary>Whether what was typed is whole and nothing stops what it asks.</summary>
-    internal bool Takes(ExportAsked asked) => IsMeasured && Selection.Refusals.Count == 0 && asked.Campaign == Campaign.Id && asked.IsWhole && Knows(asked.Condition);
+    internal bool Takes(ReleaseAsked asked) => IsMeasured && Selection.Refusals.Count == 0 && asked.Campaign == Campaign.Id && asked.IsWhole && Knows(asked.Condition);
 
     internal ReleaseView In(Taxonomy? inForce) => this with { InForce = inForce };
 

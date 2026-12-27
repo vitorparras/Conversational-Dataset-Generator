@@ -3,7 +3,7 @@ using System.Globalization;
 namespace Core.Host.Releasing;
 
 /// <summary>The request as the form sent it, given back as typed when it is refused.</summary>
-public sealed record ExportAsked
+public sealed record ReleaseAsked
 {
     internal const string CampaignField = "campanha";
     internal const string RecipientField = "recebe";
@@ -28,7 +28,7 @@ public sealed record ExportAsked
 
     internal bool IsWhole => Recipient.Length > 0 && Contract.Length > 0;
 
-    internal static ExportAsked Of(IFormCollection form) => new()
+    internal static ReleaseAsked Of(IFormCollection form) => new()
     {
         Campaign = long.TryParse(form[CampaignField], NumberStyles.None, CultureInfo.InvariantCulture, out var campaign) ? campaign : 0,
         Recipient = form[RecipientField].ToString().Trim(),
@@ -38,5 +38,5 @@ public sealed record ExportAsked
     };
 
     /// <summary>Without the recipient nor the contract, which go to no log.</summary>
-    public override string ToString() => $"{nameof(ExportAsked)} {{ Campaign = {Campaign} }}";
+    public override string ToString() => $"{nameof(ReleaseAsked)} {{ Campaign = {Campaign} }}";
 }

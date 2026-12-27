@@ -137,7 +137,7 @@ public static partial class ContentQueries
         "WITH page AS (SELECT * FROM content.ingestion_batch b "
         + "WHERE (@state::text IS NULL OR b.state = @state) AND (@from::timestamptz IS NULL OR b.opened_at >= @from) AND (@until::timestamptz IS NULL OR b.opened_at < @until) "
         + "ORDER BY b.opened_at DESC, b.id DESC LIMIT @limit), "
-        + "ended AS (SELECT DISTINCT e.item_id FROM public.custody_event e WHERE e.item_kind = 'ingestion_batch' AND e.step = 'batch_sanitized' "
+        + "ended AS MATERIALIZED (SELECT DISTINCT e.item_id FROM public.custody_event e WHERE e.item_kind = 'ingestion_batch' AND e.step = 'batch_sanitized' "
         + "AND e.item_id = ANY (ARRAY(SELECT id FROM page WHERE state = 'open' AND submission IS NOT NULL))) "
         + "SELECT b.id, b.state, b.motive, b.opened_by, b.opened_at, b.submission, b.received_bytes, b.received_digest, b.warning, b.origin_state, b.declared_form, b.source_form, "
         + "(SELECT min(p.id) FROM content.ingestion_batch p WHERE b.motive = '" + BatchMotives.AlreadyReceivedMotive + "' AND p.state = 'accepted' AND p.received_digest = b.received_digest), "

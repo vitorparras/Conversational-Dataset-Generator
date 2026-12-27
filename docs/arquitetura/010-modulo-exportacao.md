@@ -86,6 +86,8 @@ adverte, porque pode ser coincidência. Parte de um nome, como só o primeiro, n
 Registro sem código responde pelos nomes de todas as conversas. O que tem código, mas para o qual
 não vieram os nomes da conversa, também responde por todas, é listado no relatório e bloqueia: a
 conferência não aconteceu. Conversa que não tem nome algum chega com a lista vazia e não bloqueia.
+Mensagem esvaziada perde o mapa dela: o nome que só ele guardava deixa de ser procurado no resto da
+conversa.
 
 Palavra que o serviço de linguagem toma por nome, data que escapou, feriado e ano solto só advertem:
 aviso que bloqueia por dúvida ensina a ignorá-lo. Os detectores são os da sanitização, alcançados

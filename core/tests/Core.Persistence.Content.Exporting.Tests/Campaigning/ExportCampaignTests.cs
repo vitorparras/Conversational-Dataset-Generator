@@ -101,8 +101,8 @@ public sealed class ExportCampaignTests
         _ = await ready.OpenAsync();
         _ = await ready.ReadAsync(0, ready.World.First);
         _ = await content.AsSuperuserAsync(CampaignCase.ToTrial);
-        _ = await content.AsSuperuserAsync(CampaignReturnTests.Replicate, ("item", ready.Items[1]));
-        _ = await content.AsSuperuserAsync(CampaignReturnTests.Replicate, ("item", ready.Items[2]));
+        _ = await content.AsSuperuserAsync(CampaignCase.Replicate, ("item", ready.Items[1]));
+        _ = await content.AsSuperuserAsync(CampaignCase.Replicate, ("item", ready.Items[2]));
         var campaign = (await ready.OpenAsync()).Id;
         _ = await content.AsSuperuserAsync(
             "ALTER TABLE content.ingestion_batch DISABLE TRIGGER USER; UPDATE content.ingestion_batch SET closed_at = now() WHERE id = (SELECT batch_id FROM content.item_text WHERE id = @item); "

@@ -20,6 +20,15 @@ internal sealed class CampaignCase : IAsyncDisposable
     internal const string ToTrial =
         "ALTER TABLE content.annotation DISABLE TRIGGER USER; UPDATE content.annotation SET campaign_id = NULL, recorded_at = '2026-01-01T00:00:00Z'; ALTER TABLE content.annotation ENABLE TRIGGER USER";
 
+    /// <summary>Marks the one message of the item as repeated by itself; the mark needs the occurrence it is of, and neither is written after the batch is accepted.</summary>
+    internal const string Replicate =
+        "ALTER TABLE content.replication_occurrence DISABLE TRIGGER USER; ALTER TABLE content.replication_mark DISABLE TRIGGER USER; "
+        + "INSERT INTO content.replication_occurrence (domain_id, batch_id, item_id, message_position, text_digest, sender_digest, text_length, said_at) "
+        + "SELECT t.domain_id, t.batch_id, t.id, 0, repeat('a', 64), repeat('b', 64), 40, now() FROM content.item_text t WHERE t.id = @item; "
+        + "INSERT INTO content.replication_mark (domain_id, batch_id, item_id, message_position, first_item_id, first_message_position) "
+        + "SELECT t.domain_id, t.batch_id, t.id, 0, t.id, 0 FROM content.item_text t WHERE t.id = @item; "
+        + "ALTER TABLE content.replication_occurrence ENABLE TRIGGER USER; ALTER TABLE content.replication_mark ENABLE TRIGGER USER";
+
     internal static readonly CampaignSetting Setting = new(SeededAnnotations.Version, Suggests: true);
 
     internal static readonly CampaignDrawing Drawing = CampaignDraws.Drawing;

@@ -29,6 +29,7 @@
     <InternalsVisibleTo Include="Core.Persistence.Content.Tests" />
     <InternalsVisibleTo Include="Core.Persistence.Content.Criteria.Tests" />
     <InternalsVisibleTo Include="Core.Persistence.Content.Emptying.Tests" />
+    <InternalsVisibleTo Include="Core.Persistence.Content.Exporting.Tests" />
     <InternalsVisibleTo Include="Core.Persistence.Content.Glossary.Tests" />
     <InternalsVisibleTo Include="Core.Persistence.Content.Reading.Tests" />
     <InternalsVisibleTo Include="Core.Persistence.Content.Reporting.Tests" />

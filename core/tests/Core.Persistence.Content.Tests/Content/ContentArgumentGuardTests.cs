@@ -4,10 +4,8 @@ using Core.Persistence.Content.Arbitrating;
 using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Drafting;
-using Core.Persistence.Content.Exporting;
 using Core.Persistence.Content.Measuring;
 using Core.Persistence.Content.Opinions;
-using Core.Persistence.Custody.Chain;
 using Core.Persistence.Tests.Campaigning;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
@@ -130,57 +128,6 @@ public sealed class ContentArgumentGuardTests
     }
 
     [Fact]
-    public async Task ExportIsAskedForOnlyWithEverythingItNeeds()
-    {
-        using var dataSource = Unreachable();
-        using var custody = SyntheticCustody.Holding(ContentWorld.Labels);
-        var requests = new ExportRequests(dataSource, custody.Content, TimeProvider.System);
-        var act = new CampaignAct(1, 3);
-
-        Assert.Equal(
-            ["dataSource", "protectedContent", "time", "act", "draft"],
-            [
-                Assert.Throws<ArgumentNullException>(() => new ExportRequests(null!, custody.Content, TimeProvider.System)).ParamName,
-                Assert.Throws<ArgumentNullException>(() => new ExportRequests(dataSource, null!, TimeProvider.System)).ParamName,
-                Assert.Throws<ArgumentNullException>(() => new ExportRequests(dataSource, custody.Content, null!)).ParamName,
-                (await Assert.ThrowsAsync<ArgumentNullException>(() => requests.AskAsync(null!, SeededExportRequests.Draft(1), Token))).ParamName,
-                (await Assert.ThrowsAsync<ArgumentNullException>(() => requests.AskAsync(act, null!, Token))).ParamName,
-            ]);
-        Assert.Equal("draft.Recipient", (await Assert.ThrowsAsync<ArgumentException>(() => requests.AskAsync(act, SeededExportRequests.Draft(1, recipient: " "), Token))).ParamName);
-        Assert.Equal("draft.Contract", (await Assert.ThrowsAsync<ArgumentException>(() => requests.AskAsync(act, SeededExportRequests.Draft(1, contract: " "), Token))).ParamName);
-    }
-
-    [Fact]
-    public async Task ExportIsDecidedAndReadOnlyWithEverythingItNeeds()
-    {
-        using var dataSource = Unreachable();
-        using var custody = SyntheticCustody.Holding(ContentWorld.Labels);
-        var chain = new CustodyChain(dataSource);
-        var decisions = new ExportDecisions(dataSource, TimeProvider.System);
-        var act = new CampaignAct(1, 3);
-
-        Assert.Equal(
-            ["dataSource", "time", "act", "digest", "act", "reason", "dataSource", "protectedContent", "chain", "act"],
-            [
-                Assert.Throws<ArgumentNullException>(() => new ExportDecisions(null!, TimeProvider.System)).ParamName,
-                Assert.Throws<ArgumentNullException>(() => new ExportDecisions(dataSource, null!)).ParamName,
-                (await Assert.ThrowsAsync<ArgumentNullException>(() => decisions.ApproveAsync(null!, 1, SeededExportRequests.Digest, Token))).ParamName,
-                (await Assert.ThrowsAsync<ArgumentException>(() => decisions.ApproveAsync(act, 1, " ", Token))).ParamName,
-                (await Assert.ThrowsAsync<ArgumentNullException>(() => decisions.RefuseAsync(null!, 1, ExportRefusalReason.Other, Token))).ParamName,
-                (await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => decisions.RefuseAsync(act, 1, (ExportRefusalReason)9, Token))).ParamName,
-                Assert.Throws<ArgumentNullException>(() => new ExportRequestReader(null!, custody.Content, chain)).ParamName,
-                Assert.Throws<ArgumentNullException>(() => new ExportRequestReader(dataSource, null!, chain)).ParamName,
-                Assert.Throws<ArgumentNullException>(() => new ExportRequestReader(dataSource, custody.Content, null!)).ParamName,
-                (await Assert.ThrowsAsync<ArgumentNullException>(() => new ExportRequestReader(dataSource, custody.Content, chain).PartiesAsync(null!, 1, Token))).ParamName,
-            ]);
-    }
-
-    [Fact]
-    public void DraftWrittenAsTextShowsNeitherTheRecipientNorTheContract() =>
-        Assert.Equal(
-            $"ExportRequestDraft {{ Campaign = 7, Digest = {SeededExportRequests.Digest} }}", SeededExportRequests.Draft(7, recipient: "zqx-quem-recebe", contract: "zqx-referencia").ToString());
-
-    [Fact]
     public async Task OpinionIsGivenOnlyWithEverythingItNeeds()
     {
         using var dataSource = Unreachable();
@@ -198,24 +145,6 @@ public sealed class ContentArgumentGuardTests
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => opinions.LatestAsync(null!, Token))).ParamName,
             ]);
         Assert.Equal("limit", (await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => opinions.IssueAsync(new CampaignAct(1, 1), 1, 0, Token))).ParamName);
-    }
-
-    [Fact]
-    public async Task RequestsToExportAreListedOnlyToSomeoneAndFromTheFirstPage()
-    {
-        using var dataSource = Unreachable();
-
-        Assert.Equal("act", (await Assert.ThrowsAsync<ArgumentNullException>(() => ExportListing.RequestsAsync(dataSource, null!, 1, Token))).ParamName);
-        Assert.Equal("page", (await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => ExportListing.RequestsAsync(dataSource, new CampaignAct(1, 1), 0, Token))).ParamName);
-        Assert.Equal("act", (await Assert.ThrowsAsync<ArgumentNullException>(() => ExportListing.ToDecideAsync(dataSource, null!, Token))).ParamName);
-    }
-
-    [Fact]
-    public async Task CheckOfARequestIsWrittenOnlyWithHowItEnded()
-    {
-        using var dataSource = Unreachable();
-
-        Assert.Equal("check", (await Assert.ThrowsAsync<ArgumentNullException>(() => ExportChecks.CloseAsync(dataSource, 1, 1, null!, Token))).ParamName);
     }
 
     [Fact]

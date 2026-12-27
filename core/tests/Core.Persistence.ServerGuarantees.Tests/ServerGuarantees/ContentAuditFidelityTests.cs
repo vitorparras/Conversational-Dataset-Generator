@@ -100,4 +100,36 @@ public sealed class ContentAuditFidelityTests
         var difference = Assert.Single(differences, found => found.Role == "app");
         Assert.Equal((ContentReadOutcome.Read, "content.item_text", 2, 1), (read.Outcome, difference.Table, difference.Seen, difference.Recorded));
     }
+
+    [DatabaseFact]
+    public async Task QueriesOfTheExportThatOpenNoTextAreNoDifferenceAndAReadWithNoEventBesideThemIsOne()
+    {
+        var from = DateTimeOffset.UtcNow.AddMinutes(-1);
+        var token = TestContext.Current.CancellationToken;
+        await using var world = await FidelityWorld.CreateAsync();
+        var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("texto bruto sintetico zqx"), token);
+        await RunTheTextFreeQueriesOfTheExportAsync(world, item);
+        _ = await world.Reader.ReadAsync(new ContentRead(ContentActor.Of(SystemWork.GuaranteeCheck), ContentColumns.RawText, 1, item), token);
+
+        var before = await AuditFidelity.DifferencesAsync(world.DataSource, from);
+        _ = await world.InDomainAsync(1, "SELECT raw_text FROM content.item_text WHERE id = @id", ("id", item));
+        var after = await AuditFidelity.DifferencesAsync(world.DataSource, from);
+
+        Assert.DoesNotContain(before, difference => difference.Role == "app");
+        var difference = Assert.Single(after, found => found.Role == "app");
+        Assert.Equal(("content.item_text", 2, 1, null), (difference.Table, difference.Seen, difference.Recorded, difference.KnownGap));
+    }
+
+    // The server logs a query when it starts, so none of them needs a row to find.
+    private static async Task RunTheTextFreeQueriesOfTheExportAsync(FidelityWorld world, long item)
+    {
+        long[] items = [item];
+        string[] none = [];
+        _ = await world.InDomainAsync(1, ContentQueries.ReadExportItems, ("campaign", 1L));
+        _ = await world.InDomainAsync(1, ContentQueries.ReadSetDigest, ("campaign", 1L));
+        _ = await world.InDomainAsync(1, ContentQueries.ReadExportStructure, ("items", items));
+        _ = await world.InDomainAsync(1, ContentQueries.ReadExportMaps, ("items", items));
+        _ = await world.InDomainAsync(1, ContentQueries.ReadExportRequests, ("size", 1), ("skip", 0));
+        _ = await world.InDomainAsync(1, ContentQueries.CloseExportRequestCheck, ("id", 1L), ("outcome", "clear"), ("codes", none), ("kinds", none));
+    }
 }

@@ -30,7 +30,8 @@ finalidades no arquivo de custódia antes do registro no banco, e a
 
 Em toda partida, o servidor procura os domínios sem deslocamento e sorteia um para cada. O sorteio
 que grava deixa na cadeia de custódia um evento do sistema sobre o domínio, sem o valor; se a cadeia
-não aceita o evento, o deslocamento também não é gravado.
+não aceita o evento, o deslocamento também não é gravado. O deslocamento sorteado antes da migração
+`202612262300-date-shift-drawn-event` fica sem evento, e nenhum é acrescentado depois.
 
 O que já está guardado não muda, e o que não abre continua como está: nenhum outro é sorteado no
 lugar. A falha não impede o servidor de subir. Ela vai ao log com o número do domínio, sem valor nem

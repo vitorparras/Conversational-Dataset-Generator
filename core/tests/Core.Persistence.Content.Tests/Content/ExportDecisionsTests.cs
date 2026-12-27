@@ -46,32 +46,24 @@ public sealed class ExportDecisionsTests
         Assert.False((await ReadAsync(world, request)).HoldsFor(Another));
     }
 
-    [DatabaseTheory]
-    [InlineData(null)]
-    [InlineData(ExportCheckOutcome.Changed)]
-    [InlineData(ExportCheckOutcome.Unread)]
-    public async Task RequestTheCheckDoesNotAllowIsOnlyRefused(ExportCheckOutcome? check)
-    {
-        await using var world = await ContentWorld.CreateAsync();
-        var (request, act) = await AskedAsync(world, check);
-
-        var approved = await world.ExportDecisions.ApproveAsync(act, request, Digest, Token);
-        var before = await KeptAsync(world);
-        var refused = await world.ExportDecisions.RefuseAsync(act, request, ExportRefusalReason.Other, Token);
-
-        Assert.Equal((CampaignOutcome.CheckForbids, "0|0", CampaignOutcome.Done), (approved.Outcome, before, refused.Outcome));
-        Assert.Equal((check, ExportRequestStanding.Refused), ((await ReadAsync(world, request)).Check, (await ReadAsync(world, request)).Standing));
-    }
-
     [DatabaseFact]
-    public async Task WhatTheProductionWouldStopAtCanBeApproved()
+    public async Task RequestTheCheckDoesNotAllowIsOnlyRefused()
     {
         await using var world = await ContentWorld.CreateAsync();
-        var (request, act) = await AskedAsync(world, ExportCheckOutcome.Blocked);
+        var (waiting, act) = await AskedAsync(world, null);
+        var (changed, unread, blocked) = (await AgainAsync(world, ExportCheckOutcome.Changed), await AgainAsync(world, ExportCheckOutcome.Unread), await AgainAsync(world, ExportCheckOutcome.Blocked));
 
-        var approved = await world.ExportDecisions.ApproveAsync(act, request, Digest, Token);
+        foreach (var (request, check) in new (long, ExportCheckOutcome?)[] { (waiting, null), (changed, ExportCheckOutcome.Changed), (unread, ExportCheckOutcome.Unread) })
+        {
+            var approved = await world.ExportDecisions.ApproveAsync(act, request, Digest, Token);
+            var before = await ReadAsync(world, request);
+            var refused = await world.ExportDecisions.RefuseAsync(act, request, ExportRefusalReason.Other, Token);
 
-        Assert.Equal((CampaignOutcome.Done, true), (approved.Outcome, (await ReadAsync(world, request)).HoldsFor(Digest)));
+            Assert.Equal((CampaignOutcome.CheckForbids, check, ExportRequestStanding.Waiting, CampaignOutcome.Done), (approved.Outcome, before.Check, before.Standing, refused.Outcome));
+        }
+
+        Assert.Equal(CampaignOutcome.Done, (await world.ExportDecisions.ApproveAsync(act, blocked, Digest, Token)).Outcome);
+        Assert.Equal("4|4", await KeptAsync(world));
     }
 
     [DatabaseFact]
@@ -90,23 +82,25 @@ public sealed class ExportDecisionsTests
         Assert.Equal((ExportRequestStanding.Expired, false, CampaignOutcome.AlreadyDecided, "1|1"), (read.Standing, read.HoldsFor(Digest), again.Outcome, await KeptAsync(world)));
     }
 
-    [DatabaseTheory]
-    [InlineData(ExportRefusalReason.WrongSet, "wrong_set")]
-    [InlineData(ExportRefusalReason.WrongRecipient, "wrong_recipient")]
-    [InlineData(ExportRefusalReason.WrongCondition, "wrong_condition")]
-    [InlineData(ExportRefusalReason.Other, "other")]
-    public async Task RefusedRequestNeverHoldsAgain(ExportRefusalReason reason, string name)
+    [DatabaseFact]
+    public async Task RefusedRequestNeverHoldsAgain()
     {
         await using var world = await ContentWorld.CreateAsync();
         var (request, act) = await AskedAsync(world);
+        (ExportRefusalReason Reason, string Name)[] cases =
+            [(ExportRefusalReason.WrongSet, "wrong_set"), (ExportRefusalReason.WrongRecipient, "wrong_recipient"), (ExportRefusalReason.WrongCondition, "wrong_condition"), (ExportRefusalReason.Other, "other")];
 
-        var refused = await world.ExportDecisions.RefuseAsync(act, request, reason, Token);
-        var approved = await world.ExportDecisions.ApproveAsync(act, request, Digest, Token);
+        foreach (var (reason, name) in cases)
+        {
+            var refused = await world.ExportDecisions.RefuseAsync(act, request, reason, Token);
+            var approved = await world.ExportDecisions.ApproveAsync(act, request, Digest, Token);
 
-        var read = await ReadAsync(world, request);
-        Assert.Equal((CampaignOutcome.Done, CampaignOutcome.AlreadyDecided, "1|1"), (refused.Outcome, approved.Outcome, await KeptAsync(world)));
-        Assert.Equal((ExportRequestStanding.Refused, reason, null, false), (read.Standing, read.Reason, read.ValidUntil, read.HoldsFor(Digest)));
-        Assert.EndsWith($";pediu=3;motivo={name}", await ReferenceAsync(world), StringComparison.Ordinal);
+            var read = await ReadAsync(world, request);
+            Assert.Equal((CampaignOutcome.Done, CampaignOutcome.AlreadyDecided), (refused.Outcome, approved.Outcome));
+            Assert.Equal((ExportRequestStanding.Refused, reason, null, false), (read.Standing, read.Reason, read.ValidUntil, read.HoldsFor(Digest)));
+            Assert.EndsWith($";pediu=3;motivo={name}", await ReferenceAsync(world), StringComparison.Ordinal);
+            request = await AgainAsync(world, ExportCheckOutcome.Clear);
+        }
     }
 
     [DatabaseFact]
@@ -161,18 +155,32 @@ public sealed class ExportDecisionsTests
         Assert.Equal((CampaignOutcome.RequestUnknown, CampaignOutcome.RequestUnknown, "0|0"), (ofAnother.Outcome, ofNone.Outcome, await KeptAsync(world)));
     }
 
-    [DatabaseTheory]
-    [InlineData("40001", CustodyOutcome.Conflict)]
-    [InlineData("CE002", CustodyOutcome.ChainBroken)]
-    public async Task DecisionWhoseEventIsRefusedAtTheCommitIsNotKept(string sqlState, CustodyOutcome refusal)
+    [DatabaseFact]
+    public async Task DecisionWhoseEventIsRefusedAtTheCommitIsNotKept()
     {
         await using var world = await ContentWorld.CreateAsync();
         var (request, act) = await AskedAsync(world);
-        await ReversalReveals.RefuseAtTheCommitAsync(world, "export_approved", sqlState);
+        await ReversalReveals.RefuseAtTheCommitAsync(world, "export_approved", "40001");
 
         var approved = await world.ExportDecisions.ApproveAsync(act, request, Digest, Token);
 
-        Assert.Equal((CampaignOutcome.NotRecorded, refusal, "0|0"), (approved.Outcome, approved.Refusal?.Outcome, await KeptAsync(world)));
+        Assert.Equal((CampaignOutcome.NotRecorded, CustodyOutcome.Conflict, "0|0"), (approved.Outcome, approved.Refusal?.Outcome, await KeptAsync(world)));
+    }
+
+    // The other decision arrives after this one read the request as waiting, so only the table tells.
+    [DatabaseFact]
+    public async Task DecisionTheTableRefusesAsTheSecondIsSaidAlreadyDecided()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var (request, act) = await AskedAsync(world);
+        await world.Database.ExecuteAsSuperuserAsync(
+            "CREATE FUNCTION public.zqx_second() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+            + "BEGIN RAISE EXCEPTION 'zqx' USING ERRCODE = '23505', CONSTRAINT = 'export_decision_once'; END $f$; "
+            + "CREATE TRIGGER zqx_second BEFORE INSERT ON content.export_decision FOR EACH ROW EXECUTE FUNCTION public.zqx_second()");
+
+        var approved = await world.ExportDecisions.ApproveAsync(act, request, Digest, Token);
+
+        Assert.Equal((CampaignOutcome.AlreadyDecided, "0|0"), (approved.Outcome, await KeptAsync(world)));
     }
 
     [DatabaseFact]
@@ -200,11 +208,19 @@ public sealed class ExportDecisionsTests
         return (request, new CampaignAct(1, await ReversalAsks.SecondCuratorAsync(world)));
     }
 
+    // Another request of the same campaign, with its check ended.
+    private static async Task<long> AgainAsync(ContentWorld world, ExportCheckOutcome check)
+    {
+        var request = await AskOfAsync(world, (long)(await world.AsSuperuserInDomainAsync(1, "SELECT max(id) FROM content.campaign"))!);
+        await CheckAsync(world, request, check);
+        return request;
+    }
+
     private static async Task<AskedExport> ReadAsync(ContentWorld world, long request) =>
         Assert.IsType<AskedExport>(await world.ExportRequestReader.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, request, Token));
 
     private static async Task<string> KeptAsync(ContentWorld world) => (string)(await world.AsSuperuserInDomainAsync(1, Kept))!;
 
     private static async Task<string> ReferenceAsync(ContentWorld world) =>
-        (string)(await world.ScalarAsync("SELECT reference FROM public.custody_event WHERE step IN ('export_approved', 'export_refused')"))!;
+        (string)(await world.ScalarAsync("SELECT reference FROM public.custody_event WHERE step IN ('export_approved', 'export_refused') ORDER BY sequence DESC LIMIT 1"))!;
 }

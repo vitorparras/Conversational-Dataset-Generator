@@ -28,6 +28,7 @@ public sealed class ExportRequestReaderTests
         Assert.Equal((request, "zqx_restrito", true, Digest, Curator), (read.Id, read.Condition, read.LeavesOut, read.Digest, read.RequestedBy));
         Assert.Equal((ExportRequestStanding.Waiting, null, null, null, false), (read.Standing, read.Check, read.Reason, read.ValidUntil, read.HoldsFor(Digest)));
         Assert.Equivalent(Draft(read.Campaign).Counts, read.Counts, strict: true);
+        Assert.Equal(await world.AsSuperuserInDomainAsync(1, "SELECT requested_at FROM content.export_request"), read.RequestedAt.UtcDateTime);
         Assert.Equal(0L, await world.ScalarAsync(Events));
     }
 
@@ -63,18 +64,20 @@ public sealed class ExportRequestReaderTests
         Assert.Equal((0L, 0L), (await world.ScalarAsync(Events), await world.AsSuperuserInDomainAsync(1, "SELECT count(*) FROM content.export_decision")));
     }
 
-    [DatabaseTheory]
-    [InlineData(1, 1)]
-    [InlineData(2, Curator)]
-    public async Task WhoDoesNotCurateAndAnotherDomainReadNothingAndLeaveNoEvent(int domain, long person)
+    [DatabaseFact]
+    public async Task WhoDoesNotCurateAndAnotherDomainReadNothingAndLeaveNoEvent()
     {
         await using var world = await ContentWorld.CreateAsync();
         var request = await AskAsync(world);
 
-        var read = await world.ExportRequestReader.ReadAsync(ContentActor.Person(person), domain, request, Token);
-        var parties = await world.ExportRequestReader.PartiesAsync(new CampaignAct(domain, person), request, Token);
+        foreach (var (domain, person) in new[] { (1, 1L), (2, Curator) })
+        {
+            var read = await world.ExportRequestReader.ReadAsync(ContentActor.Person(person), domain, request, Token);
+            var parties = await world.ExportRequestReader.PartiesAsync(new CampaignAct(domain, person), request, Token);
+            Assert.Equal((null, new ExportParties(ContentReadOutcome.NotFound)), (read, parties));
+        }
 
-        Assert.Equal((null, new ExportParties(ContentReadOutcome.NotFound), 0L), (read, parties, await world.ScalarAsync(Events)));
+        Assert.Equal(0L, await world.ScalarAsync(Events));
     }
 
     [DatabaseFact]

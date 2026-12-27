@@ -60,9 +60,17 @@ internal static class SeededExportRequests
     /// <param name="world">The world.</param>
     /// <param name="recipient">Who receives it.</param>
     /// <param name="contract">The reference of the contract.</param>
-    public static async Task<long> AskAsync(ContentWorld world, string recipient = "zqx-destino", string contract = "zqx-contrato")
+    public static async Task<long> AskAsync(ContentWorld world, string recipient = "zqx-destino", string contract = "zqx-contrato") =>
+        await AskOfAsync(world, await ClosedCampaignAsync(world), recipient, contract);
+
+    /// <summary>Asks for the export of a campaign already closed, and answers the identifier of the request.</summary>
+    /// <param name="world">The world.</param>
+    /// <param name="campaign">The campaign.</param>
+    /// <param name="recipient">Who receives it.</param>
+    /// <param name="contract">The reference of the contract.</param>
+    public static async Task<long> AskOfAsync(ContentWorld world, long campaign, string recipient = "zqx-destino", string contract = "zqx-contrato")
     {
-        var draft = Draft(await ClosedCampaignAsync(world), recipient, contract);
+        var draft = Draft(campaign, recipient, contract);
         Assert.Equal(CampaignOutcome.Done, (await world.ExportRequests.AskAsync(new CampaignAct(1, Curator), draft, TestContext.Current.CancellationToken)).Outcome);
         return (long)(await world.AsSuperuserInDomainAsync(1, "SELECT max(id) FROM content.export_request"))!;
     }

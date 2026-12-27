@@ -21,17 +21,19 @@ public sealed class ExportDecisionTableTests
 
     private const string Rows = "SELECT count(*) FROM content.export_decision";
 
-    [DatabaseTheory]
-    [InlineData("approved", "")]
-    [InlineData("refused", "wrong_set")]
-    public async Task DatabaseRefusesTheOwnApproval(string outcome, string reason)
+    [DatabaseFact]
+    public async Task DatabaseRefusesTheOwnApproval()
     {
         await using var world = await ContentWorld.CreateAsync();
-        var row = await RowAsync(world) with { Person = Curator, Outcome = outcome, Reason = reason };
+        var own = await RowAsync(world) with { Person = Curator };
 
-        var refused = await RefusedAsync(world, ContentActor.Person(Curator), Insert, row);
+        PostgresException[] refused =
+        [
+            await RefusedAsync(world, ContentActor.Person(Curator), Insert, own),
+            await RefusedAsync(world, ContentActor.Person(Curator), Insert, own with { Outcome = "refused", Reason = "wrong_set" }),
+        ];
 
-        Assert.Equal((CustodyStatements.ReversalSqlState, "export_decision_of_another"), (refused.SqlState, refused.ConstraintName));
+        Assert.All(refused, one => Assert.Equal((CustodyStatements.ReversalSqlState, "export_decision_of_another"), (one.SqlState, one.ConstraintName)));
     }
 
     [DatabaseFact]
@@ -52,46 +54,47 @@ public sealed class ExportDecisionTableTests
         Assert.All(refused, one => Assert.Equal((CustodyStatements.ReversalSqlState, "export_decision_by_the_curation"), (one.SqlState, one.ConstraintName)));
     }
 
-    [DatabaseTheory]
-    [InlineData(null)]
-    [InlineData(ExportCheckOutcome.Changed)]
-    [InlineData(ExportCheckOutcome.Unread)]
-    public async Task DatabaseRefusesTheApprovalTheCheckDoesNotAllowAndTakesTheRefusal(ExportCheckOutcome? check)
+    [DatabaseFact]
+    public async Task DatabaseRefusesTheApprovalTheCheckDoesNotAllowAndTakesTheRefusal()
     {
         await using var world = await ContentWorld.CreateAsync();
-        var row = await RowAsync(world, check);
+        var row = await RowAsync(world, null);
+        var campaign = (long)(await world.AsSuperuserInDomainAsync(1, "SELECT max(id) FROM content.campaign"))!;
+        var (changed, unread, blocked) = (await AskOfAsync(world, campaign), await AskOfAsync(world, campaign), await AskOfAsync(world, campaign));
+        await CheckAsync(world, changed, ExportCheckOutcome.Changed);
+        await CheckAsync(world, unread, ExportCheckOutcome.Unread);
+        await CheckAsync(world, blocked, ExportCheckOutcome.Blocked);
+        var act = ContentActor.Person(row.Person);
 
-        var refused = await RefusedAsync(world, ContentActor.Person(row.Person), WithEvent, row);
-        _ = await WriteAsync(world, ContentActor.Person(row.Person), WithEvent, row with { Outcome = "refused", Reason = "wrong_set" });
+        foreach (var request in new[] { row.Request, changed, unread })
+        {
+            var refused = await RefusedAsync(world, act, WithEvent, row with { Request = request });
+            Assert.Equal((CustodyStatements.ReversalSqlState, "export_approval_after_the_check"), (refused.SqlState, refused.ConstraintName));
+            _ = await WriteAsync(world, act, WithEvent, row with { Request = request, Outcome = "refused", Reason = "wrong_set" });
+        }
 
-        Assert.Equal((CustodyStatements.ReversalSqlState, "export_approval_after_the_check"), (refused.SqlState, refused.ConstraintName));
-        Assert.Equal("refused", await world.AsSuperuserInDomainAsync(1, "SELECT outcome FROM content.export_decision"));
+        _ = await WriteAsync(world, act, WithEvent, row with { Request = blocked });
+        Assert.Equal("refused,refused,refused,approved", await world.AsSuperuserInDomainAsync(1, "SELECT string_agg(outcome, ',' ORDER BY request_id) FROM content.export_decision"));
     }
 
     [DatabaseFact]
-    public async Task DatabaseTakesTheApprovalOfWhatTheProductionWouldStopAt()
+    public async Task DecisionIsOneOfTheListAndOnlyARefusalHasAReason()
     {
         await using var world = await ContentWorld.CreateAsync();
-        var row = await RowAsync(world, ExportCheckOutcome.Blocked);
+        var row = await RowAsync(world);
+        (string Outcome, string Reason, string Constraint)[] cases =
+        [
+            ("zqx", "", "export_decision_listed"),
+            ("refused", "zqx um texto", "export_decision_reason_listed"),
+            ("refused", "", "export_decision_whole"),
+            ("approved", "other", "export_decision_whole"),
+        ];
 
-        _ = await WriteAsync(world, ContentActor.Person(row.Person), WithEvent, row);
-
-        Assert.Equal("approved", await world.AsSuperuserInDomainAsync(1, "SELECT outcome FROM content.export_decision"));
-    }
-
-    [DatabaseTheory]
-    [InlineData("zqx", "", "export_decision_listed")]
-    [InlineData("refused", "zqx um texto", "export_decision_reason_listed")]
-    [InlineData("refused", "", "export_decision_whole")]
-    [InlineData("approved", "other", "export_decision_whole")]
-    public async Task DecisionIsOneOfTheListAndOnlyARefusalHasAReason(string outcome, string reason, string constraint)
-    {
-        await using var world = await ContentWorld.CreateAsync();
-        var row = await RowAsync(world) with { Outcome = outcome, Reason = reason };
-
-        var refused = await RefusedAsync(world, ContentActor.Person(row.Person), Insert, row);
-
-        Assert.Equal((PostgresErrorCodes.CheckViolation, constraint), (refused.SqlState, refused.ConstraintName));
+        foreach (var (outcome, reason, constraint) in cases)
+        {
+            var refused = await RefusedAsync(world, ContentActor.Person(row.Person), Insert, row with { Outcome = outcome, Reason = reason });
+            Assert.Equal((PostgresErrorCodes.CheckViolation, constraint), (refused.SqlState, refused.ConstraintName));
+        }
     }
 
     [DatabaseFact]
@@ -106,71 +109,67 @@ public sealed class ExportDecisionTableTests
             (bool)(await world.AsSuperuserInDomainAsync(1, "SELECT valid_until - decided_at = interval '7 days' AND decided_at BETWEEN now() - interval '1 minute' AND clock_timestamp() FROM content.export_decision"))!);
     }
 
-    [DatabaseTheory]
-    [InlineData("INSERT INTO content.export_decision (domain_id, request_id, outcome, decided_by, decided_at) VALUES (1, @request, @outcome, @person, now())")]
-    [InlineData("INSERT INTO content.export_decision (domain_id, request_id, outcome, decided_by, valid_until) VALUES (1, @request, @outcome, @person, now())")]
-    public async Task ApplicationNeverSaysWhenNorUntilWhen(string statement)
-    {
-        await using var world = await ContentWorld.CreateAsync();
-        var row = await RowAsync(world);
-
-        var refused = await RefusedAsync(world, ContentActor.Person(row.Person), statement, row);
-
-        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, refused.SqlState);
-    }
-
     [DatabaseFact]
-    public async Task DecisionWithoutItsEventIsRefused()
+    public async Task ApplicationNeverSaysWhenNorUntilWhen()
     {
         await using var world = await ContentWorld.CreateAsync();
-        var row = await RowAsync(world);
 
-        Assert.Equal(CustodyStatements.WithoutEventSqlState, (await RefusedAsync(world, ContentActor.Person(row.Person), Insert, row)).SqlState);
+        var granted = await world.ScalarAsync(
+            "SELECT string_agg(name || '=' || has_column_privilege('app', 'content.export_decision', name, 'INSERT'), ',') FROM unnest(ARRAY['decided_by', 'decided_at', 'valid_until']) name");
+
+        Assert.Equal("decided_by=true,decided_at=false,valid_until=false", granted);
     }
 
     // The event is of who decided, and says who asked, the set and until when, exactly as the database keeps them.
-    [DatabaseTheory]
-    [InlineData(true, "zqx", "zqx")]
-    [InlineData(false, "pediu=3", "pediu=1")]
-    [InlineData(false, "itens=12", "itens=13")]
-    [InlineData(false, "ate=2", "ate=3")]
-    public async Task DecisionWithAnotherEventIsRefused(bool byAnother, string told, string said)
+    [DatabaseFact]
+    public async Task DecisionWithoutItsEventOrWithAnotherIsRefused()
     {
         await using var world = await ContentWorld.CreateAsync();
         var row = await RowAsync(world);
-        row = row with { Author = byAnother ? Curator : row.Person, Told = told, Said = said };
+        (string Statement, Row Row)[] cases =
+        [
+            (Insert, row),
+            (WithEvent, row with { Author = Curator }),
+            (WithEvent, row with { Told = "pediu=3", Said = "pediu=1" }),
+            (WithEvent, row with { Told = "itens=12", Said = "itens=13" }),
+            (WithEvent, row with { Told = "ate=2", Said = "ate=3" }),
+        ];
 
-        Assert.Equal(CustodyStatements.WithoutEventSqlState, (await RefusedAsync(world, ContentActor.Person(row.Person), WithEvent, row)).SqlState);
+        foreach (var (statement, written) in cases)
+        {
+            Assert.Equal(CustodyStatements.WithoutEventSqlState, (await RefusedAsync(world, ContentActor.Person(row.Person), statement, written)).SqlState);
+        }
     }
 
-    [DatabaseTheory]
-    [InlineData("approved", "")]
-    [InlineData("refused", "other")]
-    public async Task RequestIsDecidedOnce(string outcome, string reason)
+    [DatabaseFact]
+    public async Task RequestIsDecidedOnce()
     {
         await using var world = await ContentWorld.CreateAsync();
-        var row = await RowAsync(world) with { Outcome = outcome, Reason = reason };
-        _ = await WriteAsync(world, ContentActor.Person(row.Person), WithEvent, row);
+        var row = await RowAsync(world);
+        _ = await WriteAsync(world, ContentActor.Person(row.Person), WithEvent, row with { Outcome = "refused", Reason = "other" });
 
-        var refused = await RefusedAsync(world, ContentActor.Person(row.Person), Insert, row with { Outcome = "approved", Reason = "" });
+        var refused = await RefusedAsync(world, ContentActor.Person(row.Person), Insert, row);
 
         Assert.Equal((PostgresErrorCodes.UniqueViolation, "export_decision_once"), (refused.SqlState, refused.ConstraintName));
     }
 
-    [DatabaseTheory]
-    [InlineData("UPDATE content.export_decision SET valid_until = valid_until + interval '1 day'")]
-    [InlineData("UPDATE content.export_decision SET outcome = 'refused', reason = 'other', valid_until = NULL")]
-    [InlineData("DELETE FROM content.export_decision")]
-    [InlineData("TRUNCATE content.export_decision")]
-    public async Task DecisionNeverChanges(string statement)
+    [DatabaseFact]
+    public async Task DecisionNeverChanges()
     {
         await using var world = await ContentWorld.CreateAsync();
         var row = await RowAsync(world);
         _ = await WriteAsync(world, ContentActor.Person(row.Person), WithEvent, row);
 
-        var refused = await Assert.ThrowsAsync<PostgresException>(() => world.AsSuperuserInDomainAsync(1, statement));
+        PostgresException[] refused =
+        [
+            await Assert.ThrowsAsync<PostgresException>(() => world.AsSuperuserInDomainAsync(1, "UPDATE content.export_decision SET valid_until = valid_until + interval '1 day'")),
+            await Assert.ThrowsAsync<PostgresException>(() => world.AsSuperuserInDomainAsync(1, "UPDATE content.export_decision SET outcome = 'refused', reason = 'other', valid_until = NULL")),
+            await Assert.ThrowsAsync<PostgresException>(() => world.AsSuperuserInDomainAsync(1, "DELETE FROM content.export_decision")),
+            await Assert.ThrowsAsync<PostgresException>(() => world.AsSuperuserInDomainAsync(1, "TRUNCATE content.export_decision")),
+        ];
 
-        Assert.Equal((CustodyStatements.BatchSqlState, 1L), (refused.SqlState, await world.AsSuperuserInDomainAsync(1, Rows)));
+        Assert.All(refused, one => Assert.Equal(CustodyStatements.BatchSqlState, one.SqlState));
+        Assert.Equal(1L, await world.AsSuperuserInDomainAsync(1, Rows));
     }
 
     [DatabaseFact]

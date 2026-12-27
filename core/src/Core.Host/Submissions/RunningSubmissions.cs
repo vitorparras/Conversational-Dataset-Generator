@@ -34,14 +34,6 @@ internal sealed class RunningSubmissions
         }
     }
 
-    private bool StartedSince(long count)
-    {
-        lock (gate)
-        {
-            return started != count;
-        }
-    }
-
     /// <summary>One submission in the list.</summary>
     internal sealed class Run : IDisposable
     {
@@ -90,7 +82,7 @@ internal sealed class RunningSubmissions
                 return SubmissionStanding.Ended;
             }
 
-            return opening || batches.Contains(batch.Id) || running.StartedSince(started) ? SubmissionStanding.Recording : SubmissionStanding.Interrupted;
+            return opening || batches.Contains(batch.Id) || running.Look().started != started ? SubmissionStanding.Recording : SubmissionStanding.Interrupted;
         }
     }
 }

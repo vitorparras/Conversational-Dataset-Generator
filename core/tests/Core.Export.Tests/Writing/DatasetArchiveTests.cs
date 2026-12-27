@@ -61,7 +61,7 @@ public sealed class DatasetArchiveTests
         using var archive = new ZipArchive(new MemoryStream(ArchiveOf(Content)));
 
         Assert.Equal(
-            ["manifesto.json", "RESUMOS", "anotacoes.jsonl", "arbitragens.jsonl", "campanha.json", "fora.jsonl", "itens.jsonl", "taxonomia.json"], archive.Entries.Select(entry => entry.FullName));
+            ["manifesto.json", "RESUMOS", "anotacoes.jsonl", "arbitragens.jsonl", "campanha.json", "fora.jsonl", "itens.jsonl", "medidas.json", "taxonomia.json"], archive.Entries.Select(entry => entry.FullName));
         Assert.All(archive.Entries, entry => Assert.Equal(new DateTime(1980, 1, 1), entry.LastWriteTime.DateTime));
     }
 

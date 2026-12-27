@@ -17,13 +17,14 @@ public sealed class DatasetWriterTests
     [Fact]
     public void ReadingLeavesWithEverythingTheFormatNamesAndNothingElse() =>
         Assert.Equal(
-            """{"alvo":"item","codigo":"ZQX2","pessoa":"ZQA-222","segunda_passagem":false,"independente":true,"com_sugestao":false,"categorias":["zqx-cat-a","zqx-cat-b"],"principal":"zqx-cat-b","dimensoes":[{"eixo":"zqx-eixo","valor":"alto"}],"motivo_de_nao_decidir":null,"apoio":[],"apoio_no_todo":false,"escopo":{"primeiro":"ZQX2","ultimo":null,"vizinho_lido":true,"itens_lidos":3}}""",
+            """{"alvo":"item","codigo":"ZQX2","pessoa":"ZQA-222","segunda_passagem":false,"independente":true,"com_sugestao":false,"categorias":["zqx-cat-a","zqx-cat-b"],"principal":"zqx-cat-b","principal_por_empate":false,"dimensoes":[{"eixo":"zqx-eixo","valor":"alto"}],"motivo_de_nao_decidir":null,"apoio":[],"apoio_no_todo":false,"escopo":{"primeiro":"ZQX2","ultimo":null,"vizinho_lido":true,"itens_lidos":3}}""",
             TextOf(Content, "anotacoes.jsonl").Split('\n')[0]);
 
     [Theory]
     [InlineData("segunda_passagem")]
     [InlineData("independente")]
     [InlineData("com_sugestao")]
+    [InlineData("principal_por_empate")]
     [InlineData("apoio_no_todo")]
     public void WhatHoldsForTheReadingIsTheOnlyThingSaidToHold(string name)
     {
@@ -32,6 +33,7 @@ public sealed class DatasetWriterTests
             IsSecondPass = name == "segunda_passagem",
             IsIndependent = name == "independente",
             HadSuggestion = name == "com_sugestao",
+            IsPrincipalDerived = name == "principal_por_empate",
             IsSupportedByTheWhole = name == "apoio_no_todo",
         };
 
@@ -131,7 +133,7 @@ public sealed class DatasetWriterTests
     [Fact]
     public void ConversationOfWhichNothingLeavesTakesItsReadingsWithIt()
     {
-        var content = Content with { Readings = [.. Content.Readings, new() { Conversation = 910013, Person = PersonA, Categories = ["zqx-cat-a"] }] };
+        var content = Content with { Readings = [.. Content.Readings, new() { Conversation = 910013, Person = PersonA, Categories = ["zqx-cat-a"], Principal = "zqx-cat-a", IsPrincipalDerived = false }] };
 
         Assert.Equal(TextOf(Content, "anotacoes.jsonl"), TextOf(content, "anotacoes.jsonl"));
     }

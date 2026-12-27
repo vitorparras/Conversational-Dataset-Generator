@@ -178,7 +178,10 @@
         }
       },
       "core.export": {
-        "type": "Project"
+        "type": "Project",
+        "dependencies": {
+          "Core.Agreement": "[0.1.0, )"
+        }
       },
       "core.ingestion": {
         "type": "Project",

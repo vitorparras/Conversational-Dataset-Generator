@@ -155,8 +155,14 @@
           "xunit.v3.runner.common": "[4.0.4]"
         }
       },
-      "core.export": {
+      "core.agreement": {
         "type": "Project"
+      },
+      "core.export": {
+        "type": "Project",
+        "dependencies": {
+          "Core.Agreement": "[0.1.0, )"
+        }
       },
       "xunit.v3.assert": {
         "type": "CentralTransitive",

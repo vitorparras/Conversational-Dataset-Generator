@@ -1,3 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Records in, bytes out: it references no project, so neither the database nor the network can reach it. -->
+  <!-- Records in, bytes out: it references only the arithmetic of the agreement, which references nothing, so neither the database nor the network can reach it. -->
+  <ItemGroup>
+    <ProjectReference Include="..\Core.Agreement\Core.Agreement.csproj" />
+  </ItemGroup>
 </Project>

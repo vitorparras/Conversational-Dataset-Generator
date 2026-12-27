@@ -41,7 +41,7 @@ public sealed class DatasetCampaignFileTests
     public void RulesLeaveEachUnderItsName() =>
         Assert.Equal(
             """
-            {"forma":"conversation","porcentagem_em_par":81,"porcentagem_da_segunda_passagem":12,"dias_ate_a_segunda_passagem":14,"porcentagem_minima":5,"conta_categorias":false,"conta_principal":false,"conta_dimensoes":false,"tolerancia_de_limite":3,"credito_parcial":"jaccard","distancia":"nominal","arbitragem":"zqx-arbitragem","com_sugestao":false,"parada":"all_decided"}
+            {"forma":"conversation","porcentagem_em_par":71,"porcentagem_da_segunda_passagem":12,"dias_ate_a_segunda_passagem":14,"porcentagem_minima":5,"conta_categorias":false,"conta_principal":false,"conta_dimensoes":false,"tolerancia_de_limite":3,"credito_parcial":"jaccard","distancia":"nominal","arbitragem":"zqx-arbitragem","com_sugestao":false,"parada":"all_decided"}
             """,
             ObjectOf(Content, "campanha.json")["regras"]!.ToJsonString());
 

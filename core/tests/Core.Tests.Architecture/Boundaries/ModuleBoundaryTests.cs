@@ -17,6 +17,7 @@ public sealed class ModuleBoundaryTests
         { "Core.Host", "Core.Boundary" },
         { "Core.Host", "Core.Boundary.Contracts" },
         { "Core.Host", "Core.Platform" },
+        { "Core.Export", "Core.Agreement" },
     };
 
     public static TheoryData<string, string> RefusedReferences() => new()
@@ -30,7 +31,20 @@ public sealed class ModuleBoundaryTests
         { "Core.Persistence", "Core.Contracts" },
         { "Core.Persistence", "Core.Boundary.Contracts.Http" },
         { "Core.Persistence", "Core.BoundaryContracts" },
+        { "Core.Agreement", "Core.Export" },
     };
+
+    /// <summary>Every production module but the host paired with the agreement, and the export paired with every other one.</summary>
+    public static TheoryData<string, string> ReferencesAroundTheExportAndTheAgreement()
+    {
+        var modules = SourceTree.ProductionProjects().Select(project => project.ModuleName)
+            .Where(module => module is not ("Core.Export" or "Core.Agreement" or ModuleBoundaryRules.Platform) && !module.EndsWith(".Contracts", StringComparison.Ordinal)).ToList();
+        return
+        [
+            .. modules.Where(module => module != ModuleBoundaryRules.Host).Append(ModuleBoundaryRules.Platform).Select(module => (module, "Core.Agreement")),
+            .. modules.Select(module => ("Core.Export", module)),
+        ];
+    }
 
     [Fact]
     public void ProductionModulesReferenceOnlyContractsAndThePlatform()
@@ -67,6 +81,7 @@ public sealed class ModuleBoundaryTests
 
     [Theory]
     [MemberData(nameof(RefusedReferences))]
+    [MemberData(nameof(ReferencesAroundTheExportAndTheAgreement))]
     public void ReferenceToAModuleOrFromThePlatformIsRefused(string from, string to)
     {
         var reference = new ModuleReference(from, to);

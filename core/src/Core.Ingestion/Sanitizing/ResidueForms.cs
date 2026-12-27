@@ -1,0 +1,80 @@
+using System.Text.RegularExpressions;
+using Core.Boundary.Contracts;
+using Core.Ingestion.Contracts.Residue;
+using Core.Ingestion.Pseudonymizing;
+
+namespace Core.Ingestion.Sanitizing;
+
+/// <summary>Reads what the sanitization should have removed, by its own detectors, over a text in which the markers and the digests the core writes are blanked first.</summary>
+/// <param name="boundaries">Splits the text into its code points.</param>
+public sealed class ResidueForms(ITextBoundaries boundaries) : IResidueForms
+{
+    private const string Blank = "\uFFFD";
+
+    private const int MostReads = 16;
+
+    private static readonly string Prefixes = string.Join('|', Enum.GetValues<MarkerKind>().Select(MarkerKinds.Prefix));
+
+    // Not generated expressions, for the reason WrittenDates gives.
+    private static readonly Regex Drawn = new(
+        $@"(?<![\p{{L}}0-9_])(?:(?:{Prefixes})_[0-9]{{8}}|(?=[0-9]*[a-f])[0-9a-f]{{64}})(?![\p{{L}}0-9_])", RegexOptions.CultureInvariant | RegexOptions.Compiled, Regex.InfiniteMatchTimeout);
+
+    private static readonly Regex Written = new(
+        string.Join('|', Enum.GetValues<SanitizationMarker>().Select(marker => Regex.Escape(SanitizationMarkers.Text(marker)))), RegexOptions.CultureInvariant, Regex.InfiniteMatchTimeout);
+
+    /// <inheritdoc />
+    public IReadOnlyList<ResidueSpan> Find(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        string[] points = [.. boundaries.CodePoints(Blanked(Drawn, text)).Select(point => point is "\uFF20" or "\uFE6B" ? "@" : point)];
+        List<ResidueSpan> found = [];
+
+        // shortcut: at most MostReads rounds, so that no text costs more than its length; a round uncovers what was glued to the identifier the one before it found.
+        for (var round = 0; round < MostReads && Identifiers(points) is { Count: > 0 } spans; round++)
+        {
+            foreach (var span in spans)
+            {
+                Array.Fill(points, Blank, span.Start, span.End - span.Start);
+                found.Add(new ResidueSpan(span.Start, span.End, span.Marker == SanitizationMarker.Contact ? ResidueKind.Contact : ResidueKind.Document));
+            }
+        }
+
+        return [.. found.Concat(DateTraces.Find(points)).OrderBy(span => span.Start)];
+    }
+
+    /// <inheritdoc />
+    public IReadOnlyList<ResidueWord> Words(string text)
+    {
+        ArgumentNullException.ThrowIfNull(text);
+        var points = boundaries.CodePoints(Blanked(Written, Blanked(Drawn, text)));
+        var (words, at) = (new List<ResidueWord>(), 0);
+        while (at < points.Count)
+        {
+            var (start, end) = (at, at);
+            List<string> letters = [];
+            for (; at < points.Count && (IdentifierPoints.IsWord(points[at]) || IdentifierPoints.IsInvisible(points[at])); at++)
+            {
+                if (!IdentifierPoints.IsInvisible(points[at]))
+                {
+                    start = letters.Count == 0 ? at : start;
+                    letters.Add(WrittenDates.LetterOf(points[at]));
+                    end = at + 1;
+                }
+            }
+
+            if (letters.Count > 0)
+            {
+                words.Add(new ResidueWord(start, end, NameFolding.Folded(string.Concat(letters), boundaries)));
+            }
+
+            at++;
+        }
+
+        return words;
+    }
+
+    private static List<IdentifierSpan> Identifiers(string[] points) => IdentifierSpan.Joined([.. IdentifierNumbers.Find(points), .. IdentifierWords.Find(points)]);
+
+    /// <summary>What the core writes is ASCII, so that a blank per character keeps every position.</summary>
+    private static string Blanked(Regex own, string text) => own.Replace(text, match => string.Concat(Enumerable.Repeat(Blank, match.Length)));
+}

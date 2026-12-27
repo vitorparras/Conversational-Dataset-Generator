@@ -94,7 +94,7 @@ internal static class WrittenDates
     private const string ToMonth = $@"(?:(?:[ ]{{1,3}}dias(?=[ ]{{1,3}}do[ ]{{1,3}}m[eê]s))?{Of}|{Split}|[ (]{{0,3}})";
 
     /// <summary>The year in words, which is none when it goes on as an amount.</summary>
-    private const string YearInWords = $@"(?>(?:dois\s{{1,3}}mil|mil\s{{1,3}}novecentos)(?:\s{{1,3}}(?:e\s{{1,3}})?(?:{Teens}|{Tens}|{Ones})(?!\p{{L}})){{0,2}})(?!\p{{L}}|{Unit}|\s{{1,3}}e\s{{1,3}}(?:cem|cento|\p{{L}}{{2,7}}entos))";
+    internal const string YearInWords = $@"(?>(?:dois\s{{1,3}}mil|mil\s{{1,3}}novecentos)(?:\s{{1,3}}(?:e\s{{1,3}})?(?:{Teens}|{Tens}|{Ones})(?!\p{{L}})){{0,2}})(?!\p{{L}}|{Unit}|\s{{1,3}}e\s{{1,3}}(?:cem|cento|\p{{L}}{{2,7}}entos))";
     private const string LongYear = $"(?:{Year}(?![0-9])|{YearInWords})";
     private const string ShortYear = $@"[0-9]{{2}}(?![0-9]|[.,:/][0-9]|{Unit}|{PartOfDay})";
     private const string SpacedYear = $@"[ ]{{1,3}}(?!{FullDay}{ToMonth}{Named}){ShortYear}";
@@ -199,8 +199,11 @@ internal static class WrittenDates
         return noted ? date.Length - year.Length + 4 : date.Length;
     }
 
+    /// <summary>The letter or digit plainly written, also of a script no date is written in.</summary>
+    internal static string LetterOf(string point) => PlainOf(point, notes: false) is var plain and not Other ? plain.ToString() : point;
+
     /// <summary>The one character that writes the code point plainly, so that the positions of the plain writing map back to the text.</summary>
-    private static char PlainOf(string point, bool notes) => point switch
+    internal static char PlainOf(string point, bool notes) => point switch
     {
         _ when IdentifierPoints.IsDigit(point) => notes && !char.IsDigit(point, 0) ? Other : (char)('0' + (int)CharUnicodeInfo.GetNumericValue(point, 0)),
         _ when point[0] is >= '\uFF21' and <= '\uFF5A' && char.IsLetter(point, 0) => char.ToLowerInvariant((char)(point[0] - FullWidth)),

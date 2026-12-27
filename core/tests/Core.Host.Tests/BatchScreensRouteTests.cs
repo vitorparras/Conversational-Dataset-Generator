@@ -2,6 +2,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using Core.Host.Endpoints;
 using Core.Host.Operators;
+using Core.Host.Submissions;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
 using Core.Persistence.People;
@@ -191,7 +192,7 @@ public sealed class BatchScreensRouteTests
                 new PersonNotices(source));
             var grants = new FilledGrants(grantsCurator ? curator : 0, Granted);
             var host = await SessionedHost.StartAsync(
-                services => services.AddSingleton(staff).AddSingleton(new BatchRegister(source)).AddSingleton(new DomainListing(source)).AddSingleton<DomainGrants>(grants),
+                services => services.AddSingleton(staff).AddSingleton(new BatchRegister(source)).AddSingleton<RunningSubmissions>().AddSingleton(new DomainListing(source)).AddSingleton<DomainGrants>(grants),
                 routes =>
                 {
                     ScreenGate.Use((IApplicationBuilder)routes);

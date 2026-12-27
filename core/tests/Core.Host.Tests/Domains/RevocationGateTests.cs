@@ -4,6 +4,7 @@ using System.Net.Http.Headers;
 using Core.Host.Domains;
 using Core.Host.Endpoints;
 using Core.Host.Operators;
+using Core.Host.Submissions;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
 using Core.Persistence.People;
@@ -135,7 +136,7 @@ public sealed class RevocationGateTests
             new SessionStore(new SessionLifetimes(TimeSpan.FromMinutes(30), TimeSpan.FromHours(8)), TimeProvider.System),
             new PersonNotices(source));
         var host = await SessionedHost.StartAsync(
-            services => services.AddSingleton(new ServiceCollection().BuildServiceProvider()).AddSingleton(staff).AddSingleton(new BatchRegister(source))
+            services => services.AddSingleton(new ServiceCollection().BuildServiceProvider()).AddSingleton(staff).AddSingleton(new BatchRegister(source)).AddSingleton<RunningSubmissions>()
                 .AddSingleton(new DomainListing(source)).AddSingleton<DomainGrants>(new RegisteredDomainGrants(source)),
             routes =>
             {

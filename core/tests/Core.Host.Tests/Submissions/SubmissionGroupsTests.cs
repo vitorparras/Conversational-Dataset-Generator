@@ -124,22 +124,22 @@ public sealed class SubmissionGroupsTests
         var listed = Assert.Single(await world.Service.ListAsync(
             new BatchFilter { Actor = ContentActor.Person(SubmissionWorld.Person), Domains = [SubmissionWorld.Domain], State = BatchState.Open }, Token));
         var accepted = await world.Batches.AcceptAsync(new BatchClosing(SubmissionWorld.Domain, batch, CustodyAuthor.Person(SubmissionWorld.Person)), Token);
-        Assert.Equal((batch, (long)SubmissionSwapping.GroupSize, BatchOutcome.ReviewMissing), (listed.Id, await world.ItemRowsAsync(), accepted.Outcome));
+        Assert.Equal((batch, (long)SubmissionSwapping.GroupSize, BatchOutcome.Unfinished), (listed.Id, await world.ItemRowsAsync(), accepted.Outcome));
     }
 
     [DatabaseFact]
-    public async Task FileOfABatchLeftOpenByAFallenProcessIsSentAgainWholeAndTheReviewRejectsTheOneLeftOpenWithItsItems()
+    public async Task FileOfABatchLeftOpenByAFallenProcessIsSentAgainWholeAndTheOneLeftOpenIsNotSampledAndIsRejectedWithItsItems()
     {
         await using var world = await SubmissionWorld.CreateAsync(recognizer: new FakeRecognizer());
         var (batch, _) = await FallenBetweenTwoGroupsAsync(world);
         await world.Database.ExecuteAsSuperuserAsync("DROP TRIGGER zqx_fall ON content.item_text");
 
         var again = await world.SubmitAsync(Conversation(Texts(MoreThanAGroup)));
-        var reviews = new BatchReviews(world.DataSource, 3);
-        _ = await reviews.DrawAsync(new BatchSampling(SubmissionWorld.Domain, batch, SubmissionWorld.Person), Token);
-        var rejected = await reviews.ReviewAsync(new BatchReviewing(SubmissionWorld.Domain, batch, SubmissionWorld.Person, "name_not_treated"), Token);
+        var drawn = await new BatchReviews(world.DataSource, 3).DrawAsync(new BatchSampling(SubmissionWorld.Domain, batch, SubmissionWorld.Person), Token);
+        var closing = new BatchClosing(SubmissionWorld.Domain, batch, CustodyAuthor.Person(SubmissionWorld.Person));
+        var rejected = await world.Batches.RejectAsync(closing, BatchMotives.SubmissionInterrupted, Token);
 
-        Assert.Equal((SubmissionKind.Done, BatchReviewOutcome.Rejected), (again.Kind, rejected.Outcome));
+        Assert.Equal((SubmissionKind.Done, BatchReviewOutcome.Unfinished, BatchOutcome.Rejected), (again.Kind, drawn.Outcome, rejected.Outcome));
         Assert.Equal([string.Create(CultureInfo.InvariantCulture, $"{again.Batch}:{MoreThanAGroup}")], await world.StoredAsync("SELECT batch_id || ':' || count(*) FROM content.item_text GROUP BY batch_id"));
     }
 
@@ -160,7 +160,7 @@ public sealed class SubmissionGroupsTests
     /// session is opened, so that, as in a process that is gone, nothing is written nor rejected after it.
     /// </summary>
     /// <returns>The batch the process left, and what it logged.</returns>
-    private static async Task<(long Batch, SubmissionLog Log)> FallenBetweenTwoGroupsAsync(SubmissionWorld world)
+    internal static async Task<(long Batch, SubmissionLog Log)> FallenBetweenTwoGroupsAsync(SubmissionWorld world)
     {
         await world.Database.ExecuteAsSuperuserAsync(
             "CREATE SEQUENCE public.zqx_items; CREATE FUNCTION public.zqx_fall() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "

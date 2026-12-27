@@ -1,9 +1,14 @@
 @using System.Globalization
 @using Core.Host.Endpoints
+@using Core.Host.Submissions
 @using Core.Persistence.Ingestion
 
 <h1>Lote @Number(Batch.Id)</h1>
-<p class="status"><StateMark Kind="BatchTexts.ToneOf(Batch.State)">@BatchTexts.StateOf(Batch.State)</StateMark></p>
+<p class="status"><StateMark Kind="BatchTexts.ToneOf(Batch.State, Batch.Standing)">@BatchTexts.StateOf(Batch.State, Batch.Standing)</StateMark></p>
+@if (BatchTexts.AdviceOf(Batch.Standing) is { } advice)
+{
+    <p>@advice</p>
+}
 <div class="actions">
     <Button Id="revisar-amostra" Href="@ReviewAddress" Kind="Button.Look.Primary">Revisão da amostra</Button>
     <Button Href="@ListAddress" Kind="Button.Look.Secondary">Voltar para os lotes</Button>
@@ -198,6 +203,9 @@
     /// </summary>
     public sealed record Detail(long Id, string Domain, BatchState State, string? Motive, string SubmittedBy, DateTimeOffset SubmittedAt, bool OriginDeclared)
     {
+        /// <summary>How far the submission that opened the batch went.</summary>
+        public SubmissionStanding Standing { get; init; }
+
         public IReadOnlyList<FormCount> Forms { get; init; } = Array.Empty<FormCount>();
 
         /// <summary>The passages by destination; null when none was counted, for the submission of this version does not yet recognize the passages.</summary>

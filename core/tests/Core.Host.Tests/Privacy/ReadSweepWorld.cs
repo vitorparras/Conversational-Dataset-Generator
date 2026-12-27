@@ -224,7 +224,7 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
                 .AddSingleton(new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(new SweepKeySource()).BuildServiceProvider())
                 .AddSingleton(provider => new OperatorAdministration(
                     new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
-                .AddSingleton(new BatchRegister(held)).AddSingleton(new BatchCounts(held)).AddSingleton(new DomainListing(held)).AddSingleton(new ItemListing(held)).AddSingleton(new PersonRegistry(held))
+                .AddSingleton(new BatchRegister(held)).AddSingleton<RunningSubmissions>().AddSingleton(new BatchCounts(held)).AddSingleton(new DomainListing(held)).AddSingleton(new ItemListing(held)).AddSingleton(new PersonRegistry(held))
                 .AddSingleton(new PersonalDataReports(held, TimeProvider.System)).AddSingleton(new ItemReports(held, TimeProvider.System)).AddSingleton(new WorkList(source, TimeSpan.FromDays(7)))
                 .AddSingleton(provider => SampleReviewParts.DeskOf(provider, new Dictionary<string, string>
                 {

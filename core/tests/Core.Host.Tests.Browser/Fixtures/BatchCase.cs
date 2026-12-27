@@ -1,4 +1,5 @@
 using Core.Host.Endpoints;
+using Core.Host.Submissions;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
 using Core.Persistence.People;
@@ -24,7 +25,8 @@ internal static class BatchCase
     {
         Services = (services, _) => (granting ? services.AddSingleton<DomainGrants>(new FirstGranted()) : services)
             .AddSingleton(provider => new DomainListing(provider.GetRequiredService<NpgsqlDataSource>()))
-            .AddSingleton(provider => new BatchRegister(provider.GetRequiredService<NpgsqlDataSource>())),
+            .AddSingleton(provider => new BatchRegister(provider.GetRequiredService<NpgsqlDataSource>()))
+            .AddSingleton<RunningSubmissions>(),
         Screens = BatchScreensEndpoint.Map,
         Prepare = async database =>
         {

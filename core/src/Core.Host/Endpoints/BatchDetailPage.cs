@@ -1,5 +1,6 @@
 using Core.Host.Operators;
 using Core.Host.Screens;
+using Core.Host.Submissions;
 using Core.Persistence.Content;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
@@ -19,7 +20,7 @@ internal static class BatchDetailPage
     /// <summary>With no database declared there is no batch to show, and the page says it is the host that cannot, as the other screens do.</summary>
     internal static async Task<IResult> DetailAsync(long id, HttpContext context, [AsParameters] Sources sources)
     {
-        if (sources is not { Register: { } register, Counts: { } counts, Listing: { } listing, Staff: { } staff })
+        if (sources is not { Register: { } register, Counts: { } counts, Listing: { } listing, Staff: { } staff, Running: { } running })
         {
             return ScreenResult.Unavailable(context);
         }
@@ -30,6 +31,7 @@ internal static class BatchDetailPage
         }
 
         var granted = await GrantedDomains.OfScreenAsync(listing, context);
+        var submissions = running.Look();
         var reader = ContentActor.Person(RequestReader.ReaderOf(context));
         if (await register.ReadAsync(reader, granted.Keys, id, context.RequestAborted) is not { } entry)
         {
@@ -41,7 +43,7 @@ internal static class BatchDetailPage
         var who = names.TryGetValue(entry.SubmittedBy, out var name) ? name : Removed;
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
-            [nameof(BatchDetailScreen.Batch)] = DetailOf(entry, (granted[entry.DomainId], who), numbers),
+            [nameof(BatchDetailScreen.Batch)] = DetailOf(entry, (granted[entry.DomainId], who), numbers) with { Standing = submissions.Of(entry) },
             [nameof(BatchDetailScreen.ListAddress)] = ScreenPaths.Batches,
         };
         return ScreenResult.Of(context, typeof(BatchDetailScreen), BatchDetailScreen.Title, screen);
@@ -52,7 +54,8 @@ internal static class BatchDetailPage
         [FromServices] BatchRegister? Register,
         [FromServices] BatchCounts? Counts,
         [FromServices] DomainListing? Listing,
-        [FromServices] OperatorAdministration? Staff);
+        [FromServices] OperatorAdministration? Staff,
+        [FromServices] RunningSubmissions? Running);
 
     /// <summary>What the screen shows of the batch: each count as the database gave it, the destinations only when a passage was counted.</summary>
     internal static BatchDetailScreen.Detail DetailOf(BatchEntry entry, (string Domain, string SubmittedBy) named, BatchDetailCounts numbers)

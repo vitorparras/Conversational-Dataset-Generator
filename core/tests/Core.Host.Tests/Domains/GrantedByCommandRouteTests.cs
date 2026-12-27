@@ -3,6 +3,7 @@ using System.Net;
 using Core.Host.Domains;
 using Core.Host.Endpoints;
 using Core.Host.Operators;
+using Core.Host.Submissions;
 using Core.Persistence.Domains;
 using Core.Persistence.Ingestion;
 using Core.Persistence.People;
@@ -131,7 +132,7 @@ public sealed class GrantedByCommandRouteTests
             new PersonNotices(source));
         var grants = new RegisteredDomainGrants(source);
         var host = await SessionedHost.StartAsync(
-            services => services.AddSingleton(new ServiceCollection().BuildServiceProvider()).AddSingleton(staff).AddSingleton(new BatchRegister(source))
+            services => services.AddSingleton(new ServiceCollection().BuildServiceProvider()).AddSingleton(staff).AddSingleton(new BatchRegister(source)).AddSingleton<RunningSubmissions>()
                 .AddSingleton(new DomainListing(source)).AddSingleton<DomainGrants>(grants),
             routes =>
             {

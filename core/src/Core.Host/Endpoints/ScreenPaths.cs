@@ -83,6 +83,7 @@ internal static class ScreenPaths
     internal const string BatchNew = "/lotes/novo";
     internal const string BatchDetail = "/lotes/{id:long}";
     internal const string BatchDraw = "/lotes/{id:long}/amostra";
+    internal const string BatchInterrupted = "/lotes/{id:long}/interrompido";
     internal const string BatchReview = "/lotes/{id:long}/revisao";
     internal const string BatchReviewMark = "/lotes/{id:long}/revisao/itens/{place:int}/revisado";
     internal const string BatchReviewApprove = "/lotes/{id:long}/revisao/aprovar";
@@ -134,6 +135,9 @@ internal static class ScreenPaths
 
     /// <summary>The address where the sample of a batch is drawn.</summary>
     internal static string BatchDrawOf(long id) => string.Create(CultureInfo.InvariantCulture, $"/lotes/{id}/amostra");
+
+    /// <summary>The address where a batch whose submission was interrupted is rejected.</summary>
+    internal static string BatchInterruptedOf(long id) => $"{BatchOf(id)}/interrompido";
 
     /// <summary>The address where a finding of personal data is told at a place of the sample.</summary>
     internal static string BatchFindingOf(long id, int place) => string.Create(CultureInfo.InvariantCulture, $"/lotes/{id}/revisao/itens/{place}/achado");

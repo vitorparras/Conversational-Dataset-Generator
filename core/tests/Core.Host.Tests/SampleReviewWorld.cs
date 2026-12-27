@@ -72,6 +72,9 @@ internal sealed class SampleReviewWorld : IAsyncDisposable
 
     internal SubmissionWorld Submissions { get; }
 
+    /// <summary>The submissions the host is taking in, as its screens see them.</summary>
+    internal RunningSubmissions Running { get; private init; } = new();
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     private (string, string)[] Conversation { get; }
@@ -131,9 +134,10 @@ internal sealed class SampleReviewWorld : IAsyncDisposable
                 return new SampleTextAccess(new SampleTextReader(held, submissions.Content), null);
             },
             size);
+        var running = new RunningSubmissions();
         var host = await SessionedHost.StartAsync(
             services => (log is null ? services : services.AddSingleton(log))
-                .AddSingleton(staff).AddSingleton(new BatchRegister(held)).AddSingleton(new BatchCounts(held)).AddSingleton(new DomainListing(held)).AddSingleton(desk)
+                .AddSingleton(staff).AddSingleton(new BatchRegister(held)).AddSingleton(running).AddSingleton(new BatchCounts(held)).AddSingleton(new DomainListing(held)).AddSingleton(desk)
                 .AddSingleton<DomainGrants>(new CuratorGrants([curator, colleague], SubmissionWorld.NameOf(SubmissionWorld.Domain))),
             routes =>
             {
@@ -141,7 +145,7 @@ internal sealed class SampleReviewWorld : IAsyncDisposable
                 BatchRoutes.Map(routes);
             },
             Token);
-        return new SampleReviewWorld(submissions, host, (outcome.Batch!.Value, (curator, colleague, stranger)), (size, conversation, held, desk, beforeTexts));
+        return new SampleReviewWorld(submissions, host, (outcome.Batch!.Value, (curator, colleague, stranger)), (size, conversation, held, desk, beforeTexts)) { Running = running };
     }
 
     internal string ReviewRoute => RouteOf(Batch);

@@ -1,5 +1,6 @@
 using System.Collections.Frozen;
 using Core.Host.Screens;
+using Core.Host.Submissions;
 using Core.Persistence.Content;
 using Core.Persistence.Ingestion;
 using Core.Persistence.People;
@@ -10,7 +11,7 @@ namespace Core.Host.Endpoints;
 
 /// <summary>
 /// The routes of the review of the sample (#610), for the curation, none in the menu: draw, review item by item, finding that rejects the batch, refusal at an item without the
-/// pseudonymized text (#946) or at a withheld item, approval.
+/// pseudonymized text (#946) or at a withheld item, approval, and the rejection of a batch whose submission was interrupted.
 /// </summary>
 internal static class SampleReviewEndpoint
 {
@@ -18,6 +19,7 @@ internal static class SampleReviewEndpoint
     {
         var access = ScreenAccess.Unlisted(PersonFunctions.Curation);
         _ = endpoints.MapPost(ScreenPaths.BatchDraw, DrawAsync).WithMetadata(access);
+        _ = endpoints.MapPost(ScreenPaths.BatchInterrupted, InterruptedAsync).WithMetadata(access);
         _ = endpoints.MapGet(ScreenPaths.BatchReview, ReviewAsync).WithMetadata(access);
         _ = endpoints.MapPost(ScreenPaths.BatchReviewMark, MarkAsync).WithMetadata(access);
         _ = endpoints.MapPost(ScreenPaths.BatchReviewApprove, ApproveAsync).WithMetadata(access);
@@ -53,6 +55,7 @@ internal static class SampleReviewEndpoint
         [BatchReviewOutcome.AlreadyMarked] = SampleReviewScreen.RepeatedMark,
         [BatchReviewOutcome.AlreadyReviewed] = SampleReviewScreen.RepeatedMark,
         [BatchReviewOutcome.NotOpen] = SampleReviewScreen.RefusedMark,
+        [BatchReviewOutcome.Unfinished] = SampleReviewScreen.RefusedMark,
         [BatchReviewOutcome.NotSampled] = SampleReviewScreen.RefusedMark,
         [BatchReviewOutcome.SizeNotDeclared] = SampleReviewScreen.RefusedMark,
         [BatchReviewOutcome.FindingRefused] = SampleReviewScreen.RefusedMark,
@@ -69,6 +72,14 @@ internal static class SampleReviewEndpoint
     private static Task<IResult> DrawAsync(HttpContext context, long id, [AsParameters] SampleReviewSources sources) =>
         GuardedAsync(context, (id, sources), async (found, reviewer) =>
             Answered(context, id, (await sources.Desk!.DrawAsync(found.Batch, reviewer, context.RequestAborted).ConfigureAwait(false)).Outcome));
+
+    /// <summary>Only an interrupted batch is rejected here: one still being written, or closed meanwhile, is left as it is, and the person sees what it is.</summary>
+    private static Task<IResult> InterruptedAsync(HttpContext context, long id, [AsParameters] SampleReviewSources sources) =>
+        GuardedAsync(context, (id, sources), async (found, reviewer) =>
+            found.Standing == SubmissionStanding.Interrupted
+            && await sources.Desk!.RejectInterruptedAsync(found.Batch, reviewer, context.RequestAborted).ConfigureAwait(false) is not (BatchOutcome.Rejected or BatchOutcome.AlreadyClosed)
+                ? ScreenResult.Unavailable(context)
+                : PageRedirect.Of(context, ScreenPaths.BatchOf(id)));
 
     private static Task<IResult> MarkAsync(
         HttpContext context, long id, int place, [AsParameters] SampleReviewSources sources) =>
@@ -93,6 +104,12 @@ internal static class SampleReviewEndpoint
     private static Task<IResult> ReviewAsync(HttpContext context, long id, [AsParameters] SampleReviewSources sources) =>
         GuardedAsync(context, (id, sources), async (found, reviewer) =>
         {
+            // No text is opened while part of the material may be missing, whether the sample was drawn or not.
+            if (found.Standing != SubmissionStanding.Ended)
+            {
+                return ScreenResult.Of(context, typeof(SampleDrawScreen), SampleDrawScreen.Title, DrawOf(found, sources.Desk!.Declared));
+            }
+
             var (outcome, screen, withoutGrant) = await sources.Desk!.ViewAsync(found.Batch, found.Domain, reviewer, context.RequestAborted).ConfigureAwait(false);
             if (outcome == BatchReviewOutcome.Drawn)
             {
@@ -186,32 +203,35 @@ internal static class SampleReviewEndpoint
             [nameof(SampleRejectScreen.Error)] = error,
         });
 
-    private static Dictionary<string, object?> DrawOf((BatchEntry Batch, string Domain) found, int? declared) =>
+    private static Dictionary<string, object?> DrawOf((BatchEntry Batch, string Domain, SubmissionStanding Standing) found, int? declared) =>
         new(StringComparer.Ordinal)
         {
             [nameof(SampleDrawScreen.Batch)] = found.Batch.Id,
             [nameof(SampleDrawScreen.Domain)] = found.Domain,
             [nameof(SampleDrawScreen.Declared)] = declared,
             [nameof(SampleDrawScreen.Open)] = found.Batch.State == BatchState.Open,
+            [nameof(SampleDrawScreen.Standing)] = found.Standing,
             [nameof(SampleDrawScreen.Action)] = ScreenPaths.BatchDrawOf(found.Batch.Id),
+            [nameof(SampleDrawScreen.RejectAction)] = ScreenPaths.BatchInterruptedOf(found.Batch.Id),
             [nameof(SampleDrawScreen.Back)] = ScreenPaths.Batches,
         };
 
     /// <summary>Runs a step for the batch the person may see: one outside the grants is not found, and a database that does not answer leaves the page unavailable, with nothing written.</summary>
     private static async Task<IResult> GuardedAsync(
-        HttpContext context, (long Id, SampleReviewSources Sources) request, Func<(BatchEntry Batch, string Domain), long, Task<IResult>> step)
+        HttpContext context, (long Id, SampleReviewSources Sources) request, Func<(BatchEntry Batch, string Domain, SubmissionStanding Standing), long, Task<IResult>> step)
     {
         var services = request.Sources;
-        if (services.Desk is null || services.Register is null || services.Listing is null || RequestReader.SessionOf(context) is not { } reviewer)
+        if (services.Desk is null || services.Register is null || services.Listing is null || services.Running is null || RequestReader.SessionOf(context) is not { } reviewer)
         {
             return ScreenResult.Unavailable(context);
         }
 
         try
         {
+            var submissions = services.Running.Look();
             var granted = await GrantedDomains.OfAsync(services.Listing, (context.Features.Get<ScreenReach>() ?? ScreenReach.Nothing).Granted, context.RequestAborted).ConfigureAwait(false);
             return await services.Register.ReadAsync(ContentActor.Person(reviewer), granted.Keys, request.Id, context.RequestAborted).ConfigureAwait(false) is { } batch
-                ? await step((batch, granted[batch.DomainId]), reviewer).ConfigureAwait(false)
+                ? await step((batch, granted[batch.DomainId], submissions.Of(batch)), reviewer).ConfigureAwait(false)
                 : ScreenResult.NotFound(context);
         }
         catch (Exception unreadable) when (unreadable is NpgsqlException or InvalidOperationException or TimeoutException)

@@ -1,9 +1,16 @@
 @using System.Globalization
+@using Core.Host.Submissions
+@using Core.Persistence.Ingestion
 
 <h1>Amostra do lote @Number(Batch)</h1>
 @if (!Open)
 {
     <p class="status"><StateMark>Lote já decidido</StateMark></p>
+}
+else if (BatchTexts.AdviceOf(Standing) is { } advice)
+{
+    <p class="status"><StateMark Kind="BatchTexts.ToneOf(BatchState.Open, Standing)">@BatchTexts.StateOf(BatchState.Open, Standing)</StateMark></p>
+    <p>@advice</p>
 }
 else if (Declared is null)
 {
@@ -17,7 +24,16 @@ else
     <Fact Term="Domínio">@Domain</Fact>
     <Fact Term="Tamanho declarado">@(Declared is { } size ? ItemCount(size) : "Não declarado")</Fact>
 </FactList>
-@if (Open && Declared is not null)
+@if (Standing == SubmissionStanding.Interrupted)
+{
+    <form class="form" method="post" action="@RejectAction">
+        <div class="actions">
+            <Button Id="rejeitar-interrompido" Kind="Button.Look.Primary">Rejeitar o lote interrompido</Button>
+            <Button Href="@Back" Kind="Button.Look.Secondary">Voltar para os lotes</Button>
+        </div>
+    </form>
+}
+else if (Open && Standing == SubmissionStanding.Ended && Declared is not null)
 {
     <form class="form" method="post" action="@Action">
         <div class="actions">
@@ -37,6 +53,14 @@ else
     @if (!Open)
     {
         <p>O lote já foi decidido, e por isso nenhuma amostra se sorteia mais para ele.</p>
+    }
+    else if (Standing == SubmissionStanding.Interrupted)
+    {
+        <p>Rejeitar apaga os itens que já tinham sido gravados e registra a recusa no seu nome, com o motivo de envio interrompido. O arquivo pode ser enviado de novo em seguida.</p>
+    }
+    else if (Standing == SubmissionStanding.Recording)
+    {
+        <p>A revisão começa pelo sorteio da amostra, que espera todos os itens do lote. Recarregue a página para ver se a gravação terminou.</p>
     }
     else if (Declared is { } declared)
     {
@@ -66,8 +90,16 @@ else
     [Parameter]
     public bool Open { get; set; }
 
+    /// <summary>How far the submission that opened the batch went; a sample is drawn only once it ended.</summary>
+    [Parameter]
+    public SubmissionStanding Standing { get; set; }
+
     [Parameter, EditorRequired]
     public string Action { get; set; } = "";
+
+    /// <summary>Where the rejection of an interrupted batch is sent.</summary>
+    [Parameter, EditorRequired]
+    public string RejectAction { get; set; } = "";
 
     [Parameter, EditorRequired]
     public string Back { get; set; } = "";

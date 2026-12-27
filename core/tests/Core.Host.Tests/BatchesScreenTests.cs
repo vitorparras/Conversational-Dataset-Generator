@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
 using Core.Host.Screens;
+using Core.Host.Submissions;
 using Core.Ingestion;
 using Core.Persistence.Ingestion;
 using Microsoft.AspNetCore.Components;
@@ -95,6 +96,23 @@ public sealed class BatchesScreenTests
         var page = await RenderAsync(new Dictionary<string, object?> { ["Rows"] = ThreeStates, ["Granted"] = true });
 
         Assert.DoesNotContain(Informed, page, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(SubmissionStanding.Ended, "Em curso", null)]
+    [InlineData(SubmissionStanding.Recording, "Gravando", "O material ainda está sendo gravado. A amostra só se sorteia quando a gravação terminar.")]
+    [InlineData(SubmissionStanding.Interrupted, "Envio interrompido",
+        "A gravação parou no meio, e o lote guarda só parte do material. Rejeite o lote, na revisão da amostra, e envie o arquivo de novo.")]
+    public async Task AnOpenBatchSaysHowFarItsSubmissionWentAndWhatToDo(SubmissionStanding standing, string state, string? advice)
+    {
+        BatchesScreen.Row[] rows = [ThreeStates[0] with { Standing = standing }];
+
+        var page = await RenderAsync(new Dictionary<string, object?> { ["Rows"] = rows, ["Granted"] = true });
+        string[] others = [.. new[] { "Gravando", "Envio interrompido" }.Where(other => other != state)];
+
+        Assert.Contains($"</span>{state}</span>", page, StringComparison.Ordinal);
+        Assert.Equal(advice is not null, page.Contains($"<p>{advice ?? "O material"}", StringComparison.Ordinal));
+        Assert.All(others, other => Assert.DoesNotContain(other, page, StringComparison.Ordinal));
     }
 
     [Fact]

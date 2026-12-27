@@ -70,6 +70,10 @@ internal sealed class SampleReviewDesk
         await TurnedBackAsync(batch, reviewer, progress => progress.Approve(), cancellationToken).ConfigureAwait(false)
             ?? await steps.Closing.ApproveAsync(batch, reviewer, cancellationToken).ConfigureAwait(false);
 
+    /// <summary>Rejects a batch whose submission was interrupted, whether its sample was drawn or not.</summary>
+    internal Task<BatchOutcome> RejectInterruptedAsync(BatchEntry batch, long reviewer, CancellationToken cancellationToken) =>
+        steps.Closing.RejectInterruptedAsync(batch, reviewer, cancellationToken);
+
     /// <summary>
     /// The sample for the screen: the items with their text, in the order of the draw, and who decided and when once the batch is decided. The outcome says not sampled when no draw was made,
     /// and not recorded when a text could not be read or recorded, in which case nothing of the sample is shown, and whether it was for want of a grant in force.

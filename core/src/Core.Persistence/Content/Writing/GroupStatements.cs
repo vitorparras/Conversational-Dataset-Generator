@@ -3,11 +3,20 @@ using Npgsql;
 namespace Core.Persistence.Content.Writing;
 
 /// <summary>The statements of a group sent to the database together and run in their order, each for an item of the group.</summary>
-/// <param name="batch">What carries the statements, in the transaction of the group.</param>
-/// <param name="at">Told the index of the item whose statement the database refused.</param>
-internal sealed class GroupStatements(NpgsqlBatch batch, Action<int> at)
+internal sealed class GroupStatements
 {
+    private readonly NpgsqlBatch batch;
+    private readonly Action<int> at;
     private readonly List<(int Item, NpgsqlBatchCommand Command)> statements = [];
+
+    /// <summary>Statements none of which was sent yet.</summary>
+    /// <param name="batch">What carries the statements, in the transaction of the group.</param>
+    /// <param name="at">Told the index of the item whose statement the database refused.</param>
+    internal GroupStatements(NpgsqlBatch batch, Action<int> at)
+    {
+        this.batch = batch;
+        this.at = at;
+    }
 
     /// <summary>Adds a statement for the item at the index given, with its parameters, and answers them, for the ones that bind themselves.</summary>
     internal NpgsqlParameterCollection Add(int item, string statement, params NpgsqlParameter[] parameters)

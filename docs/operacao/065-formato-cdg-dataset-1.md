@@ -53,8 +53,9 @@ sem conversa entra na ordem pelo próprio código.
 - **codigo:** o do item, ou o do primeiro item da conversa que está no conjunto.
 - **segunda_passagem:** o item voltou para a mesma pessoa, e a leitura só se compara com a primeira
   dela. **independente** é falso nessa e em toda outra leitura de quem já tinha lido o item; na
-  concordância entre pessoas só entram as independentes. **com_sugestao** diz que a pessoa viu
-  uma sugestão da ferramenta antes de decidir.
+  concordância entre pessoas só entram as independentes. **com_sugestao** diz que o
+  rótulo veio de uma sugestão da ferramenta, aceita ou corrigida; quem viu a sugestão e não a
+  aproveitou aparece com falso.
 - **categorias:** em ordem alfabética, que não diz importância. Quem diz é **principal**. As
   **dimensoes**, cada uma com **eixo** e **valor**, não competem com as categorias.
 - **principal_por_empate:** verdadeiro quando a principal veio de um empate, e não da escolha da
@@ -62,7 +63,8 @@ sem conversa entra na ordem pelo próprio código.
 - **motivo_de_nao_decidir:** o identificador do motivo, que a taxonomia explica.
 - **apoio:** os trechos em que a leitura se apoia: o **codigo** do item, o **inicio** e o **fim**,
   em pontos de código Unicode, com o fim fora do trecho. **apoio_no_todo** diz que ela se apoia no
-  item inteiro.
+  item inteiro. Trecho marcado sobre um texto que mudou depois não sai: apoio vazio com
+  **apoio_no_todo** falso pode ser isso.
 - **escopo:** quanto da conversa a pessoa tinha lido: o **primeiro** e o **ultimo** item,
   **itens_lidos** e, em **vizinho_lido**, se leu algum item fora desse intervalo; é nulo
   quando a leitura é do material inteiro.
@@ -101,10 +103,13 @@ As **regras** são as declaradas antes da primeira leitura:
 | **arbitragem** e **parada** | Como se resolve a divergência e quando a campanha para: **all_decided**, com tudo decidido, ou **date**, numa data que não se diz |
 | **com_sugestao** | Se a ferramenta sugere categorias |
 
-Em **pessoas**, **codigo** é o de cada uma e **saiu** diz se ela deixou a campanha. Em **itens**,
-cada **codigo** sorteado traz **ja_lido_por**, com quem já o tinha lido, e **conteudo_repetido**,
-verdadeiro quando outro item da campanha tem o mesmo conteúdo. O outro pode ter ficado fora ou ser
-não decidível: então **repete** é nulo, e o par não aparece no conjunto.
+Em **pessoas**, **codigo** é o de cada uma e **saiu** diz se algum item foi
+retirado dela antes do encerramento. Quem deixou a campanha sem item a retirar aparece como quem
+ficou, e o que acontece com a pessoa depois do encerramento não muda o arquivo. Em **itens**, cada
+**codigo** sorteado traz **ja_lido_por**, com quem já o tinha lido, e **conteudo_repetido**,
+verdadeiro quando, na abertura da campanha, alguma mensagem do item se repetia no material do
+domínio. O outro item pode ser de fora da campanha, ter ficado fora do conjunto ou ser não
+decidível: então **repete** é nulo, e o par não aparece no conjunto.
 
 Os **sorteios** vêm na ordem em que aconteceram, e cada um tem a **semente**, o **tipo**,
 **refaz_so_com_o_arquivo** e, quando este é falso, o **motivo**:

@@ -151,5 +151,8 @@ internal static class ReviewStatements
         Moment(reader, ReviewedAtColumn),
         reader[FindingColumn] as string,
         reader.GetInt32(ReviewedPositionColumn),
-        reader[FindingPositionColumn] as int?) { Unfinished = reader.GetBoolean(UnfinishedColumn) };
+        reader[FindingPositionColumn] as int?)
+    {
+        Unfinished = reader.GetBoolean(UnfinishedColumn),
+    };
 }

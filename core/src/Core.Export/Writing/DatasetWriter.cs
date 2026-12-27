@@ -13,7 +13,7 @@ public static class DatasetWriter
     {
         ArgumentNullException.ThrowIfNull(content);
         var names = new DatasetNames(content);
-        return
+        DatasetFile[] files =
         [
             DatasetJson.Lines("itens.jsonl", content.Items
                 .OrderBy(item => names.ConversationOf(item.Conversation) ?? item.Code, StringComparer.Ordinal).ThenBy(item => item.Position).ThenBy(item => item.Code, StringComparer.Ordinal)
@@ -27,6 +27,7 @@ public static class DatasetWriter
             DatasetCampaignFile.Of(content.Campaign, names),
             DatasetTaxonomyFile.Of(content.Taxonomy)
         ];
+        return [.. files, DatasetMeasuresFile.Of(content.Domain, files)];
     }
 
     private static JsonObject ItemOf(DatasetItem item, DatasetNames names, int days) => new()
@@ -58,6 +59,7 @@ public static class DatasetWriter
         ["com_sugestao"] = reading.HadSuggestion,
         ["categorias"] = DatasetJson.Sorted(reading.Categories),
         ["principal"] = reading.Principal,
+        ["principal_por_empate"] = reading.IsPrincipalDerived,
         ["dimensoes"] = DatasetJson.List(reading.AxisValues.Order(StringComparer.Ordinal).Select(value => value.Split('/', 2))
             .Select(parts => new JsonObject { ["eixo"] = parts[0], ["valor"] = parts[^1] })),
         ["motivo_de_nao_decidir"] = reading.UndecidedReason,

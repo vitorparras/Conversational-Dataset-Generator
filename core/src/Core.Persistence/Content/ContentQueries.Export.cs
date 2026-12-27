@@ -12,7 +12,7 @@ public static partial class ContentQueries
 
     /// <summary>The version of the campaign and every other one its annotations name, each with what it declares. Read by the system.</summary>
     internal const string ReadExportVersions =
-        "SELECT u.version, v.categories, v.category_digests, v.axis_values FROM (SELECT c.domain_id, c.taxonomy_version AS version FROM content.campaign c WHERE c.id = @campaign "
+        "SELECT u.version, v.categories, v.category_digests, v.axis_values, v.document IS NOT NULL FROM (SELECT c.domain_id, c.taxonomy_version AS version FROM content.campaign c WHERE c.id = @campaign "
         + "UNION SELECT n.domain_id, n.taxonomy_version FROM content.annotation n WHERE n.campaign_id = @campaign) u "
         + "LEFT JOIN content.taxonomy_version v ON v.domain_id = u.domain_id AND v.version = u.version ORDER BY u.version";
 

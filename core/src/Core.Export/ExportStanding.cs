@@ -9,6 +9,9 @@ public sealed record ExportStanding(string Version, OpinionStanding Opinion, IRe
     /// <summary>The versions the readings were made under, the one of the campaign always among them.</summary>
     public required IReadOnlyList<ExportVersion> Versions { get; init; }
 
+    /// <summary>How the shift of the dates of the domain stands.</summary>
+    public required ShiftStanding Shift { get; init; }
+
     /// <summary>The codes of the items still waiting for a reading or for a resolution.</summary>
     public IReadOnlyList<string> Pending { get; init; } = [];
 

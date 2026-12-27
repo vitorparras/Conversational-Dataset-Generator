@@ -66,7 +66,7 @@ public sealed class ExportStepsTests
     [Fact]
     public void CategoryOnlyOneOfTheVersionsHasIsNamed()
     {
-        var older = new ExportVersion("ensaio-0", [new(CategoryA, "aa")], []);
+        var older = new ExportVersion("ensaio-0", [new(CategoryA, "aa")], []) { HasText = true };
 
         Assert.Equal([CategoryB], OnlyRefusal(Of(Standing with { Versions = [older, VersionOf(Current)] })).Details);
     }
@@ -74,6 +74,31 @@ public sealed class ExportStepsTests
     [Fact]
     public void CategoryNoVersionHasTheDigestOfIsNamed() =>
         Assert.Equal([CategoryB], OnlyRefusal(Of(Standing with { Versions = [VersionOf(Current, null), VersionOf("ensaio-0", null)] })).Details);
+
+    [Fact]
+    public void VersionOfTheCampaignWithoutItsTextIsRefusedByItsName()
+    {
+        var refusal = OnlyRefusal(Of(Standing with { Versions = [VersionOf(Current) with { HasText = false }] }));
+
+        Assert.Equal(ExportRefusalKind.VersionWithoutText, refusal.Kind);
+        Assert.Equal([Current], refusal.Names);
+    }
+
+    [Fact]
+    public void OnlyTheVersionOfTheCampaignIsAskedForItsText() =>
+        Assert.Equal(ExportRefusalKind.MixedVersions, OnlyRefusal(Of(Standing with { Versions = [VersionOf(Current), VersionOf("ensaio-0") with { HasText = false }] })).Kind);
+
+    [Theory]
+    [InlineData(ShiftStanding.NotDrawn, ExportRefusalKind.ShiftNotDrawn)]
+    [InlineData(ShiftStanding.Lost, ExportRefusalKind.ShiftLost)]
+    [InlineData(ShiftStanding.Unread, ExportRefusalKind.ShiftUnread)]
+    [InlineData((ShiftStanding)99, ExportRefusalKind.ShiftNotDrawn)]
+    public void CampaignOfADomainWithoutAShiftThatOpensIsRefusedByWhatIsWrongWithIt(ShiftStanding shift, ExportRefusalKind refusal) =>
+        Assert.Equal(refusal, OnlyRefusal(Of(Standing with { Shift = shift })).Kind);
+
+    [Fact]
+    public void ShiftIsLookedAtOnlyAfterTheConditionAndTheLimits() =>
+        Assert.Equal(ExportRefusalKind.TooFewItems, OnlyRefusal(Of(Standing with { Shift = ShiftStanding.NotDrawn }, floors: new ExportFloors(5, 2, 1))).Kind);
 
     [Fact]
     public void ItemsLeftOutForTheSameReasonAreCountedTogether()

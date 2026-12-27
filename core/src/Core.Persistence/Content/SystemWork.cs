@@ -24,7 +24,7 @@ public enum SystemWork
     /// <summary>The clean-up of a submission whose writing failed, which rejects its batch even when the grant of who submitted was revoked meanwhile.</summary>
     SubmissionCleanUp,
 
-    /// <summary>The load of the taxonomies at the start, which writes the version of each domain it has not seen.</summary>
+    /// <summary>The load of the taxonomies at the start, which writes the version of each domain it has not seen, and the draw of the shift of the dates of a domain that holds none.</summary>
     Taxonomy,
 
     /// <summary>The assignment by the rule of the domain, when a batch is accepted or a grant is written, and the counting of how far an item is.</summary>

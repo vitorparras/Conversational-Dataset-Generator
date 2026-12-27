@@ -5,7 +5,7 @@ using System.Text;
 namespace Core.Export;
 
 /// <summary>
-/// Says what leaves of a campaign and what stops it, in the order the checks are made: the opinion, the reports and the texts held, the labels, and then the condition and the limits together.
+/// Says what leaves of a campaign and what stops it, in the order the checks are made: the opinion, the reports and the texts held, the labels, then the condition and the limits together, and the shift of the dates.
 /// The first that fails ends it, since what comes after would be told of a set nobody may use.
 /// </summary>
 public static class ExportRule
@@ -30,10 +30,22 @@ public static class ExportRule
         }
 
         IReadOnlyList<ExportRefusal>[] steps = [[.. OfOpinion(standing)], [.. OfPrivacy(standing)], [.. OfLabels(standing)]];
-        return Array.Find(steps, step => step.Count > 0) is { } stopped
-            ? new ExportSelection { Version = standing.Version, Refusals = stopped }
-            : Selected(standing, request, conditions, floors);
+        if (Array.Find(steps, step => step.Count > 0) is { } stopped)
+        {
+            return new ExportSelection { Version = standing.Version, Refusals = stopped };
+        }
+
+        var selection = Selected(standing, request, conditions, floors);
+        return selection.Refusals.Count > 0 ? selection : selection with { Refusals = OfShift(standing.Shift) };
     }
+
+    private static IReadOnlyList<ExportRefusal> OfShift(ShiftStanding shift) => shift switch
+    {
+        ShiftStanding.Kept => [],
+        ShiftStanding.Lost => [new ExportRefusal(ExportRefusalKind.ShiftLost)],
+        ShiftStanding.Unread => [new ExportRefusal(ExportRefusalKind.ShiftUnread)],
+        _ => [new ExportRefusal(ExportRefusalKind.ShiftNotDrawn)],
+    };
 
     private static IEnumerable<ExportRefusal> OfOpinion(ExportStanding standing) => standing.Opinion switch
     {
@@ -60,6 +72,11 @@ public static class ExportRule
         }
 
         var version = VersionOf(standing);
+        if (!version.HasText)
+        {
+            yield return new ExportRefusal(ExportRefusalKind.VersionWithoutText) { Names = [version.Name] };
+        }
+
         var known = version.Categories.Select(category => category.Key).Concat(version.AxisValues).ToHashSet(StringComparer.Ordinal);
         foreach (var foreign in standing.Items.SelectMany(item => item.Labels.Where(label => !known.Contains(label)).Select(label => (Label: label, item.Code)))
             .GroupBy(found => found.Label, found => found.Code, StringComparer.Ordinal).OrderBy(found => found.Key, StringComparer.Ordinal))

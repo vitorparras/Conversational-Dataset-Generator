@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Records in, bytes out, and the audit of those bytes. It references contracts only, so neither the database nor the network can reach it. -->
+  <!-- Records in, bytes out, the measures those bytes allow and their audit. It references contracts and the arithmetic of the agreement, so neither the database nor the network can reach it. -->
   <ItemGroup>
+    <ProjectReference Include="..\Core.Agreement\Core.Agreement.csproj" />
     <ProjectReference Include="..\Core.Boundary.Contracts\Core.Boundary.Contracts.csproj" />
     <ProjectReference Include="..\Core.Ingestion.Contracts\Core.Ingestion.Contracts.csproj" />
   </ItemGroup>

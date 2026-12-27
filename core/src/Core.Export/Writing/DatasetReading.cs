@@ -16,6 +16,9 @@ public sealed record DatasetReading
     public IReadOnlyList<string> Categories { get; init; } = [];
     public string? Principal { get; init; }
 
+    /// <summary>Whether a tie gave the principal, instead of the person choosing it: the two kinds are never compared.</summary>
+    public required bool IsPrincipalDerived { get; init; }
+
     /// <summary>The values of the dimensions, each as axis and value.</summary>
     public IReadOnlyList<string> AxisValues { get; init; } = [];
     public string? UndecidedReason { get; init; }

@@ -263,19 +263,23 @@ public sealed class ResidueAuditTests
     public void MarkerWithMoreDigitsIsNoMarker() =>
         Assert.Equal(ResidueKind.Document, Assert.Single(Found("PESSOA_00000000001")).Kind);
 
-    /// <summary>The set as the core writes it, with codes, a seed and digests of the real length, has nothing that stops it.</summary>
+    /// <summary>The set as the core writes it, with codes, a seed and digests of the real length, has nothing that stops it, the measures of a campaign of three people included.</summary>
     [Fact]
     public void NothingTheExportWritesOfItsOwnBlocks()
     {
-        var files = DatasetWriter.Of(DatasetCase.Content);
-        DatasetFile[] written = [.. files, DatasetArchive.SumsOf(files), DatasetCase.ManifestOf(DatasetCase.Content)];
-
         var codes = Enumerable.Range(0, 10).ToDictionary(at => CodeOf($"{at}"), _ => (IReadOnlyCollection<string>)[Name]);
 
-        var report = Report(Nothing with { Names = codes }, [.. written.Select(file => File(file.Name, InRealForm(DatasetCase.TextOf(file))))]);
+        Assert.All([DatasetCase.Content, MeasuredCase.Content], content =>
+        {
+            var files = DatasetWriter.Of(content);
+            DatasetFile[] written = [.. files, DatasetArchive.SumsOf(files), DatasetCase.ManifestOf(content)];
 
-        Assert.Empty(report.Unchecked);
-        Assert.DoesNotContain(report.Findings, finding => finding.Blocks);
+            var report = Report(Nothing with { Names = codes }, [.. written.Select(file => File(file.Name, InRealForm(DatasetCase.TextOf(file))))]);
+
+            Assert.Contains(written, file => file.Name == "medidas.json");
+            Assert.Empty(report.Unchecked);
+            Assert.DoesNotContain(report.Findings, finding => finding.Blocks);
+        });
     }
 
     [Theory]
@@ -308,7 +312,7 @@ public sealed class ResidueAuditTests
     }
 
     /// <summary>The written file with a code of sixteen characters for each short one, and a seed and a digest of the chain of sixty-four.</summary>
-    private static string InRealForm(string written) => Regex.Replace(written, "ZQX([0-9])", match => CodeOf(match.Groups[1].Value))
+    private static string InRealForm(string written) => Regex.Replace(written, "ZQ[XM]([0-9])", match => CodeOf(match.Groups[1].Value))
         .Replace(DatasetCase.Content.Campaign.Seed, ReleasedStretch.DigestOf("seed"), StringComparison.Ordinal)
         .Replace($"\"{DatasetCase.Delivery.ChainDigest}\"", $"\"{ReleasedStretch.DigestOf("chain")}\"", StringComparison.Ordinal);
 

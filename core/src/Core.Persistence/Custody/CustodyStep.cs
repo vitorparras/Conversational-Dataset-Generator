@@ -262,4 +262,7 @@ public enum CustodyStep
 
     /// <summary>The language service did not answer after the attempt whose number the item is.</summary>
     LanguageServiceNotRestarted,
+
+    /// <summary>The shift of the dates of a domain was drawn and kept: by the system, about the domain, with nothing of the shift.</summary>
+    DateShiftDrawn,
 }

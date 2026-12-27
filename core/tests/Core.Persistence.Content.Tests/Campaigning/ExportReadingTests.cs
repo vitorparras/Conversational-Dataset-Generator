@@ -21,12 +21,14 @@ public sealed class ExportReadingTests
     // Every item of these campaigns is stricter than it.
     private static readonly ExportRequest Loosest = new(TestConditions.Loosest, LeavesOut: true);
 
+    private static readonly ContentActor Asking = ContentActor.Of(SystemWork.Assignment);
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [DatabaseFact]
     public async Task ReadyCampaignLeavesWholeByTheCodesOfItsItems()
     {
-        await using var ready = await MeasurementCase.CreateAsync();
+        await using var ready = await CreateAsync();
         var campaign = await ReadyAsync(ready);
 
         var selection = await SelectedAsync(ready, campaign);
@@ -40,7 +42,7 @@ public sealed class ExportReadingTests
     [DatabaseFact]
     public async Task SelectionWithoutOpinionIsRefused()
     {
-        await using var ready = await MeasurementCase.CreateAsync();
+        await using var ready = await CreateAsync();
         var campaign = await MeasuredAsync(ready);
 
         Assert.Equal(ExportRefusalKind.WithoutOpinion, Assert.Single((await SelectedAsync(ready, campaign)).Refusals).Kind);
@@ -49,7 +51,7 @@ public sealed class ExportReadingTests
     [DatabaseFact]
     public async Task OutdatedOpinionIsRefused()
     {
-        await using var ready = await MeasurementCase.CreateAsync();
+        await using var ready = await CreateAsync();
         var campaign = await ReadyAsync(ready);
 
         await ready.EmptyAsync(0);
@@ -60,7 +62,7 @@ public sealed class ExportReadingTests
     [DatabaseFact]
     public async Task OpinionThatSaysNotReadyIsRefusedNamingTheItemsThatWait()
     {
-        await using var ready = await MeasurementCase.CreateAsync();
+        await using var ready = await CreateAsync();
         var campaign = (await ready.OpenAsync()).Id;
         await ready.AgreeAsync(0, 1);
         await ready.DivergeAsync(2);
@@ -75,7 +77,7 @@ public sealed class ExportReadingTests
     [DatabaseFact]
     public async Task OpenReportIsRefused()
     {
-        await using var ready = await MeasurementCase.CreateAsync();
+        await using var ready = await CreateAsync();
         var campaign = await ReadyAsync(ready);
         _ = await ready.World.Content.AsSuperuserAsync(
             "ALTER TABLE content.personal_data_report DISABLE TRIGGER ALL; INSERT INTO content.personal_data_report (domain_id, item_id, span_start, span_end, span_unit, clearance, motive, reported_by) "
@@ -91,7 +93,7 @@ public sealed class ExportReadingTests
     [DatabaseFact]
     public async Task TextHeldIsRefused()
     {
-        await using var ready = await MeasurementCase.CreateAsync();
+        await using var ready = await CreateAsync();
         var campaign = await ReadyAsync(ready);
         _ = await ready.World.Content.AsSuperuserAsync("DELETE FROM content.item_cleared WHERE item_id = @item", ("item", ready.Items[0]));
 
@@ -105,7 +107,7 @@ public sealed class ExportReadingTests
     [InlineData("axis_values = 'zqx-eixo/outro'", "zqx-eixo/outro")]
     public async Task ForeignLabelIsNamed(string written, string label)
     {
-        await using var ready = await MeasurementCase.CreateAsync();
+        await using var ready = await CreateAsync();
         var campaign = await ReadyAsync(ready);
         await PlantAsync(ready, $"UPDATE content.annotation SET {written} WHERE item_id = {ready.Items[1].ToString(CultureInfo.InvariantCulture)}");
 
@@ -119,7 +121,7 @@ public sealed class ExportReadingTests
     [DatabaseFact]
     public async Task MixedVersionsAreRefused()
     {
-        await using var ready = await MeasurementCase.CreateAsync();
+        await using var ready = await CreateAsync();
         var campaign = await ReadyAsync(ready);
         await PlantAsync(ready, $"UPDATE content.annotation SET taxonomy_version = 'ensaio-0' WHERE item_id = {ready.Items[1].ToString(CultureInfo.InvariantCulture)}");
 
@@ -133,7 +135,7 @@ public sealed class ExportReadingTests
     [DatabaseFact]
     public async Task UndecidableIsLeftOutAndCounted()
     {
-        await using var ready = await MeasurementCase.CreateAsync();
+        await using var ready = await CreateAsync();
         var campaign = (await ready.OpenAsync()).Id;
         await ready.AgreeAsync(0, 1, 2);
         await UndecidedAsync(ready, 3, ready.World.First);
@@ -152,7 +154,7 @@ public sealed class ExportReadingTests
     [DatabaseFact]
     public async Task EmptiedIsLeftOutAndCountedAndItsSpansWithIt()
     {
-        await using var ready = await MeasurementCase.CreateAsync();
+        await using var ready = await CreateAsync();
         var campaign = (await ready.OpenAsync()).Id;
         await SpannedAsync(ready, 0);
         await ReadAllAsync(ready);
@@ -173,7 +175,7 @@ public sealed class ExportReadingTests
     [DatabaseFact]
     public async Task ItemEndsWithTheReadingTheResolutionChoseAndACorrectedOneCountsForNothing()
     {
-        await using var ready = await MeasurementCase.CreateAsync();
+        await using var ready = await CreateAsync();
         var campaign = (await ready.OpenAsync()).Id;
         await ready.AgreeAsync(0, 1);
         await ready.DivergeAsync(2);
@@ -196,12 +198,12 @@ public sealed class ExportReadingTests
     [DatabaseFact]
     public async Task AnyChangeChangesTheDigestAndReadingAnItemDoesNot()
     {
-        await using var ready = await MeasurementCase.CreateAsync();
+        await using var ready = await CreateAsync();
         var campaign = (await ready.OpenAsync()).Id;
         await ready.AgreeAsync(0, 1, 2);
         var first = await ready.ReadAsync(3, ready.World.First);
         _ = await ready.ReadAsync(3, ready.World.Second);
-        await using var closed = await MeasurementCase.CreateAsync();
+        await using var closed = await CreateAsync();
         var left = await ReadyAsync(closed);
         var digest = (await SelectedAsync(closed, left)).Digest;
         var before = await SelectionFactsAsync(ready, campaign);
@@ -223,12 +225,58 @@ public sealed class ExportReadingTests
     [DatabaseFact]
     public async Task CampaignTheDomainDoesNotHaveIsReadAsNone()
     {
-        await using var ready = await MeasurementCase.CreateAsync();
+        await using var ready = await CreateAsync();
         var campaign = (await ready.OpenAsync()).Id;
 
         Assert.Null(await ExportReading.ReadAsync(ready.World.Content.DataSource, 1, campaign + 1, Token));
         Assert.Null(await ExportReading.ReadAsync(ready.World.Content.DataSource, 2, campaign, Token));
     }
+
+    [DatabaseFact]
+    public async Task MissingShiftRefusesInsteadOfDrawing()
+    {
+        await using var ready = await CreateAsync();
+        var campaign = await ReadyAsync(ready);
+        var shifts = ready.World.Content.DateShifts;
+
+        var before = await SelectedAsync(ready, campaign, shift: ReleaseStanding.Of(await shifts.ReadAsync(Asking, 1, Token)));
+        var rows = await ready.World.Content.OwnerInDomainAsync(1, "SELECT count(*) FROM content.date_shift");
+        _ = await shifts.EstablishAsync(ContentActor.Of(SystemWork.Taxonomy), 1, Token);
+        var after = await SelectedAsync(ready, campaign, shift: ReleaseStanding.Of(await shifts.ReadAsync(Asking, 1, Token)));
+
+        Assert.Equal((ExportRefusalKind.ShiftNotDrawn, 0L), (Assert.Single(before.Refusals).Kind, (long)rows!));
+        Assert.Empty(after.Refusals);
+    }
+
+    [DatabaseFact]
+    public async Task VersionWithoutItsTextRefusesTheRequest()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = await ReadyAsync(ready);
+
+        var before = await SelectedAsync(ready, campaign);
+        await GiveTheTextAsync(ready);
+        var after = await SelectedAsync(ready, campaign);
+
+        var refusal = Assert.Single(before.Refusals);
+        Assert.Equal(ExportRefusalKind.VersionWithoutText, refusal.Kind);
+        Assert.Equal([SeededAnnotations.Version], refusal.Names);
+        Assert.Empty(after.Refusals);
+    }
+
+    /// <summary>The case with the text of its version kept, which the seeding leaves out.</summary>
+    private static async Task<MeasurementCase> CreateAsync()
+    {
+        var ready = await MeasurementCase.CreateAsync();
+        await GiveTheTextAsync(ready);
+        return ready;
+    }
+
+    /// <summary>Keeps a text for the version, with the digest that proves it: the one seeded is of no text, and the database refuses another in its place to everyone but the superuser.</summary>
+    private static async Task GiveTheTextAsync(MeasurementCase ready) => _ = await ready.World.Content.AsSuperuserAsync(
+        "ALTER TABLE content.taxonomy_version DISABLE TRIGGER ALL; "
+        + "UPDATE content.taxonomy_version SET document = '{}', digest = encode(sha256(convert_to('{}', 'UTF8')), 'hex'); "
+        + "ALTER TABLE content.taxonomy_version ENABLE TRIGGER ALL");
 
     private static async Task<long> ReadyAsync(MeasurementCase ready)
     {
@@ -311,6 +359,6 @@ public sealed class ExportReadingTests
     private static async Task<ExportFacts> SelectionFactsAsync(MeasurementCase ready, long campaign) =>
         Assert.IsType<ExportFacts>(await ExportReading.ReadAsync(ready.World.Content.DataSource, 1, campaign, Token));
 
-    private static async Task<ExportSelection> SelectedAsync(MeasurementCase ready, long campaign, ExportFloors? floors = null, ExportRequest? request = null) => ExportRule.Of(
-        ReleaseStanding.Of(await SelectionFactsAsync(ready, campaign)), request ?? new ExportRequest(TestConditions.Strictest, LeavesOut: false), TestConditions.Known.Names, floors ?? Enough);
+    private static async Task<ExportSelection> SelectedAsync(MeasurementCase ready, long campaign, ExportFloors? floors = null, ExportRequest? request = null, ShiftStanding shift = ShiftStanding.Kept) => ExportRule.Of(
+        ReleaseStanding.Of(await SelectionFactsAsync(ready, campaign), shift), request ?? new ExportRequest(TestConditions.Strictest, LeavesOut: false), TestConditions.Known.Names, floors ?? Enough);
 }

@@ -24,7 +24,7 @@ public static class DatasetManifest
             ["esquema"] = ExportRule.Schema,
             ["recorte"] = new JsonObject
             {
-                ["dominio"] = cut.Domain,
+                ["dominio"] = content.Domain,
                 ["taxonomia"] = selection.Version,
                 ["campanha"] = content.Campaign.Seed,
                 ["condicao_do_contrato"] = cut.Request.Condition,
@@ -39,6 +39,7 @@ public static class DatasetManifest
             ["condicao_de_uso"] = selection.Condition,
             ["fora"] = DatasetReasons.ListOf(selection.LeftOut),
             ["anotacoes_de_trecho_fora"] = selection.StaleSpans,
+            ["medidas_nao_publicadas"] = DatasetMeasuresFile.NotPublishedIn(files),
             ["resumo"] = new JsonObject
             {
                 ["algoritmo"] = "SHA-256",

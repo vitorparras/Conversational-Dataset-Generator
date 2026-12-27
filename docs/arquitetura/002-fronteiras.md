@@ -40,8 +40,11 @@ novo cita essa referência para retomar, e o registro liga as duas.
 
 Nenhum módulo lê a tabela interna de outro. O que atravessa é o material como o anterior o deixou,
 mais o registro do que foi feito com ele — e cada módulo declara três coisas, por onde se verifica
-se é substituível: a condição de entrada que exige, a garantia que dá na saída, e o que registra. A
-exportação não sabe como a concordância foi calculada; sabe se o recorte atende ao critério. O
+se é substituível: a condição de entrada que exige, a garantia que dá na saída, e o que registra. O
+critério de saída chega pronto à exportação, que não o recalcula; as medidas que vão no conjunto ela
+refaz dos arquivos dele, com as mesmas contas das telas. Por isso `Core.Export` usa o
+`Core.Agreement`, que é só conta, e é o único módulo a usar outro sem ser por contrato
+([0105](../decisoes/0105-medidas-do-conjunto-exportado.md)). O
 projeto `<Módulo>.Contracts` do módulo leva tipos e funções puras, sem E/S: a decisão que banco e domínio tomam igual mora ali ([0055](../decisoes/0055-recusas-da-revisao-em-contrato-da-ingestao.md)).
 
 ## Com o banco

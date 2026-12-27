@@ -31,30 +31,7 @@ else
     {
         <Notice>a condição de uso e os mínimos ainda não foram conferidos: a conta espera todos os itens decididos.</Notice>
     }
-    @if (Refusals.Count > 0)
-    {
-        <DataTable Id="impedimentos" Caption="O que impede" Headers="ObstacleColumns">
-            <tbody role="rowgroup">
-                @foreach (var obstacle in Refusals.Select(refusal => ReleaseObstacles.Of(refusal, View)).Distinct())
-                {
-                    <tr role="row">
-                        <th data-header="@ObstacleColumns[0]" scope="row" role="rowheader" class="data-table__plain">@obstacle.Name</th>
-                        <td data-header="@ObstacleColumns[1]" role="cell">@obstacle.Detail</td>
-                        <td data-header="@ObstacleColumns[2]" role="cell">
-                            @if (obstacle.Href is { } href)
-                            {
-                                <a href="@href">@obstacle.Where</a>
-                            }
-                            else
-                            {
-                                @obstacle.Where
-                            }
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </DataTable>
-    }
+    <ReleaseObstacleTable View="View" />
     @if (Undeclared is { } missing)
     {
         <DataTable Id="a-declarar" Caption="O que falta declarar" Headers="MissingColumns">
@@ -129,7 +106,6 @@ else
     /// <summary>The title of the page and of the button that leads to it.</summary>
     internal const string Title = "Pedir exportação";
 
-    private static readonly string[] ObstacleColumns = ["Impedimento", "Detalhe", "Onde resolver"];
     private static readonly string[] MissingColumns = ["Mínimo", "Valor"];
 
     /// <summary>The campaign that closed last and what would leave of it; none when no campaign closed.</summary>

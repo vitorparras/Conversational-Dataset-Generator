@@ -2,32 +2,60 @@ using static Core.Export.Tests.ExportCase;
 
 namespace Core.Export.Tests;
 
-/// <summary>What stops the export before the selection is made: the opinion, what is still open or held, and the labels, in this order and one at a time.</summary>
+/// <summary>What stops the export besides the limits and the condition: the opinion, what is still open or held, the labels and the shift, all said together.</summary>
 public sealed class ExportStepsTests
 {
     [Theory]
     [InlineData(OpinionStanding.None, ExportRefusalKind.WithoutOpinion)]
     [InlineData(OpinionStanding.Outdated, ExportRefusalKind.OutdatedOpinion)]
     [InlineData(OpinionStanding.NotReady, ExportRefusalKind.NotReady)]
-    public void SetWithoutACurrentOpinionThatSaysReadyIsRefusedBeforeAnythingElse(OpinionStanding opinion, ExportRefusalKind expected)
-    {
-        var selection = Of(Standing with { Opinion = opinion, OpenReports = 1, HeldTexts = 1 }, floors: new ExportFloors(null, null, null));
+    public void SetWithoutACurrentOpinionThatSaysReadyIsRefused(OpinionStanding opinion, ExportRefusalKind expected) =>
+        Assert.Equal(expected, OnlyRefusal(Of(Standing with { Opinion = opinion })).Kind);
 
-        Assert.Equal(expected, OnlyRefusal(selection).Kind);
+    [Fact]
+    public void EveryObstacleIsSaidAtOnce()
+    {
+        var foreign = With(0, item => item with { Labels = ["zqx-outra"], Condition = Strict });
+
+        var selection = Of(
+            foreign with { Opinion = OpinionStanding.Outdated, OpenReports = 2, HeldTexts = 3, Shift = ShiftStanding.Lost },
+            new ExportRequest(Open, LeavesOut: false),
+            new ExportFloors(5, null, 1));
+
+        Assert.Equal(
+            [
+                ExportRefusalKind.OutdatedOpinion, ExportRefusalKind.OpenReport, ExportRefusalKind.HeldText, ExportRefusalKind.ForeignLabel, ExportRefusalKind.FloorNotDeclared,
+                ExportRefusalKind.ConditionNotCovered, ExportRefusalKind.TooFewItems, ExportRefusalKind.ShiftLost
+            ],
+            selection.Refusals.Select(refusal => refusal.Kind));
+        Assert.Equal([2m, 3m], selection.Refusals.Where(refusal => refusal.Kind is ExportRefusalKind.OpenReport or ExportRefusalKind.HeldText).Select(refusal => refusal.Measured!.Value));
+    }
+
+    // The condition and the limits are left unmeasured, and what is known without measuring is still said.
+    [Theory]
+    [InlineData(OpinionStanding.None, ExportRefusalKind.WithoutOpinion, ExportRefusalKind.NotReady)]
+    [InlineData(OpinionStanding.Outdated, ExportRefusalKind.OutdatedOpinion, ExportRefusalKind.NotReady)]
+    [InlineData(OpinionStanding.NotReady, ExportRefusalKind.NotReady)]
+    [InlineData(OpinionStanding.Ready, ExportRefusalKind.NotReady)]
+    public void SetWithAnItemThatWaitsIsRefusedAndNotMeasured(OpinionStanding opinion, params ExportRefusalKind[] expected)
+    {
+        var waiting = With(0, item => item with { Condition = Strict }) with { Opinion = opinion, Pending = ["ZQX4"], OpenReports = 1, Shift = ShiftStanding.NotDrawn };
+
+        var selection = Of(waiting, new ExportRequest(Open, LeavesOut: false), new ExportFloors(9, 9, null));
+
+        Assert.Equal([.. expected, ExportRefusalKind.OpenReport, ExportRefusalKind.FloorNotDeclared, ExportRefusalKind.ShiftNotDrawn], selection.Refusals.Select(refusal => refusal.Kind));
         Assert.Empty(selection.Items);
         Assert.Null(selection.Digest);
     }
 
     /// <summary>What finds the steps the set does not show is held by the tests of the sanitization.</summary>
     [Fact]
-    public void StepWithoutACaseIsRefusedBeforeTheOpinion()
+    public void StepWithoutACaseIsRefusedBesideTheOpinion()
     {
         var selection = Of(Standing with { StepsWithoutACase = ["zqx_nova", "zqx_outra"], Opinion = OpinionStanding.None });
 
-        var refusal = OnlyRefusal(selection);
-        Assert.Equal(ExportRefusalKind.StepWithoutACase, refusal.Kind);
-        Assert.Equal(["zqx_nova", "zqx_outra"], refusal.Names);
-        Assert.Null(selection.Digest);
+        Assert.Equal([ExportRefusalKind.StepWithoutACase, ExportRefusalKind.WithoutOpinion], selection.Refusals.Select(refusal => refusal.Kind));
+        Assert.Equal(["zqx_nova", "zqx_outra"], selection.Refusals[0].Names);
     }
 
     [Fact]
@@ -39,14 +67,6 @@ public sealed class ExportStepsTests
         Assert.Equal(2, refusal.Measured);
     }
 
-    [Fact]
-    public void OpenReportsAndHeldTextsAreCountedTogetherBeforeTheLabels()
-    {
-        var selection = Of(With(0, item => item with { Labels = ["zqx-outra"] }) with { OpenReports = 2, HeldTexts = 3 });
-
-        Assert.Equal([(ExportRefusalKind.OpenReport, 2m), (ExportRefusalKind.HeldText, 3m)], selection.Refusals.Select(refusal => (refusal.Kind, refusal.Measured!.Value)));
-    }
-
     [Theory]
     [InlineData("zqx-outra")]
     [InlineData("zqx-eixo/outro")]
@@ -55,7 +75,7 @@ public sealed class ExportStepsTests
         var standing = With(1, item => item with { Labels = [.. item.Labels, label], LeftOut = "zqx-motivo" });
         standing = standing with { Items = [.. standing.Items.Select(item => item.Code == "ZQX1" ? item with { Labels = [label] } : item)] };
 
-        var refusal = OnlyRefusal(Of(standing));
+        var refusal = OnlyRefusal(Of(standing, floors: new ExportFloors(3, 1, 2)));
 
         Assert.Equal((ExportRefusalKind.ForeignLabel, 2m), (refusal.Kind, refusal.Measured));
         Assert.Equal([label], refusal.Names);
@@ -107,10 +127,6 @@ public sealed class ExportStepsTests
     [InlineData((ShiftStanding)99, ExportRefusalKind.ShiftNotDrawn)]
     public void CampaignOfADomainWithoutAShiftThatOpensIsRefusedByWhatIsWrongWithIt(ShiftStanding shift, ExportRefusalKind refusal) =>
         Assert.Equal(refusal, OnlyRefusal(Of(Standing with { Shift = shift })).Kind);
-
-    [Fact]
-    public void ShiftIsLookedAtOnlyAfterTheConditionAndTheLimits() =>
-        Assert.Equal(ExportRefusalKind.TooFewItems, OnlyRefusal(Of(Standing with { Shift = ShiftStanding.NotDrawn }, floors: new ExportFloors(5, 2, 1))).Kind);
 
     [Fact]
     public void ItemsLeftOutForTheSameReasonAreCountedTogether()

@@ -113,6 +113,16 @@ public sealed class ScreenAccessDeclarationTests
         Assert.Equal(("Relatos", 31), Assert.Single(declared, route => route.Access?.Caption is not null).Access is { } access ? (access.Caption, access.Place) : default);
     }
 
+    [Fact]
+    public void ExportScreensRequireCurationOnlyAndOnlyTheListIsInTheMenu()
+    {
+        var declared = MappedRoutes.Read().Where(route => route.Pattern.StartsWith(ScreenPaths.Releases, StringComparison.Ordinal)).ToList();
+
+        Assert.Equal(["GET /exportacoes", "GET /exportacoes/nova", "POST /exportacoes/nova"], declared.Select(route => route.ToString()).Order(StringComparer.Ordinal));
+        Assert.All(declared, route => Assert.Equal([PersonFunctions.Curation], FunctionsOf(route)));
+        Assert.Equal("GET /exportacoes", Assert.Single(declared, route => route.Access?.Caption is not null).ToString());
+    }
+
     // docs/requisitos/029-metrica-sem-texto.md: the service refuses the other functions too, with the same page, so the answer alone does not tell when the gate stops doing it.
     [Fact]
     public void MeasurementScreensRequireEvaluationOnly()

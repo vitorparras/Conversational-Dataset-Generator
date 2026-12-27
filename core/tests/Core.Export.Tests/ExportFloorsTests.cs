@@ -71,9 +71,10 @@ public sealed class ExportFloorsTests
 
         var selection = Of(one, floors: new ExportFloors(4, 1, 1));
 
-        var refusal = OnlyRefusal(selection);
-        Assert.Equal((ExportRefusalKind.TooFewInCategory, 0m, 1), (refusal.Kind, refusal.Measured, refusal.Limit));
-        Assert.Equal([CategoryA], refusal.Names);
+        Assert.Collection(
+            selection.Refusals,
+            empty => Assert.Equal((ExportRefusalKind.TooFewInCategory, 0m, 1, CategoryA), (empty.Kind, empty.Measured, empty.Limit, Assert.Single(empty.Names))),
+            ratio => Assert.Equal((ExportRefusalKind.TooUneven, null, 1), (ratio.Kind, ratio.Measured, ratio.Limit)));
         Assert.Null(selection.Ratio);
     }
 

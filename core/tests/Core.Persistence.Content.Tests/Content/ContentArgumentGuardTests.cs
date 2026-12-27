@@ -175,6 +175,15 @@ public sealed class ContentArgumentGuardTests
     }
 
     [Fact]
+    public async Task RequestsToExportAreListedOnlyToSomeoneAndFromTheFirstPage()
+    {
+        using var dataSource = Unreachable();
+
+        Assert.Equal("act", (await Assert.ThrowsAsync<ArgumentNullException>(() => ExportListing.RequestsAsync(dataSource, null!, 1, Token))).ParamName);
+        Assert.Equal("page", (await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => ExportListing.RequestsAsync(dataSource, new CampaignAct(1, 1), 0, Token))).ParamName);
+    }
+
+    [Fact]
     public async Task CampaignIsMeasuredOnlyWithEverythingItNeeds()
     {
         using var dataSource = Unreachable();

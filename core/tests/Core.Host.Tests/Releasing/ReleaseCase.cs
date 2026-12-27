@@ -1,0 +1,70 @@
+using Core.Export;
+using Core.Host.Releasing;
+using Core.Persistence.Content.Exporting;
+
+namespace Core.Host.Tests.Releasing;
+
+/// <summary>What the screen of the request to export draws, each selection given by the rule of production over a closed campaign.</summary>
+internal static class ReleaseCase
+{
+    internal const string Strict = "zqx_restrita";
+    internal const string Open = "zqx_aberta";
+    internal const string A = "zqx-cat-a";
+    internal const string B = "zqx-cat-b";
+    internal const string Version = "ensaio-1";
+    internal const string Recipient = "zqx-quem-recebe";
+    internal const string Contract = "zqx-referencia";
+
+    internal static readonly ExportFloors Floors = new(4, 2, 3);
+
+    internal static readonly ClosedCampaign Campaign = new(7, 2, Version, Day, IsLast: true);
+
+    /// <summary>Six items under two conditions, one of them left out.</summary>
+    internal static readonly ExportStanding Standing = new(
+        Version, OpinionStanding.Ready, [Item(1, A, Open), Item(2, A, Open), Item(3, A, Strict), Item(4, B, Open), Item(5, B, Open), Item(6, B, Open) with { LeftOut = ExportItem.Emptied }])
+    {
+        Versions = [new ExportVersion(Version, [new(A, "aa"), new(B, "bb")], []) { HasText = true }],
+        Shift = ShiftStanding.Kept,
+        StepsWithoutACase = []
+    };
+
+    /// <summary>A set stopped by everything that can stop one at once.</summary>
+    internal static readonly ExportStanding Blocked = Standing with
+    {
+        StepsWithoutACase = ["zqx_etapa"],
+        Opinion = OpinionStanding.Outdated,
+        OpenReports = 2,
+        HeldTexts = 1,
+        Shift = ShiftStanding.NotDrawn
+    };
+
+    /// <summary>A set with one item no one decided yet.</summary>
+    internal static readonly ExportStanding Waiting = Standing with { Opinion = OpinionStanding.NotReady, Pending = ["ZQXI"] };
+
+    /// <summary>What was typed, whole, for the campaign shown.</summary>
+    internal static readonly ReleaseAsked Typed = new() { Campaign = Campaign.Id, Recipient = Recipient, Contract = Contract, Condition = Strict };
+
+    /// <summary>The page of each state, by the name of its address.</summary>
+    internal static IReadOnlyDictionary<string, (ReleaseView? View, ReleaseAsked? Asked)> States { get; } = new Dictionary<string, (ReleaseView? View, ReleaseAsked? Asked)>(StringComparer.Ordinal)
+    {
+        ["pronta"] = (View(Standing), null),
+        ["impedida"] = (View(Blocked, floors: new ExportFloors(40, 9, 1)), null),
+        ["a-espera"] = (View(Waiting), null),
+        ["sem-minimo"] = (View(Standing, floors: new ExportFloors(null, null, null)), null),
+        ["faltou"] = (View(Standing), Typed with { Recipient = "", Contract = "", Condition = "" }),
+        ["condicao"] = (View(Standing, Open), Typed with { Condition = Open }),
+        ["sem-campanha"] = (null, null)
+    };
+
+    private static DateTimeOffset Day => new(2026, 12, 20, 12, 0, 0, TimeSpan.Zero);
+
+    internal static ReleaseView View(ExportStanding standing, string condition = Strict, bool leavesOut = false, ExportFloors? floors = null) =>
+        new(Campaign, ExportRule.Of(standing, new ExportRequest(condition, leavesOut), [Strict, Open], floors ?? Floors), floors ?? Floors)
+        {
+            Conditions = [Strict, Open],
+            OpinionAt = Day
+        };
+
+    private static ExportItem Item(int number, string category, string condition) =>
+        new($"ZQX{(char)('A' + number)}", condition) { TextDigest = $"texto-{number}", ReadingsDigest = $"leituras-{number}", Categories = [category], Labels = [category] };
+}

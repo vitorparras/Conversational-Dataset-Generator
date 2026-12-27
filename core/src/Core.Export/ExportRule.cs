@@ -5,8 +5,8 @@ using System.Text;
 namespace Core.Export;
 
 /// <summary>
-/// Says what leaves of a campaign and what stops it, in the order the checks are made: the synthetic set, which is of the program and not of the campaign, the opinion, the reports and the texts held, the labels, then the condition and the limits together, and the shift of the dates.
-/// The first that fails ends it, since what comes after would be told of a set nobody may use.
+/// Says what leaves of a campaign and everything that stops it at once: the synthetic set, which is of the program and not of the campaign, the opinion and the items that wait, the reports and the texts held, the labels, the limits, the condition and the shift of the dates.
+/// While an item waits, nothing is selected: the condition and the limits would be told of a set that still changes, and the selection has no digest.
 /// </summary>
 public static class ExportRule
 {
@@ -29,14 +29,14 @@ public static class ExportRule
             throw new ArgumentException("A condition the installation does not know.", nameof(request));
         }
 
-        IReadOnlyList<ExportRefusal>[] steps = [[.. OfCases(standing)], [.. OfOpinion(standing)], [.. OfPrivacy(standing)], [.. OfLabels(standing)]];
-        if (Array.Find(steps, step => step.Count > 0) is { } stopped)
+        var selection = standing.Pending.Count == 0 ? Selected(standing, request, conditions, floors) : new ExportSelection { Version = standing.Version };
+        return selection with
         {
-            return new ExportSelection { Version = standing.Version, Refusals = stopped };
-        }
-
-        var selection = Selected(standing, request, conditions, floors);
-        return selection.Refusals.Count > 0 ? selection : selection with { Refusals = OfShift(standing.Shift) };
+            Refusals =
+            [
+                .. OfCases(standing), .. OfOpinion(standing), .. OfPrivacy(standing), .. OfLabels(standing), .. OfUndeclared(floors), .. selection.Refusals, .. OfShift(standing.Shift)
+            ]
+        };
     }
 
     private static IReadOnlyList<ExportRefusal> OfShift(ShiftStanding shift) => shift switch
@@ -50,13 +50,19 @@ public static class ExportRule
     private static IEnumerable<ExportRefusal> OfCases(ExportStanding standing) =>
         standing.StepsWithoutACase.Count == 0 ? [] : [new ExportRefusal(ExportRefusalKind.StepWithoutACase) { Names = standing.StepsWithoutACase }];
 
-    private static IEnumerable<ExportRefusal> OfOpinion(ExportStanding standing) => standing.Opinion switch
+    // An item that waits refuses by itself, whatever the opinion says, or the set would be left unmeasured with nothing against it.
+    private static IEnumerable<ExportRefusal> OfOpinion(ExportStanding standing)
     {
-        OpinionStanding.Ready => [],
-        OpinionStanding.None => [new ExportRefusal(ExportRefusalKind.WithoutOpinion)],
-        OpinionStanding.Outdated => [new ExportRefusal(ExportRefusalKind.OutdatedOpinion)],
-        _ => [new ExportRefusal(ExportRefusalKind.NotReady) { Details = [.. standing.Pending.Order(StringComparer.Ordinal)], Measured = standing.Pending.Count }],
-    };
+        if (standing.Opinion is OpinionStanding.None or OpinionStanding.Outdated)
+        {
+            yield return new ExportRefusal(standing.Opinion is OpinionStanding.None ? ExportRefusalKind.WithoutOpinion : ExportRefusalKind.OutdatedOpinion);
+        }
+
+        if (standing.Opinion is OpinionStanding.NotReady || standing.Pending.Count > 0)
+        {
+            yield return new ExportRefusal(ExportRefusalKind.NotReady) { Details = [.. standing.Pending.Order(StringComparer.Ordinal)], Measured = standing.Pending.Count };
+        }
+    }
 
     private static IEnumerable<ExportRefusal> OfPrivacy(ExportStanding standing) =>
         new[] { new ExportRefusal(ExportRefusalKind.OpenReport) { Measured = standing.OpenReports }, new ExportRefusal(ExportRefusalKind.HeldText) { Measured = standing.HeldTexts } }
@@ -129,15 +135,18 @@ public static class ExportRule
         ? []
         : [new ExportRefusal(ExportRefusalKind.ConditionNotCovered) { Names = [.. stricter.Select(item => item.Condition ?? strictest).Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal)], Measured = stricter.Count }];
 
-    // With an empty category there is no ratio, and the floor of the category already refuses it.
-    private static IEnumerable<ExportRefusal> OfFloors(ExportSelection selection, ExportFloors floors)
+    private static IEnumerable<ExportRefusal> OfUndeclared(ExportFloors floors)
     {
         (string Name, int? Limit)[] declared = [(nameof(floors.Items), floors.Items), (nameof(floors.PerCategory), floors.PerCategory), (nameof(floors.Ratio), floors.Ratio)];
         if (Array.FindAll(declared, floor => floor.Limit is null) is { Length: > 0 } missing)
         {
             yield return new ExportRefusal(ExportRefusalKind.FloorNotDeclared) { Names = [.. missing.Select(floor => floor.Name)] };
         }
+    }
 
+    // An empty category has no ratio, and no ratio is within the limit: were it let through, a refusal that goes away would tell that a category lost its last item.
+    private static IEnumerable<ExportRefusal> OfFloors(ExportSelection selection, ExportFloors floors)
+    {
         if (selection.Items.Count < floors.Items)
         {
             yield return new ExportRefusal(ExportRefusalKind.TooFewItems) { Measured = selection.Items.Count, Limit = floors.Items };
@@ -148,9 +157,9 @@ public static class ExportRule
             yield return new ExportRefusal(ExportRefusalKind.TooFewInCategory) { Names = [category.Name], Measured = category.Items, Limit = floors.PerCategory };
         }
 
-        if (selection.Ratio > floors.Ratio)
+        if (floors.Ratio is { } most && (selection.Ratio is null || selection.Ratio > most))
         {
-            yield return new ExportRefusal(ExportRefusalKind.TooUneven) { Measured = selection.Ratio, Limit = floors.Ratio };
+            yield return new ExportRefusal(ExportRefusalKind.TooUneven) { Measured = selection.Ratio, Limit = most };
         }
     }
 

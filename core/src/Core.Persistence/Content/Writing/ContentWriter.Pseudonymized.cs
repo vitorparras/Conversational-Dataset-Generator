@@ -37,6 +37,7 @@ public sealed partial class ContentWriter
             pending.Add(Sealed(domainId, group.BatchId, item));
         }
 
+        group.At(null);
         return WriteAsync(
             (writer, domainId, IsolationLevel.Serializable), transaction => WriteInAsync(new GroupWriting(transaction, domainId, group, pending), cancellationToken), cancellationToken);
     }
@@ -96,11 +97,9 @@ public sealed partial class ContentWriter
 
     /// <summary>
     /// The items, then their maps and the markers held in the installation; a marker passed over rolls everything back, and the markers of the items come next, before their clearances.
-    /// Every attempt begins at the first item, whichever the one before it stopped at.
     /// </summary>
     private static async Task<PseudonymizedWrite> WriteInAsync(GroupWriting on, CancellationToken cancellationToken)
     {
-        on.Group.At(0);
         var inserted = await SendAsync(on, statements => InsertAll(on, statements), cancellationToken).ConfigureAwait(false);
         List<long> ids = [.. inserted.Select(rows => (long)rows[0])];
         var answered = await SendAsync(on, statements => MapAndHold(on, ids, statements), cancellationToken).ConfigureAwait(false);

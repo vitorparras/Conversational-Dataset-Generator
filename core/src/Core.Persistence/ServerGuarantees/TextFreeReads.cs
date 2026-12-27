@@ -20,7 +20,7 @@ internal static class TextFreeReads
 
     /// <summary>What hides what a query takes: a comment, a quoted name, every column at once, a join or columns given another name, a view, or a function that is not one of the server's own.</summary>
     private const string Unread =
-        @"--|""|(?<!\()\*|\b(?:NATURAL|TABLE)\b|_to_xml|\bpublic\.(?!custody_event\b)|,\s*\((?!SELECT\b)[^;]*\bJOIN\b|\bcontent\.\w+\s+AS\s+\w+\s*\("
+        @"--|""|(?<!\()\*|\bNATURAL\b|\bTABLE\b|_to_xml|\bpublic\.(?!custody_event\b)|,\s*\((?!SELECT\b)[^;]*\bJOIN\b|\bcontent\.\w+\s+AS\s+\w+\s*\("
         + @"|(?<!INTO )\b(?!pg_catalog\.)\w+\.\w+\s*\(|(?<![\w.])(?<!AS )(?!(?:" + Opening + @")\b)[^\W\d]\w*\s*\((?!SELECT\b)";
 
     private static readonly Regex Hidden = Of(Unread);

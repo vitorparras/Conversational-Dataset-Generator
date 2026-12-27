@@ -1,0 +1,62 @@
+@using System.Globalization
+@using Core.Ingestion.Contracts.Residue
+@using Core.Persistence.Content.Exporting
+
+@switch (Request.Check)
+{
+    case null:
+        <StateMark Kind="StateMark.Tone.Waiting">Conferindo</StateMark>
+        <p>Atualize a página para ver o resultado.</p>
+        break;
+    case ExportCheckOutcome.Clear:
+        <StateMark Kind="StateMark.Tone.Good">Nada que a produção barre</StateMark>
+        break;
+    case ExportCheckOutcome.Changed:
+        <StateMark Kind="StateMark.Tone.Bad">O conjunto mudou</StateMark>
+        <p>Já não é o que foi pedido. Peça de novo.</p>
+        break;
+    case ExportCheckOutcome.Unread:
+        <StateMark Kind="StateMark.Tone.Bad">Não pôde ser conferido</StateMark>
+        <p>Peça de novo. Se repetir, fale com a Administração técnica.</p>
+        break;
+    default:
+        <StateMark Kind="StateMark.Tone.Bad">A produção vai barrar</StateMark>
+        <ul>
+            @foreach (var finding in Request.Findings.Take(ExportChecks.Shown).DistinctBy(finding => (finding.Item, Kind: finding.IsEmptied ? (ResidueKind?)null : finding.Kind)))
+            {
+                <li>
+                    @if (finding.IsEmptied)
+                    {
+                        @:Item que saiu do acervo depois da conferência
+                    }
+                    else if (finding.Item is { } item)
+                    {
+                        <a href="@ScreenPaths.CollectionItemOf(item)">Item @item.ToString(CultureInfo.InvariantCulture)</a>@($", {WordsOf(finding.Kind)}")
+                    }
+                    else
+                    {
+                        @:Fora dos itens, @WordsOf(finding.Kind)
+                    }
+                </li>
+            }
+        </ul>
+        @if (Request.Findings.Count > ExportChecks.Shown)
+        {
+            <p>Há mais além destes.</p>
+        }
+        <p>Corrija os itens e peça de novo: este pedido não muda.</p>
+        break;
+}
+
+@code {
+    /// <summary>The request whose check is told, always without the text that was found.</summary>
+    [Parameter, EditorRequired]
+    public ListedExport Request { get; set; } = null!;
+
+    private static string WordsOf(ResidueKind kind) => kind switch
+    {
+        ResidueKind.Document => "forma de documento",
+        ResidueKind.Contact => "forma de contato",
+        _ => "nome que a pseudonimização trocou"
+    };
+}

@@ -84,6 +84,23 @@ public sealed class ItemGroupTests
         Assert.Equal((Refused, "0,0,0,1,0,0"), (at, await LeftAsync(world)));
     }
 
+    // The batch declares no form, so each of its items counts as a conversation of its own, and the database refuses the marker at the second item that holds it.
+    [DatabaseFact]
+    public async Task MarkerOfTwoItemsOfTheGroupOutsideAConversationIsRefusedAndLeavesNothingOfTheGroup()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var batch = await IngestionWorld.OpenAsync(world);
+        var markers = PseudonymizedTexts.Draw(Size);
+        markers[Refused] = markers[0];
+        var at = -1;
+
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => world.RealWriter.AddPseudonymizedItemsAsync(
+            IngestionWorld.Domain, GroupOf(batch, markers) with { At = index => at = index }, Token));
+
+        Assert.Equal(
+            ("CE005", "a marker of an item outside a conversation is held by no other item", Refused, "0,0,0,0,0,0"), (refused.SqlState, refused.MessageText, at, await LeftAsync(world)));
+    }
+
     /// <summary>A group of the batch with one item for each marker.</summary>
     private static NewItemGroup GroupOf(long batch, string[] markers) => new(batch, [.. markers.Select(marker => PseudonymizedTexts.Holding(marker))]);
 

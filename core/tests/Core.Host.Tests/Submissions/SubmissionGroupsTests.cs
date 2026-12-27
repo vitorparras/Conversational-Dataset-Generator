@@ -24,6 +24,12 @@ public sealed class SubmissionGroupsTests
         "SELECT (array_agg(e.item_id ORDER BY e.sequence) = array_agg(i.id ORDER BY i.position))::text || ':' || count(*) || ':' || count(DISTINCT i.id) FROM content.item_text i "
         + "JOIN public.custody_event e ON e.item_kind = 'item_text' AND e.item_id = i.id AND e.step = 'item_cleared' GROUP BY i.batch_id ORDER BY i.batch_id";
 
+    /// <summary>The items, the maps and the markers of the items the domain holds.</summary>
+    private const string Left =
+        "SELECT (SELECT count(*) FROM content.item_text) || ',' || (SELECT count(*) FROM content.reversal_map) || ',' || (SELECT count(*) FROM content.item_marker)";
+
+    private const string EventsWritten = "SELECT count(*)::text FROM public.custody_event WHERE step = 'item_cleared'";
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [DatabaseTheory]
@@ -59,13 +65,33 @@ public sealed class SubmissionGroupsTests
         var outcome = await new SubmissionService(intake, world.Batches, world.DataSource, log).SubmitAsync(Conversation(Texts(MoreThanAGroup)), Token);
 
         var detail = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [SubmissionWorld.Domain], outcome.Batch!.Value, Token);
-        var left = Assert.Single(await world.StoredAsync(
-            "SELECT (SELECT count(*) FROM content.item_text) || ',' || (SELECT count(*) FROM content.reversal_map) || ',' || (SELECT count(*) FROM content.item_marker)"));
-        var events = Assert.Single(await world.Database.FirstColumnAsOwnerAsync("SELECT count(*)::text FROM public.custody_event WHERE step = 'item_cleared'"));
+        var left = Assert.Single(await world.StoredAsync(Left));
+        var events = Assert.Single(await world.Database.FirstColumnAsOwnerAsync(EventsWritten));
         Assert.Equal((BatchState.Rejected, SubmissionStoring.WriteFailed, "0,0,0"), (detail!.State, detail.Reason, left));
         Assert.Equal(SubmissionSwapping.GroupSize.ToString(CultureInfo.InvariantCulture), events);
         Assert.Contains(
             string.Create(CultureInfo.InvariantCulture, $"Position={Position} "), Assert.Single(log.Lines, entry => entry.EventId == 352).Line, StringComparison.Ordinal);
+    }
+
+    // The revocation is committed with the last event of the first group, so that group is whole and the next one opens with no grant; the clean-up is work of the system, which needs none.
+    [DatabaseFact]
+    public async Task GrantRevokedBetweenTwoGroupsRejectsTheBatchWithNoItemMapOrMarkerLeft()
+    {
+        await using var world = await SubmissionWorld.CreateAsync(recognizer: new FakeRecognizer());
+        await world.Database.ExecuteAsSuperuserAsync(
+            "CREATE SEQUENCE public.zqx_events; CREATE FUNCTION public.zqx_revoke() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+            + string.Create(CultureInfo.InvariantCulture, $"BEGIN IF nextval('public.zqx_events') = {SubmissionSwapping.GroupSize} THEN ")
+            + string.Create(CultureInfo.InvariantCulture, $"UPDATE public.domain_grant SET revoked_at = now() WHERE domain_id = {SubmissionWorld.Domain}; END IF; RETURN NULL; END $f$; ")
+            + "CREATE CONSTRAINT TRIGGER zqx_revoke AFTER INSERT ON public.custody_event DEFERRABLE INITIALLY DEFERRED FOR EACH ROW WHEN (NEW.step = 'item_cleared') "
+            + "EXECUTE FUNCTION public.zqx_revoke()");
+
+        var outcome = await world.SubmitAsync(Conversation(Texts(MoreThanAGroup)));
+
+        var detail = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [SubmissionWorld.Domain], outcome.Batch!.Value, Token);
+        var left = Assert.Single(await world.StoredAsync(Left));
+        var events = Assert.Single(await world.Database.FirstColumnAsOwnerAsync(EventsWritten));
+        Assert.Equal((BatchState.Rejected, SubmissionStoring.WriteFailed, "0,0,0"), (detail!.State, detail.Reason, left));
+        Assert.Equal(SubmissionSwapping.GroupSize.ToString(CultureInfo.InvariantCulture), events);
     }
 
     [DatabaseFact]

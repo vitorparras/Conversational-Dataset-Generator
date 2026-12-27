@@ -43,7 +43,10 @@ o nome de cada um; versão da campanha guardada sem o texto dela
 ([064](../operacao/064-arquivo-da-taxonomia.md)); limite de suficiência que o domínio não declarou
 ([060](../operacao/060-configuracao-do-nucleo.md)). A condição de uso e os limites declarados são
 conferidos quando nenhum item está pendente, cada recusa com o valor medido; antes disso não há
-conta a fazer, e a tela diz que eles ainda não foram conferidos. A condição do conjunto é a mais
+conta a fazer, e a tela diz que eles ainda não foram conferidos. Categoria vazia não tem razão, e
+sem razão o limite dela não é atendido. A tela diz só o limite e se ele é atendido, nunca o valor
+medido, a categoria, o rótulo nem o motivo: comparados antes e depois de esvaziar um item, eles
+devolveriam o que uma pessoa respondeu. A condição do conjunto é a mais
 restrita entre as do que sai, e material mais restrito do que o contrato cobre recusa o todo ou, a
 pedido, fica fora e é contado. O deslocamento das datas do domínio impede por três razões
 diferentes: ainda não sorteado, guardado mas que não abre, e não lido por falta da chave mestra. A

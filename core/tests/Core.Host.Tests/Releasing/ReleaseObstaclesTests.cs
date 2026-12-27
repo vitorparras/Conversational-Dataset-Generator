@@ -40,12 +40,18 @@ public sealed class ReleaseObstaclesTests
         Assert.EndsWith(ReleaseObstacles.Superseded, told.Detail, StringComparison.Ordinal);
     }
 
-    // A ratio over the limit by less than a hundredth would be told as the limit itself.
-    [Fact]
-    public void RatioOverTheLimitIsNeverToldAsTheLimit()
+    [Theory]
+    [InlineData(ExportRefusalKind.TooFewItems, "O mínimo é 1.500.")]
+    [InlineData(ExportRefusalKind.TooFewInCategory, "O mínimo é 1.500 em cada categoria.")]
+    [InlineData(ExportRefusalKind.TooUneven, "A maior pode ter até 1.500 vezes a menor.")]
+    public void LimitNotMetSaysOnlyTheLimitAndLeadsToTheOpinionOfTheLastCampaign(ExportRefusalKind kind, string words)
     {
-        var refusal = new ExportRefusal(ExportRefusalKind.TooUneven) { Measured = 3.001m, Limit = 3 };
+        var refusal = new ExportRefusal(kind) { Names = ["zqx-nome"], Measured = 7, Limit = 1500 };
+        var last = ReleaseCase.View(ReleaseCase.Standing);
 
-        Assert.Equal("A maior tem 3,01 vezes a menor; o limite é 3.", ReleaseObstacles.Of(refusal, ReleaseCase.View(ReleaseCase.Standing)).Detail);
+        Assert.Equal((words, ScreenPaths.Opinion), Said(last));
+        Assert.Equal((words, ScreenPaths.Campaign), Said(last with { Campaign = last.Campaign with { IsLast = false } }));
+
+        (string, string?) Said(ReleaseView view) => ReleaseObstacles.Of(refusal, view) is var said ? (said.Detail, said.Href) : default;
     }
 }

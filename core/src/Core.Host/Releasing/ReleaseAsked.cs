@@ -11,6 +11,9 @@ public sealed record ReleaseAsked
     internal const string ConditionField = "condicao";
     internal const string LeavesOutField = "deixar-fora";
 
+    /// <summary>The most characters who receives and the contract may have.</summary>
+    internal const int Longest = 200;
+
     /// <summary>The campaign the page showed, so that a page left behind never asks for another.</summary>
     public long Campaign { get; init; }
 
@@ -26,7 +29,7 @@ public sealed record ReleaseAsked
     /// <summary>Whether the material stricter than the condition stays out.</summary>
     public bool LeavesOut { get; init; }
 
-    internal bool IsWhole => Recipient.Length > 0 && Contract.Length > 0;
+    internal bool IsWhole => Recipient.Length is > 0 and <= Longest && Contract.Length is > 0 and <= Longest;
 
     internal static ReleaseAsked Of(IFormCollection form) => new()
     {

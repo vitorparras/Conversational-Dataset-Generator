@@ -16,7 +16,7 @@ public sealed record ReleaseView(ClosedCampaign Campaign, ExportSelection Select
     /// <summary>When the last opinion on the campaign was given; none when there is none.</summary>
     public DateTimeOffset? OpinionAt { get; init; }
 
-    /// <summary>The taxonomy that names the categories and the reasons; none leaves the codes.</summary>
+    /// <summary>The taxonomy that names the categories; none leaves the codes.</summary>
     public Taxonomy? InForce { get; init; }
 
     /// <summary>Whether the condition and the limits were measured, which waits for every item to be decided.</summary>

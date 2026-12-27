@@ -5,13 +5,12 @@
 {
     <DataTable Id="minimos" Caption="Mínimos do domínio" Headers="Columns">
         <tbody role="rowgroup">
-            @foreach (var (name, asked, measured, meets) in Rows)
+            @foreach (var (name, asked, meets) in Rows)
             {
                 <tr role="row">
                     <th data-header="@Columns[0]" scope="row" role="rowheader" class="data-table__plain">@name</th>
                     <td data-header="@Columns[1]" role="cell">@asked</td>
-                    <td data-header="@Columns[2]" role="cell">@measured</td>
-                    <td data-header="@Columns[3]" role="cell"><StateMark Kind="@(meets ? StateMark.Tone.Good : StateMark.Tone.Bad)">@(meets ? "Atende" : "Não atende")</StateMark></td>
+                    <td data-header="@Columns[2]" role="cell"><StateMark Kind="@(meets ? StateMark.Tone.Good : StateMark.Tone.Bad)">@(meets ? "Atende" : "Não atende")</StateMark></td>
                 </tr>
             }
         </tbody>
@@ -19,32 +18,34 @@
 }
 
 @code {
-    private static readonly string[] Columns = ["Mínimo", "Pedido", "Medido", "Resultado"];
+    private static readonly string[] Columns = ["Mínimo", "Pedido", "Resultado"];
 
     /// <summary>What was measured, and the limits it is held against.</summary>
     [Parameter, EditorRequired]
     public ReleaseView View { get; set; } = null!;
 
-    /// <summary>Each limit declared; with an empty category there is no ratio to tell.</summary>
-    private IEnumerable<(string Name, string Asked, string Measured, bool Meets)> Rows
+    /// <summary>Each limit declared and whether it is met, never what was measured.</summary>
+    private IEnumerable<(string Name, string Asked, bool Meets)> Rows
     {
         get
         {
-            var (selection, floors) = (View.Selection, View.Floors);
+            var floors = View.Floors;
             if (floors.Items is { } items)
             {
-                yield return (ReleaseObstacles.FloorOf(nameof(floors.Items)), ReleaseObstacles.NumberOf(items), ReleaseObstacles.NumberOf(selection.Items.Count), selection.Items.Count >= items);
+                yield return (ReleaseObstacles.FloorOf(nameof(floors.Items)), CampaignFacts.Number(items), !IsRefused(ExportRefusalKind.TooFewItems));
             }
 
-            if (floors.PerCategory is { } each && selection.Categories.MinBy(category => category.Items) is { } smallest)
+            if (floors.PerCategory is { } each)
             {
-                yield return ($"Menor categoria: {DivergenceTexts.NameOf(smallest.Name, View.InForce)}", ReleaseObstacles.NumberOf(each), ReleaseObstacles.NumberOf(smallest.Items), smallest.Items >= each);
+                yield return (ReleaseObstacles.FloorOf(nameof(floors.PerCategory)), CampaignFacts.Number(each), !IsRefused(ExportRefusalKind.TooFewInCategory));
             }
 
-            if (floors.Ratio is { } most && selection.Ratio is { } ratio)
+            if (floors.Ratio is { } most)
             {
-                yield return (ReleaseObstacles.FloorOf(nameof(floors.Ratio)), $"até {ReleaseObstacles.NumberOf(most)}", ReleaseObstacles.NumberOf(ratio), ratio <= most);
+                yield return (ReleaseObstacles.FloorOf(nameof(floors.Ratio)), $"até {CampaignFacts.Number(most)}", !IsRefused(ExportRefusalKind.TooUneven));
             }
         }
     }
+
+    private bool IsRefused(ExportRefusalKind kind) => View.Selection.Refusals.Any(refusal => refusal.Kind == kind);
 }

@@ -71,7 +71,7 @@ internal sealed class ReleaseDesk
         {
             [nameof(ExportFloors.Items)] = selection.Items.Count,
             [nameof(ExportFloors.PerCategory)] = selection.Categories.Select(category => category.Items).DefaultIfEmpty().Min(),
-            [nameof(ExportFloors.Ratio)] = ReleaseObstacles.Shown(selection.Ratio ?? 0)
+            [nameof(ExportFloors.Ratio)] = Math.Ceiling((selection.Ratio ?? 0) * 100) / 100
         }
     };
 }

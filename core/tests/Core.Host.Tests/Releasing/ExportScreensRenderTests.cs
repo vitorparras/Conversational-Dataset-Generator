@@ -14,7 +14,7 @@ public sealed class ExportScreensRenderTests
 {
     private const string Obstacles = "impedimentos";
     private const string Limits = "minimos";
-    private const string NotChecked = "A condição de uso e os mínimos ainda não foram conferidos";
+    private const string NotChecked = "a condição de uso e os mínimos ainda não foram conferidos";
 
     [Fact]
     public async Task SetThatNothingStopsShowsWhatLeavesAndAsksForWhomAndUnderWhat()
@@ -22,9 +22,10 @@ public sealed class ExportScreensRenderTests
         var page = await PageAsync(View(Standing));
 
         Assert.Empty(RowsOf(page, Obstacles));
-        Assert.Equal(["5 itens", "1 item"], page.QuerySelectorAll("dd").Take(2).Select(TextOf));
-        Assert.Equal([["Sem conteúdo disponível", "1"]], RowsOf(page, "fora"));
-        Assert.Equal([["Itens no total", "4", "5", "Atende"], [$"Menor categoria: {B}", "2", "2", "Atende"], ["Maior categoria dividida pela menor", "até 3", "1,5", "Atende"]], RowsOf(page, Limits));
+        Assert.Equal(["Saem", "Ficam fora", "Sem conteúdo disponível"], page.QuerySelectorAll("dt").Take(3).Select(TextOf));
+        Assert.Equal(["5 itens", "1 item", "1 item"], page.QuerySelectorAll("dd").Take(3).Select(TextOf));
+        Assert.Equal(ScreenPaths.Opinion, page.QuerySelector("details a")!.GetAttribute("href"));
+        Assert.Equal([["Itens no total", "4", "Atende"], ["Itens por categoria", "2", "Atende"], ["Maior categoria dividida pela menor", "até 3", "Atende"]], RowsOf(page, Limits));
         Assert.Equal(ScreenPaths.ReleaseNew, page.QuerySelector("form")!.GetAttribute("action"));
         Assert.Equal("7", page.QuerySelector<IHtmlInputElement>($"[name={ReleaseAsked.CampaignField}]")!.Value);
         Assert.Equal(Strict, page.QuerySelector<IHtmlInputElement>($"[name={ReleaseAsked.ConditionField}]:checked")!.Value);
@@ -37,10 +38,11 @@ public sealed class ExportScreensRenderTests
 
         Assert.Equal(
             [
-                "Conjunto sintético incompleto", "Parecer desatualizado", "Relato de dado pessoal aberto", "Texto retido", "Itens abaixo do mínimo", "Categoria abaixo do mínimo", "Categoria abaixo do mínimo",
+                "Conjunto sintético incompleto", "Parecer desatualizado", "Relato de dado pessoal aberto", "Texto retido", "Itens abaixo do mínimo", "Categoria abaixo do mínimo",
                 "Categorias desproporcionais", "Deslocamento das datas"
             ],
             RowsOf(page, Obstacles).Select(row => row[0]));
+        Assert.Equal([["Itens no total", "40", "Não atende"], ["Itens por categoria", "9", "Não atende"], ["Maior categoria dividida pela menor", "até 1", "Não atende"]], RowsOf(page, Limits));
         Assert.Null(page.QuerySelector("form"));
     }
 
@@ -77,6 +79,19 @@ public sealed class ExportScreensRenderTests
         Assert.Equal("Informe quem recebe.", TextOf(Assert.Single(page.QuerySelectorAll(".field__error"))));
         Assert.Contains(Assert.Single(page.QuerySelectorAll(".field__error")).Id!, field.GetAttribute("aria-describedby")!.Split(' '));
         Assert.Equal(Contract, page.QuerySelector<IHtmlInputElement>($"#{ReleaseAsked.ContractField}")!.Value);
+    }
+
+    [Theory]
+    [InlineData(ReleaseAsked.Longest, 0)]
+    [InlineData(ReleaseAsked.Longest + 1, 2)]
+    public async Task WhoReceivesAndTheContractHaveALongestLength(int length, int errors)
+    {
+        var typed = Typed with { Recipient = new string('q', length), Contract = new string('q', length) };
+
+        var page = await PageAsync(View(Standing), typed);
+
+        Assert.Equal(Enumerable.Repeat("Use até 200 caracteres.", errors), page.QuerySelectorAll(".field__error").Select(TextOf));
+        Assert.Equal(errors == 0, View(Standing).Takes(typed));
     }
 
     [Fact]

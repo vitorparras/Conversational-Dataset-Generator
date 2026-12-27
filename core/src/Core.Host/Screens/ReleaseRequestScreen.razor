@@ -17,25 +17,25 @@ else
     }
     else if (IsAnother)
     {
-        <Notice Kind="Notice.Tone.Error">outra campanha encerrou depois que a página abriu, e nada foi pedido. Confira o que sairia desta e envie de novo.</Notice>
+        <Notice Kind="Notice.Tone.Error">outra campanha encerrou depois que a página abriu, e nada foi pedido; confira o que sairia desta e envie de novo.</Notice>
     }
     else if (Asked is not null && Refusals.Count > 0)
     {
-        <Notice Kind="Notice.Tone.Error">nada foi pedido. A tabela diz tudo o que impede.</Notice>
+        <Notice Kind="Notice.Tone.Error">nada foi pedido; a tabela diz tudo o que impede.</Notice>
     }
     @if (Undeclared is not null)
     {
-        <Notice Kind="Notice.Tone.Error">Este domínio não declara os mínimos de exportação. Peça à Administração técnica.</Notice>
+        <Notice Kind="Notice.Tone.Error">este domínio não declara os mínimos de exportação; peça à Administração técnica.</Notice>
     }
     @if (!View.IsMeasured)
     {
-        <Notice>A condição de uso e os mínimos ainda não foram conferidos: a conta espera todos os itens decididos.</Notice>
+        <Notice>a condição de uso e os mínimos ainda não foram conferidos: a conta espera todos os itens decididos.</Notice>
     }
     @if (Refusals.Count > 0)
     {
         <DataTable Id="impedimentos" Caption="O que impede" Headers="ObstacleColumns">
             <tbody role="rowgroup">
-                @foreach (var obstacle in Refusals.Select(refusal => ReleaseObstacles.Of(refusal, View)))
+                @foreach (var obstacle in Refusals.Select(refusal => ReleaseObstacles.Of(refusal, View)).Distinct())
                 {
                     <tr role="row">
                         <th data-header="@ObstacleColumns[0]" scope="row" role="rowheader" class="data-table__plain">@obstacle.Name</th>
@@ -74,6 +74,10 @@ else
         <FactList>
             <Fact Term="Saem">@CampaignFacts.ItemsOf(View.Selection.Items.Count)</Fact>
             <Fact Term="Ficam fora">@CampaignFacts.ItemsOf(View.Selection.LeftOut.Sum(reason => (long)reason.Items))</Fact>
+            @if (View.Selection.LeftOut.FirstOrDefault(reason => reason.Name == ExportItem.Emptied) is { } emptied)
+            {
+                <Fact Term="Sem conteúdo disponível">@CampaignFacts.ItemsOf(emptied.Items)</Fact>
+            }
             @if (View.Selection.Condition is { } condition)
             {
                 <Fact Term="Condição de uso">@condition</Fact>
@@ -112,16 +116,9 @@ else
     {
         <details class="more" open="@(Refusals.Count > 0)">
             <summary>O que fica fora e os mínimos</summary>
-            @if (View.Selection.LeftOut.Count > 0)
+            @if (View.Campaign.IsLast)
             {
-                <DataTable Id="fora" Caption="Fora, por motivo" Headers="LeftOutColumns">
-                    <tbody role="rowgroup">
-                        @foreach (var reason in View.Selection.LeftOut)
-                        {
-                            <CountRow Columns="LeftOutColumns" Name="@ReasonOf(reason.Name)" Count="reason.Items" />
-                        }
-                    </tbody>
-                </DataTable>
+                <p>Os motivos do que fica fora estão no <a href="@ScreenPaths.Opinion">parecer</a>.</p>
             }
             <ReleaseFloors View="View" />
         </details>
@@ -134,7 +131,6 @@ else
 
     private static readonly string[] ObstacleColumns = ["Impedimento", "Detalhe", "Onde resolver"];
     private static readonly string[] MissingColumns = ["Mínimo", "Valor"];
-    private static readonly string[] LeftOutColumns = ["Motivo", "Itens"];
 
     /// <summary>The campaign that closed last and what would leave of it; none when no campaign closed.</summary>
     [Parameter]
@@ -156,9 +152,9 @@ else
 
     private IReadOnlyList<ChoiceGroup.Option> Conditions() => [.. View!.Conditions.Select(condition => new ChoiceGroup.Option(condition, condition))];
 
-    private string? RecipientError => Asked is { Recipient: "" } ? "Informe quem recebe." : null;
+    private string? RecipientError => ErrorOf(Asked?.Recipient, "Informe quem recebe.");
 
-    private string? ContractError => Asked is { Contract: "" } ? "Informe a referência do contrato." : null;
+    private string? ContractError => ErrorOf(Asked?.Contract, "Informe a referência do contrato.");
 
     private string? ConditionError => Asked switch
     {
@@ -168,10 +164,10 @@ else
         _ => null
     };
 
-    private string ReasonOf(string code) => code switch
+    private static string? ErrorOf(string? typed, string missing) => typed switch
     {
-        ExportItem.Emptied => "Sem conteúdo disponível",
-        ExportItem.Stricter => "Condição mais restrita que a do contrato",
-        _ => OpinionScreen.ReasonOf(code, View!.InForce)
+        "" => missing,
+        { Length: > ReleaseAsked.Longest } => $"Use até {ReleaseAsked.Longest} caracteres.",
+        _ => null
     };
 }

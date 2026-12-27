@@ -44,6 +44,7 @@ public sealed class SanitizationCasesTests
     [InlineData("invalid2.")]
     [InlineData("invalid...pode")]
     [InlineData("\uFF0Einvalid.")]
+    [InlineData("\uFF20exemplo")]
     [InlineData("8h30 - ")]
     public void EveryRuleOfTheAddressAndOfTheHourHasACase(string written) =>
         Assert.Contains(SanitizationCases.All, one => one.Raw.Contains(written, StringComparison.Ordinal));
@@ -59,7 +60,7 @@ public sealed class SanitizationCasesTests
     {
         Assert.All(SanitizationCases.All, one =>
         {
-            var invalid = Found(one.Raw, $@"{Document}|\(00\) \d{{5}}-\d{{4}}|\w+@exemplo[.\uFF0E]invalid2?\b").Select(found => found.Value).ToList();
+            var invalid = Found(one.Raw, $@"{Document}|\(00\) \d{{5}}-\d{{4}}|\w+[@\uFF20]exemplo[.\uFF0E]invalid2?\b").Select(found => found.Value).ToList();
 
             Assert.Equal(one.Step == "identificadores" ? 1 : 0, invalid.Count);
             Assert.Empty(Found(invalid.Aggregate(one.Raw, (text, value) => text.Replace(value, "", StringComparison.Ordinal)), @"@|\d{5}|\d[\d./-]{9,}\d"));

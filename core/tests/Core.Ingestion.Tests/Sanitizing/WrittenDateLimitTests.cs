@@ -135,6 +135,19 @@ public sealed class WrittenDateLimitTests
     public void NoDateIsLeftInALongChain(string unit, string expected) =>
         Assert.Equal(string.Concat(Enumerable.Repeat(expected, 40)), Replaced(string.Concat(Enumerable.Repeat(unit, 40))).Text);
 
+    /// <summary>What the whole list gives where the steps before the date read the text first.</summary>
+    [Theory]
+    [InlineData("zqx@exemplo.invalid12/03 ok", "[contato][data] ok")]
+    [InlineData("zqx@exemplo.invalid7 de março ok", "[contato][data] ok")]
+    [InlineData("zqx@exemplo.invalid1\u200B2/03/2024 ok", "[contato][data] ok")]
+    [InlineData("zqx@exemplo.invalid2 em 12/03 ok", "[contato] em [data] ok")]
+    [InlineData("zqx@exemplo.invalid2/zqx ok", "[contato]/zqx ok")]
+    [InlineData("14:30 - 12 - 03 ok", "[documento] ok")]
+    [InlineData("14:30 3 2024 ok", "[contato] ok")]
+    [InlineData("8h30 - março de 2024 ok", "8h[data] ok")]
+    public void DateBesideAnAddressOrAnHourLeavesByTheWholeList(string raw, string expected) =>
+        Assert.Equal(expected, Sanitized(Sanitizer([.. StepConformance.Registered()]), raw).Text);
+
     [Theory]
     [InlineData("zqx@exemplo.invalid90000-0000", false)]
     [InlineData("foi ref1012mar2024 zqx", true)]

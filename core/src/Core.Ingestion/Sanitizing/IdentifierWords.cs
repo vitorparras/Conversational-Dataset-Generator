@@ -10,6 +10,9 @@ internal static class IdentifierWords
     private const int MonthLetters = 3;
     private const int YearDigits = 4;
 
+    /// <summary>How far the start of a date glued to an address is read, so that a text of many addresses costs no more than its length.</summary>
+    private const int DateReach = 32;
+
     /// <summary>The signs a local part holds besides letters and digits.</summary>
     private const string LocalSigns = "._%+-\uFF0E";
 
@@ -96,7 +99,7 @@ internal static class IdentifierWords
     private static IdentifierSpan? Address(string[] text, int at)
     {
         var start = LocalStart(text, at);
-        var end = DomainEnd(text, at);
+        var end = BeforeDate(text, DomainEnd(text, at));
         return start < at && IsDomainName(IdentifierPoints.VisibleText(text, at + 1, end)) ? new IdentifierSpan(start, end, SanitizationMarker.Contact) : null;
     }
 
@@ -126,6 +129,18 @@ internal static class IdentifierWords
         }
 
         return end;
+    }
+
+    /// <summary>The end given, or the start of the digits before it when they begin a date that goes on past it, as in "zqx@exemplo.invalid12/03", so that the date leaves whole.</summary>
+    private static int BeforeDate(string[] text, int end)
+    {
+        var digits = end;
+        for (var back = end - 1; IdentifierPoints.IsDigit(text[back]) || IdentifierPoints.IsInvisible(text[back]); back--)
+        {
+            digits = IdentifierPoints.IsDigit(text[back]) ? back : digits;
+        }
+
+        return digits < end && WrittenDates.Find(text[digits..Math.Min(text.Length, digits + DateReach)]).Exists(date => date.Start == 0 && date.End > end - digits) ? digits : end;
     }
 
     /// <summary>A dot whose next visible code point is another.</summary>

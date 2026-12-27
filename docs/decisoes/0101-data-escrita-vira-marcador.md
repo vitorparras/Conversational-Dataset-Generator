@@ -57,11 +57,13 @@ A regra está em `WrittenDates`, e o passo é `WrittenDateStep`.
   "R$ [data]"; o horário sem "das", "8/9:30", "[data]:30"; o número de quatro partes,
   "10.11.12.13", "[data].13"; e o código que traz uma data escrita, "ZQX4DE10ZQX", "ZQX[data]ZQX",
   porque a data colada a uma palavra se escreve igual.
-- **Hora ao lado da data:** os minutos ficam quando um espaço os separa da data, como em "8h30 -
-  3/2024", que vira "8h30 - [data]". Sem espaço, ou com o mês e o ano separados só por espaço, eles
-  se leem como o dia e saem: "14:30-3/2024" vira "14:[data]". E "14:30 - 12 - 03", que o passo da
-  data troca por "14:30 - [data]", sai inteiro como `[documento]` na lista completa: são oito
-  algarismos na pontuação de um número, e o passo do identificador corre antes.
+- **Hora ao lado da data:** os minutos ficam quando a data é de algarismos com traço, barra ou barra
+  vertical e está separada deles por espaço, com um sinal só entre espaços ou sem sinal, como em
+  "8h30 - 3/2024", que vira "8h30 - [data]". Nas outras formas eles se leem como o dia e saem:
+  "14:30-3/2024" vira "14:[data]", e "8h30 - março de 2024" vira "8h[data]". O passo do
+  identificador corre antes e, na lista completa, leva a hora junto quando os algarismos se escrevem
+  como um número: "14:30 - 12 - 03" sai inteiro como `[documento]`, e "14:30 3 2024", como
+  `[contato]`.
 - **Teto de leitura:** o passo lê o texto em até 16 rodadas, para uma mensagem hostil não travar a
   fila. Cada rodada tira a cadeia inteira de datas coladas, como "3 de 2024," repetido. Se ainda
   houver data depois da última rodada, ela fica no texto, sem aviso, e só sai se o material for

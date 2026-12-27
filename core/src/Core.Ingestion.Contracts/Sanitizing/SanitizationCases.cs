@@ -18,6 +18,7 @@ public static class SanitizationCases
         new("identificadores", "O endereço novo é zqxabc@exemplo.invalid2.", "O endereço novo é [contato]."),
         new("identificadores", "O endereço novo é zqxabc@exemplo.invalid...pode anotar.", "O endereço novo é [contato]...pode anotar."),
         new("identificadores", "O endereço novo é zqxabc@exemplo\uFF0Einvalid.", "O endereço novo é [contato]."),
+        new("identificadores", "O endereço novo é zqxabc\uFF20exemplo.invalid.", "O endereço novo é [contato]."),
         new("datas", "A reunião ficou para 12/03/2031.", "A reunião ficou para [data]."),
         new("datas", "A reunião ficou para 8h30 - 3/2031.", "A reunião ficou para 8h30 - [data]."),
         new("datas", "O prazo vai até 7 de março.", "O prazo vai até [data]."),

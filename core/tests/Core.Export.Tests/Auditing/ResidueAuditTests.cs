@@ -17,6 +17,7 @@ public sealed class ResidueAuditTests
     [InlineData("zqx 00.000.000/0000-01 zqx", 4, 22)]
     [InlineData("\U0001F602 000\u200B.000 000-01", 2, 17)]
     [InlineData("zqx QZX-0A00", 4, 12)]
+    [InlineData("zqx ZQX\uFF0E1234", 4, 12)]
     public void PlantedDocumentBlocks(string text, int start, int end)
     {
         var finding = Assert.Single(Found(text));
@@ -76,6 +77,16 @@ public sealed class ResidueAuditTests
 
         Assert.Equal((ResidueKind.SuspectedName, 3, 9), PlaceOf(Assert.Single(report.Findings)));
         Assert.False(report.Blocks);
+    }
+
+    [Fact]
+    public void NameThatEndsInADigitSplitByASpaceOnlyWarns()
+    {
+        var names = new Dictionary<string, IReadOnlyCollection<string>> { [Item] = ["Zqx7"] };
+
+        var finding = Assert.Single(Found("oi zqx 7", Nothing with { Names = names }));
+
+        Assert.Equal((ResidueKind.SuspectedName, 3, 8, false), (finding.Kind, finding.Start, finding.End, finding.Blocks));
     }
 
     [Theory]

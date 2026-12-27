@@ -42,8 +42,13 @@ pela auditoria de resíduo, que usa o mesmo detector:
 - a arroba ou o ponto por extenso, como em "zqx arroba exemplo ponto invalid", ou com espaço em
   volta;
 - o final com algarismo no meio ou com traço, como em "zqx@exemplo.invalid2x";
-- o final com algarismo quando o domínio começa por número, como em "zqx@1.0.rc1", que é como se
-  escreve uma versão.
+- o final com algarismo quando a primeira parte do domínio é só número, só "v" ou "v" e número,
+  como em "zqx@1.0.rc1", que é como se escreve uma versão;
+- o domínio com dois pontos seguidos no meio, como em "zqx@exemplo..invalid", e o ponto em forma que
+  não seja a comum nem a de largura dupla (U+FF0E).
+
+Quando o algarismo no final começa uma data que segue adiante, como em "zqx@exemplo.invalid12/03", o
+endereço termina antes dele, e a data sai inteira pelo passo dela.
 
 ## Auditável, não confiável
 

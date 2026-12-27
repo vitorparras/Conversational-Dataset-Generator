@@ -276,11 +276,32 @@ public sealed class ResidueAuditTests
 
             var report = Report(Nothing with { Names = codes }, [.. written.Select(file => File(file.Name, InRealForm(DatasetCase.TextOf(file))))]);
 
-            Assert.Contains(written, file => file.Name == "medidas.json");
+            Assert.All(["medidas.json", "ficha.md", "sanitizacao.jsonl"], name => Assert.Contains(written, file => file.Name == name));
             Assert.Empty(report.Unchecked);
             Assert.DoesNotContain(report.Findings, finding => finding.Blocks);
         });
     }
+
+    [Theory]
+    [InlineData("sanitizacao.jsonl")]
+    [InlineData("itens.jsonl")]
+    public void SyntheticSetIsKnownByItsBytesAndNotByItsName(string name)
+    {
+        var set = DatasetCase.TextOf(DatasetCase.Content, "sanitizacao.jsonl");
+
+        Assert.Empty(Report(Nothing, File(name, set)).Findings);
+        Assert.Contains(Report(Nothing, File(name, set[..^1] + " \n")).Findings, finding => finding.Blocks);
+        Assert.Contains(Report(Nothing, File(name, set[(set.IndexOf('\n', StringComparison.Ordinal) + 1)..])).Findings, finding => finding.Blocks);
+    }
+
+    [Fact]
+    public void AnotherFileUnderTheNameOfTheSyntheticSetIsRead() =>
+        Assert.True(Assert.Single(Report(Nothing, File("sanitizacao.jsonl", $"{{\"entrada\":\"{Document}\"}}\n")).Findings).Blocks);
+
+    [Fact]
+    public void LegalBasisIsReadInTheSheet() =>
+        Assert.Contains(
+            Report(Nothing, File("ficha.md", DatasetCase.TextOf(DatasetCase.Content with { LegalBasis = Document }, "ficha.md"))).Findings, finding => finding.Blocks);
 
     [Theory]
     [InlineData("itens.jsonl", "{\"texto\":\"Zqxana")]

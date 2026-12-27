@@ -2,6 +2,7 @@ using Core.Agreement;
 using Core.Export;
 using Core.Host.Campaigning;
 using Core.Ingestion.Contracts.Dating;
+using Core.Ingestion.Contracts.Sanitizing;
 using Core.Persistence.Content.Exporting;
 
 namespace Core.Host.Releasing;
@@ -16,6 +17,7 @@ internal static class ReleaseStanding
         {
             Versions = [.. facts.Versions.Select(version => new ExportVersion(version.Name, version.Categories, version.AxisValues) { HasText = version.HasText })],
             Shift = shift,
+            StepsWithoutACase = SanitizationCases.StepsWithoutACase(CompositionRoot.StepsOf().Order.Select(step => step.Name)),
             Pending = [.. placed.Where(item => IsPending(item.Item)).Select(item => item.Kept.Code)],
             OpenReports = facts.OpenReports,
             HeldTexts = facts.Items.Count(item => item.Held),

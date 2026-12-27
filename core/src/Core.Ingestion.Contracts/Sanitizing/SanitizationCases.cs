@@ -16,7 +16,7 @@ public static class SanitizationCases
         new("identificadores", "O endereço novo é zqxabc@exemplo.invalid.", "O endereço novo é [contato]."),
         new("datas", "A reunião ficou para 12/03/2031.", "A reunião ficou para [data]."),
         new("datas", "O prazo vai até 7 de março.", "O prazo vai até [data]."),
-        new("destinos", "Passei na Prefeitura agora cedo.", "Passei na [dado] agora cedo.") { Occurrences = [new(10, 20, "LOCATION", "NOUN", "obl")] },
+        new("destinos", "Passei na Prefeitura agora cedo.", "Passei na [dado] agora cedo.") { Occurrences = [new(10, 20, "LOCATION", "NOUN", "obl")] }
     ];
 
     /// <summary>The steps no case shows, in the order given.</summary>

@@ -22,6 +22,7 @@ internal static class ExportCase
     {
         Versions = [VersionOf(Current)],
         Shift = ShiftStanding.Kept,
+        StepsWithoutACase = [],
     };
 
     internal static ExportItem Item(string code, params string[] categories) =>

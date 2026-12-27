@@ -17,6 +17,9 @@ internal static class ReleaseWords
             "O deslocamento das datas deste domínio está guardado, mas não abre, e nenhum outro entra no lugar dele. "
             + "Confira se os arquivos de rótulos e de épocas da chave são os desta instalação.",
         ExportRefusalKind.ShiftUnread => "A chave mestra não foi lida, e sem ela o deslocamento das datas não abre. Confira o arquivo da chave e peça de novo.",
+        ExportRefusalKind.StepWithoutACase =>
+            $"O conjunto sintético, que acompanha a exportação, não tem caso para esta etapa da sanitização: {string.Join(", ", refusal.Names)}. "
+            + "É um defeito desta versão do programa, e nenhuma configuração o corrige. Avise quem mantém o programa e exporte com a versão corrigida.",
         _ => null,
     };
 }

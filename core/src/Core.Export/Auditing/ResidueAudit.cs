@@ -1,12 +1,14 @@
 using System.Globalization;
 using Core.Boundary.Contracts;
+using Core.Export.Writing;
 using Core.Ingestion.Contracts.Residue;
 
 namespace Core.Export.Auditing;
 
 /// <summary>
 /// Looks for what should not leave in the bytes that would: a document, a contact and a name of the reversal map block, and a word taken for a name, a date, a holiday and a year only
-/// warn, since a doubt that blocks teaches whoever operates to ignore the notice.
+/// warn, since a doubt that blocks teaches whoever operates to ignore the notice. The synthetic set of the sanitization, made to look like personal data, is not read: it is known by its bytes and never
+/// by its name, so one byte more and it is read as any other file.
 /// </summary>
 public sealed class ResidueAudit
 {
@@ -33,7 +35,12 @@ public sealed class ResidueAudit
         var everyone = new NameIndex(knowledge.Names.Values.SelectMany(names => names).Select(forms.Words));
         var byCode = knowledge.Names.ToDictionary(pair => pair.Key, pair => new NameIndex(pair.Value.Select(forms.Words)), StringComparer.Ordinal);
         var released = knowledge.Released.ToHashSet();
-        List<AuditedText> texts = [.. files.SelectMany(AuditedTexts.Of).Where(text => !byCode.ContainsKey(text.Text) && !IsInstant(text.Text))];
+        var synthetic = DatasetSanitizationFile.Of().Content;
+        List<AuditedText> texts =
+        [
+            .. files.Where(file => !file.Content.Span.SequenceEqual(synthetic.Span)).SelectMany(AuditedTexts.Of)
+                .Where(text => !byCode.ContainsKey(text.Text) && !IsInstant(text.Text))
+        ];
         List<ResidueFinding> findings = [];
         foreach (var text in texts)
         {

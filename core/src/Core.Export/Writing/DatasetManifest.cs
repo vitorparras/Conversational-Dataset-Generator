@@ -8,6 +8,9 @@ public static class DatasetManifest
     private const string Dates =
         "Os instantes das mensagens foram deslocados por um mesmo número de dias inteiros, que não é declarado. Os intervalos e a hora do dia são os verdadeiros; a data e o dia da semana, não.";
 
+    private const string Comparison =
+        "Parte do material anotado não está neste conjunto: 'fora' e 'anotacoes_de_trecho_fora' dizem quanto. A comparação entre quem produziu e quem recebe é de números e de procedimento.";
+
     /// <summary>The manifest, which the digest of the set does not cover.</summary>
     /// <param name="content">What the files were written from.</param>
     /// <param name="files">The files the digest covers.</param>
@@ -39,6 +42,7 @@ public static class DatasetManifest
             ["condicao_de_uso"] = selection.Condition,
             ["fora"] = DatasetReasons.ListOf(selection.LeftOut),
             ["anotacoes_de_trecho_fora"] = selection.StaleSpans,
+            ["comparacao"] = selection.LeftOut.Count > 0 || selection.StaleSpans > 0 ? Comparison : null,
             ["medidas_nao_publicadas"] = DatasetMeasuresFile.NotPublishedIn(files),
             ["resumo"] = new JsonObject
             {
@@ -60,6 +64,8 @@ public static class DatasetManifest
     {
         ["nucleo"] = cut.CoreVersion,
         ["sanitizacao"] = DatasetJson.Sorted(items.Select(item => item.SanitizationVersion)),
+        ["sanitizacao_do_conjunto_sintetico"] = cut.SanitizationVersion,
+        ["itens_de_outra_sanitizacao"] = items.Count(item => item.SanitizationVersion != cut.SanitizationVersion),
         ["modelo"] = DatasetJson.Sorted(items.Select(item => item.ModelVersion).OfType<string>()),
         ["itens_sem_modelo_declarado"] = items.Count(item => item.ModelVersion is null),
     };

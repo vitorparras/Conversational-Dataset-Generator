@@ -14,6 +14,9 @@ public sealed record DatasetContent
     public required DatasetCampaign Campaign { get; init; }
     public required DatasetTaxonomy Taxonomy { get; init; }
 
+    /// <summary>The legal basis the installation declares, in one line, printed in the sheet as it comes.</summary>
+    public required string LegalBasis { get; init; }
+
     /// <summary>The whole days every moment is moved by, which no file says.</summary>
     public required int ShiftDays { get; init; }
 }

@@ -144,7 +144,7 @@ public static class ExportRule
         }
     }
 
-    // With an empty category there is no ratio, and the floor of the category already refuses it.
+    // An empty category has no ratio, and no ratio is within the limit: were it let through, a refusal that goes away would tell that a category lost its last item.
     private static IEnumerable<ExportRefusal> OfFloors(ExportSelection selection, ExportFloors floors)
     {
         if (selection.Items.Count < floors.Items)
@@ -157,9 +157,9 @@ public static class ExportRule
             yield return new ExportRefusal(ExportRefusalKind.TooFewInCategory) { Names = [category.Name], Measured = category.Items, Limit = floors.PerCategory };
         }
 
-        if (selection.Ratio > floors.Ratio)
+        if (floors.Ratio is { } most && (selection.Ratio is null || selection.Ratio > most))
         {
-            yield return new ExportRefusal(ExportRefusalKind.TooUneven) { Measured = selection.Ratio, Limit = floors.Ratio };
+            yield return new ExportRefusal(ExportRefusalKind.TooUneven) { Measured = selection.Ratio, Limit = most };
         }
     }
 

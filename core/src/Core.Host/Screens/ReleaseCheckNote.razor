@@ -17,7 +17,7 @@
         break;
     case ExportCheckOutcome.Unread:
         <StateMark Kind="StateMark.Tone.Bad">Não pôde ser conferido</StateMark>
-        <p>Peça de novo. Se repetir, fale com a Administração técnica.</p>
+        <p>@(Deciding ? "Cabe recusar; quem pediu faz outro pedido." : "Peça de novo. Se repetir, fale com a Administração técnica.")</p>
         break;
     default:
         <StateMark Kind="StateMark.Tone.Bad">A produção vai barrar</StateMark>
@@ -44,14 +44,18 @@
         {
             <p>Há mais além destes.</p>
         }
-        <p>Corrija os itens e peça de novo: este pedido não muda.</p>
+        <p>@(Deciding ? "Se for aprovado, a produção vai parar nesses itens." : "Corrija os itens e peça de novo: este pedido não muda.")</p>
         break;
 }
 
 @code {
     /// <summary>The request whose check is told, always without the text that was found.</summary>
     [Parameter, EditorRequired]
-    public ListedExport Request { get; set; } = null!;
+    public AskedExport Request { get; set; } = null!;
+
+    /// <summary>Whether who reads decides on the request, instead of asking again.</summary>
+    [Parameter]
+    public bool Deciding { get; set; }
 
     private static string WordsOf(ResidueKind kind) => kind switch
     {

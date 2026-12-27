@@ -211,6 +211,7 @@ internal static class CompositionRoot
     internal static EpochRotation RotationOf(NpgsqlDataSource dataSource, ItemKeys keys) => new(dataSource, keys);
     internal static ProtectedContent ContentOf(MasterKeyReading reading, IReadOnlySet<string> known) => new(reading.Labels, KeysOf(reading), known);
     internal static Persistence.Content.Criteria.CriterionDecisions CriteriaOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content);
+    internal static Persistence.Content.Exporting.ExportRequestReader ReleasePartiesOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content, new CustodyChain(source));
     internal static Persistence.Content.Exporting.ExportRequests ReleaseRequestsOf(NpgsqlDataSource source, ProtectedContent content, TimeProvider time) => new(source, content, time);
     internal static Persistence.Content.Glossary.GlossaryEntries GlossaryOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content);
     internal static Persistence.Content.Glossary.ExampleCheck ExampleCheckOf(NpgsqlDataSource source, ProtectedContent content) => new(source, ReadingOf(source, content));

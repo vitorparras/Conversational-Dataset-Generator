@@ -226,7 +226,7 @@ public sealed class ExportDecisionsTests
     }
 
     private static async Task<AskedExport> ReadAsync(ContentWorld world, long request) =>
-        Assert.IsType<AskedExport>(await world.ExportRequestReader.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, request, Token));
+        Assert.IsType<AskedExport>(await ExportListing.RequestAsync(world.DataSource, ContentActor.Of(SystemWork.GuaranteeCheck), 1, request, Token));
 
     private static async Task<string> KeptAsync(ContentWorld world) => (string)(await world.AsSuperuserInDomainAsync(1, Kept))!;
 

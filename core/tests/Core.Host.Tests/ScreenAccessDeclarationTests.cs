@@ -118,7 +118,12 @@ public sealed class ScreenAccessDeclarationTests
     {
         var declared = MappedRoutes.Read().Where(route => route.Pattern.StartsWith(ScreenPaths.Releases, StringComparison.Ordinal)).ToList();
 
-        Assert.Equal(["GET /exportacoes", "GET /exportacoes/nova", "POST /exportacoes/nova"], declared.Select(route => route.ToString()).Order(StringComparer.Ordinal));
+        Assert.Equal(
+            [
+                "GET /exportacoes", "GET /exportacoes/nova", "GET /exportacoes/{id:long}/aprovacao", "GET /exportacoes/{id:long}/aprovar", "GET /exportacoes/{id:long}/recusar",
+                "POST /exportacoes/nova", "POST /exportacoes/{id:long}/aprovar", "POST /exportacoes/{id:long}/recusar"
+            ],
+            declared.Select(route => route.ToString()).Order(StringComparer.Ordinal));
         Assert.All(declared, route => Assert.Equal([PersonFunctions.Curation], FunctionsOf(route)));
         Assert.Equal("GET /exportacoes", Assert.Single(declared, route => route.Access?.Caption is not null).ToString());
     }

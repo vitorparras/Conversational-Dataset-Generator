@@ -24,8 +24,8 @@ public sealed record AskedExport
     /// <summary>The digest of the set the request is of.</summary>
     public required string Digest { get; init; }
 
-    /// <summary>What was counted when it was asked for.</summary>
-    public required ExportRequestCounts Counts { get; init; }
+    /// <summary>What was counted when it was asked for, never by reason nor by category.</summary>
+    public required ExportTotals Totals { get; init; }
 
     /// <summary>Who asked.</summary>
     public required long RequestedBy { get; init; }
@@ -35,6 +35,9 @@ public sealed record AskedExport
 
     /// <summary>How its check ended; none while it is still to be checked.</summary>
     public ExportCheckOutcome? Check { get; init; }
+
+    /// <summary>What the check found that stops the production: one more than <see cref="ExportChecks.Shown"/> says that there are others.</summary>
+    public IReadOnlyList<ListedFinding> Findings { get; init; } = [];
 
     /// <summary>Where it stands.</summary>
     public required ExportRequestStanding Standing { get; init; }
@@ -63,7 +66,7 @@ public sealed record AskedExport
     internal static async Task<AskedExport?> ReadAsync(CustodyScope scope, long requestId, CancellationToken cancellationToken) =>
         await RowsAsync(scope, ContentQueries.ReadExportRequest, [new("id", NpgsqlDbType.Bigint, requestId)], Of, cancellationToken).ConfigureAwait(false) is [var asked] ? asked : null;
 
-    private static AskedExport Of(NpgsqlDataReader row)
+    internal static AskedExport Of(NpgsqlDataReader row)
     {
         ExportRefusalReason? reason = row.IsDBNull(8) ? null : Enum.GetValues<ExportRefusalReason>().Single(value => NameOf(value) == row.GetString(8));
         return new AskedExport
@@ -73,10 +76,11 @@ public sealed record AskedExport
             Condition = row.GetString(2),
             LeavesOut = row.GetBoolean(3),
             Digest = row.GetString(4),
-            Counts = JsonSerializer.Deserialize<ExportRequestCounts>(row.GetString(5), JsonSerializerOptions.Web)!,
+            Totals = ExportTotals.Of(JsonSerializer.Deserialize<ExportRequestCounts>(row.GetString(5), JsonSerializerOptions.Web)!),
             RequestedBy = row.GetInt64(6),
             RequestedAt = row.GetFieldValue<DateTimeOffset>(7),
             Check = row.IsDBNull(12) ? null : ExportChecks.OutcomeOf(row.GetString(12)),
+            Findings = row.IsDBNull(13) ? [] : ExportChecks.FindingsOf(row.GetString(13), row.GetFieldValue<long[]>(14)),
             Standing = (row.GetBoolean(11), reason, row.GetBoolean(10)) switch
             {
                 (false, _, _) => ExportRequestStanding.Waiting,

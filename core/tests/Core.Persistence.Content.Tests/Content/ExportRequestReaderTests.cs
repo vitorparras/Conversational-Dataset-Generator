@@ -23,11 +23,11 @@ public sealed class ExportRequestReaderTests
         await using var world = await ContentWorld.CreateAsync();
         var request = await AskAsync(world);
 
-        var read = Assert.IsType<AskedExport>(await world.ExportRequestReader.ReadAsync(ContentActor.Person(Curator), 1, request, Token));
+        var read = Assert.IsType<AskedExport>(await ExportListing.RequestAsync(world.DataSource, ContentActor.Person(Curator), 1, request, Token));
 
         Assert.Equal((request, "zqx_restrito", true, Digest, Curator), (read.Id, read.Condition, read.LeavesOut, read.Digest, read.RequestedBy));
         Assert.Equal((ExportRequestStanding.Waiting, null, null, null, false), (read.Standing, read.Check, read.Reason, read.ValidUntil, read.HoldsFor(Digest)));
-        Assert.Equivalent(Draft(read.Campaign).Counts, read.Counts, strict: true);
+        Assert.Equal(new ExportTotals(12, 5, 0), read.Totals);
         Assert.Equal(await world.AsSuperuserInDomainAsync(1, "SELECT requested_at FROM content.export_request"), read.RequestedAt.UtcDateTime);
         Assert.Equal(0L, await world.ScalarAsync(Events));
     }
@@ -74,7 +74,7 @@ public sealed class ExportRequestReaderTests
 
         foreach (var (domain, person) in new[] { (1, 1L), (2, Curator) })
         {
-            var read = await world.ExportRequestReader.ReadAsync(ContentActor.Person(person), domain, request, Token);
+            var read = await ExportListing.RequestAsync(world.DataSource, ContentActor.Person(person), domain, request, Token);
             var parties = await world.ExportRequestReader.PartiesAsync(new CampaignAct(domain, person), request, Token);
             Assert.Equal((null, new ExportParties(ContentReadOutcome.NotFound)), (read, parties));
         }

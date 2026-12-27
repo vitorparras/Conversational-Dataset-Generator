@@ -1,0 +1,34 @@
+@using Core.Host.Releasing
+
+@if (View.Selection.Refusals.Count > 0)
+{
+    <DataTable Id="impedimentos" Caption="O que impede" Headers="Columns">
+        <tbody role="rowgroup">
+            @foreach (var obstacle in View.Selection.Refusals.Select(refusal => ReleaseObstacles.Of(refusal, View)).Distinct())
+            {
+                <tr role="row">
+                    <th data-header="@Columns[0]" scope="row" role="rowheader" class="data-table__plain">@obstacle.Name</th>
+                    <td data-header="@Columns[1]" role="cell">@obstacle.Detail</td>
+                    <td data-header="@Columns[2]" role="cell">
+                        @if (obstacle.Href is { } href)
+                        {
+                            <a href="@href">@obstacle.Where</a>
+                        }
+                        else
+                        {
+                            @obstacle.Where
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </DataTable>
+}
+
+@code {
+    private static readonly string[] Columns = ["Impedimento", "Detalhe", "Onde resolver"];
+
+    /// <summary>What was selected, with everything that stops it.</summary>
+    [Parameter, EditorRequired]
+    public ReleaseView View { get; set; } = null!;
+}

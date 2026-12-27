@@ -18,6 +18,7 @@ internal static class ReleaseScreensEndpoint
         _ = endpoints.MapGet(ScreenPaths.Releases, ListAsync).WithMetadata(ScreenAccess.Of(ReleaseListScreen.Title, Place, PersonFunctions.Curation));
         _ = endpoints.MapGet(ScreenPaths.ReleaseNew, ShowAsync).WithMetadata(ScreenAccess.WithoutEntry(PersonFunctions.Curation));
         _ = endpoints.MapPost(ScreenPaths.ReleaseNew, AskAsync).WithMetadata(ScreenAccess.WithoutEntry(PersonFunctions.Curation));
+        ReleaseDecisionEndpoint.Map(endpoints);
     }
 
     private static Task<IResult> ListAsync(HttpContext context, [FromServices] ReleaseDesk? desk) => ActingAsync(context, desk, async (acting, act) =>
@@ -27,6 +28,8 @@ internal static class ReleaseScreensEndpoint
         return ScreenResult.Of(context, typeof(ReleaseListScreen), ReleaseListScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(ReleaseListScreen.Found)] = await acting.RequestsAsync(act, page, context.RequestAborted),
+            [nameof(ReleaseListScreen.ToDecide)] = await acting.ToDecideAsync(act, context.RequestAborted),
+            [nameof(ReleaseListScreen.Actor)] = act.PersonId,
             [nameof(ReleaseListScreen.Page)] = page,
             [nameof(ReleaseListScreen.Sent)] = query.ContainsKey(ReleaseListScreen.SentKey)
         });
@@ -66,7 +69,7 @@ internal static class ReleaseScreensEndpoint
     }
 
     /// <summary>The act of who entered in the domain of work; no domain granted answers as a route that is not there.</summary>
-    private static async Task<IResult> ActingAsync(HttpContext context, ReleaseDesk? desk, Func<ReleaseDesk, CampaignAct, Task<IResult>> step)
+    internal static async Task<IResult> ActingAsync(HttpContext context, ReleaseDesk? desk, Func<ReleaseDesk, CampaignAct, Task<IResult>> step)
     {
         if (desk is null)
         {

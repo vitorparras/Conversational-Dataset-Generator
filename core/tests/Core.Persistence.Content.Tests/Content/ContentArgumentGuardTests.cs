@@ -207,6 +207,7 @@ public sealed class ContentArgumentGuardTests
 
         Assert.Equal("act", (await Assert.ThrowsAsync<ArgumentNullException>(() => ExportListing.RequestsAsync(dataSource, null!, 1, Token))).ParamName);
         Assert.Equal("page", (await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => ExportListing.RequestsAsync(dataSource, new CampaignAct(1, 1), 0, Token))).ParamName);
+        Assert.Equal("act", (await Assert.ThrowsAsync<ArgumentNullException>(() => ExportListing.ToDecideAsync(dataSource, null!, Token))).ParamName);
     }
 
     [Fact]

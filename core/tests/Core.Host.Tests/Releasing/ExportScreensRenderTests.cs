@@ -144,14 +144,14 @@ public sealed class ExportScreensRenderTests
     }
 
     [Fact]
-    public async Task ListTellsEachRequestWaitingAndLeadsToNoPageThatIsNotThere()
+    public async Task ListTellsEachRequestWaitingAndLeadsToItsPage()
     {
-        var page = await ListAsync(new ExportPage([new ListedExport(12, 1240, new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero))], 1), sent: true);
+        var page = await ListAsync(new ExportPage([Asked with { Check = null, Totals = new ExportTotals(1240, 0, 0) }], 1), sent: true);
 
         var row = Assert.Single(RowsOf(page, "pedidos"));
         Assert.Equal(["Exportação 12", "À espera de aprovação", "1.240", "20/12/2026"], row.Where((_, column) => column != 2));
         Assert.StartsWith("Conferindo", row[2], StringComparison.Ordinal);
-        Assert.Empty(page.QuerySelectorAll("[aria-labelledby='pedidos-legenda'] a"));
+        Assert.Equal("/exportacoes/12/aprovacao", Assert.Single(page.QuerySelectorAll("[aria-labelledby='pedidos-legenda'] a")).GetAttribute("href"));
         Assert.Contains("Falta outra pessoa da Curadoria aprovar.", Assert.Single(page.QuerySelectorAll(".notice")).TextContent, StringComparison.Ordinal);
     }
 
@@ -172,8 +172,8 @@ public sealed class ExportScreensRenderTests
     private static Task<IHtmlDocument> PageAsync(ReleaseView? view, ReleaseAsked? asked = null) => ScreenPattern.DocumentAsync(
         typeof(ReleaseRequestScreen), new Dictionary<string, object?> { [nameof(ReleaseRequestScreen.View)] = view, [nameof(ReleaseRequestScreen.Asked)] = asked });
 
-    private static Task<IHtmlDocument> ListAsync(ExportPage found, bool sent = false) => ScreenPattern.DocumentAsync(
-        typeof(ReleaseListScreen), new Dictionary<string, object?> { [nameof(ReleaseListScreen.Found)] = found, [nameof(ReleaseListScreen.Sent)] = sent });
+    private static Task<IHtmlDocument> ListAsync(ExportPage found, bool sent = false) =>
+        ScreenPattern.DocumentAsync(typeof(ReleaseListScreen), new Dictionary<string, object?>(Listing(found)) { [nameof(ReleaseListScreen.Sent)] = sent });
 
     private static string? ValueOf(IHtmlDocument page, string id) => page.QuerySelector<IHtmlInputElement>($"#{id}")!.Value;
 

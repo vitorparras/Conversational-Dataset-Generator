@@ -9,7 +9,7 @@ internal static class ReleaseWords
     {
         ExportRefusalKind.VersionWithoutText =>
             $"A versão {string.Join(", ", refusal.Names)} da taxonomia está guardada sem o texto dela, que acompanha o conjunto. "
-            + "Ponha de volta o arquivo dessa versão na pasta da taxonomia e reinicie o servidor.",
+            + "Ponha de volta o arquivo dessa versão na pasta da taxonomia e reinicie o servidor. Depois de exportar, volte o arquivo em uso e reinicie de novo.",
         ExportRefusalKind.ShiftNotDrawn =>
             "O deslocamento das datas deste domínio ainda não foi sorteado, e quem o sorteia é a partida do servidor. Reinicie o servidor e peça de novo. "
             + "Se a recusa voltar, o log da partida diz o que faltou.",

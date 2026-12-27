@@ -149,7 +149,8 @@ paga esse tempo. O material que outro processo do núcleo grava durante a partid
 Versão gravada antes de o banco guardar o arquivo fica sem o texto até uma partida carregar o
 arquivo dela. A exportação de campanha feita nessa versão é recusada, porque o texto acompanha o
 conjunto. Ponha de volta na pasta o arquivo daquela versão, sem mudar nada nele, e reinicie: a
-partida confere o resumo e completa a linha. Depois volte o arquivo em uso e reinicie de novo.
+partida confere o resumo e completa a linha. Depois de exportar, volte o arquivo em uso e reinicie
+de novo. Com campanha aberta em outra versão, a partida recusa a troca: espere a campanha encerrar.
 
 ## O que a partida recusa
 

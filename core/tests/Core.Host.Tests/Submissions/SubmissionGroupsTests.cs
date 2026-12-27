@@ -3,15 +3,18 @@ using Core.Boundary.Fake;
 using Core.Host.Submissions;
 using Core.Ingestion;
 using Core.Persistence.Content;
+using Core.Persistence.Custody;
 using Core.Persistence.Custody.Verification;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
+using Npgsql;
 
 namespace Core.Host.Tests.Submissions;
 
 /// <summary>
 /// The items of a submission written in groups: the batch enters whole or not at all, whatever group a failure is in; the chain holds one event for each item, in the order of the items; and
-/// two submissions of the same items in inverse order, made together, end as they would one after the other.
+/// two submissions of the same items in inverse order, made together, end as they would one after the other. A submission whose process fell between two groups leaves the batch open, listed
+/// and not accepted, for the curation to reject, and does not keep the file from being sent again.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class SubmissionGroupsTests
@@ -109,6 +112,74 @@ public sealed class SubmissionGroupsTests
         var each = string.Create(CultureInfo.InvariantCulture, $"true:{MoreThanAGroup}:{MoreThanAGroup}");
         Assert.Equal([each, each], await world.StoredAsync(EventsOfTheItems));
         Assert.True((await new CustodyVerifier(world.DataSource, TimeProvider.System).VerifyAsync(Token)).Passed);
+    }
+
+    [DatabaseFact]
+    public async Task ProcessThatFellBetweenTwoGroupsLeavesTheBatchOpenAndListedAndNotAccepted()
+    {
+        await using var world = await SubmissionWorld.CreateAsync(recognizer: new FakeRecognizer());
+
+        var (batch, _) = await FallenBetweenTwoGroupsAsync(world);
+
+        var listed = Assert.Single(await world.Service.ListAsync(
+            new BatchFilter { Actor = ContentActor.Person(SubmissionWorld.Person), Domains = [SubmissionWorld.Domain], State = BatchState.Open }, Token));
+        var accepted = await world.Batches.AcceptAsync(new BatchClosing(SubmissionWorld.Domain, batch, CustodyAuthor.Person(SubmissionWorld.Person)), Token);
+        Assert.Equal((batch, (long)SubmissionSwapping.GroupSize, BatchOutcome.ReviewMissing), (listed.Id, await world.ItemRowsAsync(), accepted.Outcome));
+    }
+
+    [DatabaseFact]
+    public async Task FileOfABatchLeftOpenByAFallenProcessIsSentAgainWholeAndTheReviewRejectsTheOneLeftOpenWithItsItems()
+    {
+        await using var world = await SubmissionWorld.CreateAsync(recognizer: new FakeRecognizer());
+        var (batch, _) = await FallenBetweenTwoGroupsAsync(world);
+        await world.Database.ExecuteAsSuperuserAsync("DROP TRIGGER zqx_fall ON content.item_text");
+
+        var again = await world.SubmitAsync(Conversation(Texts(MoreThanAGroup)));
+        var reviews = new BatchReviews(world.DataSource, 3);
+        _ = await reviews.DrawAsync(new BatchSampling(SubmissionWorld.Domain, batch, SubmissionWorld.Person), Token);
+        var rejected = await reviews.ReviewAsync(new BatchReviewing(SubmissionWorld.Domain, batch, SubmissionWorld.Person, "name_not_treated"), Token);
+
+        Assert.Equal((SubmissionKind.Done, BatchReviewOutcome.Rejected), (again.Kind, rejected.Outcome));
+        Assert.Equal([string.Create(CultureInfo.InvariantCulture, $"{again.Batch}:{MoreThanAGroup}")], await world.StoredAsync("SELECT batch_id || ':' || count(*) FROM content.item_text GROUP BY batch_id"));
+    }
+
+    [DatabaseFact]
+    public async Task ConnectionLostWhileAGroupIsWrittenIsLoggedWithNoPosition()
+    {
+        await using var world = await SubmissionWorld.CreateAsync(recognizer: new FakeRecognizer());
+
+        var (_, log) = await FallenBetweenTwoGroupsAsync(world);
+
+        var line = Assert.Single(log.Lines, entry => entry.EventId == 352).Line;
+        Assert.Contains("Position= ", line, StringComparison.Ordinal);
+        Assert.Contains($"Step={SubmissionSwapping.WriteStep} ", line, StringComparison.Ordinal);
+    }
+
+    /// <summary>
+    /// Submits more than a group by a process that falls at the second one: the database ends its only session at the first item of that group, after the first was committed, and no other
+    /// session is opened, so that, as in a process that is gone, nothing is written nor rejected after it.
+    /// </summary>
+    /// <returns>The batch the process left, and what it logged.</returns>
+    private static async Task<(long Batch, SubmissionLog Log)> FallenBetweenTwoGroupsAsync(SubmissionWorld world)
+    {
+        await world.Database.ExecuteAsSuperuserAsync(
+            "CREATE SEQUENCE public.zqx_items; CREATE FUNCTION public.zqx_fall() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+            + string.Create(CultureInfo.InvariantCulture, $"BEGIN IF nextval('public.zqx_items') = {SubmissionSwapping.GroupSize + 1} THEN ")
+            + "PERFORM pg_terminate_backend(pg_backend_pid()); PERFORM pg_sleep(30); END IF; RETURN NEW; END $f$; "
+            + "CREATE TRIGGER zqx_fall BEFORE INSERT ON content.item_text FOR EACH ROW EXECUTE FUNCTION public.zqx_fall()");
+        var sessions = 0;
+        var falling = new NpgsqlDataSourceBuilder(new NpgsqlConnectionStringBuilder(world.Database.AppConnectionString) { Pooling = true, MaxPoolSize = 1 }.ConnectionString);
+        _ = falling.UsePhysicalConnectionInitializer(
+            _ => throw new NotSupportedException(),
+            _ => sessions++ == 0 ? Task.CompletedTask : Task.FromException(new InvalidOperationException("The process fell.")));
+        await using var source = falling.Build();
+        var conditions = OriginConditions.Of([SubmissionWorld.Strictest, "zqx_media", SubmissionWorld.Loosest]);
+        var log = new SubmissionLog();
+        var intake = SubmissionWorld.Intake(1_000_000, conditions, world.Content, source, recognizer: new FakeRecognizer());
+
+        var outcome = await new SubmissionService(intake, new IngestionBatches(source, conditions), source, log).SubmitAsync(Conversation(Texts(MoreThanAGroup)), Token);
+
+        return (outcome.Batch!.Value, log);
     }
 
     private static string[] Texts(int count) => [.. Enumerable.Range(0, count).Select(at => string.Create(CultureInfo.InvariantCulture, $"ZQX-FAKE-PERSON-1 viu {at}"))];

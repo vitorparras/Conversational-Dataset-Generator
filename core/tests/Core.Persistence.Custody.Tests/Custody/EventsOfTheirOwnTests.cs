@@ -23,7 +23,8 @@ public sealed class EventsOfTheirOwnTests
         CustodyStep.CampaignOpened, CustodyStep.CampaignClosed, CustodyStep.CampaignRedistributed, CustodyStep.CampaignLabelRead,
         CustodyStep.DivergenceOpened, CustodyStep.DivergenceResolved,
         CustodyStep.MeasurementRecorded, CustodyStep.ExampleWithheld, CustodyStep.TaxonomyExamplesChecked, CustodyStep.OpinionIssued,
-        CustodyStep.LanguageServiceRestarted, CustodyStep.LanguageServiceNotRestarted
+        CustodyStep.LanguageServiceRestarted, CustodyStep.LanguageServiceNotRestarted,
+        CustodyStep.DateShiftDrawn
     ];
 
     public static TheoryData<CustodyStep> EveryStep => [.. Enum.GetValues<CustodyStep>()];

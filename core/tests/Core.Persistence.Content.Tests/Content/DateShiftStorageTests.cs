@@ -18,6 +18,7 @@ namespace Core.Persistence.Tests.Content;
 public sealed class DateShiftStorageTests
 {
     private const string Rows = "SELECT count(*) FROM content.date_shift";
+    private const string Draws = "SELECT count(*) FROM public.custody_event WHERE step = 'date_shift_drawn'";
     private const string Wrapped = "SELECT dek_wrapped FROM content.date_shift";
     private const string WaitingToInsert = "SELECT count(*) FROM pg_stat_activity WHERE datname = @database AND wait_event_type = 'Lock' AND query LIKE 'INSERT INTO content.date_shift%'";
 
@@ -73,6 +74,7 @@ public sealed class DateShiftStorageTests
 
             var kept = await second.WaitAsync(TimeSpan.FromSeconds(30), Token);
             Assert.Equal((DateShiftOutcome.Kept, -1234, 1L), (kept.Outcome, kept.Shift?.Days, (long)(await world.OwnerInDomainAsync(1, Rows))!));
+            Assert.Equal(0L, await world.OwnerInDomainAsync(1, Draws)); // The first was written straight in the table, and the second, which lost, says no draw of its own.
         }
     }
 

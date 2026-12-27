@@ -28,10 +28,13 @@ finalidades no arquivo de custódia antes do registro no banco, e a
 
 ## O deslocamento das datas
 
-Em toda partida, o servidor procura os domínios sem deslocamento e sorteia um para cada. O que já
-está guardado não muda, e o que não abre continua como está: nenhum outro é sorteado no lugar. A
-falha não impede o servidor de subir. Ela vai ao log com o número do domínio, sem valor nem data, e
-a exportação daquele domínio segue recusada:
+Em toda partida, o servidor procura os domínios sem deslocamento e sorteia um para cada. O sorteio
+que grava deixa na cadeia de custódia um evento do sistema sobre o domínio, sem o valor; se a cadeia
+não aceita o evento, o deslocamento também não é gravado.
+
+O que já está guardado não muda, e o que não abre continua como está: nenhum outro é sorteado no
+lugar. A falha não impede o servidor de subir. Ela vai ao log com o número do domínio, sem valor nem
+data, e a exportação daquele domínio segue recusada:
 
 - **"a partida não o garantiu no domínio"**: falta o rótulo `deslocamento-datas/<id>/v<n>`, a
   cadeia de custódia está quebrada ou o banco falhou, conforme o tipo da falha. Domínio anterior ao

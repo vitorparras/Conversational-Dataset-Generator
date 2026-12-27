@@ -22,6 +22,7 @@ namespace Core.Host.Tests.Dating;
 public sealed class DateShiftDrawingTests
 {
     private const string Rows = "SELECT count(*) FROM content.date_shift";
+    private const string Draws = "SELECT count(*) FROM public.custody_event WHERE step = 'date_shift_drawn'";
     private const string LabelOfOne = "deslocamento-datas/1/v1";
     private const string LabelOfTwo = "deslocamento-datas/2/v1";
 
@@ -42,7 +43,7 @@ public sealed class DateShiftDrawingTests
         Assert.NotNull(drawn.Item1);
         Assert.NotNull(drawn.Item2);
         Assert.Equal(drawn, (await HeldAsync(source, 1), await HeldAsync(source, 2)));
-        Assert.Equal(2L, await RowsAsync(database));
+        Assert.Equal((2L, 2L), (await RowsAsync(database), await DrawsAsync(database)));
         Assert.Empty(first.Concat(second));
     }
 
@@ -54,7 +55,7 @@ public sealed class DateShiftDrawingTests
 
         var lines = await Task.WhenAll(Enumerable.Range(0, 2).Select(_ => RunAsync(source, new LabelledKeySource(LabelOfOne, LabelOfTwo))));
 
-        Assert.Equal(2L, await RowsAsync(database));
+        Assert.Equal((2L, 2L), (await RowsAsync(database), await DrawsAsync(database)));
         Assert.Empty(lines.SelectMany(line => line));
     }
 
@@ -83,7 +84,7 @@ public sealed class DateShiftDrawingTests
         var lines = await RunAsync(source, new LabelledKeySource(LabelOfOne, LabelOfTwo));
 
         Assert.Equal(2, lines.Count(line => line.Contains("falha CustodyChainBrokenException;", StringComparison.Ordinal)));
-        Assert.Equal((2, 0L), (lines.Count, await RowsAsync(database)));
+        Assert.Equal((2, 0L, 0L), (lines.Count, await RowsAsync(database), await DrawsAsync(database)));
     }
 
     [DatabaseFact]
@@ -136,7 +137,7 @@ public sealed class DateShiftDrawingTests
             }
         }
 
-        Assert.Equal((0L, 1L), (before, await RowsAsync(world.Submissions.Database)));
+        Assert.Equal((0L, 1L, 1L), (before, await RowsAsync(world.Submissions.Database), await DrawsAsync(world.Submissions.Database)));
     }
 
     [Fact]
@@ -180,10 +181,15 @@ public sealed class DateShiftDrawingTests
         (await new DateShifts(source, SubmissionWorld.SealingOf([LabelOfOne, LabelOfTwo])).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), domain, Token))?.Shift;
 
     /// <summary>The shifts of every domain, which only the superuser counts together.</summary>
-    private static async Task<long> RowsAsync(ScratchDatabase database)
+    private static Task<long> RowsAsync(ScratchDatabase database) => CountAsync(database, Rows);
+
+    /// <summary>The events the draws left in the chain.</summary>
+    private static Task<long> DrawsAsync(ScratchDatabase database) => CountAsync(database, Draws);
+
+    private static async Task<long> CountAsync(ScratchDatabase database, string statement)
     {
         await using var connection = await Sql.OpenAsync(database.SuperuserConnectionString);
-        await using var command = new NpgsqlCommand(Rows, connection);
+        await using var command = new NpgsqlCommand(statement, connection);
         return (long)(await command.ExecuteScalarAsync(Token))!;
     }
 

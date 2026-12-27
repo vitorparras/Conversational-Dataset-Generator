@@ -50,7 +50,7 @@ public static class ExportListing
                     cut,
                     row => new ListedExport(row.GetInt64(0), row.GetInt32(1), row.GetFieldValue<DateTimeOffset>(2)),
                     cancellationToken).ConfigureAwait(false),
-                (int)(long)(await ScalarAsync(scope, (ContentQueries.ReadExportRequestTotal, []), cancellationToken).ConfigureAwait(false))!),
+                (int)(await ScalarAsync(scope, (ContentQueries.ReadExportRequestTotal, []), cancellationToken).ConfigureAwait(false) as long? ?? 0)),
             cancellationToken).ConfigureAwait(false);
     }
 

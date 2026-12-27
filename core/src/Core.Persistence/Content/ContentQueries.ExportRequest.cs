@@ -17,8 +17,8 @@ public static partial class ContentQueries
     internal const string ReadExportRequests =
         "SELECT id, (counts::jsonb ->> 'items')::integer, requested_at FROM content.export_request ORDER BY id DESC LIMIT @size OFFSET @skip";
 
-    /// <summary>How many requests the domain declared has.</summary>
-    internal const string ReadExportRequestTotal = "SELECT pg_catalog.count(*) FROM content.export_request";
+    /// <summary>How many requests the domain declared has; no row when it has none, as with no domain declared.</summary>
+    internal const string ReadExportRequestTotal = "SELECT pg_catalog.count(*) FROM content.export_request HAVING pg_catalog.count(*) > 0";
 
     /// <summary>Every request of the domain declared, as it is stored, for the copy.</summary>
     internal const string ReadCopyExportRequest = "SELECT pg_catalog.to_jsonb(t)::text FROM content.export_request t ORDER BY id";

@@ -11,7 +11,7 @@ public static partial class ContentQueries
     /// <summary>The campaign of the domain declared that closed last, or the one given when it is closed, its number in it and whether no other opened after it. Read by the system.</summary>
     internal const string ReadLastClosedCampaign =
         "SELECT c.id, (SELECT pg_catalog.count(*) FROM content.campaign o WHERE o.id <= c.id)::integer, c.taxonomy_version, c.closed_at, "
-        + "NOT EXISTS (SELECT 1 FROM content.campaign o WHERE o.id > c.id) FROM content.campaign c WHERE c.closed_at IS NOT NULL AND (@id IS NULL OR c.id = @id) ORDER BY c.id DESC LIMIT 1";
+        + "NOT EXISTS (SELECT 1 FROM content.campaign o WHERE o.id > c.id) FROM content.campaign c WHERE c.closed_at IS NOT NULL AND (@id::bigint IS NULL OR c.id = @id) ORDER BY c.id DESC LIMIT 1";
 
     /// <summary>How many requests the domain declared has; no row when it has none, as with no domain declared.</summary>
     internal const string ReadExportRequestTotal = "SELECT pg_catalog.count(*) FROM content.export_request HAVING pg_catalog.count(*) > 0";

@@ -156,6 +156,13 @@ conjunto, o mínimo de itens de cada categoria e quantas vezes a maior categoria
 menor. Domínio sem os três não exporta: a recusa diz qual falta, e nenhum valor é presumido. Par
 fora da forma recusa a partida.
 
+`Export:LegalBasis` é opcional e leva a base legal do tratamento, que a ficha de todo conjunto
+exportado imprime ([065](065-formato-cdg-dataset-1.md)). É uma só para a instalação. Sem ela, a ficha
+traz "estudos por órgão de pesquisa (LGPD art. 7º, IV, e art. 11, II, c)". Quem não é órgão de
+pesquisa precisa declarar a sua. O valor é uma linha de até 200 caracteres, com letras, números,
+espaço e `, . ; ( ) / - §`, sem endereço de página. Outro caractere recusa a partida. Não ponha nome
+de instituição nem de pessoa: o texto sai no conjunto, e a ferramenta não reconhece um nome ali.
+
 `Taxonomy:Folder` é obrigatória ao servir, sem valor padrão, e leva o caminho absoluto da pasta
 com o arquivo da taxonomia de cada domínio ([064](064-arquivo-da-taxonomia.md)). Caminho relativo
 recusa a partida, e domínio do banco sem arquivo válido também, com nenhum domínio no ar. Domínio

@@ -2,6 +2,7 @@ using Core.Agreement;
 using Core.Export;
 using Core.Host.Campaigning;
 using Core.Ingestion.Contracts.Dating;
+using Core.Ingestion.Contracts.Sanitizing;
 using Core.Persistence.Content.Exporting;
 
 namespace Core.Host.Releasing;
@@ -9,13 +10,14 @@ namespace Core.Host.Releasing;
 /// <summary>What is recorded of a campaign as the rule of what leaves takes it: the opinion and the reason of each item left out are the ones of the rule of the opinion.</summary>
 internal static class ReleaseStanding
 {
-    internal static ExportStanding Of(ExportFacts facts, ShiftStanding shift)
+    internal static ExportStanding Of(ExportFacts facts, ShiftStanding shift, IEnumerable<string> steps)
     {
         var placed = facts.Items.Select(item => (Kept: item, Item: CampaignOpinion.Of(item.Standing))).ToList();
         return new ExportStanding(facts.Version, OpinionOf(facts), [.. placed.Select(item => ItemOf(item.Kept, item.Item.Reason))])
         {
             Versions = [.. facts.Versions.Select(version => new ExportVersion(version.Name, version.Categories, version.AxisValues) { HasText = version.HasText })],
             Shift = shift,
+            StepsWithoutACase = SanitizationCases.StepsWithoutACase(steps),
             Pending = [.. placed.Where(item => IsPending(item.Item)).Select(item => item.Kept.Code)],
             OpenReports = facts.OpenReports,
             HeldTexts = facts.Items.Count(item => item.Held),

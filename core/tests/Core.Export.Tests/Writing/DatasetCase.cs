@@ -90,12 +90,14 @@ internal static class DatasetCase
               "axes": [{"id": "zqx-eixo", "label": "ROTULO_EIXO", "values": [{"id": "alto", "label": "ROTULO_VALOR"}]}], "undecided_reasons": [{"id": "zqx-motivo", "label": "ROTULO_MOTIVO"}] }
             """,
             ["zqx-cat-a"]),
+        LegalBasis = "zqx-base (art. 0)",
         ShiftDays = Days,
     };
 
     internal static readonly DatasetCut Cut = new()
     {
         CoreVersion = "9.9.9",
+        SanitizationVersion = "7",
         Request = new ExportRequest("zqx_media", LeavesOut: true),
         Conditions = ["zqx_restrita", "zqx_media", "zqx_aberta"],
         Floors = new ExportFloors(3, 1, 4),

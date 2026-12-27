@@ -5,7 +5,7 @@ using System.Text;
 namespace Core.Export;
 
 /// <summary>
-/// Says what leaves of a campaign and what stops it, in the order the checks are made: the opinion, the reports and the texts held, the labels, then the condition and the limits together, and the shift of the dates.
+/// Says what leaves of a campaign and what stops it, in the order the checks are made: the synthetic set, which is of the program and not of the campaign, the opinion, the reports and the texts held, the labels, then the condition and the limits together, and the shift of the dates.
 /// The first that fails ends it, since what comes after would be told of a set nobody may use.
 /// </summary>
 public static class ExportRule
@@ -29,7 +29,7 @@ public static class ExportRule
             throw new ArgumentException("A condition the installation does not know.", nameof(request));
         }
 
-        IReadOnlyList<ExportRefusal>[] steps = [[.. OfOpinion(standing)], [.. OfPrivacy(standing)], [.. OfLabels(standing)]];
+        IReadOnlyList<ExportRefusal>[] steps = [[.. OfCases(standing)], [.. OfOpinion(standing)], [.. OfPrivacy(standing)], [.. OfLabels(standing)]];
         if (Array.Find(steps, step => step.Count > 0) is { } stopped)
         {
             return new ExportSelection { Version = standing.Version, Refusals = stopped };
@@ -46,6 +46,9 @@ public static class ExportRule
         ShiftStanding.Unread => [new ExportRefusal(ExportRefusalKind.ShiftUnread)],
         _ => [new ExportRefusal(ExportRefusalKind.ShiftNotDrawn)],
     };
+
+    private static IEnumerable<ExportRefusal> OfCases(ExportStanding standing) =>
+        standing.StepsWithoutACase.Count == 0 ? [] : [new ExportRefusal(ExportRefusalKind.StepWithoutACase) { Names = standing.StepsWithoutACase }];
 
     private static IEnumerable<ExportRefusal> OfOpinion(ExportStanding standing) => standing.Opinion switch
     {

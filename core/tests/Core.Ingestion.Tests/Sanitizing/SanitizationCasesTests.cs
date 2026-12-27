@@ -1,0 +1,72 @@
+using System.Text.RegularExpressions;
+using Core.Boundary.Contracts;
+using Core.Ingestion.Contracts.Sanitizing;
+using Core.Ingestion.Deciding;
+using Core.Ingestion.Sanitizing;
+
+namespace Core.Ingestion.Tests.Sanitizing;
+
+/// <summary>The synthetic set that leaves with an export, against the steps the core runs.</summary>
+public sealed class SanitizationCasesTests
+{
+    private const string Document = @"\d{3}\.\d{3}\.\d{3}-\d{2}";
+
+    private static readonly string[] Steps = [.. StepConformance.Registered().Select(step => step.Name)];
+
+    public static TheoryData<int> Places => [.. Enumerable.Range(0, SanitizationCases.All.Count)];
+
+    [Fact]
+    public void EveryStepHasACase()
+    {
+        Assert.Empty(SanitizationCases.StepsWithoutACase(Steps));
+        Assert.All(SanitizationCases.All, one => Assert.Contains(one.Step, Steps));
+    }
+
+    [Fact]
+    public void EveryMarkerHasACase() =>
+        Assert.All(
+            Enum.GetValues<SanitizationMarker>().Select(SanitizationMarkers.Text),
+            marker => Assert.Contains(SanitizationCases.All, one => one.Sanitized.Contains(marker, StringComparison.Ordinal) && !one.Raw.Contains(marker, StringComparison.Ordinal)));
+
+    [Theory]
+    [MemberData(nameof(Places))]
+    public void EveryCaseGivesItsOutput(int place)
+    {
+        var one = SanitizationCases.All[place];
+
+        var sanitized = Sanitizing.Sanitized(Sanitizing.Sanitizer([.. StepConformance.Registered()]), one.Raw, DecidedOf(one));
+
+        Assert.Equal(one.Sanitized, sanitized.Text);
+        Assert.Equal(one.Step, Assert.Single(sanitized.Report, step => step.Edits.Count > 0).Name);
+    }
+
+    /// <summary>The rule of the export refuses with what this gives, which its own tests hold.</summary>
+    [Fact]
+    public void StepWithoutACaseStopsTheExport() =>
+        Assert.Equal(["zqx_nova", "zqx_outra"], SanitizationCases.StepsWithoutACase([Steps[0], "zqx_nova", .. Steps[1..], "zqx_outra"]));
+
+    /// <summary>Nothing of the set is of anyone: a document has the wrong check digits, a telephone the area code 00 and an address the reserved domain.</summary>
+    [Fact]
+    public void NoCaseHoldsAnythingThatCouldBeOfSomeone()
+    {
+        Assert.All(SanitizationCases.All, one =>
+        {
+            var invalid = Found(one.Raw, $@"{Document}|\(00\) \d{{5}}-\d{{4}}|\w+@exemplo\.invalid\b").Select(found => found.Value).ToList();
+
+            Assert.Equal(one.Step == "identificadores" ? 1 : 0, invalid.Count);
+            Assert.Empty(Found(invalid.Aggregate(one.Raw, (text, value) => text.Replace(value, "", StringComparison.Ordinal)), @"@|\d{5}|\d[\d./-]{9,}\d"));
+        });
+        var documents = SanitizationCases.All.SelectMany(one => Found(one.Raw, Document)).Select(found => found.Value.Where(char.IsAsciiDigit).Select(digit => digit - '0').ToArray());
+        Assert.False(documents.Any(digits => CheckOf(digits[..9]) == digits[9] && CheckOf(digits[..10]) == digits[10]));
+    }
+
+    private static MatchCollection Found(string text, string pattern) => Regex.Matches(text, pattern, RegexOptions.None, TimeSpan.FromSeconds(1));
+
+    private static int CheckOf(int[] body) => body.Select((digit, at) => digit * (body.Length + 1 - at)).Sum() * 10 % 11 % 10;
+
+    private static DecidedOccurrence[] DecidedOf(SanitizationCase one) =>
+    [
+        .. one.Occurrences.Select(found => new Occurrence(found.Start, found.End, found.Kind, found.PartOfSpeech, found.SyntacticRole))
+            .Select(occurrence => new DecidedOccurrence(occurrence, DestinationPolicy.Of(occurrence))),
+    ];
+}

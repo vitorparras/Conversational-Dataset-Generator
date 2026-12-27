@@ -33,6 +33,17 @@ Carrega o próprio resumo criptográfico e o topo da cadeia no momento da export
 recebe verifique que tem o que foi gerado. O mesmo resumo entra na cadeia como evento: o acervo
 registra o que saiu, quando e para quem.
 
+Leva uma ficha com a base legal que a instalação declara, os limites e os usos recomendados, e um
+conjunto sintético com ao menos um caso por etapa da sanitização, sem o qual a exportação é recusada
+([065](../operacao/065-formato-cdg-dataset-1.md)). O conjunto sintético tem valores inventados com
+feitio de dado pessoal. A auditoria de resíduo só o dispensa quando os bytes são exatamente os que o
+programa escreve: um byte a mais bloqueia, e o nome do arquivo não conta. A ficha é auditada como os
+outros arquivos. Quem prova são `SyntheticSetIsKnownByItsBytesAndNotByItsName`,
+`AnotherFileUnderTheNameOfTheSyntheticSetIsRead` e `LegalBasisIsReadInTheSheet`.
+
+O conjunto sintético não mostra a pseudonimização, que é a que troca os nomes. Quem recebe não a
+refaz, porque ela depende do mapa de reversão.
+
 Não leva mapa de reversão, nem chave, nem texto bruto, em nenhuma circunstância e sob nenhuma
 autorização. Isso não é concessão negociável — é a diferença entre distribuir um dataset e
 distribuir um acervo.

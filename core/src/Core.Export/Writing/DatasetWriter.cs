@@ -27,7 +27,7 @@ public static class DatasetWriter
             DatasetCampaignFile.Of(content.Campaign, names),
             DatasetTaxonomyFile.Of(content.Taxonomy)
         ];
-        return [.. files, DatasetMeasuresFile.Of(content.Domain, files)];
+        return [.. files, DatasetMeasuresFile.Of(content.Domain, files), DatasetSheet.Of(content, files), DatasetSanitizationFile.Of()];
     }
 
     private static JsonObject ItemOf(DatasetItem item, DatasetNames names, int days) => new()

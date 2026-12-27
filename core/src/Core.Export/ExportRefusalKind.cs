@@ -50,4 +50,7 @@ public enum ExportRefusalKind
 
     /// <summary>The master key was not read, so the shift of the dates could not be opened now.</summary>
     ShiftUnread,
+
+    /// <summary>The synthetic set shows nothing of a step of the sanitization; the names are the steps, and only a change of the program mends it.</summary>
+    StepWithoutACase,
 }

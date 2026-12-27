@@ -6,8 +6,9 @@
 - Piso: 90 %
 - Crítica: sim
 - Fase: 3
-- Motivo: Absorve: `Dating`, `Measuring`, `Residue`, `Reversal`; decide o deslocamento de datas de
-  cada domínio, sorteado uma vez e nunca sorteado de novo sobre a linha perdida (decisão 0020).
+- Motivo: Absorve: `Dating`, `Measuring`, `Residue`, `Reversal`, `Sanitizing`; decide o deslocamento
+  de datas de cada domínio, sorteado uma vez e nunca sorteado de novo sobre a linha perdida (decisão
+  0020). Guarda o conjunto sintético da sanitização, que os testes dela e a exportação usam.
   Julga o pedido de reversão e a autorização dele, sem leitura nem escrita, antes do banco (issues
   103 e 104). Decide pelo estado do lote o que a revisão por amostra recusa, uma só vez, para o
   banco e para o domínio, sem leitura nem escrita (decisão 0055); um erro aqui deixaria a recusa do

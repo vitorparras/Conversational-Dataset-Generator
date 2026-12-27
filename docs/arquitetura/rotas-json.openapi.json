@@ -1774,6 +1774,7 @@
           "ready",
           "recognizer",
           "languageService",
+          "restartAttempt",
           "checkedAt",
           "checks",
           "installation",
@@ -1800,6 +1801,15 @@
                 "$ref": "#/components/schemas/ServiceState"
               }
             ]
+          },
+          "restartAttempt": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           },
           "checkedAt": {
             "type": "string",

@@ -1,0 +1,16 @@
+namespace Core.Export.Writing;
+
+/// <summary>Everything the files of the set are written from.</summary>
+public sealed record DatasetContent
+{
+    /// <summary>What may leave: nothing out of it is written, whatever the other lists bring.</summary>
+    public required ExportSelection Selection { get; init; }
+    public required IReadOnlyList<DatasetItem> Items { get; init; }
+    public required IReadOnlyList<DatasetReading> Readings { get; init; }
+    public required IReadOnlyList<DatasetResolution> Resolutions { get; init; }
+    public required DatasetCampaign Campaign { get; init; }
+    public required DatasetTaxonomy Taxonomy { get; init; }
+
+    /// <summary>The whole days every moment is moved by, which no file says.</summary>
+    public required int ShiftDays { get; init; }
+}

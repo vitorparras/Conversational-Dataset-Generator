@@ -115,7 +115,7 @@
         null => Mark(StateMark.Tone.Plain, "Não usado: o reconhecedor em vigor é o simulado (fake), que não chama o serviço"),
         ServiceState.Available => Mark(StateMark.Tone.Good, "Disponível"),
         ServiceState.Starting => Mark(StateMark.Tone.Waiting, "Iniciando: ainda não respondeu"),
-        ServiceState.Restarting => Mark(StateMark.Tone.Waiting, "Reiniciando"),
+        ServiceState.Restarting => Mark(StateMark.Tone.Waiting, Status.RestartAttempt is { } attempt ? $"Religando, tentativa {attempt} de {ServiceRestarter.Attempts}" : "Religando"),
         ServiceState.Stopped => Mark(StateMark.Tone.Bad, "Parado: o sistema está encerrando"),
         _ => Mark(StateMark.Tone.Bad, "Indisponível: não respondeu ou o processo terminou"),
     };

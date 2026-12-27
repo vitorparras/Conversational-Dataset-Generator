@@ -8,6 +8,9 @@ public sealed record ExportItem(string Code, string? Condition)
     /// <summary>The reason, in <see cref="ExportSelection.LeftOut"/>, of an item stricter than what the contract covers.</summary>
     public const string Stricter = "stricter_condition";
 
+    /// <summary>The reason, in <see cref="ExportSelection.LeftOut"/>, of an item that lost its text.</summary>
+    public const string Emptied = "emptied";
+
     /// <summary>The digest of the text that would leave.</summary>
     public required string TextDigest { get; init; }
 

@@ -27,7 +27,7 @@ public sealed class HttpRecognizerServiceTests : IDisposable
         var outcome = await recognizer.RecognizeAsync(Request, cancellationToken);
 
         Assert.Empty(outcome.Response!.Occurrences);
-        Assert.Equal("pt_core_news_md-3.8.0", outcome.Response.ModelVersion);
+        Assert.Equal("pt_core_news_md@3.8.0", outcome.Response.ModelVersion);
     }
 
     [Fact]

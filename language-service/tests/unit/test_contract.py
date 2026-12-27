@@ -8,6 +8,7 @@ from pydantic import ValidationError
 
 from language_service.contract import (
     AnalyzeItemRequest,
+    AnalyzeItemResponse,
     AnalyzeRequest,
     AnalyzeResponse,
     GroupedOccurrence,
@@ -126,7 +127,7 @@ def test_item_occurrence_accepts_a_kind_of_the_list(kind: str) -> None:
 
 
 def test_response_carries_an_occurrence_with_its_five_fields() -> None:
-    response = AnalyzeResponse(occurrences=(OCCURRENCE,), model_version="m1")
+    response = AnalyzeResponse(occurrences=(OCCURRENCE,), model_version="m@1")
 
     assert response.model_dump(mode="json")["occurrences"] == [OCCURRENCE_JSON]
 
@@ -156,6 +157,37 @@ def test_version_response_refuses_an_unknown_field() -> None:
 def test_version_response_refuses_a_value_the_lax_mode_would_coerce() -> None:
     with pytest.raises(ValidationError):
         VersionResponse.model_validate({**VERSION, "service_version": b"0.1.0"})
+
+
+MODEL_VERSIONS_OUT_OF_FORM = (
+    "",
+    "m",
+    "m-1",
+    "m@",
+    "@1",
+    "m@1@2",
+    "m @1",
+    "m@1\n",
+    "m@" + "1" * 127,
+)
+
+
+@pytest.mark.parametrize("version", MODEL_VERSIONS_OUT_OF_FORM)
+def test_every_answer_refuses_a_model_version_out_of_the_form(version: str) -> None:
+    for refusing in (
+        lambda: AnalyzeResponse(occurrences=(), model_version=version),
+        lambda: AnalyzeItemResponse(occurrences=(), author_groups=(), model_version=version),
+        lambda: VersionResponse.model_validate({**VERSION, "model_version": version}),
+    ):
+        with pytest.raises(ValidationError):
+            refusing()
+
+
+@pytest.mark.parametrize("version", ["pt_core_news_md@3.8.0", "m@1+zqx-2", "m@" + "1" * 126])
+def test_version_response_accepts_a_name_and_a_version(version: str) -> None:
+    answer = VersionResponse.model_validate({**VERSION, "model_version": version})
+
+    assert answer.model_version == version
 
 
 def test_health_response_accepts_the_contract_shape() -> None:

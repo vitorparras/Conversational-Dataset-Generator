@@ -304,16 +304,28 @@ saída de erro nomeia o tipo da falha, nunca a mensagem.
 
 Com o núcleo de pé, `https://127.0.0.1:5080/status` responde, sem sessão, só `alive` e `ready`.
 Com sessão de Administração técnica ou Auditoria, responde o detalhe: `alive`, `ready`,
-`recognizer`, `languageService`, `checkedAt` e `checks[]`, com o reconhecedor em vigor, o estado
-atual do serviço de linguagem, quando as conferências terminaram e o resultado de cada conferência
-de inicialização; com sessão de outro papel, a mesma 404 da rota inexistente. O resultado de cada
-conferência também sai no log da partida, uma linha por conferência, com o nome e o resultado. Se
-o processo do serviço termina, `languageService` passa a `Unavailable` e `ready` a falso, e o
-núcleo não o reinicia sozinho: enquanto isso, o verbete e a decisão de critério não são gravados. A
-saída é encerrar o núcleo e iniciá-lo de novo, como na [023](023-iniciar-o-nucleo-publicado.md); o
-encerramento dela apaga `/tmp/senha-app`, que se grava outra vez, como na
-[021](021-subir-o-nucleo-publicado.md), antes de iniciar. A partida sobe o serviço de novo, e todos
-voltam a entrar. Com `fake`, nenhum serviço é vigiado:
+`recognizer`, `languageService`, `restartAttempt`, `checkedAt` e `checks[]`, com o reconhecedor em
+vigor, o estado atual do serviço de linguagem, a tentativa de religá-lo que está em curso, quando as
+conferências terminaram e o resultado de cada conferência de inicialização; com sessão de outro
+papel, a mesma 404 da rota inexistente. O resultado de cada conferência também sai no log da
+partida, uma linha por conferência, com o nome e o resultado.
+
+Se o processo do serviço termina, `languageService` passa a `Unavailable` e `ready` a falso, e o
+verbete e a decisão de critério não são gravados até ele voltar. O núcleo o religa sozinho, em até
+três tentativas: a primeira 10 s depois da queda, a segunda 1 min depois de a primeira falhar e a
+terceira 5 min depois da segunda. Ele para na primeira que dá certo. Durante a tentativa,
+`languageService` é `Restarting`, `restartAttempt` traz o número dela, nulo fora disso, e a tela
+`/estado-do-sistema` mostra "Religando, tentativa 2 de 3". O resultado de cada tentativa, com o
+número, sai no registro e entra na cadeia de custódia. A tentativa interrompida pelo encerramento do
+núcleo não terminou e não entra na cadeia. Uma queda nova continua a contagem de onde ela parou;
+depois de uma hora com o serviço de pé, as três tentativas recomeçam. Com o núcleo encerrando, nada
+é religado.
+
+Esgotadas as três, o registro diz que o serviço não será mais religado, e ele fica indisponível até
+o núcleo ser reiniciado. A saída é encerrar o núcleo e iniciá-lo de novo, como na
+[023](023-iniciar-o-nucleo-publicado.md); o encerramento dela apaga `/tmp/senha-app`, que se grava
+outra vez, como na [021](021-subir-o-nucleo-publicado.md), antes de iniciar. A partida sobe o
+serviço de novo, e todos voltam a entrar. Com `fake`, nenhum serviço é vigiado:
 `languageService` é `null`, e `ready` depende só das conferências.
 A tela `/estado-do-sistema` mostra, em Versões, a versão do núcleo, o commit de que ele foi
 construído e, quando a árvore tinha mudança não registrada, que há alterações fora do commit;

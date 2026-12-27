@@ -256,4 +256,10 @@ public enum CustodyStep
 
     /// <summary>An opinion on the set of a campaign was given and kept, under the grant the reference names; the item is the opinion, and nothing says which it was.</summary>
     OpinionIssued,
+
+    /// <summary>The language service, whose process had ended, answered again after the attempt whose number the item is.</summary>
+    LanguageServiceRestarted,
+
+    /// <summary>The language service did not answer after the attempt whose number the item is.</summary>
+    LanguageServiceNotRestarted,
 }

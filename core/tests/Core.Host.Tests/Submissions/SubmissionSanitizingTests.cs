@@ -178,5 +178,5 @@ public sealed class SubmissionSanitizingTests
 
     /// <summary>A recognizer that finds, in every text, one person written as a common noun that covers it whole: the seeded texts are all of the same length.</summary>
     private static Analysis.AnsweringRecognizer WholeSeed() =>
-        new(RecognitionOutcome.Analyzed(new AnalysisResponse([new Occurrence(0, "ZQXSEMENTE01".Length, OccurrenceKinds.Person, "NOUN", "nsubj")], "zqx-model-0027")));
+        new(RecognitionOutcome.Analyzed(new AnalysisResponse([new Occurrence(0, "ZQXSEMENTE01".Length, OccurrenceKinds.Person, "NOUN", "nsubj")], "zqx-model@0027")));
 }

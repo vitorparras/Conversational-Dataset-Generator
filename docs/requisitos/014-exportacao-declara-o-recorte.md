@@ -20,7 +20,8 @@ quem o recebe.
 ## Critérios de aceitação
 
 - Dado uma exportação concluída, quando o artefato é aberto, então ele declara os domínios, as
-  taxonomias com versão, as contagens por forma de material e por categoria, e o instante de corte.
+  taxonomias com versão, as contagens por forma de material e por categoria, e o período coberto,
+  da primeira à última mensagem, com as datas deslocadas, e o topo da cadeia de custódia.
 - Dado dois artefatos exportados, quando se pergunta se um contém o outro, então os recortes
   declarados bastam para responder sem consultar o sistema de origem.
 - Dado o mesmo acervo e o mesmo recorte, quando a exportação é repetida, então o conteúdo é idêntico
@@ -30,7 +31,9 @@ quem o recebe.
 
 ## O que não exige
 
-Não exige formato de arquivo específico, que é escolha de decisão. Não exige exportar todos os
-domínios juntos nem separados: exige declarar qual recorte saiu. Não exige que o artefato leve a
-procedência interna de cada item, que fica em [002](002-origem-preservada-e-rastreavel.md) e não
-acompanha a saída.
+Não exige formato de arquivo específico, que é escolha da
+[0104](../decisoes/0104-formato-do-conjunto-exportado.md). Não exige o instante da exportação, que
+devolveria as datas verdadeiras ([0102](../decisoes/0102-so-saem-instantes-das-mensagens.md)). Não
+exige exportar todos os domínios juntos nem separados: exige declarar qual recorte saiu. Não exige
+que o artefato leve a procedência interna de cada item, que fica em
+[002](002-origem-preservada-e-rastreavel.md) e não acompanha a saída.

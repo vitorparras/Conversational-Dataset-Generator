@@ -43,5 +43,5 @@ internal sealed class AnswerInvariants
         new(generated.Text, "pt", "ZQX-REF-0024", ContractVersion.Current);
 
     private static byte[] BodyOf(AnswerCase generated) =>
-        JsonSerializer.SerializeToUtf8Bytes(new AnalysisResponse(generated.Occurrences, "zqx-model-1"), ContractJson.Options);
+        JsonSerializer.SerializeToUtf8Bytes(new AnalysisResponse(generated.Occurrences, "zqx-model@1"), ContractJson.Options);
 }

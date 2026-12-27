@@ -70,7 +70,7 @@ internal sealed class LanguageServiceSupervisor(
     /// </summary>
     internal async Task<StartOutcome> RestartAsync(RestartRequest request, TimeSpan timeout, CancellationToken cancellationToken)
     {
-        watch.Move(ServiceState.Restarting);
+        watch.Move(ServiceState.Restarting, request.Attempt);
         logger.RestartRequested(request.Requester, request.Reference);
         try
         {

@@ -23,4 +23,16 @@ internal static partial class SupervisionLogMessages
 
     [LoggerMessage(EventId = 104, Level = LogLevel.Information, Message = "Reinício do serviço de linguagem terminou com o serviço {State} (referência {Reference})")]
     internal static partial void RestartEnded(this ILogger logger, ServiceState state, Guid reference);
+
+    [LoggerMessage(EventId = 105, Message = "Religação do serviço de linguagem, tentativa {Attempt} de {Attempts}: {Outcome}")]
+    internal static partial void RestartAttempted(this ILogger logger, LogLevel level, int attempt, int attempts, StartOutcome outcome);
+
+    [LoggerMessage(EventId = 106, Level = LogLevel.Error, Message = "O serviço de linguagem não será mais religado: as {Attempts} tentativas foram usadas; reinicie o núcleo")]
+    internal static partial void RestartsExhausted(this ILogger logger, int attempts);
+
+    [LoggerMessage(EventId = 107, Level = LogLevel.Error, Message = "A tentativa {Attempt} de religar o serviço de linguagem parou por uma falha: {FailureType}")]
+    internal static partial void RestartBroke(this ILogger logger, int attempt, string failureType);
+
+    [LoggerMessage(EventId = 108, Level = LogLevel.Error, Message = "A tentativa {Attempt} de religar o serviço de linguagem não foi gravada na cadeia: {Reason}")]
+    internal static partial void RestartNotRecorded(this ILogger logger, int attempt, string reason);
 }

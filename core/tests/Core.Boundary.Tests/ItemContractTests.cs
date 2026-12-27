@@ -125,8 +125,8 @@ public sealed class ItemContractTests
     [Fact]
     public void ItemResponseDescriptionGivesTheCountsAndTheModelButNoName()
     {
-        var response = new ItemAnalysisResponse([new GroupedOccurrence(0, 0, 5, "PERSON", "PROPN", "obl", 0)], [new AuthorGroup(Marker, 1)], "zqx-model-2");
+        var response = new ItemAnalysisResponse([new GroupedOccurrence(0, 0, 5, "PERSON", "PROPN", "obl", 0)], [new AuthorGroup(Marker, 1)], "zqx-model@2");
 
-        Assert.Equal("ItemAnalysisResponse { Occurrences = 1, AuthorGroups = 1, ModelVersion = zqx-model-2 }", response.ToString());
+        Assert.Equal("ItemAnalysisResponse { Occurrences = 1, AuthorGroups = 1, ModelVersion = zqx-model@2 }", response.ToString());
     }
 }

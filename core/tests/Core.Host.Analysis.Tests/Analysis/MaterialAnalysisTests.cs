@@ -25,7 +25,7 @@ public sealed class MaterialAnalysisTests
 
         Assert.Equal(4, result.Concluded!.Occurrences);
         Assert.Equal(new Dictionary<string, int> { ["PERSON"] = 2, ["person"] = 1, ["zqx kind 7"] = 1 }, result.Concluded.Kinds);
-        Assert.Equal("zqx-model-0027", result.Concluded.ModelVersion);
+        Assert.Equal("zqx-model@0027", result.Concluded.ModelVersion);
     }
 
     [Fact]

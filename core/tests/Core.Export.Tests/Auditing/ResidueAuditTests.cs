@@ -1,5 +1,7 @@
 using Core.Boundary.Contracts;
 using Core.Export.Auditing;
+using Core.Export.Tests.Writing;
+using Core.Export.Writing;
 using Core.Ingestion.Contracts.Residue;
 using static Core.Export.Tests.Auditing.Auditing;
 
@@ -194,6 +196,16 @@ public sealed class ResidueAuditTests
     [Fact]
     public void MarkerWithMoreDigitsIsNoMarker() =>
         Assert.Equal(ResidueKind.Document, Assert.Single(Found("PESSOA_00000000001")).Kind);
+
+    /// <summary>The set as the core writes it, with its instants, digests and versions, has nothing that stops it.</summary>
+    [Fact]
+    public void NothingTheExportWritesOfItsOwnBlocks()
+    {
+        var files = DatasetWriter.Of(DatasetCase.Content);
+        DatasetFile[] written = [.. files, DatasetArchive.SumsOf(files), DatasetCase.ManifestOf(DatasetCase.Content)];
+
+        Assert.DoesNotContain(Report(Named, [.. written.Select(file => new AuditedFile(file.Name, file.Content))]).Findings, finding => finding.Blocks);
+    }
 
     [Theory]
     [InlineData("itens.jsonl", "{\"texto\":\"Zqxana")]

@@ -107,21 +107,21 @@ public sealed class ConversationNamingAnswerTests
     [Fact]
     public async Task NamesGroupedByTheServiceCarryTheModelOfTheAnswerKeptAndTheContract()
     {
-        var conversation = new NamingConversation { Answer = Grouped with { ModelVersion = "zqx-model-8" } };
+        var conversation = new NamingConversation { Answer = Grouped with { ModelVersion = "zqx-model@8" } };
         var naming = new ConversationNaming();
 
         var first = await naming.NamesAsync(conversation.Work(Items), Own, [ZqxAninha], Token);
-        conversation.Answer = Grouped with { ModelVersion = "zqx-model-9" };
+        conversation.Answer = Grouped with { ModelVersion = "zqx-model@9" };
         var second = await naming.NamesAsync(conversation.Work(Items), Own, [ZqxAninha], Token);
 
-        Assert.Equal(("zqx-model-8", ContractVersion.Current), (first.ModelVersion, first.ContractVersion));
-        Assert.Equal(("zqx-model-8", ContractVersion.Current, 1), (second.ModelVersion, second.ContractVersion, conversation.Asked.Count));
+        Assert.Equal(("zqx-model@8", ContractVersion.Current), (first.ModelVersion, first.ContractVersion));
+        Assert.Equal(("zqx-model@8", ContractVersion.Current, 1), (second.ModelVersion, second.ContractVersion, conversation.Asked.Count));
     }
 
     [Fact]
     public async Task ModelLongerThanTheColumnHoldsIsNotCarriedButTheContractIs()
     {
-        var conversation = new NamingConversation { Answer = Grouped with { ModelVersion = new string('z', 129) } };
+        var conversation = new NamingConversation { Answer = Grouped with { ModelVersion = "z@" + new string('1', 127) } };
 
         var outcome = await new ConversationNaming().NamesAsync(conversation.Work(Items), Own, [ZqxAninha], Token);
 
@@ -131,7 +131,7 @@ public sealed class ConversationNamingAnswerTests
     [Fact]
     public async Task NamesTheMapsPairCarryNoVersionAsNoAnalysisWasAsked()
     {
-        var conversation = new NamingConversation { Answer = Grouped with { ModelVersion = "zqx-model-8" } };
+        var conversation = new NamingConversation { Answer = Grouped with { ModelVersion = "zqx-model@8" } };
         conversation.Maps[11] = [new MessageEntry("PESSOA_8", MarkerKind.Person, "ZqxAninha", false)];
 
         var outcome = await new ConversationNaming().NamesAsync(conversation.Work(Items), Own, [ZqxAninha], Token);

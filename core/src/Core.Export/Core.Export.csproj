@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- The rule of what leaves and the audit of what is about to: records and bytes come in, verdicts and places come out. It references contracts only, so neither the database nor the network can reach it. -->
+  <!-- Records in, bytes out, and the audit of those bytes. It references contracts only, so neither the database nor the network can reach it. -->
   <ItemGroup>
     <ProjectReference Include="..\Core.Boundary.Contracts\Core.Boundary.Contracts.csproj" />
     <ProjectReference Include="..\Core.Ingestion.Contracts\Core.Ingestion.Contracts.csproj" />

@@ -34,6 +34,13 @@ de trechos por tipo. É com isso que se diagnostica, e é de propósito que não
 texto em log, reproduzir um reconhecimento errado exige reexecutar sobre o material original, cuja
 decifragem é operação auditada.
 
+A versão do modelo tem a forma `nome@versão`, como `modelo-de-exemplo@1.2.0`: um só `@`, letras e
+algarismos sem acento, `.`, `_` e `-` dos dois lados, `+` só depois do `@`, cada lado começando por
+letra ou algarismo, e até 128 caracteres ao todo. O serviço recusa responder com outra forma, o
+núcleo grava o item sem versão quando ela vem fora da forma, e o banco recusa a que não a tem nas
+duas colunas que a guardam (`content.item_text` e `content.sanitization_rerun_item`). É com essa
+forma que o arquivo exportado declara o modelo.
+
 No reprocessamento, o núcleo guarda na memória do processo a resposta do serviço para um lote e
 para uma conversa, até 16 de cada, e a reusa enquanto o processo vive. Quem troca o modelo do
 serviço reinicia o núcleo em seguida, para que o reprocessamento pergunte de novo e grave a versão

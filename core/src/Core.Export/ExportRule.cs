@@ -93,6 +93,7 @@ public static class ExportRule
         {
             Version = standing.Version,
             Items = [.. leaving.Select(item => item.Code)],
+            Undecidable = [.. bound.Where(item => item.LeftOut is not null).Select(item => item.Code).Order(StringComparer.Ordinal)],
             LeftOut = [.. kept.Select(item => item.LeftOut).Concat(Enumerable.Repeat(ExportItem.Stricter, standing.Items.Count - kept.Count)).OfType<string>()
                 .CountBy(reason => reason, StringComparer.Ordinal).OrderBy(reason => reason.Key, StringComparer.Ordinal).Select(reason => new ExportCount(reason.Key, reason.Value))],
             StaleSpans = standing.StaleSpans,

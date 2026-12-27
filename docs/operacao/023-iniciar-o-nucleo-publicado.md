@@ -45,6 +45,10 @@ done
 grep -q 'Now listening on' /tmp/nucleo.log && echo pronto || tail -5 /tmp/nucleo.log
 ```
 
+Se o serviço de linguagem cair depois disso, o núcleo o religa sozinho, em até três tentativas.
+Reinicie o núcleo só quando o registro disser que o serviço "não será mais religado"; os prazos
+estão na [060](060-configuracao-do-nucleo.md).
+
 ## Encerrar
 
 SIGTERM ao PID do núcleo; o `pid` vem de `/tmp/f.sh`, que o primeiro bloco de 022 grava. O núcleo

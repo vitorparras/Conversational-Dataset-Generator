@@ -1,5 +1,6 @@
 """The time the mutants of ``Core.Ingestion`` took, from the logs of runs
-52180410855 and 52151642296: the table `measured_cost` reads."""
+52180410855 and 52151642296: the table `measured_cost` reads. A mutant neither run reached has a
+time estimated from the tests that cover it."""
 
 from __future__ import annotations
 

@@ -23,5 +23,5 @@
   na última (run 47271850234); com 16, as partes levaram de 6,7 a 12,8 min (run 47360605408), e
   depois a 8 levou 19,1 min (run 49150507450) e passou dos 20 min (20,4 min, run 49207111326),
   com o tempo nos testes dos mutantes; com 18, repartidas pelos tokens, a 8 passou dos 20 min
-  (runs 52151642296 e 52180410855); com 21, repartidas pelo tempo medido, a maior prevista leva
-  13,6 min na máquina mediana (decisão 0107).
+  (runs 52151642296 e 52180410855) e a 7 também, no primeiro; com 21, repartidas pelo tempo medido,
+  a maior prevista leva 13,6 min na máquina mediana (decisão 0107).

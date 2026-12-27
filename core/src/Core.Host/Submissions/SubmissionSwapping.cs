@@ -3,14 +3,15 @@ using Core.Ingestion.Deciding;
 using Core.Ingestion.Pseudonymizing;
 using Core.Ingestion.Sanitizing;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Writing;
 using Npgsql;
 
 namespace Core.Host.Submissions;
 
 /// <summary>
 /// The pseudonymization of the items of a submission (issue 102, F3): the group of each mention is its referent, linked to the author whose group it shares; the conversation is swapped
-/// in one draw (<see cref="SubmissionDraws"/>), and each item is then written with its pseudonymized text, its map and its markers.
-/// A swap that fails is told by the batch, the step, the position of the first item not written and the type of the failure, never by its message nor by the text.
+/// in one draw (<see cref="SubmissionDraws"/>), and the items are then written in groups, each with its pseudonymized text, its map and its markers.
+/// A swap that fails is told by the batch, the step, the position of the item it failed at and the type of the failure, never by its message nor by the text.
 /// </summary>
 internal static class SubmissionSwapping
 {
@@ -20,8 +21,11 @@ internal static class SubmissionSwapping
     /// <summary>The step of the swap that writes each pseudonymized item.</summary>
     internal const string WriteStep = "pseudonym_write";
 
+    /// <summary>How many items are written in one transaction: enough to spare most of the trips to the database, few enough that the group holds the chain only briefly.</summary>
+    internal const int GroupSize = 25;
+
     /// <summary>Swaps every sanitized text of the material, holds its markers for the batch and writes each unit as a pseudonymized item, in the order of the units; answers them with every text written, original and pseudonymized.</summary>
-    /// <param name="writing">Holds the swap and the writer, and the log that says at which step and before which item the swap failed.</param>
+    /// <param name="writing">Holds the swap and the writer, and the log that says at which step and item the swap failed.</param>
     /// <param name="kept">The domain and the batch, open, what the reader gave and the form it was declared in.</param>
     /// <param name="cleaned">The destinations decided, the position of each unit in the material and what the sanitization left of each unit.</param>
     /// <param name="cancellationToken">Cancels the writing.</param>
@@ -37,27 +41,38 @@ internal static class SubmissionSwapping
         var author = kept.Actor;
         var written = new List<(long Item, ReadUnit Unit)>();
         var texts = new List<string>();
-        var step = DrawStep;
+        var (step, at) = (DrawStep, 0);
         try
         {
             var swapped = await SubmissionDraws.SwappedAsync(
                 intake.Swap, (RequestsOf(kept.Accepted, cleaned), kept.Accepted is Conversation), markers => writer.ReserveMarkersAsync(author, kept.DomainId, kept.BatchId, markers, cancellationToken))
                 .ConfigureAwait(false);
             step = WriteStep;
-            var units = kept.Material.Units.Zip(Accommodating.Of(kept.Material, kept.Form), cleaned.Positions).Zip(cleaned.Texts, swapped);
-            foreach (var ((unit, declared, position), clean, drawn) in units)
+            IEnumerable<((ReadUnit Unit, Accommodation? Declared, int Position) Read, SanitizedText Clean, Pseudonymized Drawn)> units =
+                kept.Material.Units.Zip(Accommodating.Of(kept.Material, kept.Form), cleaned.Positions).Zip(cleaned.Texts, swapped);
+            foreach (var group in units.Chunk(GroupSize))
             {
-                var accommodation = declared is null ? null : new ItemAccommodation(declared.FormCode, declared.Codes);
-                var structure = ItemStructures.Of(kept.Accepted, position, drawn);
-                var text = DecidedItemTexts.Swapped(cleaned.Decided, position, unit.Text, clean, drawn) with { Accommodation = accommodation, Structure = structure };
-                var item = await writer.AddPseudonymizedItemAsync(author, kept.DomainId, kept.BatchId, text, cancellationToken).ConfigureAwait(false);
-                written.Add((item.ItemId ?? throw new InvalidOperationException("A marker the batch held was taken from it."), unit));
-                texts.AddRange([unit.Text, drawn.Text]);
+                var first = written.Count;
+                List<NewItemText> items = [];
+                foreach (var one in group)
+                {
+                    at = first + items.Count;
+                    items.Add(TextOf(kept, cleaned, one));
+                }
+
+                var write = await writer.AddPseudonymizedItemsAsync(author, kept.DomainId, new(kept.BatchId, items) { At = index => at = first + index }, cancellationToken).ConfigureAwait(false);
+                if (write.Taken.Count > 0)
+                {
+                    throw new InvalidOperationException("A marker the batch held was taken from it.");
+                }
+
+                written.AddRange(write.ItemIds.Zip(group, (item, one) => (item, one.Read.Unit)));
+                texts.AddRange(group.SelectMany(one => new[] { one.Read.Unit.Text, one.Drawn.Text }));
             }
         }
         catch (Exception failure) when (failure is InvalidOperationException or ArgumentException or NpgsqlException)
         {
-            writing.Failed(kept.BatchId, step, written.Count, failure);
+            writing.Failed(kept.BatchId, step, at, failure);
             // An occurrence the swap cannot place is a failure of the writing like any other: the batch is rejected, and the message, which may carry the text, stays in the cause.
             if (failure is ArgumentException)
             {
@@ -68,6 +83,16 @@ internal static class SubmissionSwapping
         }
 
         return (written, texts);
+    }
+
+    /// <summary>The texts of the item of a unit, with what it declares it lost and where it stands in the material.</summary>
+    private static NewItemText TextOf(
+        SubmissionStoring.Kept kept, Cleaned cleaned, ((ReadUnit Unit, Accommodation? Declared, int Position) Read, SanitizedText Clean, Pseudonymized Drawn) one)
+    {
+        var (unit, declared, position) = one.Read;
+        var accommodation = declared is null ? null : new ItemAccommodation(declared.FormCode, declared.Codes);
+        var structure = ItemStructures.Of(kept.Accepted, position, one.Drawn);
+        return DecidedItemTexts.Swapped(cleaned.Decided, position, unit.Text, one.Clean, one.Drawn) with { Accommodation = accommodation, Structure = structure };
     }
 
     /// <summary>The request of each unit: its sanitized text, each mention with its referent, and the author of its message.</summary>

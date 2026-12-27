@@ -183,7 +183,10 @@ public sealed partial class ContentWriter
         }
     }
 
-    /// <summary>One attempt of the writing; a refusal because another writing committed first comes back, so that the next attempt sees it and writes everything again after it.</summary>
+    /// <summary>
+    /// One attempt of the writing; a refusal because another writing committed first, or because the two waited for each other, comes back, so that the next attempt sees what the other
+    /// committed and writes everything again after it.
+    /// </summary>
     private async Task<(T? Value, ExceptionDispatchInfo? Refused)> AttemptAsync<T>(
         (ContentActor Writer, int DomainId, IsolationLevel Isolation) on, Func<ContentTransaction, Task<T>> work, CancellationToken cancellationToken)
     {
@@ -191,7 +194,7 @@ public sealed partial class ContentWriter
         {
             return (await InTransactionAsync(on, work, cancellationToken).ConfigureAwait(false), null);
         }
-        catch (PostgresException refused) when (WriteRefusals.Conflicts(refused))
+        catch (PostgresException refused) when (WriteRefusals.Conflicts(refused) || refused.SqlState == PostgresErrorCodes.DeadlockDetected)
         {
             return (default, ExceptionDispatchInfo.Capture(refused));
         }

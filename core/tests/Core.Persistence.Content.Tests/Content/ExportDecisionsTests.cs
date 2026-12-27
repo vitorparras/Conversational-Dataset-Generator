@@ -46,6 +46,34 @@ public sealed class ExportDecisionsTests
         Assert.False((await ReadAsync(world, request)).HoldsFor(Another));
     }
 
+    [DatabaseTheory]
+    [InlineData(null)]
+    [InlineData(ExportCheckOutcome.Changed)]
+    [InlineData(ExportCheckOutcome.Unread)]
+    public async Task RequestTheCheckDoesNotAllowIsOnlyRefused(ExportCheckOutcome? check)
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var (request, act) = await AskedAsync(world, check);
+
+        var approved = await world.ExportDecisions.ApproveAsync(act, request, Digest, Token);
+        var before = await KeptAsync(world);
+        var refused = await world.ExportDecisions.RefuseAsync(act, request, ExportRefusalReason.Other, Token);
+
+        Assert.Equal((CampaignOutcome.CheckForbids, "0|0", CampaignOutcome.Done), (approved.Outcome, before, refused.Outcome));
+        Assert.Equal((check, ExportStanding.Refused), ((await ReadAsync(world, request)).Check, (await ReadAsync(world, request)).Standing));
+    }
+
+    [DatabaseFact]
+    public async Task WhatTheProductionWouldStopAtCanBeApproved()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var (request, act) = await AskedAsync(world, ExportCheckOutcome.Blocked);
+
+        var approved = await world.ExportDecisions.ApproveAsync(act, request, Digest, Token);
+
+        Assert.Equal((CampaignOutcome.Done, true), (approved.Outcome, (await ReadAsync(world, request)).HoldsFor(Digest)));
+    }
+
     [DatabaseFact]
     public async Task ExpiredApprovalDoesNotHold()
     {
@@ -86,6 +114,7 @@ public sealed class ExportDecisionsTests
     {
         await using var world = await ContentWorld.CreateAsync();
         var request = await AskAsync(world);
+        await CheckAsync(world, request);
         var own = new CampaignAct(1, Curator);
 
         var approved = await world.ExportDecisions.ApproveAsync(own, request, Digest, Token);
@@ -160,8 +189,16 @@ public sealed class ExportDecisionsTests
         Assert.Equal(0L, await world.ScalarAsync("SELECT count(*) FROM public.custody_event e WHERE to_jsonb(e)::text LIKE '%zqx-destino%' OR to_jsonb(e)::text LIKE '%zqx-contrato%'"));
     }
 
-    private static async Task<(long Request, CampaignAct Act)> AskedAsync(ContentWorld world) =>
-        (await AskAsync(world), new CampaignAct(1, await ReversalAsks.SecondCuratorAsync(world)));
+    private static async Task<(long Request, CampaignAct Act)> AskedAsync(ContentWorld world, ExportCheckOutcome? check = ExportCheckOutcome.Clear)
+    {
+        var request = await AskAsync(world);
+        if (check is { } ended)
+        {
+            await CheckAsync(world, request, ended);
+        }
+
+        return (request, new CampaignAct(1, await ReversalAsks.SecondCuratorAsync(world)));
+    }
 
     private static async Task<AskedExport> ReadAsync(ContentWorld world, long request) =>
         Assert.IsType<AskedExport>(await world.ExportRequestReader.ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, request, Token));

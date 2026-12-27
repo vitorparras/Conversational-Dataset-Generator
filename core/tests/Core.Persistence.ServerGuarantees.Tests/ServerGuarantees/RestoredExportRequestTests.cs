@@ -1,4 +1,5 @@
 using System.Globalization;
+using Core.Ingestion.Contracts.Residue;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Exporting;
 using Core.Persistence.Tests.Fixtures;
@@ -53,6 +54,8 @@ public sealed class RestoredExportRequestTests
         };
 
         Assert.Equal(CampaignOutcome.Done, (await world.ExportRequests.AskAsync(new CampaignAct(1, 1), draft, TestContext.Current.CancellationToken)).Outcome);
+        var check = new ExportCheck(ExportCheckOutcome.Blocked) { Findings = [new ExportFinding(null, ResidueKind.Document)] };
+        await ExportChecks.CloseAsync(world.DataSource, 1, 1, check, TestContext.Current.CancellationToken);
         var request = Assert.IsType<long>(await FidelityWorld.InSystemScopeAsync(world.DataSource, 1, "SELECT id FROM content.export_request"));
         var second = long.Parse(Assert.Single(await world.OwnerColumnAsync("SELECT id::text FROM public.person WHERE name = 'zqx-curator-2'")), CultureInfo.InvariantCulture);
         Assert.Equal(CampaignOutcome.Done, (await world.ExportDecisions.ApproveAsync(new CampaignAct(1, second), request, draft.Digest, TestContext.Current.CancellationToken)).Outcome);

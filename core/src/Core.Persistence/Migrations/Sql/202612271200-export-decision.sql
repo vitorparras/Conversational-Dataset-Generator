@@ -40,6 +40,13 @@ BEGIN
             USING ERRCODE = 'CE007', CONSTRAINT = 'export_decision_of_another', SCHEMA = TG_TABLE_SCHEMA, TABLE = TG_TABLE_NAME;
     END IF;
 
+    -- What the production would stop at may still be approved; what was not checked, changed or did not open may only be refused.
+    IF NEW.outcome = 'approved' AND EXISTS (
+        SELECT 1 FROM content.export_request r WHERE r.id = NEW.request_id AND (r.check_outcome IN ('clear', 'blocked')) IS NOT TRUE) THEN
+        RAISE EXCEPTION 'an export is approved only after its check, and not when the set changed or was not read'
+            USING ERRCODE = 'CE007', CONSTRAINT = 'export_approval_after_the_check', SCHEMA = TG_TABLE_SCHEMA, TABLE = TG_TABLE_NAME;
+    END IF;
+
     NEW.decided_at := pg_catalog.clock_timestamp();
     NEW.valid_until := CASE NEW.outcome WHEN 'approved' THEN NEW.decided_at + interval '168 hours' END;
     RETURN NEW;

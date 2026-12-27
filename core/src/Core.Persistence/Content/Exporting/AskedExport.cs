@@ -33,6 +33,9 @@ public sealed record AskedExport
     /// <summary>When it was asked for.</summary>
     public required DateTimeOffset RequestedAt { get; init; }
 
+    /// <summary>How its check ended; none while it is still to be checked.</summary>
+    public ExportCheckOutcome? Check { get; init; }
+
     /// <summary>Where it stands.</summary>
     public required ExportStanding Standing { get; init; }
 
@@ -73,6 +76,7 @@ public sealed record AskedExport
             Counts = JsonSerializer.Deserialize<ExportRequestCounts>(row.GetString(5), JsonSerializerOptions.Web)!,
             RequestedBy = row.GetInt64(6),
             RequestedAt = row.GetFieldValue<DateTimeOffset>(7),
+            Check = row.IsDBNull(12) ? null : ExportChecks.OutcomeOf(row.GetString(12)),
             Standing = (row.GetBoolean(11), reason, row.GetBoolean(10)) switch
             {
                 (false, _, _) => ExportStanding.Waiting,

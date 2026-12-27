@@ -75,7 +75,8 @@ quando. Quem recebe e a referência do contrato ficam cifrados e não vão à ca
 muda nem se apaga — ver [exportação](010-modulo-exportacao.md).
 
 A **decisão de exportação** é de um pedido, uma só, de outra pessoa da Curadoria: aprovado ou
-recusado, com o motivo da recusa, quem decidiu e quando. A aprovação vale 7 dias pelo relógio do
+recusado, com o motivo da recusa, quem decidiu e quando. Só se aprova pedido já conferido, e não o
+que mudou ou não pôde ser conferido; recusar cabe sempre. A aprovação vale 7 dias pelo relógio do
 banco e só para o conjunto do pedido. Não muda nem se apaga; recusado ou vencido, faz-se outro
 pedido.
 

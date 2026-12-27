@@ -1,4 +1,5 @@
 using Core.Persistence.Content;
+using Core.Persistence.Content.Exporting;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Tests.Fixtures;
 using Core.Persistence.Tests.Reversal;
@@ -49,6 +50,33 @@ public sealed class ExportDecisionTableTests
         ];
 
         Assert.All(refused, one => Assert.Equal((CustodyStatements.ReversalSqlState, "export_decision_by_the_curation"), (one.SqlState, one.ConstraintName)));
+    }
+
+    [DatabaseTheory]
+    [InlineData(null)]
+    [InlineData(ExportCheckOutcome.Changed)]
+    [InlineData(ExportCheckOutcome.Unread)]
+    public async Task DatabaseRefusesTheApprovalTheCheckDoesNotAllowAndTakesTheRefusal(ExportCheckOutcome? check)
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var row = await RowAsync(world, check);
+
+        var refused = await RefusedAsync(world, ContentActor.Person(row.Person), WithEvent, row);
+        _ = await WriteAsync(world, ContentActor.Person(row.Person), WithEvent, row with { Outcome = "refused", Reason = "wrong_set" });
+
+        Assert.Equal((CustodyStatements.ReversalSqlState, "export_approval_after_the_check"), (refused.SqlState, refused.ConstraintName));
+        Assert.Equal("refused", await world.AsSuperuserInDomainAsync(1, "SELECT outcome FROM content.export_decision"));
+    }
+
+    [DatabaseFact]
+    public async Task DatabaseTakesTheApprovalOfWhatTheProductionWouldStopAt()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var row = await RowAsync(world, ExportCheckOutcome.Blocked);
+
+        _ = await WriteAsync(world, ContentActor.Person(row.Person), WithEvent, row);
+
+        Assert.Equal("approved", await world.AsSuperuserInDomainAsync(1, "SELECT outcome FROM content.export_decision"));
     }
 
     [DatabaseTheory]
@@ -157,10 +185,15 @@ public sealed class ExportDecisionTableTests
             (await world.InDomainAsync(ContentActor.Person(Curator), 1, Rows), await world.InDomainAsync(ContentActor.Person(1), 1, Rows), await world.InDomainAsync(ContentActor.Person(Curator), 2, Rows)));
     }
 
-    // An approval by a second person who curates, that the database takes as it is.
-    private static async Task<Row> RowAsync(ContentWorld world)
+    // An approval by a second person who curates, that the database takes as it is unless the check does not allow it.
+    private static async Task<Row> RowAsync(ContentWorld world, ExportCheckOutcome? check = ExportCheckOutcome.Clear)
     {
         var request = await AskAsync(world);
+        if (check is { } ended)
+        {
+            await CheckAsync(world, request, ended);
+        }
+
         var second = await ReversalAsks.SecondCuratorAsync(world);
         return new Row(request, "approved", "", second, second, "zqx", "zqx");
     }

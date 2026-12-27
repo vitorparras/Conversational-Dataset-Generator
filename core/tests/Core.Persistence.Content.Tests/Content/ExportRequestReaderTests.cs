@@ -26,7 +26,7 @@ public sealed class ExportRequestReaderTests
         var read = Assert.IsType<AskedExport>(await world.ExportRequestReader.ReadAsync(ContentActor.Person(Curator), 1, request, Token));
 
         Assert.Equal((request, "zqx_restrito", true, Digest, Curator), (read.Id, read.Condition, read.LeavesOut, read.Digest, read.RequestedBy));
-        Assert.Equal((ExportStanding.Waiting, null, null, false), (read.Standing, read.Reason, read.ValidUntil, read.HoldsFor(Digest)));
+        Assert.Equal((ExportStanding.Waiting, null, null, null, false), (read.Standing, read.Check, read.Reason, read.ValidUntil, read.HoldsFor(Digest)));
         Assert.Equivalent(Draft(read.Campaign).Counts, read.Counts, strict: true);
         Assert.Equal(0L, await world.ScalarAsync(Events));
     }
@@ -53,6 +53,7 @@ public sealed class ExportRequestReaderTests
         await using var world = await ContentWorld.CreateAsync();
         var request = await AskAsync(world);
         var act = new CampaignAct(1, await ReversalAsks.SecondCuratorAsync(world));
+        await CheckAsync(world, request);
         await world.BreakTheChainAsync();
 
         var parties = await world.ExportRequestReader.PartiesAsync(act, request, Token);

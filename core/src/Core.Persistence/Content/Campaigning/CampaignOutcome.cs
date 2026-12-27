@@ -35,4 +35,7 @@ public enum CampaignOutcome
 
     /// <summary>The request to export was already decided, and nothing was written.</summary>
     AlreadyDecided,
+
+    /// <summary>The request to export is still to be checked, or its check found the set changed or did not read it, and nothing was written: it can only be refused.</summary>
+    CheckForbids,
 }

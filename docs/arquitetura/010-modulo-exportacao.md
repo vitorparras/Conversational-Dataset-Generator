@@ -10,8 +10,8 @@
 > deslocamento das datas do domínio; nenhuma tela chama isso ainda. O pedido é feito na tela da
 > Curadoria (`/exportacoes/nova`) e guardado em `content.export_request`, à espera de outra pessoa.
 > A decisão dela fica em `content.export_decision`: o banco recusa a de quem pediu, a de quem não é
-> da Curadoria e a segunda, e a cadeia de custódia leva as duas pessoas; abrir quem recebe e o
-> contrato também entra na cadeia, sem o valor. Nenhuma tela chama a decisão ainda, e entregar não
+> da Curadoria, a segunda e a aprovação do que a conferência não liberou, e a cadeia de custódia
+> leva as duas pessoas; abrir quem recebe e o contrato também entra na cadeia, sem o valor. Nenhuma tela chama a decisão ainda, e entregar não
 > existe. Ver a [exportação](../roadmap/009-exportacao.md).
 
 A exportação é a única porta de saída, e o que ela produz não volta: ninguém corrige um dataset que

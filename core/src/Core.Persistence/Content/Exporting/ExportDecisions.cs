@@ -22,7 +22,7 @@ public sealed class ExportDecisions
         writing = new CampaignWriting(dataSource, time);
     }
 
-    /// <summary>Approves the request for seven days while the set is still the one asked for, or says why not.</summary>
+    /// <summary>Approves the request for seven days, when its check allows it and the set is still the one asked for, or says why not.</summary>
     /// <param name="act">Who approves, and in which domain.</param>
     /// <param name="requestId">The request.</param>
     /// <param name="digest">The digest of the set as it is now, selected again for this approval.</param>
@@ -76,7 +76,8 @@ public sealed class ExportDecisions
         null => CampaignOutcome.RequestUnknown,
         _ when asked.RequestedBy == person => CampaignOutcome.OwnRequest,
         { Standing: not ExportStanding.Waiting } => CampaignOutcome.AlreadyDecided,
-        _ when digest is not null && !string.Equals(asked.Digest, digest, StringComparison.Ordinal) => CampaignOutcome.Changed,
-        _ => null,
+        _ when digest is null => null,
+        { Check: not (ExportCheckOutcome.Clear or ExportCheckOutcome.Blocked) } => CampaignOutcome.CheckForbids,
+        _ => string.Equals(asked.Digest, digest, StringComparison.Ordinal) ? null : CampaignOutcome.Changed,
     };
 }

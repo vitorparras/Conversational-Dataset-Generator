@@ -21,16 +21,21 @@ public static class ExportReading
         var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Of(SystemWork.Assignment), domainId, IsolationLevel.RepeatableRead, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
-            var scope = transaction.AsCustodyScope();
-            Bound[] of = [new("campaign", NpgsqlDbType.Bigint, campaign)];
-            var found = await RowsAsync(
-                scope,
-                ContentQueries.ReadExportCampaign,
-                of,
-                row => new ExportFacts(row.GetString(0), row.GetString(1), row.GetInt32(2), row.GetInt32(3)) { Versions = [], Items = [] },
-                cancellationToken).ConfigureAwait(false);
-            return found is [var facts] ? await WholeAsync(scope, facts, campaign, of, cancellationToken).ConfigureAwait(false) : null;
+            return await InScopeAsync(transaction.AsCustodyScope(), campaign, cancellationToken).ConfigureAwait(false);
         }
+    }
+
+    /// <summary>The same, in a transaction already open by the system, for who reads more at the same moment.</summary>
+    internal static async Task<ExportFacts?> InScopeAsync(CustodyScope scope, long campaign, CancellationToken cancellationToken)
+    {
+        Bound[] of = [new("campaign", NpgsqlDbType.Bigint, campaign)];
+        var found = await RowsAsync(
+            scope,
+            ContentQueries.ReadExportCampaign,
+            of,
+            row => new ExportFacts(row.GetString(0), row.GetString(1), row.GetInt32(2), row.GetInt32(3)) { Versions = [], Items = [] },
+            cancellationToken).ConfigureAwait(false);
+        return found is [var facts] ? await WholeAsync(scope, facts, campaign, of, cancellationToken).ConfigureAwait(false) : null;
     }
 
     private static async Task<ExportFacts> WholeAsync(CustodyScope scope, ExportFacts facts, long campaign, Bound[] of, CancellationToken cancellationToken)
@@ -64,6 +69,6 @@ public static class ExportReading
         Labels = LinesOf(row, 7),
     };
 
-    private static string[] LinesOf(NpgsqlDataReader row, int column) =>
+    internal static string[] LinesOf(NpgsqlDataReader row, int column) =>
         row.IsDBNull(column) ? [] : [.. row.GetString(column).Split('\n', StringSplitOptions.RemoveEmptyEntries).Distinct(StringComparer.Ordinal)];
 }

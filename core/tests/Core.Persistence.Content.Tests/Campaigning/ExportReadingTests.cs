@@ -267,7 +267,7 @@ public sealed class ExportReadingTests
         var campaign = await ReadyAsync(ready);
 
         var before = await SelectedAsync(ready, campaign);
-        await GiveTheTextAsync(ready);
+        await ExportGathered.GiveTheTextAsync(ready.World);
         var after = await SelectedAsync(ready, campaign);
 
         var refusal = Assert.Single(before.Refusals);
@@ -280,15 +280,9 @@ public sealed class ExportReadingTests
     private static async Task<MeasurementCase> CreateAsync()
     {
         var ready = await MeasurementCase.CreateAsync();
-        await GiveTheTextAsync(ready);
+        await ExportGathered.GiveTheTextAsync(ready.World);
         return ready;
     }
-
-    /// <summary>Keeps a text for the version, with the digest that proves it: the one seeded is of no text, and the database refuses another in its place to everyone but the superuser.</summary>
-    private static async Task GiveTheTextAsync(MeasurementCase ready) => _ = await ready.World.Content.AsSuperuserAsync(
-        "ALTER TABLE content.taxonomy_version DISABLE TRIGGER ALL; "
-        + "UPDATE content.taxonomy_version SET document = '{}', digest = encode(sha256(convert_to('{}', 'UTF8')), 'hex'); "
-        + "ALTER TABLE content.taxonomy_version ENABLE TRIGGER ALL");
 
     private static async Task<long> ReadyAsync(MeasurementCase ready)
     {

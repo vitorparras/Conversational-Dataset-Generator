@@ -28,6 +28,7 @@ sem conversa entra na ordem pelo próprio código.
 | **arbitragens.jsonl** | O que uma terceira pessoa decidiu onde duas leituras divergiram | código |
 | **fora.jsonl** | As leituras dos itens não decidíveis, sem o texto ([0103](../decisoes/0103-nao-decidivel-sai-so-pelas-leituras.md)) | código, pessoa, passagem |
 | **campanha.json** | O que se declarou antes de anotar, e os sorteios | itens e pessoas pelo código |
+| **medidas.json** | A concordância, calculada só com os outros arquivos ([0105](../decisoes/0105-medidas-do-conjunto-exportado.md)) | nome, contagem, de quê |
 | **taxonomia.json** | A versão inteira da taxonomia, com a definição e os exemplos de cada categoria | a do arquivo dela |
 
 ## Os itens
@@ -56,6 +57,8 @@ sem conversa entra na ordem pelo próprio código.
   uma sugestão da ferramenta antes de decidir.
 - **categorias:** em ordem alfabética, que não diz importância. Quem diz é **principal**. As
   **dimensoes**, cada uma com **eixo** e **valor**, não competem com as categorias.
+- **principal_por_empate:** verdadeiro quando a principal veio de um empate, e não da escolha da
+  pessoa.
 - **motivo_de_nao_decidir:** o identificador do motivo, que a taxonomia explica.
 - **apoio:** os trechos em que a leitura se apoia: o **codigo** do item, o **inicio** e o **fim**,
   em pontos de código Unicode, com o fim fora do trecho. **apoio_no_todo** diz que ela se apoia no
@@ -100,15 +103,16 @@ As **regras** são as declaradas antes da primeira leitura:
 
 Em **pessoas**, **codigo** é o de cada uma e **saiu** diz se ela deixou a campanha. Em **itens**,
 cada **codigo** sorteado traz **ja_lido_por**, com quem já o tinha lido, e **conteudo_repetido**,
-verdadeiro quando outro item da campanha tem o mesmo conteúdo. O outro pode ter ficado fora: então
-**repete** é nulo, e o par não aparece no conjunto.
+verdadeiro quando outro item da campanha tem o mesmo conteúdo. O outro pode ter ficado fora ou ser
+não decidível: então **repete** é nulo, e o par não aparece no conjunto.
 
 Os **sorteios** vêm na ordem em que aconteceram, e cada um tem a **semente**, o **tipo**,
 **refaz_so_com_o_arquivo** e, quando este é falso, o **motivo**:
 
 - **inicial:** refaz-se só com o arquivo quando não falta item sorteado e **pelo_codigo** é
   verdadeiro. Se **pelo_codigo** for falso, a campanha foi sorteada por um número que não sai
-  ([0100](../decisoes/0100-codigo-sorteado-por-item.md)).
+  ([0100](../decisoes/0100-codigo-sorteado-por-item.md)). A conta está na
+  [008](../arquitetura/008-modulo-anotacao.md).
 - **nova_divisao:** nunca se refaz só com o arquivo, porque ela parte das leituras que restavam
   naquele momento, que ele não traz. O inicial continua a se conferir.
 
@@ -122,6 +126,43 @@ uso não aparecem. Dos **itens_sorteados**, **itens_que_faltam** diz quantos sã
 É o arquivo que a instalação carregou ([064](064-arquivo-da-taxonomia.md)), com as chaves dele. O
 exemplo que apareceu no material não sai: a categoria fica com as listas de exemplos vazias, e
 **exemplos_retirados** diz a **categoria** e quantos **exemplos** ela tinha.
+
+## As medidas
+
+Em **medidas.json**, **como** diz de onde os números vêm, **medidas** traz cada um e
+**nao_publicadas** nomeia os que os arquivos não sustentam, com **nome**, **de**, **contagem** e
+**motivo**. Toda medida tem as mesmas chaves:
+
+| Chave | O que diz |
+|---|---|
+| **nome** e **de** | Qual é, e os códigos da categoria, da dimensão ou das pessoas; vazio se é do conjunto todo |
+| **contagem** | **uma_vez**: entre os itens de mesmo conteúdo, conta o de menor código entre os lidos por mais de uma pessoa. **todas**: cada item conta. **sem_repetidas**: item de **conteudo_repetido** não entra |
+| **dominio**, **taxonomia** e **unidade** | A que domínio e versão ela se refere; a unidade é sempre o item |
+| **funcao** | O crédito de um par de leituras: **igualdade**, um ou zero; **jaccard**, as categorias em comum sobre as das duas juntas; nula quando só se conta |
+| **valor**, **numerador** e **denominador** | O número, com até seis casas e a metade arredondada para longe do zero. O **valor** é nulo quando não há o que comparar ou o acaso já explica tudo; o **numerador**, quando ela não é uma divisão de contagens |
+| **denominador_de** | O que o denominador conta: itens, leituras ou leituras com a categoria |
+| **itens** e **pessoas_por_item** | Quantos itens entraram, e quantos deles tiveram cada número de pessoas |
+| **fora** e **detalhe** | O que não entrou nela, por motivo, e o que o número sozinho esconderia |
+
+Entre pessoas, entram as leituras de **anotacoes.jsonl** e **fora.jsonl** com **independente**
+verdadeiro e **alvo** item. Um item se mede quando tem ao menos duas e todas decidiram. O crédito
+de um item é a média dos pares de leituras dele.
+
+| Medida | Conta |
+|---|---|
+| **itens_medidos** | Itens medidos sobre itens lidos. Em **fora**, os de uma leitura só, os sem decisão, os de outra ocorrência do conteúdo e as leituras da conversa inteira |
+| **concordancia_total** e **concordancia_parcial** | Média do crédito dos itens, por igualdade do conjunto de categorias e por jaccard |
+| **concordancia_principal** | Média da igualdade da principal, só nos pares com o mesmo **principal_por_empate** |
+| **concordancia_por_dimensao** | Média da igualdade do valor, nos itens em que todas as leituras têm um |
+| **alfa_uniforme** e **alfa_de_sobreposicao** | Um menos a discordância observada sobre a do acaso. A observada é a média de um menos o crédito do item, com peso igual às leituras dele. A do acaso é a média de um menos o crédito entre todos os pares de leituras medidas. A função é a igualdade no primeiro e jaccard no segundo |
+| **kappa_por_par** | Nos itens que duas pessoas leram, com o mesmo **principal_por_empate**: a concordância observada da principal menos a do acaso, sobre um menos a do acaso. A do acaso soma, por categoria, o produto das proporções de uso das duas |
+| **concordancia_por_categoria** e **concordancia_por_pessoa_e_categoria** | Para cada leitura com a categoria, a parte das outras leituras do item que também a tem; a média delas |
+| **troca_de_principal** | Itens em que uma pessoa pôs uma categoria como principal e outra pôs a segunda, sobre os itens de **concordancia_principal** |
+| **consigo_total**, **consigo_parcial** e **consigo_principal** | As mesmas três, entre a primeira leitura de uma pessoa e a **segunda_passagem** dela |
+| **segunda_leitura_que_faltou** | Dos itens que o sorteio inicial mandou voltar para a pessoa, quantos não têm **segunda_passagem**. Só sai quando o sorteio se refaz |
+
+Quando um item de **fora.jsonl** tem **conteudo_repetido**, os arquivos não dizem de qual item é o
+conteúdo. A medida de contagem **uma_vez** que mudaria com isso vai para **nao_publicadas**.
 
 ## O manifesto
 
@@ -137,6 +178,7 @@ exemplo que apareceu no material não sai: a categoria fica com as listas de exe
 | **condicao_de_uso** | A mais restrita entre as dos itens que saem, inteiros ou só pelas leituras |
 | **fora** | Quantos **itens** ficaram fora, por **motivo** |
 | **anotacoes_de_trecho_fora** | Quantas anotações de trecho não saem |
+| **medidas_nao_publicadas** | A lista **nao_publicadas** de **medidas.json** |
 | **resumo** | O **algoritmo**, o **valor**, sobre o que foi **calculado_sobre**, o que **cobre** e **nao_cobre**, e **como_conferir** |
 | **varia_por_entrega** | As chaves que mudam entre duas entregas do mesmo recorte |
 | **marca** | O que distingue esta entrega |

@@ -23,10 +23,11 @@ internal static class DatasetCase
 
     internal static readonly DateTimeOffset Start = new(2031, 3, 4, 8, 0, 0, TimeSpan.Zero);
 
-    internal static readonly DatasetReading Reading = new() { Item = "ZQX9", Person = PersonA, Categories = ["zqx-cat-b", "zqx-cat-a"], Principal = "zqx-cat-b", AxisValues = ["zqx-eixo/alto"] };
+    internal static readonly DatasetReading Reading = new() { Item = "ZQX9", Person = PersonA, Categories = ["zqx-cat-b", "zqx-cat-a"], Principal = "zqx-cat-b", IsPrincipalDerived = false, AxisValues = ["zqx-eixo/alto"] };
 
     internal static readonly DatasetContent Content = new()
     {
+        Domain = "zqx-dominio",
         Selection = new ExportSelection
         {
             Version = "ensaio-1",
@@ -47,10 +48,10 @@ internal static class DatasetCase
         [
             Reading,
             Reading with { Person = PersonB, Categories = ["zqx-cat-a"], Principal = "zqx-cat-a", AxisValues = [] },
-            new() { Conversation = FirstConversation, Person = PersonB, Categories = ["zqx-cat-a"], Principal = "zqx-cat-a", Support = [new("ZQX9", 0, 4), new(Emptied, 1, 2)] },
+            new() { Conversation = FirstConversation, Person = PersonB, Categories = ["zqx-cat-a"], Principal = "zqx-cat-a", IsPrincipalDerived = false, Support = [new("ZQX9", 0, 4), new(Emptied, 1, 2)] },
             Reading with { Item = "ZQX2", Scope = new DatasetScope("ZQX2", Emptied, true, 3) },
-            new() { Item = Undecidable, Person = PersonB, UndecidedReason = "zqx-motivo" },
-            new() { Item = Undecidable, Person = PersonA, Categories = ["zqx-cat-a"], Principal = "zqx-cat-a" },
+            new() { Item = Undecidable, Person = PersonB, IsPrincipalDerived = false, UndecidedReason = "zqx-motivo" },
+            new() { Item = Undecidable, Person = PersonA, Categories = ["zqx-cat-a"], Principal = "zqx-cat-a", IsPrincipalDerived = false },
             Reading with { Item = Emptied },
             Reading with { Item = Stricter },
         ],
@@ -65,7 +66,7 @@ internal static class DatasetCase
             Rules = new DatasetRules
             {
                 Form = "conversation",
-                PairPercent = 81,
+                PairPercent = 71,
                 RepeatPercent = 12,
                 RepeatDays = 14,
                 FloorPercent = 5,
@@ -78,7 +79,7 @@ internal static class DatasetCase
             Seed = "5eed00",
             IsDrawnByCode = true,
             People = [new(PersonB, HasLeft: true), new(PersonA, HasLeft: false)],
-            Drawn = [new("ZQX9", [PersonB, PersonA], true), Drawn("ZQX8"), Drawn(Undecidable), Drawn(Emptied), Drawn(Stricter), Drawn("ZQX2")],
+            Drawn = [new("ZQX9", [PersonB, PersonA], true), Drawn("ZQX8"), Drawn(Undecidable), Drawn(Emptied), Drawn(Stricter), new("ZQX2", [], true)],
         },
         Taxonomy = new DatasetTaxonomy(
             """
@@ -86,7 +87,7 @@ internal static class DatasetCase
               "categories": [
                 {"id": "zqx-cat-a", "label": "ROTULO_A", "definition": "DEFINIÇÃO_A", "includes": ["EXEMPLO_1"], "excludes": ["EXEMPLO_2", "EXEMPLO_3"], "parent": null, "key": "1"},
                 {"id": "zqx-cat-b", "label": "ROTULO_B", "definition": "DEFINICAO_B", "includes": ["EXEMPLO_4"], "excludes": [], "parent": null, "key": "2"}],
-              "axes": [], "undecided_reasons": [{"id": "zqx-motivo", "label": "ROTULO_MOTIVO"}] }
+              "axes": [{"id": "zqx-eixo", "label": "ROTULO_EIXO", "values": [{"id": "alto", "label": "ROTULO_VALOR"}]}], "undecided_reasons": [{"id": "zqx-motivo", "label": "ROTULO_MOTIVO"}] }
             """,
             ["zqx-cat-a"]),
         ShiftDays = Days,
@@ -94,7 +95,6 @@ internal static class DatasetCase
 
     internal static readonly DatasetCut Cut = new()
     {
-        Domain = "zqx-dominio",
         CoreVersion = "9.9.9",
         Request = new ExportRequest("zqx_media", LeavesOut: true),
         Conditions = ["zqx_restrita", "zqx_media", "zqx_aberta"],

@@ -8,7 +8,7 @@ namespace Core.Agreement;
 public static class MeasurementText
 {
     /// <summary>The decimal places every value is kept with; a half goes away from zero.</summary>
-    public const int Places = 6;
+    public const int Places = Fraction.Places;
 
     private static readonly JsonSerializerOptions Options = new()
     {
@@ -24,17 +24,9 @@ public static class MeasurementText
 
     private sealed class RoundedFraction : JsonConverter<Fraction>
     {
-        private static readonly BigInteger Scale = BigInteger.Pow(10, Places);
-
         public override Fraction Read(ref Utf8JsonReader reader, Type typeToConvert, JsonSerializerOptions options) =>
-            Fraction.Of(new BigInteger(reader.GetDecimal() * (decimal)Scale), Scale);
+            Fraction.Of(new BigInteger(reader.GetDecimal() * (decimal)Fraction.Scale), Fraction.Scale);
 
-        public override void Write(Utf8JsonWriter writer, Fraction value, JsonSerializerOptions options) => writer.WriteNumberValue(Rounded(value));
-
-        private static decimal Rounded(Fraction value)
-        {
-            var units = ((BigInteger.Abs(value.Numerator) * Scale * 2) + value.Denominator) / (value.Denominator * 2);
-            return (decimal)units / (decimal)Scale * value.Numerator.Sign;
-        }
+        public override void Write(Utf8JsonWriter writer, Fraction value, JsonSerializerOptions options) => writer.WriteNumberValue(value.Rounded());
     }
 }

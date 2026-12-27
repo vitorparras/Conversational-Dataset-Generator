@@ -1,9 +1,8 @@
 namespace Core.Export.Writing;
 
-/// <summary>What was asked of which domain, and what wrote it.</summary>
+/// <summary>What was asked, and what wrote it.</summary>
 public sealed record DatasetCut
 {
-    public required string Domain { get; init; }
     public required string CoreVersion { get; init; }
     public required ExportRequest Request { get; init; }
 

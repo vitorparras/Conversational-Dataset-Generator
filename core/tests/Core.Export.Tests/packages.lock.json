@@ -330,6 +330,9 @@
           "xunit.v3.runner.common": "[4.0.4]"
         }
       },
+      "core.agreement": {
+        "type": "Project"
+      },
       "core.boundary": {
         "type": "Project",
         "dependencies": {
@@ -345,6 +348,7 @@
       "core.export": {
         "type": "Project",
         "dependencies": {
+          "Core.Agreement": "[0.1.0, )",
           "Core.Boundary.Contracts": "[0.1.0, )",
           "Core.Ingestion.Contracts": "[0.1.0, )"
         }

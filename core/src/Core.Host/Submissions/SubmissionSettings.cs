@@ -16,6 +16,7 @@ namespace Core.Host.Submissions;
 /// <param name="Replication">The criterion of the replicated content the configuration gave.</param>
 /// <param name="Recognizer">The recognizer at the boundary that analyses every text before an item is written.</param>
 /// <param name="Codebooks">The taxonomies the start loaded, whose examples are looked for in the material.</param>
+/// <param name="Running">The list of the submissions this process is taking in.</param>
 internal sealed record SubmissionSettings(
     IngestionBatches Batches, OriginConditions Conditions, long MaxBytes, IReadOnlySet<string> Registered, IReadOnlySet<string> Revoked, ReplicationRule Replication,
-    IRecognizer Recognizer, TaxonomiesInForce Codebooks);
+    IRecognizer Recognizer, TaxonomiesInForce Codebooks, RunningSubmissions Running);

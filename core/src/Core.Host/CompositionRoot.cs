@@ -245,7 +245,7 @@ internal static class CompositionRoot
             sealing is null ? null : new ContentWriter(source, sealing),
             sealing is null ? null : new ReplicationMarking(new ReplicationStore(source), DerivationOf(reading), settings.Replication, new TextBoundaries()),
             settings.Recognizer, new Sanitizer(StepsOf(), new TextBoundaries()), SwapOf(),
-            sealing is null ? null : CodebookParts.WithholdingOf(source, sealing, settings.Codebooks));
+            sealing is null ? null : CodebookParts.WithholdingOf(source, sealing, settings.Codebooks), settings.Running);
     }
 
     /// <summary>The links of reset over the database, which last the lifetime the installation declares.</summary>
@@ -300,6 +300,7 @@ internal static class CompositionRoot
             .AddSingleton(SubmissionParts.RegisterOf)
             .AddSingleton(SubmissionParts.CountsOf)
             .AddSingleton(provider => SubmissionParts.BatchesOf(provider, loaded.Values))
+            .AddSingleton<RunningSubmissions>()
             .AddSingleton(provider => SubmissionParts.ServicesOf(provider, loaded.Values))
             .AddSingleton(provider => SampleReviewParts.DeskOf(provider, loaded.Values))
             .AddSingleton(provider => ProgressDesk.Of(provider, loaded.Values))

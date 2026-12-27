@@ -139,13 +139,15 @@ internal sealed class SubmissionService
             return new SubmissionOutcome { Kind = SubmissionKind.NotRecorded, Failure = BatchOutcome.DomainUnknown };
         }
 
+        using var run = intake.Running.Start();
         var opened = await batches.OpenAsync(opening with { RejectedFor = reason?.Code }, cancellationToken).ConfigureAwait(false);
         if (Unrecorded(opened, reason is not null) is { } unrecorded)
         {
             return unrecorded;
         }
 
-        var kept = new Opened(received, opened.BatchId!.Value, warning, opening.Origin!.State);
+        run.Opened(opened.BatchId!.Value);
+        var kept = new Opened(received, opened.BatchId.Value, warning, opening.Origin!.State);
         return reason is null ? await StoringAsync(request, kept, judged, cancellationToken).ConfigureAwait(false) : Turned(kept, reason);
     }
 

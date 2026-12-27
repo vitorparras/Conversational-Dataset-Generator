@@ -151,12 +151,34 @@ public sealed class SubmissionPartsTests
         Assert.Equal(2, source.Reads);
     }
 
-    private static ServiceProvider Hosted(ServiceProvider startup) =>
+    [DatabaseFact]
+    public async Task TheServiceTellsTheListTheScreensReadWhichBatchItIsWriting()
+    {
+        await using var world = await SubmissionWorld.CreateAsync();
+        await using var startup = new ServiceCollection().AddSingleton(world.DataSource).AddSingleton<IMasterKeySource>(new FixedKeySource(present: true)).BuildServiceProvider();
+        var held = new WaitingRecognizer();
+        await using var host = Hosted(startup, held);
+        using var loaded = await host.GetRequiredService<SubmissionServiceHolder>().GetAsync(TestContext.Current.CancellationToken);
+        var running = host.GetRequiredService<RunningSubmissions>();
+
+        var submitting = loaded!.Service.SubmitAsync(SubmissionWorld.Request(), TestContext.Current.CancellationToken);
+        await held.Asked.WaitAsync(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
+        var entry = new BatchEntry { Id = 1, DomainId = 1, State = BatchState.Open, SubmittedBy = 1, SubmittedAt = DateTimeOffset.UnixEpoch, Unfinished = true };
+        var during = (running.Look().Of(entry), running.Look().Of(entry with { Id = 2 }));
+        held.Release();
+        var outcome = await submitting;
+
+        Assert.Equal((SubmissionStanding.Recording, SubmissionStanding.Interrupted), during);
+        Assert.Equal((SubmissionKind.Done, (long?)1, SubmissionStanding.Interrupted), (outcome.Kind, outcome.Batch, running.Look().Of(entry)));
+    }
+
+    private static ServiceProvider Hosted(ServiceProvider startup, IRecognizer? recognizer = null) =>
         new ServiceCollection()
             .AddSingleton(startup)
             .AddLogging()
-            .AddSingleton<IRecognizer>(AnsweringRecognizer.Finding())
+            .AddSingleton(recognizer ?? AnsweringRecognizer.Finding())
             .AddSingleton(provider => SubmissionParts.BatchesOf(provider, Values))
+            .AddSingleton<RunningSubmissions>()
             .AddSingleton(SubmissionParts.RegisterOf)
             .AddSingleton(provider => SubmissionParts.ServicesOf(provider, Values))
             .BuildServiceProvider();

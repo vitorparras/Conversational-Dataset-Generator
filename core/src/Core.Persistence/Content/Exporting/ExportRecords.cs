@@ -54,7 +54,7 @@ internal static class ExportRecords
                 row => new GatheredDrawnItem(codes[row.GetInt64(0)], row.GetFieldValue<string[]>(1), row.GetBoolean(2)),
                 cancellationToken).ConfigureAwait(false),
             Withheld = await RowsAsync(
-                scope, ContentQueries.ReadCategoriesWithheld, [new("version", NpgsqlDbType.Text, version)], row => row.GetString(0), cancellationToken).ConfigureAwait(false),
+                scope, ContentQueries.ReadCategoriesWithheld, [new("version", NpgsqlDbType.Text, version)], row => row.GetString(0), cancellationToken).ConfigureAwait(false)
         };
     }
 

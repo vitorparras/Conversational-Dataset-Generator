@@ -64,6 +64,21 @@ public sealed class ServerAuditLogTests : IDisposable
         Assert.Equal(free, entry.TextFree);
     }
 
+    [Theory]
+    [InlineData("PREPARE", "PREPARE reading AS {1}; {0}")]
+    [InlineData("two statements", "{0}; {1}; {0}")]
+    public async Task ReadThatOpensATextAmongOthersThatDoNotIsNotMarkedAsFreeOfText(string form, string shape)
+    {
+        var statement = shape
+            .Replace("{0}", ContentQueries.All[nameof(ContentQueries.ReadExportStructure)], StringComparison.Ordinal)
+            .Replace("{1}", ContentQueries.All[nameof(ContentQueries.ReadRawText)], StringComparison.Ordinal);
+        _ = folder.Write("postgresql-a.csv", Noon, ServerLogFolder.AuditLine(Noon, "app", "SELECT", "content.item_text", statement));
+
+        var entry = Assert.Single(await ReadAsync(Noon, Noon.AddHours(1)));
+
+        Assert.False(entry.TextFree, form);
+    }
+
     [Fact]
     public async Task LineThatEndsBeforeTheStatementIsNotMarkedAsFreeOfText()
     {

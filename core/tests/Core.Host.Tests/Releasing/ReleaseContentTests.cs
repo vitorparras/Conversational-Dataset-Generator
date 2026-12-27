@@ -98,7 +98,17 @@ public sealed class ReleaseContentTests
         var content = ReleaseContent.Of(Gathered([Item with { Form = "comment" }], []), Selection, 0, "zqx-base");
 
         var comment = Assert.Single(content.Items);
-        Assert.Equal((null, null, null), (comment.Conversation, comment.Position, comment.RepliesTo));
+        Assert.Equal((null, null, null, null), (comment.Conversation, comment.Position, comment.RepliesTo, comment.SaidAt));
+    }
+
+    [Fact]
+    public void DocumentKeepsItsPlaceAndTellsNoMoment()
+    {
+        var content = ReleaseContent.Of(Gathered([Item with { Form = "document" }], []), Selection, 0, "zqx-base");
+
+        var document = Assert.Single(content.Items);
+        Assert.NotNull(Item.SaidAt);
+        Assert.Equal((Item.Position, null), (document.Position, document.SaidAt));
     }
 
     [Fact]

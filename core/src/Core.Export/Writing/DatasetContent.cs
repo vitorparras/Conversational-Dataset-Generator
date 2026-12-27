@@ -15,14 +15,17 @@ public sealed record DatasetContent
     public required DatasetTaxonomy Taxonomy { get; init; }
 
     /// <summary>The spans of support a new text left behind, which no reading brings.</summary>
-    public int StaleSupports { get; init; }
+    public required int StaleSupports { get; init; }
 
     /// <summary>The readings of a whole material of which nothing leaves, which are not among the ones given.</summary>
-    public int WholeReadingsLeftOut { get; init; }
+    public required int WholeReadingsLeftOut { get; init; }
 
     /// <summary>The legal basis the installation declares, in one line, printed in the sheet as it comes.</summary>
     public required string LegalBasis { get; init; }
 
     /// <summary>The whole days every moment is moved by, which no file says.</summary>
     public required int ShiftDays { get; init; }
+
+    /// <summary>What a log may show: neither the shift nor any text.</summary>
+    public override string ToString() => $"DatasetContent {{ Domain = {Domain}, Items = {Items.Count}, Readings = {Readings.Count} }}";
 }

@@ -90,6 +90,8 @@ internal static class DatasetCase
               "axes": [{"id": "zqx-eixo", "label": "ROTULO_EIXO", "values": [{"id": "alto", "label": "ROTULO_VALOR"}]}], "undecided_reasons": [{"id": "zqx-motivo", "label": "ROTULO_MOTIVO"}] }
             """,
             ["zqx-cat-a"]),
+        StaleSupports = 0,
+        WholeReadingsLeftOut = 0,
         LegalBasis = "zqx-base (art. 0)",
         ShiftDays = Days,
     };

@@ -34,7 +34,7 @@ internal sealed class ReleaseSelections
         ask.Domain,
         async (shift, days, content) => content is not null && days is { } moved
             ? await ReleaseGathering.OfAsync(
-                CompositionRoot.ExportReaderOf(source, content),
+                CompositionRoot.ReleaseReaderOf(source, content),
                 ask,
                 facts => SelectionOf(facts, shift, ask.Request),
                 (gathered, selection) => ReleaseContent.Of(gathered, selection, moved, terms.LegalBasis),

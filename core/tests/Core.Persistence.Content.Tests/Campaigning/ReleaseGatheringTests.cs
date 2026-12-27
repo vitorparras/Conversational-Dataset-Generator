@@ -1,7 +1,4 @@
-using System.Globalization;
 using Core.Export;
-using Core.Ingestion.Contracts.Dating;
-using Core.Persistence.Content;
 using Core.Persistence.Content.Measuring;
 using Core.Persistence.Content.Opinions;
 using Core.Persistence.Tests.Fixtures;
@@ -73,56 +70,4 @@ public sealed class ReleaseGatheringTests
         Assert.Equal(first.OrderBy(file => file.Key, StringComparer.Ordinal), second.OrderBy(file => file.Key, StringComparer.Ordinal));
         Assert.Equal("8", await ready.World.Content.ScalarAsync(TextsRead));
     }
-
-    [DatabaseFact]
-    public async Task TwoExportsMoveTheSameMomentAlike()
-    {
-        await using var ready = await ReleaseCase.CreateAsync();
-        await SayAsync(ready);
-        var campaign = await ReleaseCase.ReadyAsync(ready);
-        var shifts = ready.World.Content.DateShifts;
-        _ = await shifts.EstablishAsync(ContentActor.Of(SystemWork.Taxonomy), 1, Token);
-
-        var moved = new List<IReadOnlyList<string?>>();
-        foreach (var _ in Enumerable.Range(0, 2))
-        {
-            var shift = (await shifts.ReadAsync(ContentActor.Of(SystemWork.Assignment), 1, Token))?.Shift;
-            moved.Add(MomentsOf(await ReleaseCase.FilesAsync(ready, campaign, Assert.IsType<DateShift>(shift).Days)));
-        }
-
-        Assert.Equal(4, moved[0].Count);
-        Assert.DoesNotContain(null, moved[0]);
-        Assert.Equal(moved[0], moved[1]);
-    }
-
-    [DatabaseFact]
-    public async Task NoMomentLeavesUnmoved()
-    {
-        await using var ready = await ReleaseCase.CreateAsync();
-        var said = await SayAsync(ready);
-        var campaign = await ReleaseCase.ReadyAsync(ready);
-
-        var files = await ReleaseCase.FilesAsync(ready, campaign);
-
-        var expected = said.Select(moment => moment.AddDays(ReleaseCase.Days).ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture));
-        Assert.Equal(expected, MomentsOf(files).Order(StringComparer.Ordinal));
-        Assert.All(files.Values, text => Assert.All(said, moment => Assert.DoesNotContain(moment.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), text, StringComparison.Ordinal)));
-    }
-
-    /// <summary>Gives each item of the case a moment, a day after the one before, which only the superuser can with the guards of the table set aside.</summary>
-    private static async Task<IReadOnlyList<DateTimeOffset>> SayAsync(MeasurementCase ready)
-    {
-        DateTimeOffset[] said = [.. ready.Items.Select((_, index) => new DateTimeOffset(2026, 1, 2 + index, 3, 4, 5, TimeSpan.Zero))];
-        foreach (var (item, moment) in ready.Items.Zip(said))
-        {
-            _ = await ready.World.Content.AsSuperuserAsync(
-                "ALTER TABLE content.item_text DISABLE TRIGGER USER; UPDATE content.item_text SET position = 0, said_at = @said WHERE id = @item; ALTER TABLE content.item_text ENABLE TRIGGER USER",
-                ("said", moment),
-                ("item", item));
-        }
-
-        return said;
-    }
-
-    private static IReadOnlyList<string?> MomentsOf(IReadOnlyDictionary<string, string> files) => [.. ReleaseCase.LinesOf(files, "itens.jsonl").Select(line => (string?)line["instante"])];
 }

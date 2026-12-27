@@ -48,7 +48,8 @@ sem conversa entra na ordem pelo próprio código.
   falta é de item que ficou fora. Comentário traz os dois nulos.
 - **autor:** o marcador de quem escreveu a mensagem, nunca o nome. **texto:** o texto sanitizado.
 - **instante:** deslocado ([0102](../decisoes/0102-so-saem-instantes-das-mensagens.md)). Os
-  intervalos e a hora do dia são os verdadeiros; a data e o dia da semana, não.
+  intervalos e a hora do dia são os verdadeiros; a data e o dia da semana, não. Só mensagem de
+  conversa o traz: em comentário e em documento é nulo.
 - **repete:** o menor código entre os itens do conjunto com o mesmo conteúdo, quando não é este.
 
 ## As leituras

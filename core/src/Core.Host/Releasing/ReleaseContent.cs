@@ -8,6 +8,7 @@ namespace Core.Host.Releasing;
 internal static class ReleaseContent
 {
     private const string Loose = "comment";
+    private const string Spoken = "conversation";
 
     internal static DatasetContent Of(GatheredContent gathered, ExportSelection selection, int days, string legalBasis) => new()
     {
@@ -24,14 +25,14 @@ internal static class ReleaseContent
         ShiftDays = days,
     };
 
-    // Comments that came in together are of no conversation: their group and their place in it would show the material.
+    // Only a message says when it was said: the moment of a text found published elsewhere would give away the shift of the whole domain.
     private static DatasetItem ItemOf(GatheredItem item, long batch) => new()
     {
         Code = item.Code,
         Conversation = item.Form == Loose ? null : batch,
         Position = item.Form == Loose ? null : item.Position,
         RepliesTo = item.Form == Loose ? null : item.RepliesTo,
-        SaidAt = item.SaidAt,
+        SaidAt = item.Form == Spoken ? item.SaidAt : null,
         AuthorMarker = item.AuthorMarker,
         Form = item.Form,
         Text = item.Text,

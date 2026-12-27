@@ -217,7 +217,7 @@ internal static class CompositionRoot
     internal static ReversalAccess ReversalOf(NpgsqlDataSource source, ProtectedContent content, TimeProvider time, MasterKeyReading reading) =>
         new(new(source, content, time), new(source, ReadingOf(source, content)), new(source, ReadingOf(source, content), time), reading);
     internal static ProtectedContentReader ReadingOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content, new CustodyChain(source));
-    internal static Persistence.Content.Exporting.ExportContentReader ExportReaderOf(NpgsqlDataSource source, ProtectedContent content) => new(source, ReadingOf(source, content));
+    internal static Persistence.Content.Exporting.ExportContentReader ReleaseReaderOf(NpgsqlDataSource source, ProtectedContent content) => new(source, ReadingOf(source, content));
     internal static CopyClosing ClosingOf(NpgsqlDataSource source, Persistence.Ingestion.IngestionBatches batches) => new(new Persistence.Ingestion.BatchApprovals(source), batches);
     internal static GrantDesk GrantDeskOf(NpgsqlDataSource source, SessionStore sessions, GrantLimits limits, TimeProvider clock) => new(source, sessions, limits, clock);
     internal static SampleReviewDesk DeskOf(NpgsqlDataSource source, int? size, CopyClosing closing, Func<CancellationToken, Task<SampleTextAccess>> texts) =>

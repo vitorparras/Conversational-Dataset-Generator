@@ -135,7 +135,7 @@ internal static class IdentifierWords
     /// <summary>Two labels or more, the last of letters, with or without digits after them; with digits, a domain that starts as a version, as in "zqx@1.0.rc1", is none.</summary>
     private static bool IsDomainName(string domain)
     {
-        var labels = domain.Split(['.', '\uFF0E']);
+        var labels = domain.Replace('\uFF0E', '.').Split('.');
         var letters = labels[^1].TakeWhile(char.IsLetter).Count();
         return labels.Length > 1 && Array.TrueForAll(labels, label => label.Length > 0) && letters >= MinimumTopLevel && labels[^1].Skip(letters).All(char.IsDigit)
             && (letters == labels[^1].Length || !labels[0].TrimStart('v', 'V').All(char.IsDigit));

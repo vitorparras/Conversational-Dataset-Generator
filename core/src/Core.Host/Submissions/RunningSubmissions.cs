@@ -43,8 +43,12 @@ internal sealed class RunningSubmissions
     }
 
     /// <summary>One submission in the list.</summary>
-    internal sealed class Run(RunningSubmissions running) : IDisposable
+    internal sealed class Run : IDisposable
     {
+        private readonly RunningSubmissions running;
+
+        internal Run(RunningSubmissions running) => this.running = running;
+
         /// <summary>The batch the submission opened; null while it opens it.</summary>
         internal long? Batch { get; private set; }
 
@@ -68,8 +72,16 @@ internal sealed class RunningSubmissions
     }
 
     /// <summary>What the list held at one moment.</summary>
-    internal sealed class Glance(RunningSubmissions running, HashSet<long> batches, bool opening, long started)
+    internal sealed class Glance
     {
+        private readonly RunningSubmissions running;
+        private readonly HashSet<long> batches;
+        private readonly bool opening;
+        private readonly long started;
+
+        internal Glance(RunningSubmissions running, HashSet<long> batches, bool opening, long started) =>
+            (this.running, this.batches, this.opening, this.started) = (running, batches, opening, started);
+
         /// <summary>How far the submission of a batch went, the batch read after this moment: interrupted only when no submission of this process can be the one that opened it.</summary>
         internal SubmissionStanding Of(BatchEntry batch)
         {

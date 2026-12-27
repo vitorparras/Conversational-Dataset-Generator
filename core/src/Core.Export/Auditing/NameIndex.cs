@@ -17,7 +17,7 @@ internal sealed class NameIndex
             // shortcut: a name of one letter would block every text; read it when a map shows one that names somebody.
             if (joined.Count(char.IsLetter) > 1)
             {
-                wordsOf[joined] = Math.Max(words.Count(word => word.Spaced), wordsOf.GetValueOrDefault(joined));
+                wordsOf[joined] = Math.Max(words.Count(word => word.Spaced || word.Text.Any(char.IsLetter)), wordsOf.GetValueOrDefault(joined));
                 longest = Math.Max(longest, joined.Length);
             }
         }
@@ -28,7 +28,7 @@ internal sealed class NameIndex
 
     /// <summary>
     /// The longest name that starts at the word, or else the longest that may be one. Pieces with no space between them are one, and letters written one by one spell a name. A name of
-    /// more than one word is found however it is spaced; one of a single word, split by a space, is only suspected, since "li a" may be a coincidence.
+    /// more than one word, joined by a space, a hyphen or another mark, is found however it is spaced; one of a single word, split by a space, is only suspected, since "li a" may be a coincidence.
     /// </summary>
     private ResidueSpan? LongestAt(IReadOnlyList<ResidueWord> words, int first)
     {

@@ -41,14 +41,21 @@ pela auditoria de resíduo, que usa o mesmo detector:
 
 - a arroba ou o ponto por extenso, como em "zqx arroba exemplo ponto invalid", ou com espaço em
   volta;
-- o final com algarismo no meio ou com traço, como em "zqx@exemplo.invalid2x";
-- o final com algarismo quando a primeira parte do domínio é só número, só "v" ou "v" e número,
+- o final com letra depois do algarismo ou do traço, como em "zqx@exemplo.invalid2x" e
+  "zqx@exemplo.invalid2-zqx";
+- o domínio seguido de algarismo quando a primeira parte dele é só número, só "v" ou "v" e número,
   como em "zqx@1.0.rc1", que é como se escreve uma versão;
 - o domínio com dois pontos seguidos no meio, como em "zqx@exemplo..invalid", e o ponto em forma que
   não seja a comum nem a de largura dupla (U+FF0E).
 
-Quando o algarismo no final começa uma data que segue adiante, como em "zqx@exemplo.invalid12/03", o
-endereço termina antes dele, e a data sai inteira pelo passo dela.
+O que vem colado ao final, com ponto, traço ou algarismo, não faz parte do endereço e fica:
+"zqx@exemplo.invalid.2 pessoas" vira "[contato].2 pessoas". Quando o que vem colado é uma data, como
+em "zqx@exemplo.invalid12/03" e "zqx@exemplo.invalid.12/03", ela sai inteira pelo passo dela. Em
+"zqx@exemplo.invalid212/03", em que não há como saber onde a data começa, vale a data mais longa que
+o texto forma, "12/03".
+
+O que tem a forma de endereço sai mesmo sem ser um, como o nome de arquivo ou de pacote escrito
+depois da arroba, em "zqx@foto.mp3" e "zqx@zqx.rc1".
 
 ## Auditável, não confiável
 

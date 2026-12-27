@@ -42,6 +42,7 @@ public sealed class SanitizationCasesTests
 
     [Theory]
     [InlineData("invalid2.")]
+    [InlineData("invalid.2")]
     [InlineData("invalid...pode")]
     [InlineData("\uFF0Einvalid.")]
     [InlineData("\uFF20exemplo")]

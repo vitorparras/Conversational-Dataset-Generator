@@ -72,7 +72,7 @@ A regra está em `WrittenDates`, e o passo é `WrittenDateStep`.
 - **Segunda passagem:** abaixo do teto, o passo da data não muda nada ao repetir. A lista inteira
   ainda pode remover mais quando um identificador vem colado a outro trecho, como "ref1012mar2024",
   que sai como "ref1012[data]" e depois como "[documento][data]". A lista sem este passo já faz o
-  mesmo com um endereço eletrônico colado a um número.
+  mesmo com um documento colado a uma placa, como "000.000.000-01ZQX1234".
 - Desfazer custa caro: a reexecução muda texto que já pode ter sido anotado.
 
 ## O que reabre

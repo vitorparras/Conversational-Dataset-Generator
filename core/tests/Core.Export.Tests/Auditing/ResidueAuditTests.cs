@@ -32,6 +32,8 @@ public sealed class ResidueAuditTests
     [InlineData("zqx zqxabc\uFE6Bexemplo\uFF0Einvalid", 4, 26)]
     [InlineData("zqx zqxabc@exemplo.invalid...ok", 4, 26)]
     [InlineData("zqx zqxabc@exemplo.invalid2", 4, 27)]
+    [InlineData("zqx zqxabc@exemplo.invalid.2 pessoas", 4, 26)]
+    [InlineData("zqx zqxabc@exemplo.invalid.14h30", 4, 26)]
     [InlineData("zqx zqxabc@exemplo.invalid995\u00B21012", 4, 34)]
     public void PlantedContactBlocks(string text, int start, int end)
     {

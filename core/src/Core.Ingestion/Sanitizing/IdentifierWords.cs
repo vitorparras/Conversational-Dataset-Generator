@@ -10,7 +10,10 @@ internal static class IdentifierWords
     private const int MonthLetters = 3;
     private const int YearDigits = 4;
 
-    /// <summary>How far the start of a date glued to an address is read, so that a text of many addresses costs no more than its length.</summary>
+    /// <summary>The most digits a date starts with, those of a year.</summary>
+    private const int DateStart = 4;
+
+    // shortcut: how far a date glued to an address is read, so that a text of many addresses costs no more than its length; raise it when a corpus shows a date written with more invisible characters.
     private const int DateReach = 32;
 
     /// <summary>The signs a local part holds besides letters and digits.</summary>
@@ -94,13 +97,13 @@ internal static class IdentifierWords
 
     /// <summary>
     /// The electronic address around the at sign: a local part of letters of any script, digits and the usual signs, and a domain of two labels or more whose last one is
-    /// letters, or letters and then digits. The at sign and the dot are also read in their other widths.
+    /// letters, or letters and then digits, the longest there is: what is glued to it stays. The at sign and the dot are also read in their other widths.
     /// </summary>
     private static IdentifierSpan? Address(string[] text, int at)
     {
         var start = LocalStart(text, at);
-        var end = BeforeDate(text, DomainEnd(text, at));
-        return start < at && IsDomainName(IdentifierPoints.VisibleText(text, at + 1, end)) ? new IdentifierSpan(start, end, SanitizationMarker.Contact) : null;
+        var end = NameEnd(text, at, DomainEnd(text, at));
+        return start < at && end > at ? new IdentifierSpan(start, end, SanitizationMarker.Contact) : null;
     }
 
     private static int LocalStart(string[] text, int at)
@@ -131,33 +134,64 @@ internal static class IdentifierWords
         return end;
     }
 
-    /// <summary>The end given, or the start of the digits before it when they begin a date that goes on past it, as in "zqx@exemplo.invalid12/03", so that the date leaves whole.</summary>
-    private static int BeforeDate(string[] text, int end)
+    /// <summary>Just past the last label, before the limit, whose letters may close a name, with the digits after them; the at sign when none does.</summary>
+    private static int NameEnd(string[] text, int at, int limit)
     {
-        var digits = end;
-        for (var back = end - 1; IdentifierPoints.IsDigit(text[back]) || IdentifierPoints.IsInvisible(text[back]); back--)
+        for (var (dot, end) = (LastDot(text, at, limit), limit); dot > at; (dot, end) = (LastDot(text, at, dot), dot))
         {
-            digits = IdentifierPoints.IsDigit(text[back]) ? back : digits;
+            var letters = Past(text, dot + 1, end, IsLetter);
+            if (text[dot..letters].Count(IsLetter) >= MinimumTopLevel && !text[letters..end].Any(IsLetter))
+            {
+                return Closed(text, at, letters, limit);
+            }
         }
 
-        return digits < end && WrittenDates.Find(text[digits..Math.Min(text.Length, digits + DateReach)]).Exists(date => date.Start == 0 && date.End > end - digits) ? digits : end;
+        return at;
     }
+
+    private static int LastDot(string[] text, int at, int end) => Array.FindLastIndex(text, end - 1, end - 1 - at, IsDot);
+
+    /// <summary>
+    /// The end of the letters given, or of the digits after them when only these reach the limit; the at sign when a label is empty, or the domain starts as a version and goes on past the
+    /// letters, as in "zqx@1.0.rc1".
+    /// </summary>
+    private static int Closed(string[] text, int at, int letters, int limit)
+    {
+        var labels = IdentifierPoints.VisibleText(text, at + 1, letters).Replace('\uFF0E', '.').Split('.');
+        if (Array.Exists(labels, label => label.Length == 0) || (letters < limit && labels[0].TrimStart('v', 'V').All(char.IsDigit)))
+        {
+            return at;
+        }
+
+        return Past(text, letters, limit, IdentifierPoints.IsDigit) == limit ? BeforeDate(text, letters, limit) : letters;
+    }
+
+    /// <summary>Just past the last code point of the kind given, read from the position given across invisible characters; the position itself when there is none.</summary>
+    private static int Past(string[] text, int from, int limit, Func<string, bool> kind)
+    {
+        var past = from;
+        for (var at = from; at < limit && (kind(text[at]) || IdentifierPoints.IsInvisible(text[at])); at++)
+        {
+            past = kind(text[at]) ? at + 1 : past;
+        }
+
+        return past;
+    }
+
+    /// <summary>The end of the digits given, or where, among the last of them, a date begins that goes on past it, as in "zqx@exemplo.invalid12/03", so that the date leaves whole.</summary>
+    private static int BeforeDate(string[] text, int digits, int end) =>
+        Enumerable.Range(digits, end - digits).Where(at => IdentifierPoints.IsDigit(text[at])).TakeLast(DateStart)
+            .Where(at => WrittenDates.Find(text[at..Math.Min(text.Length, at + DateReach)]).Exists(date => date.Start == 0 && date.End > end - at))
+            .DefaultIfEmpty(end).First();
 
     /// <summary>A dot whose next visible code point is another.</summary>
     private static bool IsEllipsis(string[] text, int at) =>
         IsDot(text[at]) && IdentifierPoints.Visible(text, at + 1, 1) is var next && next < text.Length && IsDot(text[next]);
 
-    /// <summary>Two labels or more, the last of letters, with or without digits after them; with digits, a domain that starts as a version, as in "zqx@1.0.rc1", is none.</summary>
-    private static bool IsDomainName(string domain)
-    {
-        var labels = domain.Replace('\uFF0E', '.').Split('.');
-        var letters = labels[^1].TakeWhile(char.IsLetter).Count();
-        return labels.Length > 1 && Array.TrueForAll(labels, label => label.Length > 0) && letters >= MinimumTopLevel && labels[^1].Skip(letters).All(char.IsDigit)
-            && (letters == labels[^1].Length || !labels[0].TrimStart('v', 'V').All(char.IsDigit));
-    }
-
     /// <summary>A visible letter of any script or a digit.</summary>
     private static bool IsAddressWord(string point) => !IdentifierPoints.IsInvisible(point) && IdentifierPoints.IsWord(point);
+
+    private static bool IsLetter(string point) => IsAddressWord(point) && char.IsLetter(point, 0);
 
     private static bool IsLocal(string point) => IsAddressWord(point) || LocalSigns.Contains(point, StringComparison.Ordinal);
 

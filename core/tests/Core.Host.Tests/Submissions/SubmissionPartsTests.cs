@@ -20,6 +20,9 @@ public sealed class SubmissionPartsTests
 {
     private const string Declared = "zqx_sigilosa, zqx_media,zqx_livre";
 
+    private const string LabelsOfTwoDomains =
+        "INSERT INTO public.derivation_label (label) VALUES ('texto-bruto/1/v1'), ('texto-bruto/2/v1'), ('mapa-reversao/1/v1'), ('mapa-reversao/2/v1')";
+
     private static readonly Dictionary<string, string> Values = new()
     {
         ["Ingestion:Conditions"] = Declared,
@@ -116,7 +119,7 @@ public sealed class SubmissionPartsTests
     {
         await using var world = await SubmissionWorld.CreateAsync();
         await using var startup = new ServiceCollection().AddSingleton(world.DataSource).AddSingleton<IMasterKeySource>(new FixedKeySource(present: true)).BuildServiceProvider();
-        await world.Database.RunAsOwnerAsync("INSERT INTO public.derivation_label (label) VALUES ('texto-bruto/1/v1'), ('texto-bruto/2/v1'), ('mapa-reversao/1/v1'), ('mapa-reversao/2/v1')");
+        await world.Database.RunAsOwnerAsync(LabelsOfTwoDomains);
         await using var host = Hosted(startup);
         var holder = host.GetRequiredService<SubmissionServiceHolder>();
 
@@ -156,13 +159,19 @@ public sealed class SubmissionPartsTests
     {
         await using var world = await SubmissionWorld.CreateAsync();
         await using var startup = new ServiceCollection().AddSingleton(world.DataSource).AddSingleton<IMasterKeySource>(new FixedKeySource(present: true)).BuildServiceProvider();
+        await world.Database.RunAsOwnerAsync(LabelsOfTwoDomains);
         var held = new WaitingRecognizer();
         await using var host = Hosted(startup, held);
         using var loaded = await host.GetRequiredService<SubmissionServiceHolder>().GetAsync(TestContext.Current.CancellationToken);
         var running = host.GetRequiredService<RunningSubmissions>();
 
         var submitting = loaded!.Service.SubmitAsync(SubmissionWorld.Request(), TestContext.Current.CancellationToken);
-        await held.Asked.WaitAsync(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken);
+        if (await Task.WhenAny(held.Asked, submitting).WaitAsync(TimeSpan.FromMinutes(1), TestContext.Current.CancellationToken) == submitting)
+        {
+            var ended = await submitting;
+            Assert.Fail($"The submission ended before the recognizer was asked: {ended.Kind}, {ended.Failure}");
+        }
+
         var entry = new BatchEntry { Id = 1, DomainId = 1, State = BatchState.Open, SubmittedBy = 1, SubmittedAt = DateTimeOffset.UnixEpoch, Unfinished = true };
         var during = (running.Look().Of(entry), running.Look().Of(entry with { Id = 2 }));
         held.Release();

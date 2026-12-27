@@ -15,7 +15,7 @@ internal sealed class RunningSubmissions
     /// <summary>Enters a submission in the list, before its batch is opened; it leaves when the answer is disposed of.</summary>
     internal Run Start()
     {
-        var run = new Run(this);
+        var run = new Run(gate, current);
         lock (gate)
         {
             _ = current.Add(run);
@@ -30,16 +30,17 @@ internal sealed class RunningSubmissions
     {
         lock (gate)
         {
-            return new Glance(this, [.. current.Select(run => run.Batch).OfType<long>()], current.Any(run => run.Batch is null), started);
+            return new Glance([.. current.Select(run => run.Batch).OfType<long>()], current.Any(run => run.Batch is null), started, Look);
         }
     }
 
     /// <summary>One submission in the list.</summary>
     internal sealed class Run : IDisposable
     {
-        private readonly RunningSubmissions running;
+        private readonly Lock gate;
+        private readonly HashSet<Run> current;
 
-        internal Run(RunningSubmissions running) => this.running = running;
+        internal Run(Lock gate, HashSet<Run> current) => (this.gate, this.current) = (gate, current);
 
         /// <summary>The batch the submission opened; null while it opens it.</summary>
         internal long? Batch { get; private set; }
@@ -47,7 +48,7 @@ internal sealed class RunningSubmissions
         /// <summary>Says which batch the submission opened.</summary>
         internal void Opened(long batch)
         {
-            lock (running.gate)
+            lock (gate)
             {
                 Batch = batch;
             }
@@ -56,9 +57,9 @@ internal sealed class RunningSubmissions
         /// <inheritdoc />
         public void Dispose()
         {
-            lock (running.gate)
+            lock (gate)
             {
-                _ = running.current.Remove(this);
+                _ = current.Remove(this);
             }
         }
     }
@@ -66,13 +67,13 @@ internal sealed class RunningSubmissions
     /// <summary>What the list held at one moment.</summary>
     internal sealed class Glance
     {
-        private readonly RunningSubmissions running;
         private readonly HashSet<long> batches;
         private readonly bool opening;
         private readonly long started;
+        private readonly Func<Glance> look;
 
-        internal Glance(RunningSubmissions running, HashSet<long> batches, bool opening, long started) =>
-            (this.running, this.batches, this.opening, this.started) = (running, batches, opening, started);
+        internal Glance(HashSet<long> batches, bool opening, long started, Func<Glance> look) =>
+            (this.batches, this.opening, this.started, this.look) = (batches, opening, started, look);
 
         /// <summary>How far the submission of a batch went, the batch read after this moment: interrupted only when no submission of this process can be the one that opened it.</summary>
         internal SubmissionStanding Of(BatchEntry batch)
@@ -82,7 +83,7 @@ internal sealed class RunningSubmissions
                 return SubmissionStanding.Ended;
             }
 
-            return opening || batches.Contains(batch.Id) || running.Look().started != started ? SubmissionStanding.Recording : SubmissionStanding.Interrupted;
+            return opening || batches.Contains(batch.Id) || look().started != started ? SubmissionStanding.Recording : SubmissionStanding.Interrupted;
         }
     }
 }

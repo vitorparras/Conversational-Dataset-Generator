@@ -89,7 +89,7 @@ public sealed class ExportContentReaderTests
         _ = await AnswerAsync(holder, "SELECT pg_advisory_lock(970)");
         using var cancelling = CancellationTokenSource.CreateLinkedTokenSource(Token);
 
-        var gathering = ExportGathered.AskAsync(ready.World, campaign, cancelling: cancelling.Token);
+        var gathering = new ExportContentReader(ready.World.Content.DataSource, ready.World.Content.Reader).GatherAsync(1, campaign, ExportGathered.Everything, cancelling.Token);
         await WaitingAsync(holder, gathering);
         await cancelling.CancelAsync();
 
@@ -191,7 +191,7 @@ public sealed class ExportContentReaderTests
     // The rule answers at once, so the writing is waited for here, off the context of the test.
     private static ExportChoosing After(Func<Task> write) => facts =>
     {
-        Task.Run(write).GetAwaiter().GetResult();
+        Task.Run(write, Token).GetAwaiter().GetResult();
         return ExportGathered.Everything(facts);
     };
 

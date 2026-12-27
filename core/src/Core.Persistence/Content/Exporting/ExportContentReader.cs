@@ -73,7 +73,7 @@ public sealed class ExportContentReader
         }
     }
 
-    // Told by the state of the items, before the chain is written: no event may tell of a text that was not handed over.
+    // Only this refusal, by the state of the items, leaves the chain without events: one in a later block, or a cancelling there, leaves the events of the blocks before it.
     private static ExportGathering? WithoutText(ExportFacts facts, ExportChoice choice) => facts.Items.IntersectBy(choice.Items, item => item.Code, StringComparer.Ordinal)
         .Select(item => new ExportGathering { Unread = item.Code, Reason = MissingOf(item) }).FirstOrDefault(stopped => stopped.Reason is not null);
 

@@ -11,8 +11,8 @@ internal static class ExportGathered
 
     internal static ExportChoice Everything(ExportFacts facts) => new([.. facts.Items.Select(item => item.Code)], []);
 
-    internal static Task<ExportGathering> AskAsync(AssignmentWorld world, long campaign, ExportChoosing? choosing = null, CancellationToken? cancelling = null) =>
-        new ExportContentReader(world.Content.DataSource, world.Content.Reader).GatherAsync(1, campaign, choosing ?? Everything, cancelling ?? Token);
+    internal static Task<ExportGathering> AskAsync(AssignmentWorld world, long campaign, ExportChoosing? choosing = null) =>
+        new ExportContentReader(world.Content.DataSource, world.Content.Reader).GatherAsync(1, campaign, choosing ?? Everything, Token);
 
     internal static async Task<GatheredContent> ContentAsync(AssignmentWorld world, long campaign, ExportChoosing? choosing = null) =>
         Assert.IsType<GatheredContent>((await AskAsync(world, campaign, choosing)).Content);

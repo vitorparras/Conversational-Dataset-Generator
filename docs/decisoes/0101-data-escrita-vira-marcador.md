@@ -49,12 +49,19 @@ A regra está em `WrittenDates`, e o passo é `WrittenDateStep`.
   pontos finais, como "12 03" e "12, março"; data sem separador, como "120324"; mês de um algarismo
   com traço e ano curto, como "3-24"; a data com ponto ou traço logo depois da moeda, como "R$ 200 -
   12-03", logo antes de unidade, como "12.03 dias", ou que se lê como hora, como "às 12.03" e "das
-  10.03 a 12.03"; a fração logo antes da unidade ou da hora, como "12/03h"; e duas datas com ponto
-  ou traço unidas por dois pontos, como "12.03:12.03" e "12-03:12-03", que ficam inteiras. O feriado
-  e o evento ficam para a auditoria de resíduo.
+  10.03 a 12.03"; a fração logo antes da unidade ou da hora, como "12/03h"; a fração logo depois da
+  moeda, que é preço também quando vem depois de uma data, como o "10/12" de "12/03 R$ 10/12"; e
+  duas datas com ponto ou traço unidas por dois pontos, como "12.03:12.03" e "12-03:12-03", que
+  ficam inteiras. O feriado e o evento ficam para a auditoria de resíduo.
 - **O que estraga sem ser data:** o preço sem moeda, "5,10-12,90", vira "5,[data],90"; "R$ 5 de 10",
-  "R$ [data]"; o horário sem "das", "8/9:30", "[data]:30"; e o número de quatro partes,
-  "10.11.12.13", "[data].13".
+  "R$ [data]"; o horário sem "das", "8/9:30", "[data]:30"; o número de quatro partes,
+  "10.11.12.13", "[data].13"; e o código que traz uma data escrita, "ZQX4DE10ZQX", "ZQX[data]ZQX",
+  porque a data colada a uma palavra se escreve igual.
+- **Hora ao lado da data:** os minutos ficam quando um espaço os separa da data, como em "8h30 -
+  3/2024", que vira "8h30 - [data]". Sem espaço, ou com o mês e o ano separados só por espaço, eles
+  se leem como o dia e saem: "14:30-3/2024" vira "14:[data]". E "14:30 - 12 - 03", que o passo da
+  data troca por "14:30 - [data]", sai inteiro como `[documento]` na lista completa: são oito
+  algarismos na pontuação de um número, e o passo do identificador corre antes.
 - **Teto de leitura:** o passo lê o texto em até 16 rodadas, para uma mensagem hostil não travar a
   fila. Cada rodada tira a cadeia inteira de datas coladas, como "3 de 2024," repetido. Se ainda
   houver data depois da última rodada, ela fica no texto, sem aviso, e só sai se o material for

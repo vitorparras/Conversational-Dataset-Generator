@@ -11,7 +11,7 @@ internal static class IdentifierWords
     private const int YearDigits = 4;
 
     /// <summary>The signs a local part holds besides letters and digits.</summary>
-    private const string LocalSigns = "._%+-";
+    private const string LocalSigns = "._%+-\uFF0E";
 
     /// <summary>The month abbreviations, each between bars.</summary>
     private const string Months = "|JAN|FEV|MAR|ABR|MAI|JUN|JUL|AGO|SET|OUT|NOV|DEZ|";
@@ -40,7 +40,7 @@ internal static class IdentifierWords
                 yield return new IdentifierSpan(at, end, SanitizationMarker.Document);
             }
 
-            if (text[at] == "@" && Address(text, at) is { } address)
+            if (text[at] is "@" or "\uFF20" or "\uFE6B" && Address(text, at) is { } address)
             {
                 yield return address;
             }
@@ -91,7 +91,7 @@ internal static class IdentifierWords
 
     /// <summary>
     /// The electronic address around the at sign: a local part of letters of any script, digits and the usual signs, and a domain of two labels or more whose last one is
-    /// letters only.
+    /// letters, or letters and then digits. The at sign and the dot are also read in their other widths.
     /// </summary>
     private static IdentifierSpan? Address(string[] text, int at)
     {
@@ -111,11 +111,11 @@ internal static class IdentifierWords
         return start;
     }
 
-    /// <summary>Just past the last letter or digit of the domain, its closing dots and dashes left out.</summary>
+    /// <summary>Just past the last letter or digit of the domain, which an ellipsis ends, its closing dots and dashes left out.</summary>
     private static int DomainEnd(string[] text, int at)
     {
         var end = at + 1;
-        while (end < text.Length && (IsDomain(text[end]) || IdentifierPoints.IsInvisible(text[end])))
+        while (end < text.Length && (IsDomain(text[end]) || IdentifierPoints.IsInvisible(text[end])) && !IsEllipsis(text, end))
         {
             end++;
         }
@@ -128,10 +128,17 @@ internal static class IdentifierWords
         return end;
     }
 
+    /// <summary>A dot whose next visible code point is another.</summary>
+    private static bool IsEllipsis(string[] text, int at) =>
+        IsDot(text[at]) && IdentifierPoints.Visible(text, at + 1, 1) is var next && next < text.Length && IsDot(text[next]);
+
+    /// <summary>Two labels or more, the last of letters, with or without digits after them; with digits, a domain that starts as a version, as in "zqx@1.0.rc1", is none.</summary>
     private static bool IsDomainName(string domain)
     {
-        var labels = domain.Split('.');
-        return labels.Length > 1 && Array.TrueForAll(labels, label => label.Length > 0) && labels[^1].Length >= MinimumTopLevel && labels[^1].All(char.IsLetter);
+        var labels = domain.Split('.', '\uFF0E');
+        var letters = labels[^1].TakeWhile(char.IsLetter).Count();
+        return labels.Length > 1 && Array.TrueForAll(labels, label => label.Length > 0) && letters >= MinimumTopLevel && labels[^1].Skip(letters).All(char.IsDigit)
+            && (letters == labels[^1].Length || !labels[0].TrimStart('v', 'V').All(char.IsDigit));
     }
 
     /// <summary>A visible letter of any script or a digit.</summary>
@@ -139,5 +146,7 @@ internal static class IdentifierWords
 
     private static bool IsLocal(string point) => IsAddressWord(point) || LocalSigns.Contains(point, StringComparison.Ordinal);
 
-    private static bool IsDomain(string point) => IsAddressWord(point) || point is "." or "-";
+    private static bool IsDomain(string point) => IsAddressWord(point) || IsDot(point) || point == "-";
+
+    private static bool IsDot(string point) => point is "." or "\uFF0E";
 }

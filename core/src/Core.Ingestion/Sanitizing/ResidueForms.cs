@@ -30,7 +30,7 @@ public sealed class ResidueForms : IResidueForms
     public IReadOnlyList<ResidueSpan> Find(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        string[] points = [.. boundaries.CodePoints(Blanked(Drawn, text)).Select(point => point switch { "\uFF20" or "\uFE6B" => "@", "\uFF0E" => ".", _ => point })];
+        string[] points = [.. boundaries.CodePoints(Blanked(Drawn, text)).Select(point => point == "\uFF0E" ? "." : point)];
         List<ResidueSpan> found = [];
 
         // shortcut: at most MostReads rounds, so that no text costs more than its length; a round uncovers what was glued to the identifier the one before it found.
@@ -81,10 +81,7 @@ public sealed class ResidueForms : IResidueForms
         return words;
     }
 
-    private static List<IdentifierSpan> Identifiers(string[] points) => IdentifierSpan.Joined([.. IdentifierNumbers.Find(points), .. IdentifierWords.Find(Stopped(points))]);
-
-    /// <summary>The text with a blank for each dot another follows, so that an ellipsis ends the address before it.</summary>
-    private static string[] Stopped(string[] points) => [.. points.Select((point, at) => point == "." && at + 1 < points.Length && points[at + 1] == "." ? Blank : point)];
+    private static List<IdentifierSpan> Identifiers(string[] points) => IdentifierSpan.Joined([.. IdentifierNumbers.Find(points), .. IdentifierWords.Find(points)]);
 
     /// <summary>What the core writes is ASCII, so that a blank per character keeps every position.</summary>
     private static string Blanked(Regex own, string text) => own.Replace(text, match => string.Concat(Enumerable.Repeat(Blank, match.Length)));

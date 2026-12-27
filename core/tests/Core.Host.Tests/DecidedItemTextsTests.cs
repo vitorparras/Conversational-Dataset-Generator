@@ -72,7 +72,7 @@ public sealed class DecidedItemTextsTests
     // A new version of the list puts every item sanitized before it back in line to be rerun; the list in force is fixed here, so that a new one comes in on purpose.
     [Fact]
     public void TheListOfStepsInForceKeepsItsVersion() =>
-        Assert.Equal("83d161133a3af0428483a2d01de07cffd42eb07477bc696e3b4f7cbec55087c5", CompositionRoot.StepsOf().Version);
+        Assert.Equal("e877ed3d2a30872ceaaf502d7843ba7da10dcaad96a9a460bd608029c285b43c", CompositionRoot.StepsOf().Version);
 
     [Fact]
     public async Task TheItemCarriesTheSanitizedTextWithTheVersionAndOneCountForEachDeclaredStep()
@@ -82,7 +82,7 @@ public sealed class DecidedItemTextsTests
         var sanitization = DecidedItemTexts.Of(decided, 0, Text, Sanitized(decided, Text)).Sanitization;
 
         Assert.NotNull(sanitization);
-        Assert.Equal((Text, CompositionRoot.StepsOf().Version, "codificacao@1\nartefatos@1\nidentificadores@2\ndatas@1\ndestinos@1"), (sanitization.Text, sanitization.Version, sanitization.Steps));
+        Assert.Equal((Text, CompositionRoot.StepsOf().Version, "codificacao@1\nartefatos@1\nidentificadores@3\ndatas@2\ndestinos@1"), (sanitization.Text, sanitization.Version, sanitization.Steps));
         Assert.Equal([0, 0, 0, 0, 0], sanitization.Counts);
         Assert.Equal(Text.Length, TrailJson.Read(sanitization.Trail).RawLength);
     }

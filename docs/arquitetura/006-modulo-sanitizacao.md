@@ -33,6 +33,18 @@ saber qual dos dois efeitos produziu uma diferença inesperada no texto.
 
 A ordem entre passos importa e é declarada. Reordená-los é mudança de comportamento, não arrumação.
 
+## O endereço eletrônico que fica
+
+O endereço é achado pela forma: algo antes da arroba e, depois dela, um domínio com ponto, cujo
+final tem duas letras ou mais, com ou sem algarismos depois delas. Ficam no texto, e passam também
+pela auditoria de resíduo, que usa o mesmo detector:
+
+- a arroba ou o ponto por extenso, como em "zqx arroba exemplo ponto invalid", ou com espaço em
+  volta;
+- o final com algarismo no meio ou com traço, como em "zqx@exemplo.invalid2x";
+- o final com algarismo quando o domínio começa por número, como em "zqx@1.0.rc1", que é como se
+  escreve uma versão.
+
 ## Auditável, não confiável
 
 O texto bruto, cifrado, continua disponível para conferência. Toda alteração feita aqui é

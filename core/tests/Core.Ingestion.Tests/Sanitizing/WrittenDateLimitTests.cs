@@ -57,6 +57,9 @@ public sealed class WrittenDateLimitTests
     [InlineData("das 10/12:30, 12-03:30, **24**/**7** e 10.12 graus")]
     [InlineData("das 8h-10.12, das 8 a 10.12, das 10-12 e das 8:05/9:05/10:05")]
     [InlineData("12.03:12.03, 12-03:12-03 e 12/03h")]
+    [InlineData("14:30 - 16:45, 8h30 - 9h15 e 14:30 - 10 - 12 anos")]
+    [InlineData("14:30 - 12 - 03 reais, 14:30 - R$ 10/12 e 14:30 R$ 3,20")]
+    [InlineData("14:30 - 2024, 8h30 2024 e 14:12 - 15-24")]
     public void WhatIsNotADateStays(string raw) => Assert.Equal(raw, Replaced(raw).Text);
 
     [Theory]
@@ -106,6 +109,13 @@ public sealed class WrittenDateLimitTests
     [InlineData("às 14h - 12.03", "às 14h - [data]")]
     [InlineData("das 14h - 12-03, às 14:45 - 12-03", "das 14h - [data], às 14:45 - [data]")]
     [InlineData("às 14:30 - 12-03, 8h30 - 12/03/2024 e 14:10 | 03|24", "às 14:30 - [data], 8h30 - [data] e 14:10 | [data]")]
+    [InlineData("8h30 - 3/2024, 14:30 - 3-2024 e 14:12 - 3 / 2024", "8h30 - [data], 14:30 - [data] e 14:12 - [data]")]
+    [InlineData("14:30 - 12 - 03, 8h30 - 12 - 03 e 14:30 | 03 | 24", "14:30 - [data], 8h30 - [data] e 14:30 | [data]")]
+    [InlineData("14:30 - 12 - 03 - 2024 e 8h30 - 12 / 03", "14:30 - [data] e 8h30 - [data]")]
+    [InlineData("14:30 3/2024 e 8h30  3-2024", "14:30 [data] e 8h30  [data]")]
+    [InlineData("14:30-3/2024 e 14:30 3 2024", "14:[data] e 14:[data]")]
+    [InlineData("12/03 R$ 10/12", "[data] R$ 10/12")]
+    [InlineData("ZQX4DE10ZQX", "ZQX[data]ZQX")]
     [InlineData("10.11.12.13", "[data].13")]
     [InlineData("das 25.03 a 28.03", "das [data] a [data]")]
     [InlineData("das 05.03 a 28.03 e das 28.03 a 02.04", "das [data] a [data] e das [data] a [data]")]
@@ -126,7 +136,7 @@ public sealed class WrittenDateLimitTests
         Assert.Equal(string.Concat(Enumerable.Repeat(expected, 40)), Replaced(string.Concat(Enumerable.Repeat(unit, 40))).Text);
 
     [Theory]
-    [InlineData("a@b.co995\u00B21012", false)]
+    [InlineData("zqx@exemplo.invalid90000-0000", false)]
     [InlineData("foi ref1012mar2024 zqx", true)]
     public void TextGluedToAnIdentifierIsReadFurtherByTheWholeListAlsoWithoutTheDate(string raw, bool dated)
     {

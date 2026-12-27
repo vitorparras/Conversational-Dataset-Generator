@@ -90,6 +90,15 @@ public sealed class IdentifierStepTests
     [InlineData("manda zqa\u0303x.zqx@exemplo.invalid ok", "manda [contato] ok")]
     [InlineData("manda zqx@ex\u00E9mplo.invalid ok", "manda [contato] ok")]
     [InlineData("manda zqx@exemplo.\u0440\u0444 ok", "manda [contato] ok")]
+    [InlineData("manda zqx@exemplo.invalid2 e zqx@exemplo.invalid\uFF12.", "manda [contato] e [contato].")]
+    [InlineData("manda zqx@exemplo.in\u200Bvalid\u200B90, ok", "manda [contato], ok")]
+    [InlineData("manda a@b.co995\u00B21012 ok", "manda [contato] ok")]
+    [InlineData("manda zqx@exemplo.invalid... e zqx@exemplo.invalid...ok", "manda [contato]... e [contato]...ok")]
+    [InlineData("manda zqx@exemplo.invalid2..ok", "manda [contato]..ok")]
+    [InlineData("manda zqx@exemplo.invalid.\u200B.ok", "manda [contato].\u200B.ok")]
+    [InlineData("manda zqx@exemplo.invalid\uFF0E\uFF0Eok", "manda [contato]\uFF0E\uFF0Eok")]
+    [InlineData("manda zqx\uFF0Ezqx@exemplo\uFF0Einvalid\uFF0E ok", "manda [contato]\uFF0E ok")]
+    [InlineData("manda zqx\uFF20exemplo.invalid e zqx\uFE6Bexemplo.invalid", "manda [contato] e [contato]")]
     public void ContactAndDeviceLeaveUnderTheirMarker(string raw, string expected) =>
         Assert.Equal(expected, Removed(raw).Text);
 
@@ -141,6 +150,9 @@ public sealed class IdentifierStepTests
     [InlineData("zz:yy:xx:ww:vv:uu e manda @exemplo.invalid no dia 12//2024")]
     [InlineData("A12345678B em mar-2024 e JAN2019, zqx@exemplo..invalid e zqx@exemplo.c0m")]
     [InlineData("Página 1 de 3\n2\n3\n4\n5\n6\n7\n8\n9 e a\u200Bb e x@y.z")]
+    [InlineData("zqx@1.0, zqx@1.0.rc1, zqx@v2.0.rc1, zqx@V3.beta2, zqx@1.0.0-beta.rc1 e zqx@12.mar2024")]
+    [InlineData("3@8.50, 3@R$8.50, 3@10:30 e zqx@14h30, @exemplo.invalid2 e sala@bloco.b2")]
+    [InlineData("zqx@exemplo.invalid2x, zqx@exemplo.x2, zqx@exemplo...invalid e zqx arroba exemplo ponto invalid")]
     [InlineData("lotes 1200; 3400, 5600;\u200B 7800 e notas 9,5, 8,0, 7,5")]
     [InlineData("ganhei 1000!!! 2000?! anos 2023 \U0001F602\U0001F602 2024, 1000 + 2000 = 3000, | 2023 | 1500 | 3000 | e #1234 #5678")]
     [InlineData("ganhou 1000. 2000 ficaram, 1000\u2026 2000\u2026 e 10% 20% 30% 40% e nota 1000* 2000* 3000*")]

@@ -1,0 +1,86 @@
+using System.Text.Json;
+using Core.Persistence.Custody.Chain;
+using Npgsql;
+using NpgsqlTypes;
+using static Core.Persistence.Content.Rerun.RerunRows;
+
+namespace Core.Persistence.Content.Exporting;
+
+/// <summary>A request to export as it stands: what was asked for and what was decided, with nothing that is sealed.</summary>
+public sealed record AskedExport
+{
+    /// <summary>The request.</summary>
+    public required long Id { get; init; }
+
+    /// <summary>The campaign whose set is asked for.</summary>
+    public required long Campaign { get; init; }
+
+    /// <summary>The condition of use asked for.</summary>
+    public required string Condition { get; init; }
+
+    /// <summary>Whether what is restricted stays out.</summary>
+    public required bool LeavesOut { get; init; }
+
+    /// <summary>The digest of the set the request is of.</summary>
+    public required string Digest { get; init; }
+
+    /// <summary>What was counted when it was asked for.</summary>
+    public required ExportRequestCounts Counts { get; init; }
+
+    /// <summary>Who asked.</summary>
+    public required long RequestedBy { get; init; }
+
+    /// <summary>When it was asked for.</summary>
+    public required DateTimeOffset RequestedAt { get; init; }
+
+    /// <summary>Where it stands.</summary>
+    public required ExportStanding Standing { get; init; }
+
+    /// <summary>Why it was refused, only when it was.</summary>
+    public ExportRefusalReason? Reason { get; init; }
+
+    /// <summary>Until when the approval holds or held, only when it was approved.</summary>
+    public DateTimeOffset? ValidUntil { get; init; }
+
+    /// <summary>Whether the set of the digest given can leave: the request was approved, the approval has not run out, and it was given to this set.</summary>
+    /// <param name="digest">The digest of the set as it is now.</param>
+    public bool HoldsFor(string digest) => Standing == ExportStanding.Approved && string.Equals(Digest, digest, StringComparison.Ordinal);
+
+    /// <summary>The name the database keeps for the reason; it accepts no other.</summary>
+    internal static string NameOf(ExportRefusalReason reason) => reason switch
+    {
+        ExportRefusalReason.WrongSet => "wrong_set",
+        ExportRefusalReason.WrongRecipient => "wrong_recipient",
+        ExportRefusalReason.WrongCondition => "wrong_condition",
+        ExportRefusalReason.Other => "other",
+        _ => throw new ArgumentOutOfRangeException(nameof(reason)),
+    };
+
+    /// <summary>The request in the domain the scope declared; none when it holds no such request or who reads does not curate it.</summary>
+    internal static async Task<AskedExport?> ReadAsync(CustodyScope scope, long requestId, CancellationToken cancellationToken) =>
+        await RowsAsync(scope, ContentQueries.ReadExportRequest, [new("id", NpgsqlDbType.Bigint, requestId)], Of, cancellationToken).ConfigureAwait(false) is [var asked] ? asked : null;
+
+    private static AskedExport Of(NpgsqlDataReader row)
+    {
+        ExportRefusalReason? reason = row.IsDBNull(8) ? null : Enum.GetValues<ExportRefusalReason>().Single(value => NameOf(value) == row.GetString(8));
+        return new AskedExport
+        {
+            Id = row.GetInt64(0),
+            Campaign = row.GetInt64(1),
+            Condition = row.GetString(2),
+            LeavesOut = row.GetBoolean(3),
+            Digest = row.GetString(4),
+            Counts = JsonSerializer.Deserialize<ExportRequestCounts>(row.GetString(5), JsonSerializerOptions.Web)!,
+            RequestedBy = row.GetInt64(6),
+            RequestedAt = row.GetFieldValue<DateTimeOffset>(7),
+            Standing = (row.GetBoolean(11), reason, row.GetBoolean(10)) switch
+            {
+                (false, _, _) => ExportStanding.Waiting,
+                (_, not null, _) => ExportStanding.Refused,
+                (_, _, var holds) => holds ? ExportStanding.Approved : ExportStanding.Expired,
+            },
+            Reason = reason,
+            ValidUntil = row.IsDBNull(9) ? null : row.GetFieldValue<DateTimeOffset>(9),
+        };
+    }
+}

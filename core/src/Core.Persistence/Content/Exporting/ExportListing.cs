@@ -54,7 +54,8 @@ public static class ExportListing
             cancellationToken).ConfigureAwait(false);
     }
 
-    private static async Task<T> InDomainAsync<T>(NpgsqlDataSource dataSource, ContentActor actor, int domainId, Func<CustodyScope, Task<T>> read, CancellationToken cancellationToken)
+    /// <summary>What is read in the domain in the name of the actor, in a transaction of its own.</summary>
+    internal static async Task<T> InDomainAsync<T>(NpgsqlDataSource dataSource, ContentActor actor, int domainId, Func<CustodyScope, Task<T>> read, CancellationToken cancellationToken)
     {
         var transaction = await ContentTransaction.BeginAsync(dataSource, actor, domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))

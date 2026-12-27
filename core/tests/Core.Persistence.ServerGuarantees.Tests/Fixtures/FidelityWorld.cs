@@ -69,6 +69,9 @@ internal sealed class FidelityWorld : IAsyncDisposable
     /// <summary>The requests to export, sealed with the custody of the world.</summary>
     public ExportRequests ExportRequests => new(DataSource, custody.Content, TimeProvider.System);
 
+    /// <summary>The decisions on the requests to export.</summary>
+    public ExportDecisions ExportDecisions => new(DataSource, TimeProvider.System);
+
     /// <param name="seeded">Whether the two domains and the two people are put in; a database that never held anything is the one a restore loads into.</param>
     public static async Task<FidelityWorld> CreateAsync(bool seeded = true)
     {

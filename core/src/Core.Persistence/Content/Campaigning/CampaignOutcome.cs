@@ -1,6 +1,6 @@
 namespace Core.Persistence.Content.Campaigning;
 
-/// <summary>What became of an act of the curation on a campaign: its opening, its closing, the new draw of what was left, the lookup of a code and the request to export its set.</summary>
+/// <summary>What became of an act of the curation on a campaign: its opening, its closing, the new draw of what was left, the lookup of a code, the request to export its set and the decision on it.</summary>
 public enum CampaignOutcome
 {
     /// <summary>It was done, with its event.</summary>
@@ -18,7 +18,7 @@ public enum CampaignOutcome
     /// <summary>The chain did not take the event, and nothing was written.</summary>
     NotRecorded,
 
-    /// <summary>What the page showed is no longer so — what was left, who can receive it or the lookups of the code —, and nothing was written.</summary>
+    /// <summary>What the page showed is no longer so — what was left, who can receive it, the lookups of the code or the set to export —, and nothing was written.</summary>
     Changed,
 
     /// <summary>The campaign has no such code, and nothing was written.</summary>
@@ -26,4 +26,13 @@ public enum CampaignOutcome
 
     /// <summary>The campaign is not closed in the domain, and nothing was written.</summary>
     NotClosed,
+
+    /// <summary>The domain holds no such request to export, and nothing was written.</summary>
+    RequestUnknown,
+
+    /// <summary>Who decides is who asked for the export, and nothing was written.</summary>
+    OwnRequest,
+
+    /// <summary>The request to export was already decided, and nothing was written.</summary>
+    AlreadyDecided,
 }

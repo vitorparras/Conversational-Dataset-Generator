@@ -87,6 +87,12 @@ internal sealed class ContentWorld : IAsyncDisposable
     /// <summary>The requests to export, sealed with the custody of the world.</summary>
     public ExportRequests ExportRequests => new(DataSource, custody.Content, TimeProvider.System);
 
+    /// <summary>The decisions on the requests to export.</summary>
+    public ExportDecisions ExportDecisions => new(DataSource, TimeProvider.System);
+
+    /// <summary>The reader of the requests to export, opening with the custody of the world.</summary>
+    public ExportRequestReader ExportRequestReader => new(DataSource, custody.Content, new CustodyChain(DataSource));
+
     /// <summary>The reader of the requests to reverse a marker, over the reader of the world and the clock of the system.</summary>
     public ReversalRequestReader ReversalRequestReader => new(DataSource, Reader);
 

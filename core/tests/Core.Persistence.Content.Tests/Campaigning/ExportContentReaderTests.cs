@@ -1,5 +1,8 @@
+using Core.Persistence.Content;
 using Core.Persistence.Content.Exporting;
 using Core.Persistence.Content.Reading;
+using Core.Persistence.Content.Writing;
+using Core.Persistence.Custody;
 using Core.Persistence.Tests.Fixtures;
 using Core.Persistence.Tests.Reversal;
 using Npgsql;
@@ -16,6 +19,10 @@ public sealed class ExportContentReaderTests
     // The events, the writings they came in, the items they are of and the people who acted.
     private const string Events =
         "SELECT concat_ws('|', count(*), count(DISTINCT xmin::text), count(DISTINCT item_id), count(actor_person_id)) FROM public.custody_event WHERE step = '" + Step + "'";
+
+    private const string MapStep = "reversal_entries_read";
+    private const string Original = "original sintetico zqx";
+    private const string OtherOriginal = "outro original zqx";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -159,11 +166,117 @@ public sealed class ExportContentReaderTests
         Assert.Equal("1|1|1|0", await ready.World.Content.ScalarAsync(Events));
     }
 
-    // What the chain does when the event of the last item, alone in the second block, reaches it.
+    [DatabaseFact]
+    public async Task SecondGatheringWaitsForTheFirstAndHoldsNoConnection()
+    {
+        await using var ready = await CreateAsync();
+        var campaign = (await ready.OpenAsync()).Id;
+        await AtTheEventOfTheLastAsync(ready, "PERFORM pg_advisory_xact_lock(970)");
+        await using var holder = new NpgsqlConnection(ready.World.Content.Database.SuperuserConnectionString);
+        await holder.OpenAsync(Token);
+        _ = await AnswerAsync(holder, "SELECT pg_advisory_lock(970)");
+        await using var source = NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(ready.World.Content.Database.AppConnectionString) { ApplicationName = "zqx-segunda" }.ConnectionString);
+        var chosen = false;
+
+        var first = ExportGathered.AskAsync(ready.World, campaign);
+        await WaitingAsync(holder, first);
+        var second = new ExportContentReader(source, ready.World.Content.Reader).GatherAsync(
+            1,
+            campaign,
+            facts =>
+            {
+                chosen = true;
+                return ExportGathered.Everything(facts);
+            },
+            Token);
+        await Task.Delay(TimeSpan.FromMilliseconds(500), Token);
+        var meanwhile = (chosen, await AnswerAsync(holder, "SELECT count(*) FROM pg_stat_activity WHERE application_name = 'zqx-segunda'"));
+        _ = await AnswerAsync(holder, "SELECT pg_advisory_unlock(970)");
+        var both = await Task.WhenAll(first, second).WaitAsync(TimeSpan.FromSeconds(30), Token);
+
+        Assert.Equal((false, 0L), meanwhile);
+        Assert.True(chosen);
+        Assert.All(both, gathering => Assert.Equal(4, gathering.Content!.Items.Count));
+    }
+
+    [DatabaseFact]
+    public async Task MapsEnterTheChainAndEachCommentIsNamedOnlyByItsOwn()
+    {
+        await using var ready = await CreateAsync();
+        var campaign = (await ready.OpenAsync()).Id;
+        await AddNeighbourAsync(ready);
+
+        var names = (await ExportGathered.ContentAsync(ready.World, campaign)).Names;
+
+        Assert.Equal((await CodesAsync(ready)).Order(StringComparer.Ordinal), names.Keys.Order(StringComparer.Ordinal));
+        Assert.All(names.Values, originals => Assert.Equal([Original], originals));
+        Assert.Equal("4|1|4|0", await ready.World.Content.ScalarAsync(Events.Replace(Step, MapStep, StringComparison.Ordinal)));
+    }
+
+    [DatabaseFact]
+    public async Task ItemOfAConversationIsNamedByEveryMapOfTheMaterialEvenOfAnItemThatDoesNotLeave()
+    {
+        await using var ready = await CreateAsync();
+        var campaign = (await ready.OpenAsync()).Id;
+        await AddNeighbourAsync(ready);
+        _ = await ready.World.Content.AsSuperuserAsync(
+            "ALTER TABLE content.ingestion_batch DISABLE TRIGGER USER; UPDATE content.ingestion_batch SET declared_form = 'conversation' "
+            + "WHERE id = (SELECT batch_id FROM content.item_text WHERE id = @item); ALTER TABLE content.ingestion_batch ENABLE TRIGGER USER",
+            ("item", ready.Items[0]));
+
+        var names = (await ExportGathered.ContentAsync(ready.World, campaign)).Names;
+
+        var codes = await CodesAsync(ready);
+        Assert.Equal(new[] { Original, OtherOriginal }.Order(StringComparer.Ordinal), names[codes[0]].Order(StringComparer.Ordinal));
+        Assert.Equal([Original], names[codes[2]]);
+        Assert.Equal(4, names.Count);
+    }
+
+    [DatabaseFact]
+    public async Task MapThatDoesNotOpenLeavesItsItemWithoutNamesAndOneThatHasNoMapHasNone()
+    {
+        await using var ready = await CreateAsync();
+        var campaign = (await ready.OpenAsync()).Id;
+        _ = await ready.World.Content.AsSuperuserAsync(
+            "ALTER TABLE content.reversal_map DISABLE TRIGGER ALL; "
+            + "UPDATE content.reversal_map SET entries = set_byte(entries, length(entries) - 1, get_byte(entries, length(entries) - 1) # 1) WHERE item_id = @broken; "
+            + "DELETE FROM content.reversal_map WHERE item_id = @none; ALTER TABLE content.reversal_map ENABLE TRIGGER ALL",
+            ("broken", ready.Items[0]),
+            ("none", ready.Items[1]));
+
+        var names = (await ExportGathered.ContentAsync(ready.World, campaign)).Names;
+
+        var codes = await CodesAsync(ready);
+        Assert.Equal(codes.Skip(1).Order(StringComparer.Ordinal), names.Keys.Order(StringComparer.Ordinal));
+        Assert.Empty(names[codes[1]]);
+        Assert.Equal([Original], names[codes[2]]);
+    }
+
+    [DatabaseFact]
+    public async Task NothingLeavesWhenTheChainRefusesTheMaps()
+    {
+        await using var ready = await CreateAsync();
+        var campaign = (await ready.OpenAsync()).Id;
+        await ReversalReveals.RefuseInTheChainAsync(ready.World.Content, MapStep);
+
+        _ = await Assert.ThrowsAsync<CustodyChainBrokenException>(() => ExportGathered.AskAsync(ready.World, campaign));
+
+        Assert.Equal(0L, await ReversalReveals.CountOfStepAsync(ready.World.Content, MapStep));
+    }
+
+    // Another item in the material of the first one, out of the campaign, whose map holds another original.
+    private static async Task AddNeighbourAsync(MeasurementCase ready)
+    {
+        var batch = (long)(await ready.World.Content.OwnerInDomainAsync(1, "SELECT batch_id FROM content.item_text WHERE id = @item", ("item", ready.Items[0])))!;
+        var texts = ItemTexts.Of("bruto zqx", "sanitizado zqx", Text) with { Map = [new NewMapEntry(ItemTexts.Marker(), OtherOriginal, false, OccurrenceDestination.Pseudonymize)] };
+        Assert.NotNull((await ready.World.Content.Writer.Inner.AddPseudonymizedItemAsync(1, batch, texts, Token)).ItemId);
+    }
+
+    // What the chain does when the event of the last item, alone in the second block when there is one, reaches it.
     private static Task AtTheEventOfTheLastAsync(MeasurementCase ready, string does) => ready.World.Content.Database.ExecuteAsSuperuserAsync(
         "CREATE FUNCTION public.zqx_at_the_last() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
         + $"BEGIN {does}; RETURN NEW; END $f$; "
-        + $"CREATE TRIGGER zqx_at_the_last BEFORE INSERT ON public.custody_event FOR EACH ROW WHEN (NEW.step = '{Step}' AND NEW.item_id = {ready.Items[500]}) "
+        + $"CREATE TRIGGER zqx_at_the_last BEFORE INSERT ON public.custody_event FOR EACH ROW WHEN (NEW.step = '{Step}' AND NEW.item_id = {ready.Items[^1]}) "
         + "EXECUTE FUNCTION public.zqx_at_the_last()");
 
     // Until the reading waits for the lock the test holds, or thirty seconds go.
@@ -179,7 +292,7 @@ public sealed class ExportContentReaderTests
             await Task.Delay(TimeSpan.FromMilliseconds(100), Token);
         }
 
-        Assert.Fail("The reading never reached the second block.");
+        Assert.Fail("The reading never reached the event of the last item.");
     }
 
     private static async Task<object?> AnswerAsync(NpgsqlConnection holder, string statement)

@@ -448,6 +448,8 @@ public sealed class ContentColumnsTests
                 new ClearColumn("export_request", "dek_epoch", ClearKind.Epoch),
                 new ClearColumn("export_request", "requested_by", ClearKind.Identifier),
                 new ClearColumn("export_request", "requested_at", ClearKind.Moment),
+                new ClearColumn("export_request", "check_outcome", ClearKind.Status),
+                new ClearColumn("export_request", "check_findings", ClearKind.Measures),
             ],
             ContentColumns.Clear);
 

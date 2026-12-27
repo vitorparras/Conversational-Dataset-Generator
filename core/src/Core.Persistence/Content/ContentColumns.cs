@@ -587,5 +587,7 @@ public static class ContentColumns
         new(ExportRequest, EpochColumn, ClearKind.Epoch),
         new(ExportRequest, "requested_by", ClearKind.Identifier),
         new(ExportRequest, "requested_at", ClearKind.Moment),
+        new(ExportRequest, "check_outcome", ClearKind.Status),
+        new(ExportRequest, "check_findings", ClearKind.Measures),
     ];
 }

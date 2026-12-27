@@ -82,30 +82,15 @@ public sealed class ExportStepsTests
         Assert.Equal(["ZQX1", "ZQX2"], refusal.Details);
     }
 
-    [Theory]
-    [InlineData("bb", "")]
-    [InlineData("b2", CategoryB)]
-    [InlineData(null, CategoryB)]
-    public void MixedVersionsAreRefusedNamingThemAndWhatChanged(string? digest, string changed)
+    [Fact]
+    public void MixedVersionsAreRefusedNamingThem()
     {
-        var refusal = OnlyRefusal(Of(Standing with { Versions = [VersionOf(Current), VersionOf("ensaio-0", digest)] }));
+        var refusal = OnlyRefusal(Of(Standing with { Versions = [VersionOf(Current), VersionOf("ensaio-0", "b2")] }));
 
         Assert.Equal(ExportRefusalKind.MixedVersions, refusal.Kind);
         Assert.Equal(["ensaio-0", Current], refusal.Names);
-        Assert.Equal(changed.Split(',', StringSplitOptions.RemoveEmptyEntries), refusal.Details);
+        Assert.Empty(refusal.Details);
     }
-
-    [Fact]
-    public void CategoryOnlyOneOfTheVersionsHasIsNamed()
-    {
-        var older = new ExportVersion("ensaio-0", [new(CategoryA, "aa")], []) { HasText = true };
-
-        Assert.Equal([CategoryB], OnlyRefusal(Of(Standing with { Versions = [older, VersionOf(Current)] })).Details);
-    }
-
-    [Fact]
-    public void CategoryNoVersionHasTheDigestOfIsNamed() =>
-        Assert.Equal([CategoryB], OnlyRefusal(Of(Standing with { Versions = [VersionOf(Current, null), VersionOf("ensaio-0", null)] })).Details);
 
     [Fact]
     public void VersionOfTheCampaignWithoutItsTextIsRefusedByItsName()

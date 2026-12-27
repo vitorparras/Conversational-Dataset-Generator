@@ -160,7 +160,8 @@ public sealed class ExportRouteTests
         AssertUntold(world);
     }
 
-    private static async Task<Dictionary<string, string>> FormAsync(ReleaseWorld world, string recipient = ReleaseCase.Recipient) => new()
+    /// <summary>What a person types to ask for the last campaign whole.</summary>
+    internal static async Task<Dictionary<string, string>> FormAsync(ReleaseWorld world, string recipient = ReleaseCase.Recipient) => new()
     {
         [ReleaseAsked.CampaignField] = (await world.CampaignAsync()).ToString(CultureInfo.InvariantCulture),
         [ReleaseAsked.RecipientField] = recipient,

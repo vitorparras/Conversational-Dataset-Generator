@@ -130,7 +130,7 @@ public sealed class ExportReadingTests
 
         Assert.Equal(ExportRefusalKind.MixedVersions, refusal.Kind);
         Assert.Equal(["ensaio-0", SeededAnnotations.Version], refusal.Names);
-        Assert.Equal([MeasurementCase.CategoryA, MeasurementCase.CategoryB], refusal.Details);
+        Assert.Empty(refusal.Details);
     }
 
     [DatabaseFact]

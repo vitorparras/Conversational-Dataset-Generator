@@ -43,7 +43,7 @@ public enum ClearKind
     /// <summary>A day of the calendar, with no hour: the one a campaign stops on.</summary>
     Day = 10,
 
-    /// <summary>The results of a measurement, an opinion on the set of a campaign or the counts of a request to export: names of measures, codes and numbers in one text without a space or an accent, which the table checks by form.</summary>
+    /// <summary>The results of a measurement, an opinion on the set of a campaign, the counts of a request to export or what its check found: names of measures, codes and numbers in one text without a space or an accent, which the table checks by form.</summary>
     Measures = 11,
 
     /// <summary>The file of a version of the taxonomy, written by who keeps the installation and never taken from the material, which the table checks against the digest beside it.</summary>

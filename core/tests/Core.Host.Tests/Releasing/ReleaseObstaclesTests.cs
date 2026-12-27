@@ -42,7 +42,7 @@ public sealed class ReleaseObstaclesTests
 
     [Theory]
     [InlineData(ExportRefusalKind.TooFewItems, "O mínimo é 1.500.")]
-    [InlineData(ExportRefusalKind.TooFewInCategory, "O mínimo é 1.500 em cada categoria.")]
+    [InlineData(ExportRefusalKind.TooFewInCategory, "O mínimo é 1.500 em cada categoria. A Avaliação vê na Medição quais têm poucas respostas: fale com ela.")]
     [InlineData(ExportRefusalKind.TooUneven, "A maior pode ter até 1.500 vezes a menor.")]
     public void LimitNotMetSaysOnlyTheLimitAndLeadsToTheOpinionOfTheLastCampaign(ExportRefusalKind kind, string words)
     {

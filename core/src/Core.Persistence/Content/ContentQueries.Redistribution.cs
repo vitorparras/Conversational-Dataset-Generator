@@ -60,7 +60,7 @@ public static partial class ContentQueries
     internal const string ReadCampaignDraws =
         "SELECT d.seed, d.at FROM (SELECT c.seed, c.opened_at AS at, 0 AS place FROM content.campaign c WHERE c.id = @campaign UNION ALL "
         + "SELECT a.seed, pg_catalog.min(a.made_at), 1 FROM content.assignment a JOIN content.campaign c ON c.id = a.campaign_id AND c.seed <> a.seed "
-        + "WHERE a.campaign_id = @campaign AND a.passage = 1 GROUP BY a.seed) d ORDER BY d.place, d.at";
+        + "WHERE a.campaign_id = @campaign AND a.passage = 1 GROUP BY a.seed) d ORDER BY d.place, d.at, d.seed";
 
     /// <summary>Who the code of the campaign is of, the moment of the reading and how many times the person who asks looked it up; no row for a code the campaign does not have.</summary>
     internal const string ReadLabelHolder =

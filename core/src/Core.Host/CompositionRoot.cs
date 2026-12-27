@@ -132,7 +132,11 @@ internal static class CompositionRoot
     /// <summary>What would leave of a campaign, under the conditions and the limits of the configuration; none with no database.</summary>
     internal static void AddReleasing(IServiceCollection services, IReadOnlyDictionary<string, string> values) =>
         _ = services.AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
-            ? new ReleaseSelections(source, new DomainShifts(source, provider.GetRequiredService<ServiceProvider>().GetRequiredService<IMasterKeySource>()), AdmissionConfiguration.Conditions(values).Names, domain => ReleaseConfiguration.Floors(values, domain))
+            ? new ReleaseSelections(source, new DomainShifts(source, provider.GetRequiredService<ServiceProvider>().GetRequiredService<IMasterKeySource>()), new ReleaseTerms(
+                AdmissionConfiguration.Conditions(values).Names,
+                domain => ReleaseConfiguration.Floors(values, domain),
+                ReleaseConfiguration.LegalBasis(values),
+                provider.GetRequiredService<VersionReport>().CoreVersion.ToString()))
             : null!);
 
     /// <summary>The desk of the readings, over the queue of each person; none with no database.</summary>
@@ -213,6 +217,7 @@ internal static class CompositionRoot
     internal static ReversalAccess ReversalOf(NpgsqlDataSource source, ProtectedContent content, TimeProvider time, MasterKeyReading reading) =>
         new(new(source, content, time), new(source, ReadingOf(source, content)), new(source, ReadingOf(source, content), time), reading);
     internal static ProtectedContentReader ReadingOf(NpgsqlDataSource source, ProtectedContent content) => new(source, content, new CustodyChain(source));
+    internal static Persistence.Content.Exporting.ExportContentReader ReleaseReaderOf(NpgsqlDataSource source, ProtectedContent content) => new(source, ReadingOf(source, content));
     internal static CopyClosing ClosingOf(NpgsqlDataSource source, Persistence.Ingestion.IngestionBatches batches) => new(new Persistence.Ingestion.BatchApprovals(source), batches);
     internal static GrantDesk GrantDeskOf(NpgsqlDataSource source, SessionStore sessions, GrantLimits limits, TimeProvider clock) => new(source, sessions, limits, clock);
     internal static SampleReviewDesk DeskOf(NpgsqlDataSource source, int? size, CopyClosing closing, Func<CancellationToken, Task<SampleTextAccess>> texts) =>

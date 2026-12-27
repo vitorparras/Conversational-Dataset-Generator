@@ -81,6 +81,17 @@ public sealed class DatasetManifestTests
     }
 
     [Fact]
+    public void ManifestCountsWhatOfTheReadingsStayedOut()
+    {
+        var none = Read(Content);
+        var some = Read(Content with { StaleSupports = 7, WholeReadingsLeftOut = 8 });
+
+        Assert.Equal((0, 0), ((int)none["apoios_fora"]!, (int)none["leituras_do_todo_fora"]!));
+        Assert.Equal((7, 8), ((int)some["apoios_fora"]!, (int)some["leituras_do_todo_fora"]!));
+        Assert.Equal((string?)none["comparacao"], (string?)some["comparacao"]);
+    }
+
+    [Fact]
     public void ManifestSaysTheDatesWereMovedByWholeDaysAndThePeriodTheyCover()
     {
         var manifest = Read(Content);

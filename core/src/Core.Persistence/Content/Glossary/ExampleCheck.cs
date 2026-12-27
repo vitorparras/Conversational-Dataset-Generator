@@ -1,9 +1,7 @@
-using System.Security.Cryptography;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
-using Core.Platform.Keys;
 using Npgsql;
 using NpgsqlTypes;
 using static Core.Persistence.Content.Rerun.RerunRows;
@@ -143,7 +141,7 @@ public sealed class ExampleCheck
                 throw new InvalidOperationException("The chain did not take the readings of the check of an example.");
             }
 
-            var text = TextOf(reading);
+            var text = reading.TextOrNone();
             if (text is not null && isLast(Evened(text)))
             {
                 return (true, 0);
@@ -167,19 +165,6 @@ public sealed class ExampleCheck
             [.. items.SelectMany(item => new[] { (item, ContentColumns.RawText), (item, ContentColumns.PseudonymizedText) })],
             Conflicts,
             cancellationToken);
-
-    // None when the text was not read, or was changed and no longer opens.
-    private static string? TextOf(ReadingTogether reading)
-    {
-        try
-        {
-            return reading.Open?.Invoke();
-        }
-        catch (Exception refused) when (refused is EnvelopeRefusedException or CryptographicException)
-        {
-            return null;
-        }
-    }
 
     private async Task<List<T>> ItemsAsync<T>(int domainId, string statement, Bound[] values, Func<NpgsqlDataReader, T> read, CancellationToken cancellationToken)
     {

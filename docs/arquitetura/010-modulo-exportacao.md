@@ -3,9 +3,11 @@
 > Descrição. 2026-12-27.
 > Estado no código: `core/src/Core.Export` diz o que sairia de uma campanha e tudo o que impede a
 > saída, sobre o que `core/src/Core.Persistence/Content/Exporting/` lê, escreve os arquivos do
-> conjunto a partir de registros e tem a regra da auditoria de resíduo, que nada chama ainda. O
-> pedido é feito na tela da Curadoria (`/exportacoes/nova`) e guardado em `content.export_request`,
-> à espera de outra pessoa; aprovar, a leitura dos registros no banco e a entrega não existem. Ver a
+> conjunto a partir de registros e tem a regra da auditoria de resíduo, que nada chama ainda. A
+> mesma pasta lê o conteúdo do conjunto numa fotografia do banco, e a leitura de cada texto entra na
+> cadeia de custódia antes de ele sair. Nada leva ainda esse conteúdo aos arquivos. O pedido é feito
+> na tela da Curadoria (`/exportacoes/nova`) e guardado em `content.export_request`, à espera de
+> outra pessoa; aprovar e entregar não existem. Ver a
 > [exportação](../roadmap/009-exportacao.md).
 
 A exportação é a única porta de saída, e o que ela produz não volta: ninguém corrige um dataset que

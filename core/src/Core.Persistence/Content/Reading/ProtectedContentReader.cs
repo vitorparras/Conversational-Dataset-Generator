@@ -67,15 +67,35 @@ public sealed class ProtectedContentReader
     /// <summary>
     /// Reads the columns of the items in the transaction the caller opens, and records the readings together in another, so that the other writers of the chain meet them once and not at every text; an answer for
     /// each column asked, in the order asked, whose text opens only when asked for, and none of them when the chain does not take the events. Only the check of the examples calls it, which finds the
-    /// item whatever the state of its batch and gives no text to anyone.
+    /// item whatever the state of its batch and gives no text to anyone. The transaction ends before the chain is written, so that no connection is held while another is waited for.
     /// </summary>
     internal async Task<IReadOnlyList<ReadingTogether>> ReadTogetherAsync(
         Func<Task<ContentTransaction>> opening, int domainId, IReadOnlyList<(long Item, ProtectedColumn Column)> asked, RetryPlan conflicts, CancellationToken cancellationToken)
     {
+        List<StoredTogether> values;
+        var transaction = await opening().ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            values = await StoredTogetherAsync(transaction, asked, cancellationToken).ConfigureAwait(false);
+        }
+
+        return await RecordedTogetherAsync(domainId, values, conflicts, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// The same reading in a transaction that stays open, for who reads block after block of one moment: closed between two of them, a later block could be of another. Only the gathering of an
+    /// export calls it, one at a time, since it holds a connection while the chain is written by another.
+    /// </summary>
+    internal async Task<IReadOnlyList<ReadingTogether>> ReadTogetherAsync(
+        ContentTransaction open, int domainId, IReadOnlyList<(long Item, ProtectedColumn Column)> asked, RetryPlan conflicts, CancellationToken cancellationToken) =>
+        await RecordedTogetherAsync(domainId, await StoredTogetherAsync(open, asked, cancellationToken).ConfigureAwait(false), conflicts, cancellationToken).ConfigureAwait(false);
+
+    private async Task<IReadOnlyList<ReadingTogether>> RecordedTogetherAsync(int domainId, List<StoredTogether> values, RetryPlan conflicts, CancellationToken cancellationToken)
+    {
         var lost = await DeclaredKeyLoss.ScopesAsync(dataSource, cancellationToken).ConfigureAwait(false);
-        var answers = new List<ReadingTogether>(asked.Count);
-        var events = new List<CustodyEvent>(asked.Count);
-        foreach (var (item, column, reading, stored) in await StoredTogetherAsync(opening, asked, cancellationToken).ConfigureAwait(false))
+        var answers = new List<ReadingTogether>(values.Count);
+        var events = new List<CustodyEvent>(values.Count);
+        foreach (var (item, column, reading, stored) in values)
         {
             if (!stored.Found || stored.Envelope is null || stored.Withheld)
             {
@@ -115,19 +135,14 @@ public sealed class ProtectedContentReader
         }
     }
 
-    // The transaction ends before the chain is written, so that no connection is held while another is waited for.
-    private static async Task<List<(long Item, ProtectedColumn Column, ColumnReading Reading, StoredValue Stored)>> StoredTogetherAsync(
-        Func<Task<ContentTransaction>> opening, IReadOnlyList<(long Item, ProtectedColumn Column)> asked, CancellationToken cancellationToken)
+    private static async Task<List<StoredTogether>> StoredTogetherAsync(
+        ContentTransaction transaction, IReadOnlyList<(long Item, ProtectedColumn Column)> asked, CancellationToken cancellationToken)
     {
-        var values = new List<(long, ProtectedColumn, ColumnReading, StoredValue)>(asked.Count);
-        var transaction = await opening().ConfigureAwait(false);
-        await using (transaction.ConfigureAwait(false))
+        var values = new List<StoredTogether>(asked.Count);
+        foreach (var (item, column) in asked)
         {
-            foreach (var (item, column) in asked)
-            {
-                var reading = ReadingOf(column) ?? throw new ArgumentException("The column is not a protected column of the content.", nameof(asked));
-                values.Add((item, column, reading, await ReadStoredAsync(transaction, new Lookup(reading.Query, item, First: false), cancellationToken).ConfigureAwait(false)));
-            }
+            var reading = ReadingOf(column) ?? throw new ArgumentException("The column is not a protected column of the content.", nameof(asked));
+            values.Add(new StoredTogether(item, column, reading, await ReadStoredAsync(transaction, new Lookup(reading.Query, item, First: false), cancellationToken).ConfigureAwait(false)));
         }
 
         return values;
@@ -268,6 +283,8 @@ public sealed class ProtectedContentReader
         /// <summary>Whether a person reads it only under a grant valid in the domain.</summary>
         public bool UnderGrant { get; init; }
     }
+
+    private sealed record StoredTogether(long Item, ProtectedColumn Column, ColumnReading Reading, StoredValue Stored);
 
     private sealed record Lookup(string Statement, long Id, bool First, NpgsqlParameter[]? Bound = null);
 

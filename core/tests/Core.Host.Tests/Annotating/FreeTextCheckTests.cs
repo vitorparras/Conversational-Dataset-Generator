@@ -100,6 +100,14 @@ public sealed class FreeTextCheckTests
         Assert.Null(found.SaidOf(Second));
     }
 
+    [Fact]
+    public async Task NameFoundOnlyInTheSentenceIsSaidOfItsFieldWithTheFieldBeforeItBlank()
+    {
+        var found = await CheckedAsync(Finding("Zqx nav", OccurrenceKinds.Person), Typed("", "zqx nav"));
+
+        Assert.Equal("Parece ter nome de pessoa. Reescreva, ou confirme que não é.", found.SaidOf(Second));
+    }
+
     // One request for both forms: a service that stops leaves no half of the answer to be read as a text with no name.
     [Theory]
     [InlineData("zqx livre", "Zqx livre.")]
@@ -138,6 +146,7 @@ public sealed class FreeTextCheckTests
 
     [Theory]
     [InlineData(Seeded + " zqx", "zqx-livre")]
+    [InlineData(Seeded + ".", "zqx-livre")]
     [InlineData(Seeded, "zqx-livre-mudado")]
     [InlineData("zqx-livre", Seeded)]
     public async Task ConfirmationIsNotWorthForAnotherText(string first, string second)
@@ -183,11 +192,12 @@ public sealed class FreeTextCheckTests
     }
 
     [Fact]
-    public async Task StoppedServiceSaysNothingOfTheText()
+    public async Task StoppedServiceSaysNothingOfTheTextAndIsNotAskedAgain()
     {
-        var check = CheckWith(AnsweringRecognizer.Unavailable(UnavailabilityReason.ConnectionRefused));
+        var recognizer = AnsweringRecognizer.Unavailable(UnavailabilityReason.ConnectionRefused);
 
-        Assert.Null(await check.OfAsync(new FormCollection(Typed("000.000.000-00", "")), [First, Second], Token));
+        Assert.Null(await CheckWith(recognizer).OfAsync(new FormCollection(Typed("000.000.000-00", "")), [First, Second], Token));
+        Assert.Single(recognizer.AskedItems);
     }
 
     private static GroupTableRecognizer Finding(string word, string kind) => new() { Words = { new(word, kind, 0) } };

@@ -11,7 +11,7 @@ namespace Core.Host.Submissions;
 /// <summary>
 /// The pseudonymization of the items of a submission (issue 102, F3): the group of each mention is its referent, linked to the author whose group it shares; the conversation is swapped
 /// in one draw (<see cref="SubmissionDraws"/>), and the items are then written in groups, each with its pseudonymized text, its map and its markers.
-/// A swap that fails is told by the batch, the step, the position of the item it failed at and the type of the failure, never by its message nor by the text.
+/// A swap that fails is told by the batch, the step, the position of the item it failed at, when it is known, and the type of the failure, never by its message nor by the text.
 /// </summary>
 internal static class SubmissionSwapping
 {
@@ -41,7 +41,7 @@ internal static class SubmissionSwapping
         var author = kept.Actor;
         var written = new List<(long Item, ReadUnit Unit)>();
         var texts = new List<string>();
-        var (step, at) = (DrawStep, 0);
+        var (step, at) = (DrawStep, (int?)null);
         try
         {
             var swapped = await SubmissionDraws.SwappedAsync(

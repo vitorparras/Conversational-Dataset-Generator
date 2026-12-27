@@ -15,6 +15,12 @@ internal static class WriteRefusals
     internal static bool Conflicts(PostgresException refused) =>
         refused.SqlState == PostgresErrorCodes.SerializationFailure || IsCollision(refused);
 
+    /// <summary>
+    /// Whether the refusal is of the statement that was running, and so of its item: a conflict is with another writing, and an error that ends the session is of the server.
+    /// </summary>
+    internal static bool IsOfTheStatement(PostgresException refused) =>
+        refused.InvariantSeverity == "ERROR" && refused.SqlState != PostgresErrorCodes.DeadlockDetected && !Conflicts(refused);
+
     /// <summary>The exception of its own that says the refusal, or none when the refusal has none and goes on as the database gave it.</summary>
     internal static Exception? Of(PostgresException refused) => refused.SqlState switch
     {

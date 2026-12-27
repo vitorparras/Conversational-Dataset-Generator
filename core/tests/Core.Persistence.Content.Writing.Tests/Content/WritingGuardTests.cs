@@ -40,7 +40,7 @@ public sealed class WritingGuardTests
     [InlineData("markers")]
     public async Task AWritingWithoutWhoWritesItIsRefusedByTheWriterParameterBeforeAnythingIsSealed(string writing)
     {
-        await using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
+        await using var dataSource = Unreachable();
         using var custody = SyntheticCustody.Holding(ContentWorld.Labels);
         var writer = new ContentWriter(dataSource, custody.Content);
         var token = TestContext.Current.CancellationToken;
@@ -56,4 +56,33 @@ public sealed class WritingGuardTests
 
         Assert.Equal("writer", refused.ParamName);
     }
+
+    [Fact]
+    public async Task AWritingOfAGroupWithoutTheGroupIsRefusedByTheGroupParameter()
+    {
+        await using var dataSource = Unreachable();
+        using var custody = SyntheticCustody.Holding(ContentWorld.Labels);
+
+        var refused = await Assert.ThrowsAsync<ArgumentNullException>(() => new ContentWriter(dataSource, custody.Content).AddPseudonymizedItemsAsync(
+            ContentActor.Person(1), 1, null!, TestContext.Current.CancellationToken));
+
+        Assert.Equal("group", refused.ParamName);
+    }
+
+    [Fact]
+    public async Task AGroupTellsEachItemBeforeItIsSealedAndNoneOnceTheDatabaseIsAskedForAConnection()
+    {
+        await using var dataSource = Unreachable();
+        using var custody = SyntheticCustody.Holding(ContentWorld.Labels);
+        List<int?> told = [];
+        NewItemGroup group = new(1, [.. Enumerable.Repeat(ItemTexts.PseudonymizedItem("zqx", "zqx", "zqx"), 3)]) { At = told.Add };
+
+        _ = await Assert.ThrowsAsync<NpgsqlException>(() => new ContentWriter(dataSource, custody.Content).AddPseudonymizedItemsAsync(
+            ContentActor.Person(1), 1, group, TestContext.Current.CancellationToken));
+
+        Assert.Equal([0, 1, 2, null], told);
+    }
+
+    /// <summary>A database no one answers for.</summary>
+    private static NpgsqlDataSource Unreachable() => NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
 }

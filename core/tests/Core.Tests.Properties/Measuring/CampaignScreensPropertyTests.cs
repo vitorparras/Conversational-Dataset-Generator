@@ -1,5 +1,4 @@
 using System.Collections.Concurrent;
-using System.Runtime.CompilerServices;
 using Core.Agreement;
 using Core.Tests.Support.Harness;
 using CsCheck;
@@ -15,31 +14,31 @@ public sealed class CampaignScreensPropertyTests
     // Each part draws its share of the declared cases, under the whole deadline.
     private const int Parts = 4;
 
-    // What passed in every part of a test, since how much may pass is of all of its cases.
-    private static readonly ConcurrentDictionary<(string Test, int Limit), ConcurrentBag<(PassedOver Kind, string Campaign)>> PassedInParts = [];
-
-    /// <summary>Each limit, in each part of the cases.</summary>
-    public static MatrixTheoryData<int, int> LimitsInParts { get; } = new([3, 5, 10], Enumerable.Range(1, Parts));
-
     [Theory]
     [Trait("Kind", "Property")]
-    [MemberData(nameof(LimitsInParts))]
-    public void NoSumOrDifferenceOfTheScreensGivesASmallGroupBack(int limit, int part) => Weighs(DrawnCampaign.Drawn, limit, part, Terms);
+    [InlineData(3)]
+    [InlineData(5)]
+    [InlineData(10)]
+    public void NoSumOrDifferenceOfTheScreensGivesASmallGroupBack(int limit) => Weighs(DrawnCampaign.Drawn, limit, Terms);
 
     /// <summary>The opinion never hides an answer, so what a yes gives back with the screens before it is left out.</summary>
     [Theory]
     [Trait("Kind", "Property")]
-    [MemberData(nameof(LimitsInParts))]
-    public void OnlyTheAnswersOfTheOpinionGiveASmallGroupBack(int limit, int part) => Weighs(DrawnCampaign.Judged, limit, part, terms: 4);
+    [InlineData(3)]
+    [InlineData(5)]
+    [InlineData(10)]
+    public void OnlyTheAnswersOfTheOpinionGiveASmallGroupBack(int limit) => Weighs(DrawnCampaign.Judged, limit, terms: 4);
 
     /// <summary>The last measurement of a closed campaign is told however few items it has more: the difference to the one before it is the only group it gives back, and the progress and the opinion weigh it.</summary>
     [Theory]
     [Trait("Kind", "Property")]
-    [MemberData(nameof(LimitsInParts))]
-    public void LastMeasurementOfAClosedCampaignGivesNoOtherSmallGroupBack(int limit, int part)
+    [InlineData(3)]
+    [InlineData(5)]
+    [InlineData(10)]
+    public void LastMeasurementOfAClosedCampaignGivesNoOtherSmallGroupBack(int limit)
     {
         var close = 0;
-        Weighs(DrawnCampaign.Closing, limit, part, terms: 4, campaign =>
+        Weighs(DrawnCampaign.Closing, limit, terms: 4, campaign =>
         {
             long[] measured = [.. new WatchedCampaign(campaign, limit).Visits().Last().Where(number => number.Name == "measured").Select(number => number.Told)];
             _ = measured is [var before, var last] && last > before && last - before < limit ? Interlocked.Increment(ref close) : 0;
@@ -51,9 +50,11 @@ public sealed class CampaignScreensPropertyTests
     /// <summary>With some items emptied from one screen to the next, the total falls, and what is left of it gives no small group back either.</summary>
     [Theory]
     [Trait("Kind", "Property")]
-    [MemberData(nameof(LimitsInParts))]
-    public void ScreensGiveNoSmallGroupBackWhenItemsAreEmptiedBetweenThem(int limit, int part) =>
-        Weighs(Gen.OneOf(DrawnCampaign.Emptied(DrawnCampaign.Drawn), DrawnCampaign.Emptied(DrawnCampaign.Judged), DrawnCampaign.Emptied(DrawnCampaign.Closing), DrawnCampaign.Emptied(DrawnCampaign.Closing, afterClosed: true)), limit, part, terms: 4);
+    [InlineData(3)]
+    [InlineData(5)]
+    [InlineData(10)]
+    public void ScreensGiveNoSmallGroupBackWhenItemsAreEmptiedBetweenThem(int limit) =>
+        Weighs(Gen.OneOf(DrawnCampaign.Emptied(DrawnCampaign.Drawn), DrawnCampaign.Emptied(DrawnCampaign.Judged), DrawnCampaign.Emptied(DrawnCampaign.Closing), DrawnCampaign.Emptied(DrawnCampaign.Closing, afterClosed: true)), limit, terms: 4);
 
     // Drawn once each, with the items emptied written from a on. In the last, 61 items less 53 decided and 7 of the rest are 1 waiting.
     [Theory]
@@ -170,18 +171,21 @@ public sealed class CampaignScreensPropertyTests
         Assert.DoesNotContain(PassedOver.None, kinds);
     }
 
-    // Drawn once: 162 items less the 116 of one reading and the 27 measured are 19 nobody had read, and less the 17 of the rest told with the last opinion, 2 read since.
+    // Drawn once: 162 items less the 116 of one reading and the 27 measured are 19 nobody had read, and less the 17 of the rest told with the last opinion, 2 read since. With 5 emptied in each of two of its
+    // groups, and not 1, the limit 5 gave them too.
     [Theory]
-    [InlineData(3)]
-    [InlineData(5)]
-    public void FewReadBetweenTheMeasurementAndTheLastOpinionAreNotTold(int limit)
+    [InlineData(3, 1, "84 decided, 17 waiting, 13 read twice, 61 rest, 162 items, 128 decided, 28 read twice, 162 items, 27 measured, 2 diverged, 116 of one reading, 0 undecided, 0 repeated, 28 measured, 2 diverged, 0 undecided, 0 repeated, 0 opinion open")]
+    [InlineData(5, 1, "33 decided, 13 waiting, 119 rest, 165 items, 27 measured, 2 diverged, 116 of one reading, 0 undecided, 0 repeated, 28 measured, 2 diverged, 0 undecided, 0 repeated, 0 opinion open")]
+    [InlineData(5, 5, "84 decided, 17 waiting, 13 read twice, 61 rest, 162 items, 128 decided, 28 read twice, 162 items, 27 measured, 2 diverged, 116 of one reading, 0 undecided, 0 repeated, 28 measured, 2 diverged, 0 undecided, 0 repeated, 0 opinion open")]
+    public void FewReadBetweenTheMeasurementAndTheLastOpinionAreNotTold(int limit, int emptied, string told)
     {
         var campaign = WrittenCampaign.Read(
             0.8864011382626569,
             "Progress@0.2682755241446745 Opinion@0.5543796529558919 Progress@0.6531902378512361 Agreement@0.8820237691084121 Agreement@1.0522009797871896 Opinion@1.0805461011949176",
-            "5x20:000222 4x20:112222 7x20:000111 1x20:022222 1x20:000011 1x2d0:111111 6x20:011222 3x20:122222 1x20:111222 1x20:000122 2x20:001222 1x2u1:000000 4x20:011111 3x20:012222 3x20:111111 1x20:0aaaaa 3x20:000000 1x2d0:222333 1x2d0:122333 1x2d0:000111 32x10:111111 26x10:000111 29x10:011111 1x11:000000 2x11:011111 1x12:111111 1x10:0aaaaa 9x10:001111 1x10:000011 12x10:000000 1x10:00aaaa");
+            $"5x20:000222 4x20:112222 7x20:000111 1x20:022222 1x20:000011 1x2d0:111111 6x20:011222 3x20:122222 1x20:111222 1x20:000122 2x20:001222 1x2u1:000000 4x20:011111 3x20:012222 3x20:111111 1x20:0aaaaa 3x20:000000 1x2d0:222333 1x2d0:122333 1x2d0:000111 32x10:111111 26x10:000111 29x10:011111 1x11:000000 2x11:011111 1x12:111111 {emptied}x10:0aaaaa 9x10:001111 1x10:000011 12x10:000000 {emptied}x10:00aaaa");
 
         Assert.Empty(KindsOf(campaign, limit));
+        Assert.Equal(told, string.Join(", ", new WatchedCampaign(campaign, limit).Visits().Last().Select(number => $"{number.Told} {number.Name}")));
     }
 
     /// <summary>Told the few items the last measurement has more, no category and no person says which they are.</summary>
@@ -400,22 +404,26 @@ public sealed class CampaignScreensPropertyTests
     private static int MostPassedOver(PassedOver kind) => kind is PassedOver.StillTheSameFew ? 2 : 1;
 
     /// <summary>Fails when the screens of a drawn campaign give a small group back, save the kinds the rule is known not to hide, and when one of them comes more often than it was measured to.</summary>
-    private static void Weighs(Gen<DrawnCampaign> drawn, int limit, int part, int terms, Action<DrawnCampaign>? also = null, [CallerMemberName] string test = "")
+    private static void Weighs(Gen<DrawnCampaign> drawn, int limit, int terms, Action<DrawnCampaign>? also = null)
     {
-        var passed = PassedInParts.GetOrAdd((test, limit), _ => []);
+        // How much may pass is of all the cases, whatever part drew it.
+        ConcurrentBag<(PassedOver Kind, string Campaign)> passed = [];
         var budget = PropertyBudget.Declared with { Cases = PropertyBudget.Declared.Cases / Parts };
-        new PropertyRunner(Environment.GetEnvironmentVariable, budget, said => TestContext.Current.SendDiagnosticMessage($"part {part} of {Parts}: {said}")).Check(
-            drawn,
-            campaign =>
-            {
-                _ = GivenBackByAnswers(campaign, limit, terms, byAYes: false, (kind, said) =>
+        foreach (var part in Enumerable.Range(1, Parts))
+        {
+            new PropertyRunner(Environment.GetEnvironmentVariable, budget, said => TestContext.Current.SendDiagnosticMessage($"part {part} of {Parts}: {said}")).Check(
+                drawn,
+                campaign =>
                 {
-                    Assert.True(kind is not PassedOver.None, said);
-                    passed.Add((kind, $"{limit}, {WrittenCampaign.Of(campaign)}"));
-                });
-                also?.Invoke(campaign);
-            },
-            WrittenCampaign.Of);
+                    _ = GivenBackByAnswers(campaign, limit, terms, byAYes: false, (kind, said) =>
+                    {
+                        Assert.True(kind is not PassedOver.None, said);
+                        passed.Add((kind, $"{limit}, {WrittenCampaign.Of(campaign)}"));
+                    });
+                    also?.Invoke(campaign);
+                },
+                WrittenCampaign.Of);
+        }
 
         foreach (var alike in passed.Distinct().GroupBy(one => one.Kind, one => one.Campaign))
         {
@@ -423,6 +431,16 @@ public sealed class CampaignScreensPropertyTests
             TestContext.Current.SendDiagnosticMessage(said);
             Assert.True(alike.Count() <= MostPassedOver(alike.Key), said);
         }
+    }
+
+    // Of 101 items 60 were measured, with no total told; then 1 nobody had read was emptied, and 2 were read: the 62 decided of 100 less the 60 are the 2.
+    [Fact]
+    public void FewReadWhileTheTotalFellUntoldAreFoundAndNotTold()
+    {
+        var campaign = WrittenCampaign.Read(double.PositiveInfinity, "Agreement@1 Progress@3", "60x20:22 2x20:02 38x20:00 1x20:0a");
+
+        Assert.Equal([PassedOver.None], KindsOf(campaign, limit: 5, hiding: false));
+        Assert.Empty(KindsOf(campaign, limit: 5));
     }
 
     /// <summary>The numbers the rule leaves told, with the limit 3, in the campaigns of the two tests that tell one more.</summary>

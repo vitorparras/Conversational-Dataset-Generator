@@ -54,6 +54,18 @@ public sealed class OpinionCutTests
     public void ReadingsAllMadeAreSaidWithTheOpenHeld() =>
         Assert.Equal(CampaignNumbers.Missing, OpinionCut.Holding(new ToldCampaign(83, 0, 90, 90, All) { Open = 7, LeftOut = 10 }, OpinionCut.Most).Told);
 
+    // 10 left out of 101 items, a total the opinion held back; then 1 item is emptied, and the next opinion tells how many are left out of 100. No screen told the fall, so 12 less 10 are the 2 since.
+    [Theory]
+    [InlineData(12, 2)]
+    [InlineData(15, 0)]
+    public void LeftOutAreHeldWhenAFewMoreThanBeforeATotalThatFellUntold(int leftOut, int held)
+    {
+        var before = new CampaignScreen(new ToldCampaign(60, 0, 60, 101, CampaignNumbers.LeftOut) { LeftOut = 10 });
+        var after = new ToldCampaign(50 + leftOut, 0, 50 + leftOut, 100, All) { LeftOut = leftOut };
+
+        Assert.Equal(held, Held(after, before));
+    }
+
     [Fact]
     public void CountsNotGivenAreRefused()
     {

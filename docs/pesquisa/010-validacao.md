@@ -32,40 +32,43 @@ O dado vale para um modelo que não foi treinado em pt, numa máquina, num dia. 
 acertaria um modelo treinado em pt, nem quanto acerta a regra por nome.
 
 **Conferência de nome no texto livre.** O que a curadoria escreve passa pelo `FreeTextCheck`, que
-pede confirmação quando o serviço acha nome ou quando há identificador. O conjunto
+pergunta ao serviço com o texto como foi escrito e em forma de frase, com inicial maiúscula e ponto
+final. Pede confirmação quando qualquer uma das duas acha nome, ou quando há identificador. As duas
+vão no mesmo pedido: sem resposta, nada é conferido nem gravado. O conjunto
 `core/tests/fixtures/free-text/measured-names.json` tem 84 textos sintéticos e a resposta do
-`pt_core_news_md@3.8.0` a cada um.
+`pt_core_news_md@3.8.0` a cada um, nas duas formas.
 
 | Texto | Pede confirmação | Resultado |
 |---|---|---|
-| Sigla inventada, sem nome | 7 de 12 | 7 barrados à toa |
-| Gíria, sem nome | 7 de 12 | 7 barrados à toa |
-| Código, sem nome | 5 de 12 | 5 barrados à toa |
-| Nome inventado em maiúscula | 18 de 24 | 6 passam |
-| Nome inventado em minúscula | 18 de 24 | 6 passam |
+| Sigla inventada, sem nome | 8 de 12 | 8 barrados à toa |
+| Gíria, sem nome | 10 de 12 | 10 barrados à toa |
+| Código, sem nome | 6 de 12 | 6 barrados à toa |
+| Nome inventado em maiúscula | 23 de 24 | 1 passa |
+| Nome inventado em minúscula | 19 de 24 | 5 passam |
 
-Nenhum ajuste medido melhora os dois lados: cada um troca um erro pelo outro.
+Nenhuma regra medida melhora os dois lados: cada uma troca um erro pelo outro.
 
 | Regra | Barrados à toa, de 36 | Nomes que passam, de 48 |
 |---|---|---|
-| Como está | 19 | 12 |
-| Perguntar também com iniciais maiúsculas | 28 | 6 |
-| Perguntar também em minúsculas | 22 | 9 |
-| Perguntar também como frase, com maiúscula e ponto | 24 | 6 |
-| Contar só o que o modelo lê como nome próprio | 9 | 30 |
+| **Também em forma de frase (a regra)** | 24 | 6 |
+| Só como foi escrito | 19 | 12 |
+| Também com iniciais maiúsculas | 28 | 6 |
+| Também em minúsculas | 22 | 9 |
+| Só como foi escrito, contando só o que o modelo lê como nome próprio | 9 | 30 |
 
-Perguntar também como frase é uma troca, não uma piora: corta pela metade os nomes que passam, de 12
-para 6, ao custo de 5 confirmações a mais em 36 textos sem nome. A regra fica como está porque o
-pedido de confirmação já aparece em 19 dos 36, e todo ajuste que acha mais nome o faz aparecer mais.
+Perguntar também em forma de frase corta pela metade os nomes que passam, de 12 para 6, ao custo de
+5 confirmações a mais em 36 textos sem nome.
 
 Barrar à toa custa uma confirmação, e nada se perde. Nome que passa não gera aviso: "zqx nav 7" é
-barrado e "texto zqx nav" passa. Por isso a conferência ajuda quem escreve e não garante texto sem
-nome.
+barrado e "texto zqx nav" passa. São dois os limites:
+
+- 6 dos 48 nomes ainda passam: a conferência ajuda quem escreve e não garante texto sem nome.
+- A medida usa nome inventado e não diz quanto a conferência acerta com nome real.
 
 `FreeTextCheckMeasureTests` refaz as contas da regra com as respostas gravadas, sem o
 serviço; `language-service/tests/unit/test_spacy_recognizer.py` confere as respostas com o modelo
-instalado e refaz as contas dos ajustes. Trocado o modelo, grava-se a resposta nova e refaz-se a
-conta. Nome inventado não diz quanto a conferência acerta com nome real.
+instalado e refaz as contas das outras regras. Trocado o modelo, grava-se a resposta nova e
+refaz-se a conta.
 
 ## O que não foi validado
 

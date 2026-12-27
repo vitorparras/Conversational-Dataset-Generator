@@ -1,7 +1,7 @@
 using System.Text.Json;
+using Core.Boundary.Contracts;
 using Core.Host.Endpoints;
 using Core.Host.Tests.Privacy;
-using Core.Host.Tests.Submissions;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Primitives;
 
@@ -18,16 +18,24 @@ public sealed class FreeTextCheckMeasureTests
     private static readonly Lazy<IReadOnlyList<MeasuredText>> Measured = new(Read);
 
     [Theory]
-    [InlineData("acronym", 7, 12)]
-    [InlineData("slang", 7, 12)]
-    [InlineData("code", 5, 12)]
-    [InlineData("capitalized name", 18, 24)]
-    [InlineData("lowercase name", 18, 24)]
+    [InlineData("acronym", 8, 12)]
+    [InlineData("slang", 10, 12)]
+    [InlineData("code", 6, 12)]
+    [InlineData("capitalized name", 23, 24)]
+    [InlineData("lowercase name", 19, 24)]
     public async Task CheckStopsTheMeasuredCountOfEachKindOfText(string kind, int stopped, int total)
     {
         var stops = await Task.WhenAll(Measured.Value.Where(text => text.Kind == kind).Select(StopsAsync));
 
         Assert.Equal((stopped, total), (stops.Count(stop => stop), stops.Length));
+    }
+
+    [Fact]
+    public async Task CheckStopsTwentyFourTextsWithNoNameAndMissesSixNames()
+    {
+        var stops = await Task.WhenAll(Measured.Value.Select(async text => (Named: text.Kind.EndsWith("name", StringComparison.Ordinal), Stopped: await StopsAsync(text))));
+
+        Assert.Equal((24, 6), (stops.Count(text => text is { Named: false, Stopped: true }), stops.Count(text => text is { Named: true, Stopped: false })));
     }
 
     [Theory]
@@ -42,8 +50,7 @@ public sealed class FreeTextCheckMeasureTests
 
     private static async Task<bool> StopsAsync(MeasuredText text)
     {
-        var recognizer = new GroupTableRecognizer();
-        recognizer.Words.AddRange(text.Found.Select(kind => new GroupTableRecognizer.Word(text.Text, kind, 0)));
+        var recognizer = new MeasuredRecognizer(text);
         var form = new FormCollection(new Dictionary<string, StringValues>(StringComparer.Ordinal) { [Field] = text.Text });
 
         var found = await new FreeTextCheck(() => recognizer, CompositionRoot.FormsOf()).OfAsync(form, [Field], TestContext.Current.CancellationToken);
@@ -60,5 +67,19 @@ public sealed class FreeTextCheckMeasureTests
 
     private sealed record MeasuredFile(IReadOnlyList<MeasuredText> Texts);
 
-    private sealed record MeasuredText(string Kind, string Text, IReadOnlyList<string> Found);
+    private sealed record MeasuredText(string Kind, string Text, IReadOnlyList<string> Found, string Sentence, IReadOnlyList<string> FoundInSentence);
+
+    /// <summary>Gives the answers kept for a text and for its sentence, and fails on any other, which nobody measured.</summary>
+    private sealed class MeasuredRecognizer(MeasuredText measured) : IRecognizer
+    {
+        public Task<RecognitionOutcome> RecognizeAsync(AnalysisRequest request, CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task<ItemRecognitionOutcome> RecognizeItemAsync(ItemAnalysisRequest request, CancellationToken cancellationToken)
+        {
+            Assert.Equal([measured.Text, measured.Sentence], request.Texts.Select(text => text.Text));
+            GroupedOccurrence[] found = [.. new[] { measured.Found, measured.FoundInSentence }
+                .SelectMany((kinds, index) => kinds.Select(kind => new GroupedOccurrence(index, 0, 1, kind, "PROPN", "nsubj", 0)))];
+            return Task.FromResult(ItemRecognitionOutcome.Analyzed(new ItemAnalysisResponse(found, [], ModelVersion: null)));
+        }
+    }
 }

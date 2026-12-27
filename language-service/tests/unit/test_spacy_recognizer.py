@@ -37,11 +37,13 @@ SENTENCES = [
     "No bairro BAIRRO_P, PESSOA_Q fundou a ORG_R em março.",
 ]
 
-# Synthetic texts and the kinds the model finds in each, which the core replays with no service.
+# Synthetic texts, each also as a sentence, and the kinds the model finds in both, which the core
+# replays with no service.
 MEASURED = json.loads(
     (fixture_directory().parent / "free-text" / "measured-names.json").read_text(encoding="utf-8")
 )
 MEASURED_TEXTS: list[str] = [case["text"] for case in MEASURED["texts"]]
+MEASURED_SENTENCES: list[str] = [case["sentence"] for case in MEASURED["texts"]]
 
 
 def _doc() -> Doc:
@@ -115,13 +117,12 @@ def test_the_service_with_the_model_finds_a_person_and_a_place(recognizer: Recog
 def test_the_answers_the_core_replays_are_those_of_the_installed_model(
     recognizer: Recognizer,
 ) -> None:
-    found = recognizer.recognize(MEASURED_TEXTS, "pt")
+    found = recognizer.recognize(MEASURED_TEXTS + MEASURED_SENTENCES, "pt")
 
+    kinds = [[occurrence.kind for occurrence in occurrences] for occurrences in found]
     assert recognizer.model_version == MEASURED["model"]
-    assert [
-        {**case, "found": [occurrence.kind for occurrence in occurrences]}
-        for case, occurrences in zip(MEASURED["texts"], found, strict=True)
-    ] == MEASURED["texts"]
+    assert kinds[: len(MEASURED_TEXTS)] == [case["found"] for case in MEASURED["texts"]]
+    assert kinds[len(MEASURED_TEXTS) :] == [case["foundInSentence"] for case in MEASURED["texts"]]
 
 
 def _stopped_and_missed(stops: Iterable[bool]) -> tuple[int, int]:
@@ -131,14 +132,15 @@ def _stopped_and_missed(stops: Iterable[bool]) -> tuple[int, int]:
     return pairs.count((False, True)), pairs.count((True, False))
 
 
-def _as_sentence(text: str) -> str:
-    return f"{text[0].upper()}{text[1:]}."
+def test_asking_also_with_the_sentence_misses_half_the_names_and_stops_five_more_texts() -> None:
+    alone = [bool(case["found"]) for case in MEASURED["texts"]]
+    both = [bool(case["found"] or case["foundInSentence"]) for case in MEASURED["texts"]]
+
+    assert _stopped_and_missed(alone) == (19, 12)
+    assert _stopped_and_missed(both) == (24, 6)
 
 
-@pytest.mark.parametrize(
-    ("rewrite", "measured"),
-    [(str.title, (28, 6)), (str.lower, (22, 9)), (_as_sentence, (24, 6))],
-)
+@pytest.mark.parametrize(("rewrite", "measured"), [(str.title, (28, 6)), (str.lower, (22, 9))])
 def test_asking_again_with_the_text_rewritten_misses_fewer_names_and_stops_more_texts(
     recognizer: Recognizer, rewrite: Callable[[str], str], measured: tuple[int, int]
 ) -> None:
@@ -147,7 +149,6 @@ def test_asking_again_with_the_text_rewritten_misses_fewer_names_and_stops_more_
     either = [
         bool(case["found"] or found) for case, found in zip(MEASURED["texts"], again, strict=True)
     ]
-    assert _stopped_and_missed(bool(case["found"]) for case in MEASURED["texts"]) == (19, 12)
     assert _stopped_and_missed(either) == measured
 
 

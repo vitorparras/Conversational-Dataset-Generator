@@ -9,8 +9,9 @@ using Core.Ingestion.Sanitizing;
 namespace Core.Host.Endpoints;
 
 /// <summary>
-/// Looks for personal data in what the curation writes freely, with the recognition the material that enters goes through: the names the service finds, whatever their kind, and the closed
-/// forms of identifier. It says the field and the kind, never the words found, so that nothing of the text reaches a log, an address or the chain.
+/// Looks for personal data in what the curation writes freely, with the recognition the material that enters goes through: the names the service finds, whatever their kind, in the text
+/// as written or in its form of a sentence, and the closed forms of identifier. It says the field and the kind, never the words found, so that nothing of the text reaches a log, an
+/// address or the chain.
 /// </summary>
 internal sealed class FreeTextCheck
 {
@@ -33,14 +34,17 @@ internal sealed class FreeTextCheck
     internal async Task<FreeTextFindings.View?> OfAsync(IFormCollection form, IReadOnlyList<string> fields, CancellationToken cancellationToken)
     {
         List<(string Field, string Text)> written = [.. fields.Select(field => (Field: field, Text: form[field].ToString().Trim())).Where(text => text.Text.Length > 0)];
-        var outcome = await recognizer().RecognizeItemAsync(SubmissionAnalysis.RequestOf([.. written.Select(text => new ItemText(text.Text, Author: null))]), cancellationToken).ConfigureAwait(false);
+
+        // The model finds in a sentence names it misses in loose words. Both forms go in one request, the sentences after the texts, so that the service answers for both or for none.
+        var asked = written.Select(text => text.Text).Concat(written.Select(text => SentenceOf(text.Text))).Select(text => new ItemText(text, Author: null));
+        var outcome = await recognizer().RecognizeItemAsync(SubmissionAnalysis.RequestOf([.. asked]), cancellationToken).ConfigureAwait(false);
         if (outcome.Response is not { } response)
         {
             return null;
         }
 
         List<FreeTextFindings.Finding> found =
-            [.. written.Select((text, index) => new FreeTextFindings.Finding(text.Field, KindsIn(response, index, text.Text))).Where(finding => finding.Kinds.Count > 0)];
+            [.. written.Select((text, index) => new FreeTextFindings.Finding(text.Field, KindsIn(response, [index, written.Count + index], text.Text))).Where(finding => finding.Kinds.Count > 0)];
         var shown = SealOf(written, found);
         return new FreeTextFindings.View(found, shown)
         {
@@ -48,11 +52,13 @@ internal sealed class FreeTextCheck
         };
     }
 
-    private IReadOnlyList<string> KindsIn(ItemAnalysisResponse response, int index, string text) =>
-        [.. Named(response, index).Concat(Identified(text)).Distinct(StringComparer.Ordinal)];
+    private static string SentenceOf(string text) => $"{char.ToUpperInvariant(text[0])}{text[1..]}{(text[^1] is '.' or '!' or '?' ? "" : ".")}";
 
-    private static IEnumerable<string> Named(ItemAnalysisResponse response, int index) =>
-        response.Occurrences.Where(occurrence => occurrence.TextIndex == index).Select(occurrence => occurrence.Kind switch
+    private IReadOnlyList<string> KindsIn(ItemAnalysisResponse response, int[] forms, string text) =>
+        [.. Named(response, forms).Concat(Identified(text)).Distinct(StringComparer.Ordinal)];
+
+    private static IEnumerable<string> Named(ItemAnalysisResponse response, int[] forms) =>
+        response.Occurrences.Where(occurrence => forms.Contains(occurrence.TextIndex)).Select(occurrence => occurrence.Kind switch
         {
             var kind when kind == OccurrenceKinds.Person => "nome de pessoa",
             var kind when kind == OccurrenceKinds.Location => "nome de lugar",

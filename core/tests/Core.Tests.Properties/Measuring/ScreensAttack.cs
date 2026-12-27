@@ -6,6 +6,9 @@ namespace Core.Tests.Properties.Measuring;
 /// <summary>A number a screen tells: at which moment, which items it counts, how many there are, and whether it is of the agreement or the total of the campaign.</summary>
 internal sealed record ToldNumber(string Name, double Moment, Func<Standing, bool> Counts, long Told, bool Weighed)
 {
+    /// <summary>The name of the items emptied, were the opinion to tell them.</summary>
+    internal const string Emptied = "opinion emptied";
+
     /// <summary>Whether what it gives back together with others of these is no longer looked for.</summary>
     internal bool Settled { get; init; }
 
@@ -17,6 +20,9 @@ internal sealed record ToldNumber(string Name, double Moment, Func<Standing, boo
 
     /// <summary>Whether it is the total of the campaign.</summary>
     internal bool IsTotal => Name is "items";
+
+    /// <summary>Whether it says that some items were emptied up to its moment.</summary>
+    internal bool TellsEmptied => Name is Emptied && Told > 0;
 
     /// <summary>The screen that tells it.</summary>
     internal Visited Screen => Name switch
@@ -67,10 +73,11 @@ internal static class ScreensAttack
         ArgumentOutOfRangeException.ThrowIfGreaterThan(numbers.Count, 64);
         numbers = [.. numbers.OrderByDescending(number => number.Told)];
         double[] moments = [.. numbers.Select(number => number.Moment).Distinct().Order()];
-        // An item is known to have left only by two totals told, the second one lower, and at any moment between them.
+        // An item is known to have left by two totals told, the second one lower, and at any moment between them, or by a screen that tells some emptied, and at any moment up to it.
         var totals = numbers.Where(number => number.IsTotal).Select(number => (At: Array.IndexOf(moments, number.Moment), number.Told)).OrderBy(total => total.At).ToArray();
         var falls = totals.Zip(totals.Skip(1)).Where(pair => pair.Second.Told < pair.First.Told).SelectMany(pair => Enumerable.Range(pair.First.At + 1, pair.Second.At - pair.First.At));
-        var ways = Standing.Ways(moments.Length, everyoneTwice, [.. falls]);
+        var emptied = numbers.Where(number => number.TellsEmptied).SelectMany(number => Enumerable.Range(0, Array.IndexOf(moments, number.Moment) + 1));
+        var ways = Standing.Ways(moments.Length, everyoneTwice, [.. falls.Union(emptied)]);
         // Ways no count tells apart are one.
         var alike = ways.Select(way => (Way: way, Counts: numbers.Select(number => number.Counts(way[Array.IndexOf(moments, number.Moment)]) ? 1 : 0).ToArray())).GroupBy(one => one.Counts.Aggregate(0UL, (key, count) => (key << 1) | (uint)count)).ToArray();
         int[][] counted = [.. alike.Select(same => same.First().Counts)];

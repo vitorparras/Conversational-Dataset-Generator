@@ -11,8 +11,20 @@ public sealed class ReadinessDisclosureTests
     {
         var shown = Shown(Whole with { Excluded = Out(("emptied", 12), ("neither", Limit), ("reason:x", 28)) });
 
-        Assert.Equal((0, 0, 70, 970, 45), (shown.Missing, shown.Open, shown.Resolved, shown.Items, shown.ExcludedInAll));
-        Assert.Equal([("emptied", 12), ("neither", Limit), ("reason:x", 28)], Rows(shown));
+        Assert.Equal((0, 0, 70, 970, 33), (shown.Missing, shown.Open, shown.Resolved, shown.Items, shown.ExcludedInAll));
+        Assert.Equal([("neither", Limit), ("reason:x", 28)], Rows(shown));
+    }
+
+    // The items the progress and the agreement told less the emptied, few or many, would give a few items back.
+    [Theory]
+    [InlineData(3)]
+    [InlineData(12)]
+    public void EmptiedAreNeverToldNorHideAnother(int emptied)
+    {
+        var shown = Shown(Whole with { Excluded = Out(("emptied", emptied), ("neither", 28)) });
+
+        Assert.Equal([("neither", 28)], Rows(shown));
+        Assert.Equal((70, 970, 28), (shown.Resolved, shown.Items, shown.ExcludedInAll));
     }
 
     [Fact]
@@ -20,7 +32,7 @@ public sealed class ReadinessDisclosureTests
     {
         var shown = Shown(Whole with { Excluded = Out(("emptied", 12), ("neither", 2), ("reason:x", 28)) });
 
-        Assert.Equal([("emptied", 12), ("neither", null), ("reason:x", null)], Rows(shown));
+        Assert.Equal([("neither", null), ("reason:x", null)], Rows(shown));
         Assert.Equal((70, null, null), (shown.Resolved, shown.Items, shown.ExcludedInAll));
     }
 
@@ -61,7 +73,7 @@ public sealed class ReadinessDisclosureTests
         var shown = Shown(Whole with { Settled = 3, Resolved = 12, Excluded = Out(("emptied", 7), ("reason:x", 28)) });
 
         Assert.Null(shown.Resolved);
-        Assert.Equal([("emptied", 7), ("reason:x", 28)], Rows(shown));
+        Assert.Equal([("reason:x", 28)], Rows(shown));
         Assert.Equal(15, shown.Items);
     }
 
@@ -81,7 +93,7 @@ public sealed class ReadinessDisclosureTests
         // Nothing resolved: the 2 settled take the 6 of the reason, which stay alone among the ones left out and are enough by themselves.
         var shown = Shown(Whole with { Settled = 2, Resolved = 0, Excluded = Out(("emptied", 9), ("reason:x", 6)) });
 
-        Assert.Equal([("emptied", 9), ("reason:x", null)], Rows(shown));
+        Assert.Equal([("reason:x", null)], Rows(shown));
         Assert.Equal((0, null), (shown.Resolved, shown.Items));
     }
 
@@ -106,13 +118,13 @@ public sealed class ReadinessDisclosureTests
     }
 
     [Fact]
-    public void ItemsAndTheEmptiedAreToldOnlyAsTheProgressTellsThem()
+    public void ItemsAreToldOnlyAsTheProgressTellsThem()
     {
-        // The progress told 3 items more with their text and 3 fewer emptied.
+        // The progress told 3 items more with their text, and 3 fewer were emptied.
         var shown = Shown(Whole with { ItemsToldAlike = false, Excluded = Out(("emptied", 23), ("neither", 28)) });
 
         Assert.Null(shown.Items);
-        Assert.Equal([("emptied", null), ("neither", 28)], Rows(shown));
+        Assert.Equal([("neither", 28)], Rows(shown));
     }
 
     [Theory]
@@ -153,13 +165,13 @@ public sealed class ReadinessDisclosureTests
     [Fact]
     public void AllLeftOutAreWeighedBetweenOpinions()
     {
-        // The whole campaign is the same: 301 and 11 before, less 14 now, would give back that the items are 298.
+        // The progress told 307 items with their text and then 298: with none of the 6 left out now, 301 and 298 are the items of the set.
         var fewer = Shown(Of(301) with { Excluded = Out(("emptied", 5), ("neither", 6)) }, Of(298) with { Excluded = Out(("emptied", 14)) });
-        var alike = Shown(Of(0) with { Open = 10, Excluded = Out(("neither", 10)) }, Of(0) with { Open = 10, Excluded = Out(("emptied", 9)) });
+        var alike = Shown(Of(0) with { Open = 10, Excluded = Out(("neither", 10)) }, Of(0) with { Open = 10, Excluded = Out(("reason:x", 9)) });
 
-        Assert.Equal([("emptied", 14), ("neither", null)], Rows(fewer));
+        Assert.Equal([("neither", null)], Rows(fewer));
         Assert.Equal((null, null), (fewer.Items, fewer.ExcludedInAll));
-        Assert.Equal([("emptied", 9), ("neither", null)], Rows(alike));
+        Assert.Equal([("neither", null), ("reason:x", 9)], Rows(alike));
         Assert.Equal((null, null), (alike.Items, alike.ExcludedInAll));
     }
 
@@ -175,10 +187,10 @@ public sealed class ReadinessDisclosureTests
     [Fact]
     public void CountHiddenForBeingSmallStaysHidden()
     {
-        // The progress told 906 items with their text: 900 and 10 emptied now would tell that 4 were emptied then.
-        var shown = Shown(Of(906) with { Excluded = Out(("emptied", 4)) }, Of(900) with { Excluded = Out(("emptied", 10)) });
+        // The progress told 910 decided both times: 900 and 10 left out now would tell that 4 were left out then.
+        var shown = Shown(Of(906) with { Excluded = Out(("neither", 4)) }, Of(900) with { Excluded = Out(("neither", 10)) });
 
-        Assert.Equal([("emptied", null)], Rows(shown));
+        Assert.Equal([("neither", null)], Rows(shown));
         Assert.Null(shown.Items);
     }
 
@@ -189,8 +201,8 @@ public sealed class ReadinessDisclosureTests
         var reasons = Shown(Of(900) with { Resolved = 70, Excluded = Out(("emptied", 9), ("reason:x", 6)) }, Of(880) with { Resolved = 70, Excluded = Out(("emptied", 28), ("neither", 7)) });
         var items = Shown(Of(0) with { Resolved = 6, Excluded = Out(("emptied", 7), ("neither", 7)) }, Of(0) with { Partial = 8, Excluded = Out(("emptied", 7)) });
 
-        Assert.Equal([("emptied", 28), ("neither", 7), ("reason:x", null)], Rows(reasons));
-        Assert.Equal([("emptied", 7), ("neither", null)], Rows(items));
+        Assert.Equal([("neither", 7), ("reason:x", null)], Rows(reasons));
+        Assert.Equal([("neither", null)], Rows(items));
     }
 
     [Theory]
@@ -234,7 +246,7 @@ public sealed class ReadinessDisclosureTests
 
         Assert.Equal((null, null), Pending(shown));
         Assert.Null(shown.Resolved);
-        Assert.Equal([("emptied", 20), ("neither", null)], Rows(shown));
+        Assert.Equal([("neither", null)], Rows(shown));
     }
 
     [Fact]
@@ -256,7 +268,7 @@ public sealed class ReadinessDisclosureTests
     public void ReasonGoneSinceAnotherOpinionIsStillWeighed() =>
         Assert.Equal([("neither", null), ("reason:x", null)], Rows(Shown(Whole with { Excluded = Out(("neither", 3), ("reason:x", 28)) }, Whole with { Excluded = Out(("reason:x", 28)) })));
 
-    // What was held back when the opinion was given, by how far: the emptied are of no other screen, and stay.
+    // What was held back when the opinion was given, by how far.
     [Theory]
     [InlineData(0, 6, 7, 70, 983, 28)]
     [InlineData(1, 6, 7, null, null, 28)]
@@ -268,7 +280,7 @@ public sealed class ReadinessDisclosureTests
 
         Assert.Equal((missing, open), Pending(shown));
         Assert.Equal((resolved, items), (shown.Resolved, shown.Items));
-        Assert.Equal([("emptied", 12), ("reason:x", leftOut)], Rows(shown));
+        Assert.Equal([("reason:x", leftOut)], Rows(shown));
     }
 
     private static ReadinessCounts Of(int settled) => Whole with { Settled = settled, Resolved = 0 };

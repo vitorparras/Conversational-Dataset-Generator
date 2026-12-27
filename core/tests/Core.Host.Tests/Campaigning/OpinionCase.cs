@@ -31,6 +31,9 @@ internal static class OpinionCase
     /// <summary>The items no one decided, for the reason given.</summary>
     internal static IEnumerable<StandingItem> Undecided(int first, int count) => Items(first, count, new StandingItem(0, 2, 2) { Reasons = [Context] });
 
+    /// <summary>The items whose divergence was resolved by choosing neither reading.</summary>
+    internal static IEnumerable<StandingItem> NeitherFits(int first, int count) => Items(first, count, new StandingItem(0, 2, 2) { Diverged = true, Chosen = false });
+
     internal static IEnumerable<StandingItem> Emptied(int first, int count) => Items(first, count, new StandingItem(0, 2, 2) { Emptied = true });
 
     internal static IEnumerable<StandingItem> Open(int first, int count) => Items(first, count, new StandingItem(0, 2, 2) { Diverged = true, Decided = true });

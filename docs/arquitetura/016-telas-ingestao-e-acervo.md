@@ -75,11 +75,14 @@ na versão que a função alcança ([006](../privacidade/006-acesso.md)).
   que entrou enquanto ela estava fora, como diz a [064](../operacao/064-arquivo-da-taxonomia.md).
   Essa partida leva cerca de 15 ms por item do domínio, e as seguintes não repetem a conferência.
 - O tempo aceitável para gravar um verbete, ou para enviar 500 conversas, é de 10 segundos. Os dois
-  ainda não foram medidos com a conferência em segundo plano: o programa está em
-  `core/tests/Core.Host.Tests/GlossaryAndSubmissionMeasurementTests.cs`, com o comando no alto, e
-  roda à mão, fora da CI. A medida da #1411, com a busca dentro da gravação e cada leitura sozinha
-  na cadeia, deu 1,5 s com 100 itens e 14,8 s com 1.002; hoje as leituras entram juntas, até 500
-  itens por vez.
+  cabem nele, medidos em build de publicação. O envio, gravado em grupos de 25 itens, leva de 5,6 a
+  6,9 s com o glossário vazio e de 6,3 a 7,3 s com 500 verbetes. O verbete grava em até 0,04 s, com
+  1 mil ou com 30 mil itens no domínio, e a conferência em segundo plano leva cerca de 6 segundos
+  com 1 mil e de 3 minutos com 30 mil.
+- Cada verbete conferido deixa dois registros por item na cadeia: 60 mil com 30 mil itens.
+- A medida não cobre a rede, a tela, o serviço de linguagem nem várias pessoas ao mesmo tempo. O
+  programa está em `core/tests/Core.Host.Tests/GlossaryAndSubmissionMeasurementTests.cs`, com o
+  comando no alto, e roda à mão, fora da CI.
 - Quem abre bloco, anota ou envia lote durante a busca espera o registro em curso terminar, e o
   sistema faz até dez tentativas, com uma espera curta e sorteada entre elas. Se ainda assim
   colidir, a tela pede para repetir, e nada se perde.

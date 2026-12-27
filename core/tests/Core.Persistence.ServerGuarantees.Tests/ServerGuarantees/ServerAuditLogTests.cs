@@ -1,3 +1,4 @@
+using Core.Persistence.Content;
 using Core.Persistence.ServerGuarantees;
 
 namespace Core.Persistence.Tests.ServerGuarantees;
@@ -48,6 +49,19 @@ public sealed class ServerAuditLogTests : IDisposable
 
         Assert.Equal("INSERT", entry.Command);
         Assert.DoesNotContain("zqx-tag", entry.ToString(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("SELECT", nameof(ContentQueries.ReadExportStructure), true)]
+    [InlineData("SELECT", nameof(ContentQueries.ReadRawText), false)]
+    [InlineData("UPDATE", nameof(ContentQueries.RewrapItemKey), false)]
+    public async Task OnlyAReadByAQueryThatOpensNoTextIsMarkedAsFreeOfText(string command, string query, bool free)
+    {
+        _ = folder.Write("postgresql-a.csv", Noon, ServerLogFolder.AuditLine(Noon, "app", command, "content.item_text", ContentQueries.All[query]));
+
+        var entry = Assert.Single(await ReadAsync(Noon, Noon.AddHours(1)));
+
+        Assert.Equal(free, entry.TextFree);
     }
 
     [Fact]

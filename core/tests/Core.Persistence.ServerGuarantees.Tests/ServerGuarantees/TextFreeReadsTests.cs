@@ -1,0 +1,153 @@
+using Core.Persistence.Content;
+using Core.Persistence.ServerGuarantees;
+
+namespace Core.Persistence.Tests.ServerGuarantees;
+
+/// <summary>A read of a table of texts is free of text only when it is a query of the system and nothing in that query reaches a text of the table; anything else is still a read of a text.</summary>
+public sealed class TextFreeReadsTests
+{
+    private const string ItemText = "content.item_text";
+
+    // A new query that opens no text, or one that starts or stops opening it, fails here until who wrote it lists it, so that the review sees it.
+    private static readonly string[] FreeOfItemText =
+    [
+        nameof(ContentQueries.CloseExportRequestCheck), nameof(ContentQueries.InsertSanitizationRerun), nameof(ContentQueries.ReadEpochsInUse),
+        nameof(ContentQueries.ReadExportItems), nameof(ContentQueries.ReadExportMaps), nameof(ContentQueries.ReadExportRequests),
+        nameof(ContentQueries.ReadExportStructure), nameof(ContentQueries.ReadItemBatch), nameof(ContentQueries.ReadItemHeld),
+        nameof(ContentQueries.ReadItemKeysAfter), nameof(ContentQueries.ReadItemsNotEmptied), nameof(ContentQueries.ReadItemsNotEmptiedAfter),
+        nameof(ContentQueries.ReadOlderItemKeys), nameof(ContentQueries.ReadRerunBatch), nameof(ContentQueries.ReadRerunPending),
+        nameof(ContentQueries.ReadRerunRefusals), nameof(ContentQueries.ReadRerunSituation), nameof(ContentQueries.ReadSetDigest),
+        nameof(ContentQueries.ReadVersionBackInUse), nameof(ContentQueries.RemoveBatchItemMarkers), nameof(ContentQueries.RemoveBatchItems),
+        nameof(ContentQueries.RewrapItemKey),
+    ];
+
+    private static readonly string[] FreeOfReversalMap =
+    [
+        nameof(ContentQueries.InsertSanitizationRerun), nameof(ContentQueries.ReadEpochsInUse), nameof(ContentQueries.ReadExportMaps),
+        nameof(ContentQueries.ReadMapKeysAfter), nameof(ContentQueries.ReadMapOfItem), nameof(ContentQueries.ReadOlderMapKeys),
+        nameof(ContentQueries.ReadRerunBatch), nameof(ContentQueries.ReadRerunPending), nameof(ContentQueries.ReadRerunSituation),
+        nameof(ContentQueries.RemoveBatchMaps), nameof(ContentQueries.RewrapMapKey),
+    ];
+
+    private static readonly string[] FreeOfBatchOrigin =
+    [
+        nameof(ContentQueries.ReadEpochsInUse), nameof(ContentQueries.ReadOlderOriginKeys), nameof(ContentQueries.ReadOriginKeysAfter), nameof(ContentQueries.RewrapOriginKey),
+    ];
+
+    public static TheoryData<string, string[]> FreeByTable => new()
+    {
+        { ItemText, FreeOfItemText },
+        { "content.reversal_map", FreeOfReversalMap },
+        { "content.batch_origin", FreeOfBatchOrigin },
+    };
+
+    /// <summary>Every column of a text the comparison counts the reads of, with its table.</summary>
+    public static TheoryData<string, string> Texts => new()
+    {
+        { "item_text", "raw_text" },
+        { "item_text", "sanitized_text" },
+        { "item_text", "pseudonymized_text" },
+        { "item_text", "occurrences" },
+        { "item_text", "sanitization_trail" },
+        { "reversal_map", "entries" },
+        { "batch_origin", "origin" },
+    };
+
+    [Theory]
+    [MemberData(nameof(FreeByTable))]
+    public void QueriesOfTheSystemFreeOfTheTextOfTheTableAreTheseAndNoOther(string table, string[] expected)
+    {
+        var free = ContentQueries.All.Where(query => TextFreeReads.Holds(table, query.Value)).Select(query => query.Key);
+
+        Assert.Equal(expected.Order(StringComparer.Ordinal), free.Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void QueryIsKnownWithItsParametersNumberedAsTheServerLogsThem()
+    {
+        var logged = ContentQueries.CloseExportRequestCheck
+            .Replace("@outcome", "$1", StringComparison.Ordinal).Replace("@codes", "$2", StringComparison.Ordinal)
+            .Replace("@kinds", "$3", StringComparison.Ordinal).Replace("@id", "$4", StringComparison.Ordinal);
+
+        Assert.True(TextFreeReads.Holds(ItemText, logged));
+    }
+
+    [Theory]
+    [InlineData("SELECT position FROM content.item_text WHERE id = $1")]
+    [InlineData("<not logged>")]
+    [InlineData("<previously logged>")]
+    [InlineData("")]
+    public void StatementThatIsNoQueryOfTheSystemIsNotFreeOfTextWhateverItTakes(string statement) => Assert.False(TextFreeReads.Holds(ItemText, statement));
+
+    [Fact]
+    public void QueryOfTheSystemCutShortOrWithSomethingAddedIsNotFreeOfText()
+    {
+        var query = ContentQueries.ReadExportStructure;
+
+        Assert.False(TextFreeReads.Holds(ItemText, query[..^1]));
+        Assert.False(TextFreeReads.Holds(ItemText, query + " /* added */"));
+    }
+
+    [Fact]
+    public void QueryFreeOfTheTextOfOneTableIsNotFreeOfTheTextOfAnotherItDoesNotRead() =>
+        Assert.False(TextFreeReads.Holds("content.batch_origin", ContentQueries.ReadExportStructure));
+
+    [Theory]
+    [MemberData(nameof(Texts))]
+    public void TextReachedInAnyPartOfTheQueryIsTaken(string table, string column)
+    {
+        string[] queries =
+        [
+            $"SELECT {column} FROM content.{table}",
+            $"SELECT t.{column} FROM content.{table} t",
+            $"SELECT t.id FROM content.{table} t WHERE t.{column} IS NOT NULL",
+            $"SELECT t.id FROM content.{table} t JOIN content.ingestion_batch b ON b.code = t.{column}",
+            $"SELECT t.id FROM content.{table} t ORDER BY t.{column}",
+            $"SELECT b.id FROM content.ingestion_batch b WHERE EXISTS (SELECT 1 FROM content.{table} t WHERE t.{column} = @value)",
+            $"SELECT pg_catalog.length(t.{column}::text) FROM content.{table} t",
+        ];
+
+        Assert.All(queries, query => Assert.False(TextFreeReads.TakesNoText(table, query)));
+    }
+
+    [Theory]
+    [MemberData(nameof(Texts))]
+    public void DigestOfTheSealedValueIsNotTheTextButTheValueBesideItOrADigestOfSomethingElseMadeOfItIs(string table, string column)
+    {
+        var digest = $"pg_catalog.sha256(pg_catalog.convert_to(t.{column}::text, 'UTF8'))";
+        var ofAPart = $"pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.lower(t.{column}::text), 'UTF8'))";
+
+        Assert.True(TextFreeReads.TakesNoText(table, $"SELECT {digest} FROM content.{table} t"));
+        Assert.False(TextFreeReads.TakesNoText(table, $"SELECT {digest}, t.{column} FROM content.{table} t"));
+        Assert.False(TextFreeReads.TakesNoText(table, $"SELECT {ofAPart} FROM content.{table} t"));
+    }
+
+    [Theory]
+    [InlineData("SELECT t.position FROM content.item_text t")]
+    [InlineData("SELECT count(*) FROM content.item_text")]
+    [InlineData("SELECT t.id, m.id FROM content.item_text AS t JOIN content.reversal_map AS m ON m.item_id = t.id")]
+    [InlineData("SELECT t.dek_epoch, t.dek_wrapped FROM content.item_text t")]
+    public void QueryThatTakesOnlyWhatIsKeptInClearOrAKeyTakesNoText(string query) => Assert.True(TextFreeReads.TakesNoText("item_text", query));
+
+    [Theory]
+    [InlineData("SELECT * FROM content.item_text")]
+    [InlineData("SELECT t.* FROM content.item_text t")]
+    [InlineData("SELECT t FROM content.item_text t")]
+    [InlineData("SELECT pg_catalog.to_jsonb(t) FROM content.item_text  AS  t")]
+    [InlineData("SELECT pg_catalog.to_jsonb(item_text) FROM content.item_text")]
+    [InlineData("SELECT t.id FROM content.item_text t WHERE t IS NOT NULL")]
+    [InlineData("SELECT t.unknown_column FROM content.item_text t")]
+    [InlineData("SELECT b FROM content.item_text AS t(a, b)")]
+    [InlineData("SELECT t.id FROM content.item_text t NATURAL JOIN content.ingestion_batch b")]
+    [InlineData("TABLE content.item_text")]
+    [InlineData("SELECT t.id FROM content.item_text t -- note")]
+    [InlineData("SELECT t.id /* note */ FROM content.item_text t")]
+    [InlineData("SELECT t.\"id\" FROM content.item_text t")]
+    [InlineData("select to_jsonb(t) from content.item_text as t")]
+    [InlineData("SELECT public.text_of(t.id) FROM content.item_text t")]
+    [InlineData("SELECT content.text_of(t.id) FROM content.item_text t")]
+    [InlineData("SELECT text_of(t.id) FROM content.item_text t")]
+    [InlineData("SELECT t.id FROM content.item_text t JOIN public.item_condition c ON c.item_id = t.id")]
+    [InlineData("SELECT l.id FROM content.item_listing l")]
+    public void QueryWhoseFormHidesWhatItTakesIsHeldToTakeTheText(string query) => Assert.False(TextFreeReads.TakesNoText("item_text", query));
+}

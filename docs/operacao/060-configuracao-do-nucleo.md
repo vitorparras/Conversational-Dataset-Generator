@@ -116,6 +116,10 @@ sem o último a linha de auditoria não diz a tabela, e sem os outros o comando 
 servidor viu o que a cadeia registrou, pelo mapa de `AuditMap` (passo da cadeia ↔ tabela e
 comando), e imprime cada diferença com os passos envolvidos. Sai com 0 quando não há diferença
 nova e com 20 quando há; uma diferença marcada como conhecida sai com o motivo e não reprova.
+Nas tabelas de texto, de mapa e de origem, não pede evento a leitura cujo comando é, letra por
+letra, uma consulta do núcleo que não devolve nem compara o texto; o resumo do texto cifrado não
+conta como leitura dele (`TextFreeReads`). Comando que não é consulta do núcleo, ou que o servidor
+não escreveu inteiro, conta sempre como leitura de texto.
 
 `Audit:CompareInterval` é obrigatória ao servir, sem valor padrão, e leva a duração (de `00:01:00`
 a `49.00:00:00`, como `01:00:00`) entre duas comparações, feitas pelo próprio núcleo sobre o que

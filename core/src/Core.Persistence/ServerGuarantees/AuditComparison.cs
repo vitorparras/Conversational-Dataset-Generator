@@ -43,7 +43,8 @@ public static class AuditComparison
     /// </summary>
     public static bool Agrees(IReadOnlyList<AuditDifference> differences) => differences.All(found => found.KnownGap is not null);
 
-    private static bool Covers(string table, IReadOnlyList<string> commands, ServerAuditEntry entry) => entry.ObjectName == table && commands.Contains(entry.Command, StringComparer.Ordinal);
+    private static bool Covers(string table, IReadOnlyList<string> commands, ServerAuditEntry entry) =>
+        !entry.TextFree && entry.ObjectName == table && commands.Contains(entry.Command, StringComparer.Ordinal);
 
     private static IEnumerable<AuditDifference> ForTable(
         AuditExpectation expectation, IEnumerable<ServerAuditEntry> seen, string applicationRole, IReadOnlyDictionary<CustodyStep, int> recorded)

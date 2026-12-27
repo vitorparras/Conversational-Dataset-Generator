@@ -9,6 +9,6 @@ public enum AuditLineVerdict
     /// <summary>The server saw more of the line's table and command, for the role, than the chain holds events for, and no known reason explains it.</summary>
     WithoutEvent,
 
-    /// <summary>The map does not compare the line's table and command, or the line is of another database than the application's.</summary>
+    /// <summary>The map does not compare the line's table and command, the line is of a read that opens no text, or it is of another database than the application's.</summary>
     NotCompared,
 }

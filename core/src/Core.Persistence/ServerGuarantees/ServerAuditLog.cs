@@ -19,6 +19,7 @@ public sealed class ServerAuditLog
     private const int CommandPart = 3;
     private const int ObjectTypePart = 4;
     private const int ObjectNamePart = 5;
+    private const int StatementPart = 6;
     private const int NestedBufferSize = 256;
     private const int FileBufferSize = 4096;
 
@@ -153,6 +154,9 @@ public sealed class ServerAuditLog
         var fields = await new CsvRecordReader(text, NestedBufferSize).ReadAsync(cancellationToken).ConfigureAwait(false);
         return fields is { Count: >= PartsOfAnAudit }
             ? new ServerAuditEntry(at, record[RoleField], record[DatabaseField], fields[ClassPart], fields[CommandPart], Named(fields[ObjectTypePart]), Named(fields[ObjectNamePart]))
+            {
+                TextFree = fields.Count > StatementPart && fields[CommandPart] == "SELECT" && TextFreeReads.Holds(fields[ObjectNamePart], fields[StatementPart]),
+            }
             : throw new InvalidDataException($"A linha de auditoria de {file} não tem as seis partes que o pgaudit escreve.");
     }
 

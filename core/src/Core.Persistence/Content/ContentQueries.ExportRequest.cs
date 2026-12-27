@@ -29,7 +29,7 @@ public static partial class ContentQueries
     /// <summary>Writes the result of the check of a request that has none, with each finding by the number of its item.</summary>
     internal const string CloseExportRequestCheck =
         "UPDATE content.export_request SET check_outcome = @outcome, check_findings = (SELECT pg_catalog.string_agg(COALESCE(t.id::text, '') || ':' || f.kind, ',' ORDER BY f.place) "
-        + "FROM pg_catalog.unnest(@codes::text[], @kinds::text[]) WITH ORDINALITY AS f (code, kind, place) LEFT JOIN content.item_text t ON t.code = f.code) WHERE id = @id AND check_outcome IS NULL";
+        + "FROM unnest(@codes::text[], @kinds::text[]) WITH ORDINALITY AS f (code, kind, place) LEFT JOIN content.item_text t ON t.code = f.code) WHERE id = @id AND check_outcome IS NULL";
 
     /// <summary>Every request of the domain declared, as it is stored, for the copy.</summary>
     internal const string ReadCopyExportRequest = "SELECT pg_catalog.to_jsonb(t)::text FROM content.export_request t ORDER BY id";

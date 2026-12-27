@@ -16,21 +16,6 @@ public static class ExportChecks
 
     private const NpgsqlDbType TextArray = (NpgsqlDbType)((int)NpgsqlDbType.Array + (int)NpgsqlDbType.Text);
 
-    private static readonly Dictionary<ExportCheckOutcome, string> Outcomes = new()
-    {
-        [ExportCheckOutcome.Clear] = "clear",
-        [ExportCheckOutcome.Blocked] = "blocked",
-        [ExportCheckOutcome.Changed] = "changed",
-        [ExportCheckOutcome.Unread] = "unread"
-    };
-
-    private static readonly Dictionary<ResidueKind, string> Kinds = new()
-    {
-        [ResidueKind.Document] = "document",
-        [ResidueKind.Contact] = "contact",
-        [ResidueKind.MapName] = "map_name"
-    };
-
     /// <summary>The oldest request of the domain with no result; none when every one has it.</summary>
     /// <param name="dataSource">The source with the credential of the application.</param>
     /// <param name="domainId">The domain.</param>
@@ -63,9 +48,9 @@ public static class ExportChecks
         Bound[] values =
         [
             new("id", NpgsqlDbType.Bigint, request),
-            new("outcome", NpgsqlDbType.Text, Outcomes[check.Outcome]),
+            new("outcome", NpgsqlDbType.Text, Of(check.Outcome)),
             new("codes", TextArray, kept.Select(finding => finding.Code).ToArray()),
-            new("kinds", TextArray, kept.Select(finding => Kinds[finding.Kind]).ToArray())
+            new("kinds", TextArray, kept.Select(finding => Of(finding.Kind)).ToArray())
         ];
         var transaction = await OpeningAsync(dataSource, domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
@@ -75,16 +60,33 @@ public static class ExportChecks
         }
     }
 
-    internal static ExportCheckOutcome OutcomeOf(string word) => Outcomes.Single(known => known.Value == word).Key;
+    internal static ExportCheckOutcome OutcomeOf(string word) => Enum.GetValues<ExportCheckOutcome>().Single(known => Of(known) == word);
 
     /// <summary>The findings as they are kept: the number of the item, none when it was in no item, and the kind.</summary>
     internal static IReadOnlyList<ListedFinding> FindingsOf(string kept, long[] emptied) => [.. kept.Split(',').Select(one => one.Split(':')).Select(one => FindingOf(one[0], one[1], emptied))];
+
+    private static string Of(ExportCheckOutcome outcome) => outcome switch
+    {
+        ExportCheckOutcome.Clear => "clear",
+        ExportCheckOutcome.Blocked => "blocked",
+        ExportCheckOutcome.Changed => "changed",
+        ExportCheckOutcome.Unread => "unread",
+        _ => throw new ArgumentOutOfRangeException(nameof(outcome), outcome, message: null)
+    };
+
+    private static string Of(ResidueKind kind) => kind switch
+    {
+        ResidueKind.Document => "document",
+        ResidueKind.Contact => "contact",
+        ResidueKind.MapName => "map_name",
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null)
+    };
 
     private static ListedFinding FindingOf(string item, string kind, long[] emptied)
     {
         long? of = item.Length == 0 ? null : long.Parse(item, CultureInfo.InvariantCulture);
         var isEmptied = of is { } id && emptied.Contains(id);
-        return new ListedFinding(isEmptied ? null : of, Kinds.Single(known => known.Value == kind).Key, isEmptied);
+        return new ListedFinding(isEmptied ? null : of, Enum.GetValues<ResidueKind>().Single(known => Of(known) == kind), isEmptied);
     }
 
     private static Task<ContentTransaction> OpeningAsync(NpgsqlDataSource dataSource, int domainId, CancellationToken cancellationToken) =>

@@ -1,0 +1,96 @@
+using Core.Export;
+using Core.Host.Releasing;
+using Core.Ingestion.Contracts.Residue;
+using Core.Persistence.Content.Exporting;
+using Core.Persistence.Content.Reading;
+
+namespace Core.Host.Tests.Releasing;
+
+/// <summary>The check says what the production would stop by, never more than it could read, and says nothing yet of what may pass.</summary>
+public sealed class ReleaseCheckTests
+{
+    private const string Name = "Zqxana Qzvíla";
+
+    private static readonly IReadOnlyCollection<string> None = [];
+
+    [Fact]
+    public void SetWithNothingToStopItIsClear()
+    {
+        var check = Checked("TEXTO_1", Name);
+
+        Assert.Equal(ExportCheckOutcome.Clear, check!.Outcome);
+        Assert.Empty(check.Findings);
+    }
+
+    [Theory]
+    [InlineData("TEXTO 000.000.000-01", ResidueKind.Document)]
+    [InlineData("TEXTO zqxabc@exemplo.invalid e zqxdef@exemplo.invalid", ResidueKind.Contact)]
+    [InlineData("TEXTO zqxana qzvila", ResidueKind.MapName)]
+    public void WhatStopsTheProductionIsToldOnceByItsItemAndKind(string text, ResidueKind kind)
+    {
+        var check = Checked(text, Name);
+
+        Assert.Equal(ExportCheckOutcome.Blocked, check!.Outcome);
+        Assert.Equal([new ExportFinding("ZQX1", kind)], check.Findings);
+    }
+
+    [Theory]
+    [InlineData("TEXTO_1")]
+    [InlineData("TEXTO 000.000.000-01")]
+    public void ItemWhoseMapDoesNotOpenLeavesTheSetUnread(string text)
+    {
+        var names = new Dictionary<string, IReadOnlyCollection<string>> { ["ZQX2"] = None };
+
+        var check = ReleaseCheck.Of(new ReleaseGathering { Content = ReleaseContentTests.InParts(text), Names = names });
+
+        Assert.Equal(ExportCheckOutcome.Unread, check!.Outcome);
+        Assert.Empty(check.Findings);
+    }
+
+    [Fact]
+    public void SetThatIsNoLongerTheOneAskedForHasChanged()
+    {
+        ReleaseGathering[] changed =
+        [
+            new() { Refusals = [new ExportRefusal(ExportRefusalKind.OutdatedOpinion)] },
+            new() { Differences = [new ExportDifference("zqx", 2, 1)] }
+        ];
+
+        Assert.All(changed, gathering => Assert.Equal(ExportCheckOutcome.Changed, ReleaseCheck.Of(gathering)!.Outcome));
+    }
+
+    [Theory]
+    [InlineData(ExportRefusalKind.VersionWithoutText)]
+    [InlineData(ExportRefusalKind.FloorNotDeclared)]
+    [InlineData(ExportRefusalKind.ShiftNotDrawn)]
+    [InlineData(ExportRefusalKind.ShiftLost)]
+    [InlineData(ExportRefusalKind.StepWithoutACase)]
+    public void FaultOfTheServerIsNeverToldAsAChangeOfTheSet(ExportRefusalKind fault)
+    {
+        var alone = new ReleaseGathering { Refusals = [new ExportRefusal(fault)] };
+        var withAChange = new ReleaseGathering { Refusals = [new ExportRefusal(fault), new ExportRefusal(ExportRefusalKind.OutdatedOpinion)] };
+
+        Assert.Equal(ExportCheckOutcome.Unread, ReleaseCheck.Of(alone)!.Outcome);
+        Assert.Equal(ExportCheckOutcome.Changed, ReleaseCheck.Of(withAChange)!.Outcome);
+    }
+
+    [Fact]
+    public void WhatMayPassIsNoResult()
+    {
+        Assert.Null(ReleaseCheck.Of(new ReleaseGathering { Refusals = [new ExportRefusal(ExportRefusalKind.OutdatedOpinion), new ExportRefusal(ExportRefusalKind.ShiftUnread)] }));
+        Assert.Null(ReleaseCheck.Of(new ReleaseGathering { Unread = "ZQX1", Reason = ContentReadOutcome.NotRecorded }));
+    }
+
+    [Fact]
+    public void TextThatIsNotReadAndCampaignThatIsNotThereLeaveTheSetUnread()
+    {
+        Assert.Equal(ExportCheckOutcome.Unread, ReleaseCheck.Of(new ReleaseGathering { Unread = "ZQX1", Reason = ContentReadOutcome.Emptied })!.Outcome);
+        Assert.Equal(ExportCheckOutcome.Unread, ReleaseCheck.Of(new ReleaseGathering())!.Outcome);
+    }
+
+    private static ExportCheck? Checked(string text, params string[] names) => ReleaseCheck.Of(new ReleaseGathering
+    {
+        Content = ReleaseContentTests.InParts(text),
+        Names = new Dictionary<string, IReadOnlyCollection<string>> { ["ZQX1"] = names, ["ZQX2"] = None }
+    });
+}

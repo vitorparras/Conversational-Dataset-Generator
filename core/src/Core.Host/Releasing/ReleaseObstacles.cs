@@ -29,7 +29,7 @@ internal static class ReleaseObstacles
         ExportRefusalKind.ConditionNotCovered => new("Condição que o contrato não cobre", $"{NamesOf(refusal)}: {ItemsOf(refusal)}", "Neste pedido"),
         ExportRefusalKind.FloorNotDeclared => new("Mínimo não declarado", string.Join(", ", refusal.Names.Select(FloorOf)), Server),
         ExportRefusalKind.TooFewItems => OfLimit("Itens abaixo do mínimo", $"O mínimo é {LimitOf(refusal)}.", view),
-        ExportRefusalKind.TooFewInCategory => OfLimit("Categoria abaixo do mínimo", $"O mínimo é {LimitOf(refusal)} em cada categoria.", view),
+        ExportRefusalKind.TooFewInCategory => OfLimit("Categoria abaixo do mínimo", $"O mínimo é {LimitOf(refusal)} em cada categoria. A Avaliação vê na Medição quais têm poucas respostas: fale com ela.", view),
         ExportRefusalKind.TooUneven => OfLimit("Categorias desproporcionais", $"A maior pode ter até {LimitOf(refusal)} vezes a menor.", view),
         ExportRefusalKind.StepWithoutACase => OfServer("Conjunto sintético incompleto", refusal),
         ExportRefusalKind.VersionWithoutText => OfServer("Versão da taxonomia sem o texto", refusal),

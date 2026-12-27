@@ -13,12 +13,23 @@ public static partial class ContentQueries
         "SELECT c.id, (SELECT pg_catalog.count(*) FROM content.campaign o WHERE o.id <= c.id)::integer, c.taxonomy_version, c.closed_at, "
         + "NOT EXISTS (SELECT 1 FROM content.campaign o WHERE o.id > c.id) FROM content.campaign c WHERE c.closed_at IS NOT NULL ORDER BY c.id DESC LIMIT 1";
 
-    /// <summary>A page of the requests of the domain declared, the newest first, with nothing that is sealed.</summary>
+    /// <summary>A page of the requests of the domain declared, the newest first, with nothing that is sealed: with each, its check and which of the items it names were emptied since.</summary>
     internal const string ReadExportRequests =
-        "SELECT id, (counts::jsonb ->> 'items')::integer, requested_at FROM content.export_request ORDER BY id DESC LIMIT @size OFFSET @skip";
+        "SELECT r.id, (r.counts::jsonb ->> 'items')::integer, r.requested_at, r.check_outcome, r.check_findings, "
+        + "ARRAY(SELECT t.id FROM content.item_text t WHERE t.emptied_at IS NOT NULL AND t.id IN (SELECT NULLIF(pg_catalog.split_part(f.found, ':', 1), '')::bigint "
+        + "FROM pg_catalog.unnest(pg_catalog.string_to_array(r.check_findings, ',')) AS f (found))) FROM content.export_request r ORDER BY r.id DESC LIMIT @size OFFSET @skip";
 
     /// <summary>How many requests the domain declared has; no row when it has none, as with no domain declared.</summary>
     internal const string ReadExportRequestTotal = "SELECT pg_catalog.count(*) FROM content.export_request HAVING pg_catalog.count(*) > 0";
+
+    /// <summary>The oldest request of the domain declared with no result of its check. Read by the system.</summary>
+    internal const string ReadExportRequestToCheck =
+        "SELECT id, campaign_id, condition, leaves_out, selection_digest FROM content.export_request WHERE check_outcome IS NULL ORDER BY id LIMIT 1";
+
+    /// <summary>Writes the result of the check of a request that has none, with each finding by the number of its item.</summary>
+    internal const string CloseExportRequestCheck =
+        "UPDATE content.export_request SET check_outcome = @outcome, check_findings = (SELECT pg_catalog.string_agg(COALESCE(t.id::text, '') || ':' || f.kind, ',' ORDER BY f.place) "
+        + "FROM unnest(@codes::text[], @kinds::text[]) WITH ORDINALITY AS f (code, kind, place) LEFT JOIN content.item_text t ON t.code = f.code) WHERE id = @id AND check_outcome IS NULL";
 
     /// <summary>Every request of the domain declared, as it is stored, for the copy.</summary>
     internal const string ReadCopyExportRequest = "SELECT pg_catalog.to_jsonb(t)::text FROM content.export_request t ORDER BY id";

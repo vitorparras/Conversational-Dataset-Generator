@@ -114,12 +114,7 @@ public sealed class ReleaseContentTests
     [Fact]
     public void DocumentInPartsKeepsTheReadingsOfTheWhole()
     {
-        GatheredItem[] parts = [Item with { Form = "document" }, Item with { Code = "ZQX2", Form = "document", Position = 4, RepeatedContent = null }];
-        var whole = Reading with { Item = null, Batch = Material, IsSecondPass = false, UndecidedReason = null, Support = [], Scope = new(null, null, null, 2) };
-        var gathered = Gathered(parts, [whole]);
-        var once = gathered with { Campaign = gathered.Campaign with { RepeatPercent = 0 } };
-
-        var files = DatasetWriter.Of(ReleaseContent.Of(once, Selection with { Items = ["ZQX1", "ZQX2"] }, 0, "zqx-base"));
+        var files = DatasetWriter.Of(InParts("TEXTO_1"));
 
         Assert.Equal(["ZQX1", "ZQX1"], LinesOf(files, "itens.jsonl").Select(line => (string?)line["conversa"]));
         var line = Assert.Single(LinesOf(files, "anotacoes.jsonl"));
@@ -145,6 +140,16 @@ public sealed class ReleaseContentTests
             SealWords = "zqx-selo",
         };
         Assert.Equal(expected, cut);
+    }
+
+    /// <summary>A document of two parts read whole, which the writer takes, with the text given in the first.</summary>
+    internal static DatasetContent InParts(string text)
+    {
+        GatheredItem[] parts = [Item with { Form = "document", Text = text }, Item with { Code = "ZQX2", Form = "document", Position = 4, RepeatedContent = null }];
+        var whole = Reading with { Item = null, Batch = Material, IsSecondPass = false, UndecidedReason = null, Support = [], Scope = new(null, null, null, 2) };
+        var gathered = Gathered(parts, [whole]);
+        var once = gathered with { Campaign = gathered.Campaign with { RepeatPercent = 0 } };
+        return ReleaseContent.Of(once, Selection with { Items = ["ZQX1", "ZQX2"] }, 0, "zqx-base");
     }
 
     private static object ItemThere => new

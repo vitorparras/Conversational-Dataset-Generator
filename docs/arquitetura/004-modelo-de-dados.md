@@ -71,8 +71,10 @@ conjunto muda, ele fica desatualizado, e emitir de novo grava outro.
 
 O **pedido de exportação** é de uma campanha encerrada: a condição que o contrato cobre, se o mais
 restrito que ela fica fora, o resumo criptográfico e as contagens do que sairia, quem pediu e
-quando. Quem recebe e a referência do contrato ficam cifrados e não vão à cadeia de custódia. Não
-muda nem se apaga — ver [exportação](010-modulo-exportacao.md).
+quando. Quem recebe e a referência do contrato ficam cifrados e não vão à cadeia de custódia. O que
+foi pedido não muda nem se apaga. Guarda também o resultado da conferência do que sairia, vazio até
+ela acabar: só o sistema o grava, uma vez, e ele não é refeito se o conjunto muda depois — ver
+[exportação](010-modulo-exportacao.md).
 
 A **decisão de exportação** é de um pedido, uma só, de outra pessoa da Curadoria: aprovado ou
 recusado, com o motivo da recusa, quem decidiu e quando. Só se aprova pedido já conferido, e não o

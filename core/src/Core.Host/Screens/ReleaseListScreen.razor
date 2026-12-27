@@ -27,8 +27,9 @@ else
                 <tr role="row">
                     <th data-header="@Columns[0]" scope="row" role="rowheader" class="data-table__plain">Exportação @request.Id.ToString(CultureInfo.InvariantCulture)</th>
                     <td data-header="@Columns[1]" role="cell"><StateMark Kind="StateMark.Tone.Waiting">À espera de aprovação</StateMark></td>
-                    <td data-header="@Columns[2]" role="cell">@CampaignFacts.Number(request.Items)</td>
-                    <td data-header="@Columns[3]" role="cell">@ReversalMark.DayOf(request.RequestedAt)</td>
+                    <td data-header="@Columns[2]" role="cell"><ReleaseCheckNote Request="request" /></td>
+                    <td data-header="@Columns[3]" role="cell">@CampaignFacts.Number(request.Items)</td>
+                    <td data-header="@Columns[4]" role="cell">@ReversalMark.DayOf(request.RequestedAt)</td>
                 </tr>
             }
         </tbody>
@@ -45,7 +46,7 @@ else
     /// <summary>The mark in the address of a request just sent.</summary>
     internal const string SentKey = "enviado";
 
-    private static readonly string[] Columns = ["Pedido", "Situação", "Itens", "Pedido em"];
+    private static readonly string[] Columns = ["Pedido", "Situação", "Conferência", "Itens", "Pedido em"];
 
     /// <summary>The page of the requests, which never says who receives them.</summary>
     [Parameter, EditorRequired]

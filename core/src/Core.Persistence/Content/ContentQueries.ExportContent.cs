@@ -14,6 +14,15 @@ public static partial class ContentQueries
         + "FROM content.item_text t JOIN content.ingestion_batch b ON b.id = t.batch_id WHERE t.id = ANY (@items::bigint[]) ORDER BY t.id";
 
     /// <summary>
+    /// The map of each of the items given and, of the ones in a conversation, of every item of the same material: whether it stands alone, what it stands with and its map, none when it has none.
+    /// </summary>
+    internal const string ReadExportMaps =
+        "WITH placed AS (SELECT t.id, t.batch_id, COALESCE(COALESCE(t.accommodated_into, b.declared_form) = 'comment', false) AS loose "
+        + "FROM content.item_text t JOIN content.ingestion_batch b ON b.id = t.batch_id WHERE t.batch_id IN (SELECT g.batch_id FROM content.item_text g WHERE g.id = ANY (@items::bigint[]))) "
+        + "SELECT p.id, p.loose, CASE WHEN p.loose THEN p.id ELSE p.batch_id END, m.id FROM placed p LEFT JOIN content.reversal_map m ON m.item_id = p.id AND m.emptied_at IS NULL "
+        + "WHERE p.id = ANY (@items::bigint[]) OR NOT p.loose ORDER BY p.id";
+
+    /// <summary>
     /// Every reading of the campaign but the ones of a span, each under the code of who read, with the spans that support it and how many of them were left behind by a new text. A reading of somebody the campaign
     /// does not name brings no code.
     /// </summary>

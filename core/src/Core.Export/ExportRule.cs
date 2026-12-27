@@ -76,7 +76,6 @@ public static class ExportRule
             yield return new ExportRefusal(ExportRefusalKind.MixedVersions)
             {
                 Names = [.. standing.Versions.Select(version => version.Name).Order(StringComparer.Ordinal)],
-                Details = Redefined(standing.Versions),
             };
         }
 
@@ -94,12 +93,6 @@ public static class ExportRule
             yield return new ExportRefusal(ExportRefusalKind.ForeignLabel) { Names = [foreign.Key], Details = items, Measured = items.Length };
         }
     }
-
-    // A category with no digest cannot be shown to be the same, so it counts as redefined.
-    private static string[] Redefined(IReadOnlyList<ExportVersion> versions) =>
-        [.. versions.SelectMany(version => version.Categories).GroupBy(category => category.Key, category => category.Value, StringComparer.Ordinal)
-            .Where(category => category.Count() < versions.Count || category.Contains(null) || category.Distinct(StringComparer.Ordinal).Count() > 1)
-            .Select(category => category.Key).Order(StringComparer.Ordinal)];
 
     private static ExportVersion VersionOf(ExportStanding standing) => standing.Versions.Single(version => version.Name == standing.Version);
 

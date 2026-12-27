@@ -210,6 +210,14 @@ public sealed class ContentArgumentGuardTests
     }
 
     [Fact]
+    public async Task CheckOfARequestIsWrittenOnlyWithHowItEnded()
+    {
+        using var dataSource = Unreachable();
+
+        Assert.Equal("check", (await Assert.ThrowsAsync<ArgumentNullException>(() => ExportChecks.CloseAsync(dataSource, 1, 1, null!, Token))).ParamName);
+    }
+
+    [Fact]
     public async Task CampaignIsMeasuredOnlyWithEverythingItNeeds()
     {
         using var dataSource = Unreachable();

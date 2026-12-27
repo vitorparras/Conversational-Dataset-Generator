@@ -11,6 +11,9 @@ internal sealed record ReleaseGathering
     /// <summary>What the files are written from; none when anything stopped it.</summary>
     internal DatasetContent? Content { get; init; }
 
+    /// <summary>What the reversal maps say was in the texts, by the code of each item in the files, for the audit alone; an item whose map does not open is not here.</summary>
+    internal IReadOnlyDictionary<string, IReadOnlyCollection<string>> Names { get; init; } = new Dictionary<string, IReadOnlyCollection<string>>();
+
     /// <summary>What refuses the set now.</summary>
     internal IReadOnlyList<ExportRefusal> Refusals { get; init; } = [];
 
@@ -37,7 +40,7 @@ internal sealed record ReleaseGathering
         var gathered = await reader.GatherAsync(ask.Domain, ask.Campaign, Choose, cancellationToken).ConfigureAwait(false);
         return gathered switch
         {
-            { Content: { } content } => new ReleaseGathering { Content = translate(content, found!) },
+            { Content: { } content } => new ReleaseGathering { Content = translate(content, found!), Names = content.Names },
             { Unread: { } code } => new ReleaseGathering { Unread = code, Reason = gathered.Reason },
             _ => stopped,
         };

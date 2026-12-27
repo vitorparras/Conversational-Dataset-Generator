@@ -514,7 +514,7 @@ class RepositoryAreaTests(unittest.TestCase):
         self.assertEqual(areas["Core.Persistence.Custody"].parts, 3)
         self.assertEqual(areas["Core.Persistence.People"].parts, 3)
         self.assertEqual(areas["Core.Agreement"].parts, 4)
-        self.assertEqual(areas["Core.Ingestion"].parts, 18)
+        self.assertEqual(areas["Core.Ingestion"].parts, 21)
 
     def test_the_analysis_of_the_host_is_mutated_against_a_project_of_its_own(self) -> None:
         root = fakes.CI.parents[1]

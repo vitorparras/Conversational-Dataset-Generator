@@ -314,6 +314,23 @@ public sealed class SmallGroupsTests
         Assert.Equal(found, groups.GivenBackBy([before, agreement, silent], after));
     }
 
+    // Everyone is of two people, and the agreement counts 5 of one reading when nothing is missing any more: they were emptied, and are of the ones missing before. Of 6 missing, that leaves 1.
+    // The screen of when there was one more item told nothing: if it counted, some of the 5 might have been emptied before the 6 were told, and nothing would be found.
+    [Theory]
+    [InlineData(6, true)]
+    [InlineData(9, true)]
+    [InlineData(10, false)]
+    public void FallSinceAScreenThatToldNothingDoesNotKeepASmallGroupFromBeingFound(int missing, bool found)
+    {
+        var read = 20 + missing - 5;
+        var silent = new CampaignScreen(new ToldCampaign(20, missing + 1, 20, 21 + missing));
+        var before = new CampaignScreen(new ToldCampaign(20, missing, 20, 20 + missing, CampaignNumbers.Missing));
+        var after = new CampaignScreen(new ToldCampaign(read, 0, read, read, CampaignNumbers.Missing));
+        var agreement = new CampaignScreen(after.At with { Told = CampaignNumbers.None }, new MeasuredCounts(read, 0, 5, 0, 0, EveryReplicated: false));
+
+        Assert.Equal(found, new SmallGroups(everyoneTwice: true, 5).GivenBackBy([silent, before, after], agreement));
+    }
+
     // 60 measured of 101, a total no screen told, and later 62 decided of 100: whoever reads them knows of no item emptied, and takes 62 less 60 for the 2 read since.
     [Theory]
     [InlineData(62, true)]

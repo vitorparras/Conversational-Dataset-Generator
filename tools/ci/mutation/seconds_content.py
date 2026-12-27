@@ -150,7 +150,7 @@ CONTENT: dict[str, dict[str, int | tuple[int, ...]]] = {
         "private ContentTransaction(": 75,
     },
     "Core.Persistence/Content/Dating/DateShiftStatements.cs": {
-        "Task InsertAsync(": 16,
+        "Task<bool> InsertAsync(": 16,
     },
     "Core.Persistence/Content/Drafting/AnnotationDrafts.cs": {
         "Bound[] Values(": 102,

@@ -17,7 +17,7 @@ public sealed class ExportRequestTableTests
 
     private const string WithEvent =
         Insert + "; INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason, reference) "
-        + "SELECT 3, false, 'export_request', id, 'export_requested', 'administrative_act', @reference FROM content.export_request";
+        + "SELECT @author, false, 'export_request', id, 'export_requested', 'administrative_act', @reference FROM content.export_request";
 
     [DatabaseTheory]
     [InlineData(1, 1)]
@@ -73,6 +73,27 @@ public sealed class ExportRequestTableTests
     }
 
     [DatabaseFact]
+    public async Task RequestWithTheEventOfAnotherPersonIsRefused()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var values = Values(await ClosedCampaignAsync(world));
+
+        var refused = await RefusedAsync(world, ContentActor.Person(Curator), WithEvent, values with { Author = 1 });
+
+        Assert.Equal(CustodyStatements.WithoutEventSqlState, refused.SqlState);
+    }
+
+    [DatabaseFact]
+    public async Task RequestOfACampaignStillOpenIsRefused()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+
+        var refused = await RefusedAsync(world, ContentActor.Person(Curator), Insert, Values(await OpenCampaignAsync(world)));
+
+        Assert.Equal((CustodyStatements.BatchSqlState, "export_request_of_closed_campaign"), (refused.SqlState, refused.ConstraintName));
+    }
+
+    [DatabaseFact]
     public async Task RequestWithItsOwnEventIsTaken()
     {
         await using var world = await ContentWorld.CreateAsync();
@@ -83,7 +104,7 @@ public sealed class ExportRequestTableTests
         Assert.Equal(1L, await world.AsSuperuserInDomainAsync(1, "SELECT count(*) FROM content.export_request"));
     }
 
-    private static Row Values(long campaign) => new(campaign, "zqx_restrito", Digest, "{}", Curator, ReferenceOf(campaign, Digest));
+    private static Row Values(long campaign) => new(campaign, "zqx_restrito", Digest, "{}", Curator, Curator, ReferenceOf(campaign, Digest));
 
     private static string ReferenceOf(long campaign, string digest) => string.Create(CultureInfo.InvariantCulture, $"campanha={campaign};itens=1;fora=0;conjunto={digest}");
 
@@ -92,7 +113,7 @@ public sealed class ExportRequestTableTests
 
     private static Task<object?> WriteAsync(ContentWorld world, ContentActor actor, string statement, Row row) =>
         world.InDomainAsync(
-            actor, 1, statement, ("campaign", row.Campaign), ("condition", row.Condition), ("digest", row.Digest), ("counts", row.Counts), ("person", row.Person), ("reference", row.Reference));
+            actor, 1, statement, ("campaign", row.Campaign), ("condition", row.Condition), ("digest", row.Digest), ("counts", row.Counts), ("person", row.Person), ("author", row.Author), ("reference", row.Reference));
 
-    private sealed record Row(long Campaign, string Condition, string Digest, string Counts, long Person, string Reference);
+    private sealed record Row(long Campaign, string Condition, string Digest, string Counts, long Person, long Author, string Reference);
 }

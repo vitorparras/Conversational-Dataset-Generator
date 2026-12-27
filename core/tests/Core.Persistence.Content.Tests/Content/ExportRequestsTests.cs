@@ -70,6 +70,8 @@ public sealed class ExportRequestsTests
     }
 
     [DatabaseTheory]
+    [InlineData("UPDATE content.export_request SET domain_id = 2")]
+    [InlineData("UPDATE content.export_request SET campaign_id = campaign_id + 1")]
     [InlineData("UPDATE content.export_request SET condition = 'zqx_outra'")]
     [InlineData("UPDATE content.export_request SET leaves_out = false")]
     [InlineData("UPDATE content.export_request SET selection_digest = repeat('b', 64)")]

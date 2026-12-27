@@ -1,7 +1,7 @@
 namespace Core.Persistence.Tests.Content;
 
 /// <summary>
-/// The tampering of criterion 4 of requirement 003, shared by the tests that run it: six parts of the texts and three of the keys. Each tampering takes a dump and a reading
+/// The tampering of criterion 4 of requirement 003, shared by the tests that run it: seven parts of the texts and three of the keys. Each tampering takes a dump and a reading
 /// of every file of the server, once for the texts and once for each key, so each group is a test of a class of its own, which runs beside the other tests of the storage and not
 /// after them. The columns are split because the coverage the mutation testing captures runs one test at a time and gives each 30 s, and a test past it fails the whole part: the
 /// five keys in one test took 25 s there, and four texts up to 27 s. One test per column would seed the storage once per column for each mutant the seeding reaches.
@@ -11,8 +11,8 @@ internal static class OpaqueTampering
     /// <summary>The most columns one test tampers with and stays well within the time the mutation testing gives a test: three, about 5 s each when five keys were searched.</summary>
     public const int MostColumnsPerTest = 3;
 
-    /// <summary>Where the texts, in ordinal order, are split among the six tests that tamper with them: the first ones take the larger parts when they do not divide evenly.</summary>
-    public static int TextSixth => (OpaqueStorage.TextColumns.Count + 5) / 6;
+    /// <summary>Where the texts, in ordinal order, are split among the seven tests that tamper with them: the first ones take the larger parts when they do not divide evenly.</summary>
+    public static int TextSeventh => (OpaqueStorage.TextColumns.Count + 6) / 7;
 
     /// <summary>Where the keys, in ordinal order, are split among the three tests that tamper with them: the first ones take the larger parts when they do not divide evenly.</summary>
     public static int KeyThird => (OpaqueStorage.KeyColumnsWrapped.Count + 2) / 3;

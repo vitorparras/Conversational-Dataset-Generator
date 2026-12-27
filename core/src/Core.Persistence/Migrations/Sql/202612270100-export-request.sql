@@ -52,6 +52,11 @@ BEGIN
             USING ERRCODE = 'CE007', CONSTRAINT = 'export_request_by_the_curation', SCHEMA = TG_TABLE_SCHEMA, TABLE = TG_TABLE_NAME;
     END IF;
 
+    IF NOT EXISTS (SELECT 1 FROM content.campaign c WHERE c.id = NEW.campaign_id AND c.closed_at IS NOT NULL) THEN
+        RAISE EXCEPTION 'only the set of a closed campaign is asked for'
+            USING ERRCODE = 'CE006', CONSTRAINT = 'export_request_of_closed_campaign', SCHEMA = TG_TABLE_SCHEMA, TABLE = TG_TABLE_NAME;
+    END IF;
+
     RETURN NEW;
 END
 $refuse$;
@@ -105,7 +110,7 @@ ALTER TABLE content.export_request ENABLE ALWAYS TRIGGER export_requests_are_nev
 ALTER TABLE content.export_request ENABLE ALWAYS TRIGGER export_request_needs_event;
 
 -- The chain learns the request: by the person who asked, about it, with the campaign, how many items leave and stay out, and the digest of the set; the recipient and the contract stay in the
--- row. The lists only grow, from the 202612261600, and the shape of the reference from the 202612221600.
+-- row. The lists only grow, the items from the 202612261600 and the steps from the 202612262300, and the shape of the reference from the 202612221600.
 ALTER TABLE public.custody_event
     DROP CONSTRAINT custody_event_item_kind_listed,
     DROP CONSTRAINT custody_event_step_listed,
@@ -130,7 +135,7 @@ ALTER TABLE public.custody_event
          'report_recorded', 'report_confirmed', 'report_rejected', 'taxonomy_change_declared',
          'campaign_opened', 'campaign_closed', 'free_text_confirmed', 'divergence_opened', 'divergence_resolved',
          'campaign_redistributed', 'campaign_label_read', 'measurement_recorded', 'example_withheld', 'taxonomy_examples_checked', 'opinion_issued',
-         'language_service_restarted', 'language_service_not_restarted', 'export_requested')),
+         'language_service_restarted', 'language_service_not_restarted', 'date_shift_drawn', 'export_requested')),
     ADD CONSTRAINT custody_event_emptying_shape CHECK (
         (step IN ('recovery_tested', 'verify_chain')
             OR step IN ('raw_text_read', 'sanitized_text_read', 'pseudonymized_text_read', 'occurrences_read', 'origin_read')

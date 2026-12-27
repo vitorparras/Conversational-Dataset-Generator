@@ -31,7 +31,7 @@ public sealed class CustodyExportRequestTests : IClassFixture<CustodyDatabase>
 
     [DatabaseTheory]
     [InlineData("'export_request', 5, 'export_requested', 'verification_passed', NULL, '" + Reference + "'", "custody_event_export_request_shape")]
-    [InlineData("'campaign', 5, 'export_requested', 'administrative_act', NULL, '" + Reference + "'", "custody_event_export_request_shape")]
+    [InlineData("'report', 5, 'export_requested', 'administrative_act', NULL, '" + Reference + "'", "custody_event_export_request_shape")]
     [InlineData("'export_request', 5, 'export_requested', 'administrative_act', NULL, 'campanha=0;itens=12;fora=0;conjunto=" + Digest + "'", "custody_event_export_request_shape")]
     [InlineData("'export_request', 5, 'export_requested', 'administrative_act', NULL, 'campanha=7;itens=12;conjunto=" + Digest + "'", "custody_event_export_request_shape")]
     [InlineData("'export_request', 5, 'export_requested', 'administrative_act', NULL, '" + Reference + ";recebe=zqx'", "custody_event_export_request_shape")]

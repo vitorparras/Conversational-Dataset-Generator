@@ -19,20 +19,6 @@ public sealed class ExportDecisionsTests
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [DatabaseFact]
-    public async Task ApprovalHoldsForTheSetThatWasAskedFor()
-    {
-        await using var world = await ContentWorld.CreateAsync();
-        var (request, act) = await AskedAsync(world);
-
-        var approved = await world.ExportDecisions.ApproveAsync(act, request, Digest, Token);
-
-        var read = await ReadAsync(world, request);
-        Assert.Equal((CampaignOutcome.Done, ExportRequestStanding.Approved, null, "1|1"), (approved.Outcome, read.Standing, read.Reason, await KeptAsync(world)));
-        Assert.True(read.HoldsFor(Digest));
-        Assert.NotNull(read.ValidUntil);
-    }
-
-    [DatabaseFact]
     public async Task ChangedSelectionLosesTheApproval()
     {
         await using var world = await ContentWorld.CreateAsync();
@@ -184,11 +170,17 @@ public sealed class ExportDecisionsTests
     }
 
     [DatabaseFact]
-    public async Task ChainSaysTheTwoPeopleTheSetAndUntilWhenAndNeverWhoReceives()
+    public async Task ApprovalHoldsForTheSetAskedForAndTheChainSaysItAndNeverWhoReceives()
     {
         await using var world = await ContentWorld.CreateAsync();
         var (request, act) = await AskedAsync(world);
-        _ = await world.ExportDecisions.ApproveAsync(act, request, Digest, Token);
+
+        var approved = await world.ExportDecisions.ApproveAsync(act, request, Digest, Token);
+
+        var read = await ReadAsync(world, request);
+        Assert.Equal((CampaignOutcome.Done, ExportRequestStanding.Approved, null, "1|1"), (approved.Outcome, read.Standing, read.Reason, await KeptAsync(world)));
+        Assert.True(read.HoldsFor(Digest));
+        Assert.Equal(await world.AsSuperuserInDomainAsync(1, "SELECT valid_until FROM content.export_decision"), read.ValidUntil?.UtcDateTime);
         var campaign = (long)(await world.AsSuperuserInDomainAsync(1, "SELECT max(id) FROM content.campaign"))!;
         var until = (string)(await world.AsSuperuserInDomainAsync(1, "SELECT to_char(valid_until AT TIME ZONE 'UTC', 'YYYYMMDD\"T\"HH24MISS\"Z\"') FROM content.export_decision"))!;
 

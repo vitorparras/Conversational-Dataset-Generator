@@ -13,11 +13,13 @@ namespace Core.Persistence.Tests.Content;
 public sealed class ExportDecisionTableTests
 {
     private const string Insert =
-        "INSERT INTO content.export_decision (domain_id, request_id, outcome, reason, decided_by) VALUES (1, @request, @outcome, nullif(@reason, ''), @person)";
+        "INSERT INTO content.export_decision (domain_id, request_id, outcome, reason, decided_by) VALUES (@domain, @request, @outcome, nullif(@reason, ''), @person)";
 
     private const string WithEvent =
         Insert + "; INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason, reference) "
-        + "SELECT @author, false, 'export_request', request_id, 'export_' || outcome, 'administrative_act', replace(public.export_decision_reference(d), @told, @said) FROM content.export_decision d";
+        + "SELECT @author, false, 'export_request', @about, 'export_' || outcome, 'administrative_act', replace(public.export_decision_reference(d), @told, @said) FROM content.export_decision d";
+
+    private const string Table = "content.export_decision";
 
     private const string Rows = "SELECT count(*) FROM content.export_decision";
 
@@ -33,7 +35,7 @@ public sealed class ExportDecisionTableTests
             await RefusedAsync(world, ContentActor.Person(Curator), Insert, own with { Outcome = "refused", Reason = "wrong_set" }),
         ];
 
-        Assert.All(refused, one => Assert.Equal((CustodyStatements.ReversalSqlState, "export_decision_of_another"), (one.SqlState, one.ConstraintName)));
+        Assert.All(refused, one => Assert.Equal((CustodyStatements.ReversalSqlState, "export_decision_of_another", Table), (one.SqlState, one.ConstraintName, TableOf(one))));
     }
 
     [DatabaseFact]
@@ -41,17 +43,16 @@ public sealed class ExportDecisionTableTests
     {
         await using var world = await ContentWorld.CreateAsync();
         var row = await RowAsync(world);
-        var second = row.Person;
 
         PostgresException[] refused =
         [
             await RefusedAsync(world, ContentActor.Person(1), Insert, row with { Person = 1 }),
             await RefusedAsync(world, ContentActor.Person(1), Insert, row),
-            await RefusedAsync(world, ContentActor.Person(second), Insert, row with { Person = 1 }),
+            await RefusedAsync(world, ContentActor.Person(row.Person), Insert, row with { Person = 1 }),
             await RefusedAsync(world, ContentActor.Of(SystemWork.GuaranteeCheck), Insert, row),
         ];
 
-        Assert.All(refused, one => Assert.Equal((CustodyStatements.ReversalSqlState, "export_decision_by_the_curation"), (one.SqlState, one.ConstraintName)));
+        Assert.All(refused, one => Assert.Equal((CustodyStatements.ReversalSqlState, "export_decision_by_the_curation", Table), (one.SqlState, one.ConstraintName, TableOf(one))));
     }
 
     [DatabaseFact]
@@ -69,7 +70,7 @@ public sealed class ExportDecisionTableTests
         foreach (var request in new[] { row.Request, changed, unread })
         {
             var refused = await RefusedAsync(world, act, WithEvent, row with { Request = request });
-            Assert.Equal((CustodyStatements.ReversalSqlState, "export_approval_after_the_check"), (refused.SqlState, refused.ConstraintName));
+            Assert.Equal((CustodyStatements.ReversalSqlState, "export_approval_after_the_check", Table), (refused.SqlState, refused.ConstraintName, TableOf(refused)));
             _ = await WriteAsync(world, act, WithEvent, row with { Request = request, Outcome = "refused", Reason = "wrong_set" });
         }
 
@@ -98,7 +99,7 @@ public sealed class ExportDecisionTableTests
     }
 
     [DatabaseFact]
-    public async Task ApprovalHoldsForSevenDaysByTheClockOfTheDatabase()
+    public async Task ApprovalHoldsForSevenDaysByTheClockOfTheDatabaseAndNeverByTheApplication()
     {
         await using var world = await ContentWorld.CreateAsync();
         var row = await RowAsync(world);
@@ -107,17 +108,10 @@ public sealed class ExportDecisionTableTests
 
         Assert.True(
             (bool)(await world.AsSuperuserInDomainAsync(1, "SELECT valid_until - decided_at = interval '7 days' AND decided_at BETWEEN now() - interval '1 minute' AND clock_timestamp() FROM content.export_decision"))!);
-    }
-
-    [DatabaseFact]
-    public async Task ApplicationNeverSaysWhenNorUntilWhen()
-    {
-        await using var world = await ContentWorld.CreateAsync();
-
-        var granted = await world.ScalarAsync(
-            "SELECT string_agg(name || '=' || has_column_privilege('app', 'content.export_decision', name, 'INSERT'), ',') FROM unnest(ARRAY['decided_by', 'decided_at', 'valid_until']) name");
-
-        Assert.Equal("decided_by=true,decided_at=false,valid_until=false", granted);
+        Assert.Equal(
+            "decided_by=true,decided_at=false,valid_until=false",
+            await world.ScalarAsync(
+                "SELECT string_agg(name || '=' || has_column_privilege('app', 'content.export_decision', name, 'INSERT'), ',') FROM unnest(ARRAY['decided_by', 'decided_at', 'valid_until']) name"));
     }
 
     // The event is of who decided, and says who asked, the set and until when, exactly as the database keeps them.
@@ -126,10 +120,12 @@ public sealed class ExportDecisionTableTests
     {
         await using var world = await ContentWorld.CreateAsync();
         var row = await RowAsync(world);
+        var other = await AskOfAsync(world, (long)(await world.AsSuperuserInDomainAsync(1, "SELECT max(id) FROM content.campaign"))!);
         (string Statement, Row Row)[] cases =
         [
             (Insert, row),
             (WithEvent, row with { Author = Curator }),
+            (WithEvent, row with { About = other }),
             (WithEvent, row with { Told = "pediu=3", Said = "pediu=1" }),
             (WithEvent, row with { Told = "itens=12", Said = "itens=13" }),
             (WithEvent, row with { Told = "ate=2", Said = "ate=3" }),
@@ -137,8 +133,43 @@ public sealed class ExportDecisionTableTests
 
         foreach (var (statement, written) in cases)
         {
-            Assert.Equal(CustodyStatements.WithoutEventSqlState, (await RefusedAsync(world, ContentActor.Person(row.Person), statement, written)).SqlState);
+            var refused = await RefusedAsync(world, ContentActor.Person(row.Person), statement, written);
+            Assert.Equal((CustodyStatements.WithoutEventSqlState, Table), (refused.SqlState, TableOf(refused)));
         }
+    }
+
+    // The event says all that it should, and is written while the decision is, but by another transaction.
+    [DatabaseFact]
+    public async Task DecisionWithTheEventOfAnotherTransactionIsRefused()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var row = await RowAsync(world) with { Outcome = "refused", Reason = "other" };
+        var token = TestContext.Current.CancellationToken;
+        await using var transaction = await ContentTransaction.BeginAsync(world.DataSource, ContentActor.Person(row.Person), 1, token);
+        _ = await world.InDomainAsync(
+            ContentActor.Person(row.Person), 1,
+            "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason, reference) "
+            + "SELECT @person, false, item_kind, item_id, 'export_refused', reason, reference || ';pediu=3;motivo=other' FROM public.custody_event WHERE step = 'export_requested'",
+            ("person", row.Person));
+        await using var decision = transaction.CreateCommand(Insert);
+        decision.Parameters.AddRange(Values(row).Select(one => new NpgsqlParameter(one.Name, one.Value)).ToArray());
+        _ = await decision.ExecuteNonQueryAsync(token);
+
+        Assert.Equal(CustodyStatements.WithoutEventSqlState, (await Assert.ThrowsAsync<PostgresException>(() => transaction.CommitAsync(token))).SqlState);
+    }
+
+    // Whoever curates two domains does not take the only decision of a request from the other one, which the row policy hides.
+    [DatabaseFact]
+    public async Task DecisionIsOfTheDomainOfItsRequest()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var row = await RowAsync(world);
+
+        var elsewhere = await RefusedAsync(world, ContentActor.Person(row.Person), Insert, row with { Declared = 2, Domain = 2 });
+        var undeclared = await RefusedAsync(world, ContentActor.Person(1), Insert, row with { Declared = 2, Person = 1 });
+
+        Assert.Equal((PostgresErrorCodes.ForeignKeyViolation, "export_decision_of_request"), (elsewhere.SqlState, elsewhere.ConstraintName));
+        Assert.Equal(PostgresErrorCodes.InsufficientPrivilege, undeclared.SqlState);
     }
 
     [DatabaseFact]
@@ -168,8 +199,9 @@ public sealed class ExportDecisionTableTests
             await Assert.ThrowsAsync<PostgresException>(() => world.AsSuperuserInDomainAsync(1, "TRUNCATE content.export_decision")),
         ];
 
-        Assert.All(refused, one => Assert.Equal(CustodyStatements.BatchSqlState, one.SqlState));
+        Assert.All(refused, one => Assert.Equal((CustodyStatements.BatchSqlState, Table), (one.SqlState, TableOf(one))));
         Assert.Equal(1L, await world.AsSuperuserInDomainAsync(1, Rows));
+        Assert.Equal(4L, await world.ScalarAsync("SELECT count(*) FROM pg_trigger WHERE tgrelid = 'content.export_decision'::regclass AND tgname LIKE 'export_decision%' AND tgenabled = 'A'"));
     }
 
     [DatabaseFact]
@@ -200,9 +232,17 @@ public sealed class ExportDecisionTableTests
     private static Task<PostgresException> RefusedAsync(ContentWorld world, ContentActor actor, string statement, Row row) =>
         Assert.ThrowsAsync<PostgresException>(() => WriteAsync(world, actor, statement, row));
 
-    private static Task<object?> WriteAsync(ContentWorld world, ContentActor actor, string statement, Row row) =>
-        world.InDomainAsync(
-            actor, 1, statement, ("request", row.Request), ("outcome", row.Outcome), ("reason", row.Reason), ("person", row.Person), ("author", row.Author), ("told", row.Told), ("said", row.Said));
+    private static Task<object?> WriteAsync(ContentWorld world, ContentActor actor, string statement, Row row) => world.InDomainAsync(actor, row.Declared, statement, Values(row));
 
-    private sealed record Row(long Request, string Outcome, string Reason, long Person, long Author, string Told, string Said);
+    private static (string Name, object Value)[] Values(Row row) =>
+    [
+        ("domain", row.Domain), ("request", row.Request), ("outcome", row.Outcome), ("reason", row.Reason), ("person", row.Person),
+        ("author", row.Author), ("about", row.About ?? row.Request), ("told", row.Told), ("said", row.Said),
+    ];
+
+    private static string TableOf(PostgresException refused) => $"{refused.SchemaName}.{refused.TableName}";
+
+    // The event is about the request decided, and the domain declared is the one of the row, unless the case says otherwise.
+    private sealed record Row(
+        long Request, string Outcome, string Reason, long Person, long Author, string Told, string Said, long? About = null, int Declared = 1, int Domain = 1);
 }

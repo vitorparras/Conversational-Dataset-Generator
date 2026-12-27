@@ -1,4 +1,4 @@
-@using System.Globalization
+@using Core.Host.Endpoints
 @using Core.Ingestion.Contracts.Residue
 @using Core.Persistence.Content.Exporting
 
@@ -31,7 +31,7 @@
                     }
                     else if (finding.Item is { } item)
                     {
-                        <a href="@ScreenPaths.CollectionItemOf(item)">Item @item.ToString(CultureInfo.InvariantCulture)</a>@($", {WordsOf(finding.Kind)}")
+                        <a href="@ScreenPaths.CollectionItemOf(item)">Item @item</a>@($", {WordsOf(finding.Kind)}")
                     }
                     else
                     {

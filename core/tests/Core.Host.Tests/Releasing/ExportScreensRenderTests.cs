@@ -54,7 +54,7 @@ public sealed class ExportScreensRenderTests
     [InlineData(OpinionStanding.None, false)]
     public async Task OnlyAnOpinionOfTheSetAsItIsIsLedToForTheReasons(OpinionStanding opinion, bool leads)
     {
-        var page = await PageAsync(View(Standing with { Opinion = opinion, Pending = opinion == OpinionStanding.NotReady ? ["ZQXI"] : [] }));
+        var page = await PageAsync(View(Standing with { Opinion = opinion }));
 
         Assert.NotNull(page.QuerySelector("details"));
         Assert.Equal(leads ? ScreenPaths.Opinion : null, page.QuerySelector("details a")?.GetAttribute("href"));

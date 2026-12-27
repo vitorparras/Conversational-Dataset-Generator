@@ -22,6 +22,7 @@ public sealed class OccurrenceCarryTests
         ["codificacao"] = "ZqxbrÃ£ Qzk fim",
         ["artefatos"] = Header + "\nQzk um.\f" + Header + "\nLinha dois.\f" + Header + "\nLinha três.",
         ["identificadores"] = "CPF 100.200.300-00 Qzk fim",
+        ["datas"] = "12/03/2024 Qzk fim",
     };
 
     [Fact]
@@ -130,6 +131,7 @@ public sealed class OccurrenceCarryTests
     [InlineData("codificacao")]
     [InlineData("artefatos")]
     [InlineData("identificadores")]
+    [InlineData("datas")]
     public void RemovedAStepCutsLeavesNoPartOfItInTheText(string name)
     {
         var (clean, tail) = Cutting(name, Data);
@@ -141,6 +143,7 @@ public sealed class OccurrenceCarryTests
     [InlineData("codificacao")]
     [InlineData("artefatos")]
     [InlineData("identificadores")]
+    [InlineData("datas")]
     public void NameAStepCutsIsPseudonymizedOrLeavesWhole(string name)
     {
         var (clean, tail) = Cutting(name, Pseudonymized);

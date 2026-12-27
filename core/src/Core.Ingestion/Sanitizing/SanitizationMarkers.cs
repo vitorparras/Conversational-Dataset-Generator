@@ -9,6 +9,7 @@ internal static class SanitizationMarkers
         SanitizationMarker.Data => "[dado]",
         SanitizationMarker.Document => "[documento]",
         SanitizationMarker.Contact => "[contato]",
+        SanitizationMarker.Date => "[data]",
         _ => throw new ArgumentOutOfRangeException(nameof(marker), marker, "The marker is not known."),
     };
 

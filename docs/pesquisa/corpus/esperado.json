@@ -1,5 +1,5 @@
 {
-  "sobre": "O destino que a política 001 e a 002 mandam dar a cada trecho das conversas desta pasta, e não o que alguma versão deu. remover: o trecho sai; documento e contato saem sob o marcador [documento] ou [contato]. pseudonimizar: o trecho vira marcador, e o mesmo referente é o mesmo marcador na conversa; autores dá o referente de cada remetente, e a menção ao nome dele divide o marcador do autor. preservar: o trecho fica como está (requisito 005). Nomes são identificadores sintéticos, e documento, contato e senha, literais impossíveis.",
+  "sobre": "O destino que a política 001 e a 002 mandam dar a cada trecho das conversas desta pasta, e não o que alguma versão deu. remover: o trecho sai; documento, contato e data escrita saem sob o marcador [documento], [contato] ou [data]. pseudonimizar: o trecho vira marcador, e o mesmo referente é o mesmo marcador na conversa; autores dá o referente de cada remetente, e a menção ao nome dele divide o marcador do autor. preservar: o trecho fica como está (requisito 005). Nomes são identificadores sintéticos, e documento, contato e senha, literais impossíveis.",
   "conversas": [
     {
       "arquivo": "conversa-1.json",
@@ -51,7 +51,9 @@
         {"mensagem": "m4", "texto": "3 mil por mês", "tipo": "sinal", "destino": "preservar"},
         {"mensagem": "m4", "texto": "😂", "tipo": "sinal", "destino": "preservar"},
         {"mensagem": "m5", "texto": "kkkk", "tipo": "sinal", "destino": "preservar"},
-        {"mensagem": "m5", "texto": "NOME_I", "tipo": "PERSON", "destino": "pseudonimizar", "referente": "p2"}
+        {"mensagem": "m5", "texto": "NOME_I", "tipo": "PERSON", "destino": "pseudonimizar", "referente": "p2"},
+        {"mensagem": "m5", "texto": "12/03", "tipo": "data", "destino": "remover"},
+        {"mensagem": "m5", "texto": "mar 24", "tipo": "data", "destino": "remover"}
       ]
     }
   ]

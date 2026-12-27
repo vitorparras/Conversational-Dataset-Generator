@@ -18,7 +18,8 @@ pontuação repetida, mistura de línguas. A variação é o que se estuda em po
 disso identifica, e normalizar qualquer um deles apaga sinal.
 
 A **estrutura temporal**: a ordem das mensagens e o intervalo entre elas. Silêncio de três dias e
-resposta em dez segundos querem dizer coisas diferentes.
+resposta em dez segundos querem dizer coisas diferentes. No texto,
+ficam "ontem", o dia da semana, a hora e o ano sozinho.
 
 O **papel e o vínculo**, pseudonimizados: que `PESSOA_1` manda e `PESSOA_2` executa é o achado;
 quem são elas, não. O mesmo vale para o lugar: bairro e cidade viram `LUGAR_1` (0056).
@@ -33,6 +34,9 @@ A **referência geográfica genérica** — tipo de lugar. O endereço exato, n�
 A combinação que singulariza um evento. Data exata, local exato e papel, juntos no mesmo trecho,
 identificam mesmo com todos os nomes substituídos; quando os três coexistem, generaliza-se o local.
 
+A data escrita no texto, inclusive o mês e ano curtos, como "3/24" e "mar 24", que vira `[data]`
+([0101](../decisoes/0101-data-escrita-vira-marcador.md)).
+
 A citação literal e longa de documento, que costuma trazer identificador no meio do texto corrido e
 escapa do detector justamente por não parecer nome.
 
@@ -44,7 +48,7 @@ mesmo valor, generaliza-se até deixar de apontar, em vez de apagar.
 ## Quem impõe
 
 A aplicação, no mesmo passo em que atribui destino a cada trecho — ver
-[dado pessoal](001-dado-pessoal.md). As duas regras da seção anterior, porém, nenhum detector impõe:
+[dado pessoal](001-dado-pessoal.md). Duas regras do que sai, porém, nenhum detector impõe:
 singularização por data, local e papel juntos, e citação longa de documento, são julgamento, e só a
 revisão humana do lote as alcança. É lacuna declarada, não garantia automática.
 
@@ -55,6 +59,6 @@ sanitização consegue o contrário sem destruir o material. Daí a consequênci
 pseudonimizado continua sob custódia e sob controle de acesso, e é a exportação — não a sanitização
 — que decide o que pode sair.
 
-Data e hora absolutas ficam no acervo, porque a cronologia é parte do que está sob custódia. Se o
-que sai leva a data absoluta ou um deslocamento uniforme por acervo, que preserva intervalos e
-perde a ancoragem, é escolha que nenhuma decisão vigente faz. Está pendente.
+Data e hora absolutas de cada mensagem ficam no acervo, porque a cronologia é parte do que está sob
+custódia. O que sai leva as datas deslocadas por uma mesma quantidade em cada acervo, que preserva
+os intervalos e perde a ancoragem ([0020](../decisoes/0020-exportacao-desloca-datas.md)).

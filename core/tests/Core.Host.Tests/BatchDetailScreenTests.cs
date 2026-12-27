@@ -123,16 +123,17 @@ public sealed class BatchDetailScreenTests
     }
 
     [Fact]
-    public async Task BatchScreenShowsTheIdentifierCount()
+    public async Task BatchScreenShowsTheIdentifierAndDateCounts()
     {
         var page = await RenderAsync(Accepted with
         {
             StepsVersion = Version,
-            Steps = [new("codificacao", 6, 4), new("artefatos", 11, 9), new("identificadores", 2, 2), new("destinos", 7, 5)],
+            Steps = [new("codificacao", 6, 4), new("artefatos", 11, 9), new("identificadores", 2, 2), new("datas", 3, 1), new("destinos", 7, 5)],
         });
 
         Assert.Matches(Row("3. Remoção do identificador estruturado", "2", "2"), page);
-        Assert.Matches(Row("4. Aplicação dos destinos", "7", "5"), page);
+        Assert.Matches(Row("4. Troca da data escrita", "3", "1"), page);
+        Assert.Matches(Row("5. Aplicação dos destinos", "7", "5"), page);
     }
 
     [Fact]

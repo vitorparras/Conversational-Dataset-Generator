@@ -11,4 +11,7 @@ public enum SanitizationMarker
 
     /// <summary>A telephone or an electronic address, removed by its form; written as [contato].</summary>
     Contact = 2,
+
+    /// <summary>A date written in the text; written as [data].</summary>
+    Date = 3,
 }

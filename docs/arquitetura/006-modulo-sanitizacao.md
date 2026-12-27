@@ -41,18 +41,28 @@ pela auditoria de resíduo, que usa o mesmo detector:
 
 - a arroba ou o ponto por extenso, como em "zqx arroba exemplo ponto invalid", ou com espaço em
   volta;
-- o final com letra depois do algarismo ou do traço, como em "zqx@exemplo.invalid2x" e
-  "zqx@exemplo.invalid2-zqx";
+- o final com letra, "º" ou "ª" depois do algarismo ou do traço, como em "zqx@exemplo.invalid2x",
+  "zqx@exemplo.invalid2-zqx" e "zqx@exemplo.invalid7mar2024"; neste só a data sai, e a auditoria
+  acusa o endereço que ficou;
 - o domínio seguido de algarismo quando a primeira parte dele é só número, só "v" ou "v" e número,
   como em "zqx@1.0.rc1", que é como se escreve uma versão;
 - o domínio com dois pontos seguidos no meio, como em "zqx@exemplo..invalid", e o ponto em forma que
-  não seja a comum nem a de largura dupla (U+FF0E).
+  não seja a comum nem a de largura dupla (U+FF0E);
+- o domínio com "_" ou com traço que não seja o comum, e o endereço com outro sinal logo antes da
+  arroba, como em "zqx!@exemplo.invalid".
 
-O que vem colado ao final, com ponto, traço ou algarismo, não faz parte do endereço e fica:
-"zqx@exemplo.invalid.2 pessoas" vira "[contato].2 pessoas". Quando o que vem colado é uma data, como
-em "zqx@exemplo.invalid12/03" e "zqx@exemplo.invalid.12/03", ela sai inteira pelo passo dela. Em
-"zqx@exemplo.invalid212/03", em que não há como saber onde a data começa, vale a data mais longa que
-o texto forma, "12/03".
+O algarismo colado às letras do final faz parte do endereço, a não ser que comece uma data, uma
+hora, um preço ou uma fração: "zqx@exemplo.invalid14:30" vira "[contato]14:30". O que vem depois de
+ponto ou traço fica: "zqx@exemplo.invalid.2 pessoas" vira "[contato].2 pessoas". A data de
+algarismos colada, como em "zqx@exemplo.invalid12/03" e "zqx@exemplo.invalid.12/03", sai inteira
+pelo passo dela. Com algarismo a mais antes da barra, como em "zqx@exemplo.invalid212/03", vale a
+data mais longa que o texto forma, "12/03". Três formas deixam pedaço da data no texto, sem aviso:
+
+- o mês por nome depois do ponto, que se lê como final do domínio: "zqx@exemplo.invalid.jan-24" vira
+  "[contato]-24";
+- o algarismo a mais antes de data com traço ou ponto: "zqx@exemplo.invalid212-03" vira
+  "[contato]212-03";
+- a data colada que se estende por mais de 32 caracteres, contados os invisíveis.
 
 O que tem a forma de endereço sai mesmo sem ser um, como o nome de arquivo ou de pacote escrito
 depois da arroba, em "zqx@foto.mp3" e "zqx@zqx.rc1".

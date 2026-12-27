@@ -178,11 +178,19 @@ internal static class IdentifierWords
         return past;
     }
 
-    /// <summary>The end of the digits given, or where, among the last of them, a date begins that goes on past it, as in "zqx@exemplo.invalid12/03", so that the date leaves whole.</summary>
+    /// <summary>
+    /// The end of the digits given, or where, among the last of them, a date begins that goes on past it, as in "zqx@exemplo.invalid12/03", so that the date leaves whole; or their start, when
+    /// they are the head of an hour, a price or a fraction, as in "zqx@exemplo.invalid14:30".
+    /// </summary>
     private static int BeforeDate(string[] text, int digits, int end) =>
         Enumerable.Range(digits, end - digits).Where(at => IdentifierPoints.IsDigit(text[at])).TakeLast(DateStart)
             .Where(at => WrittenDates.Find(text[at..Math.Min(text.Length, at + DateReach)]).Exists(date => date.Start == 0 && date.End > end - at))
-            .DefaultIfEmpty(end).First();
+            .DefaultIfEmpty(GoesOn(text, end) ? digits : end).First();
+
+    /// <summary>A sign of an hour, a price or a fraction, with a digit after it.</summary>
+    private static bool GoesOn(string[] text, int at) =>
+        IdentifierPoints.Visible(text, at, 1) is var sign && sign < text.Length && text[sign] is ":" or "," or "/"
+            && IdentifierPoints.Visible(text, sign + 1, 1) is var next && next < text.Length && IdentifierPoints.IsDigit(text[next]);
 
     /// <summary>A dot whose next visible code point is another.</summary>
     private static bool IsEllipsis(string[] text, int at) =>

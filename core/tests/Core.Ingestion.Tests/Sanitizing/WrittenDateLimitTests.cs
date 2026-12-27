@@ -150,6 +150,12 @@ public sealed class WrittenDateLimitTests
     [InlineData("zqx@exemplo.invalid12.03.2024 ok", "[contato][data] ok")]
     [InlineData("zqx@exemplo.invalid2024-03-12 ok", "[contato][data] ok")]
     [InlineData("zqx@exemplo.invalid212/03 ok", "[contato][data] ok")]
+    [InlineData("zqx@exemplo.invalid2000/03 ok", "[contato][data] ok")]
+    [InlineData("zqx@exemplo.invalid14:30 e zqx@exemplo.invalid2, 3 vezes ok", "[contato]14:30 e [contato], 3 vezes ok")]
+    [InlineData("zqx@exemplo.invalid10,50 reais e zqx@exemplo.invalid10/12 reais ok", "[contato]10,50 reais e [contato]10/12 reais ok")]
+    [InlineData("zqx@exemplo.invalid\u200B.2 ok", "[contato]\u200B.2 ok")]
+    [InlineData("zqx@exemplo.invalid7mar2024 ok", "zqx@exemplo.invalid[data] ok")]
+    [InlineData("zqx@exemplo.invalid.jan-24 e zqx@exemplo.invalid212-03 ok", "[contato]-24 e [contato]212-03 ok")]
     [InlineData("zqx@exemplo.invalid.2 pessoas ok", "[contato].2 pessoas ok")]
     [InlineData("zqx@exemplo.invalid.14:30 e R$ 10,50 ok", "[contato].14:30 e R$ 10,50 ok")]
     [InlineData("zqx@exemplo.invalid.14h30 ok", "[contato].14h30 ok")]
@@ -166,6 +172,13 @@ public sealed class WrittenDateLimitTests
     [InlineData("8h30 - março de 2024 ok", "8h[data] ok")]
     public void DateBesideAnAddressOrAnHourLeavesByTheWholeList(string raw, string expected) =>
         Assert.Equal(expected, Sanitized(Sanitizer([.. StepConformance.Registered()]), raw).Text);
+
+    /// <summary>The marker hides where the address was cut: the edit tells that the longest date is the one left.</summary>
+    [Theory]
+    [InlineData("zqx@exemplo.invalid2024/03", 19)]
+    [InlineData("zqx@exemplo.invalid212/03", 20)]
+    public void AddressEndsWhereTheLongestDateBegins(string raw, int end) =>
+        Assert.Equal(end, Assert.Single(new IdentifierStep(Boundaries).Edits(new StepInput(raw, []))).End);
 
     [Theory]
     [InlineData("000.000.000-01ZQX1234", false)]

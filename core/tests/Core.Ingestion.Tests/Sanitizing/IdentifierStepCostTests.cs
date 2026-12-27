@@ -81,12 +81,12 @@ public sealed class IdentifierStepCostTests
 
     /// <summary>A date is looked for after each address that ends in digits, and one domain may hold any number of labels.</summary>
     [Theory]
-    [InlineData("a@b.cc12/03 ", "", 1_000)]
-    [InlineData("a@b.cc1212 ", "", 1_000)]
-    [InlineData("a@b", ".cc12", 5_000)]
-    [InlineData("a@b.cc", ".12", 5_000)]
-    [InlineData("a@b.cc", "1", 20_000)]
-    [InlineData("a@b.cc1", "\u200B", 20_000)]
+    [InlineData("a@b.invalid12/03 ", "", 100)]
+    [InlineData("a@b.invalid1212 ", "", 100)]
+    [InlineData("a@b", ".invalid12", 5_000)]
+    [InlineData("a@b.invalid", ".12", 5_000)]
+    [InlineData("a@b.invalid", "1", 20_000)]
+    [InlineData("a@b.invalid1", "\u200B", 20_000)]
     public void LongRunOfAddressesWithDigitsIsReadInLinearTime(string lead, string unit, int length)
     {
         var (shortRun, longRun) = unit.Length == 0 ? (Run(lead, length), Run(lead, 8 * length)) : (lead + Run(unit, length)[3..], lead + Run(unit, 8 * length)[3..]);

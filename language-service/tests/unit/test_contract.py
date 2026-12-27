@@ -159,7 +159,17 @@ def test_version_response_refuses_a_value_the_lax_mode_would_coerce() -> None:
         VersionResponse.model_validate({**VERSION, "service_version": b"0.1.0"})
 
 
-MODEL_VERSIONS_OUT_OF_FORM = ("", "m", "m-1", "m@", "@1", "m@1@2", "m @1", "m@1\n", "m@" + "1" * 127)
+MODEL_VERSIONS_OUT_OF_FORM = (
+    "",
+    "m",
+    "m-1",
+    "m@",
+    "@1",
+    "m@1@2",
+    "m @1",
+    "m@1\n",
+    "m@" + "1" * 127,
+)
 
 
 @pytest.mark.parametrize("version", MODEL_VERSIONS_OUT_OF_FORM)

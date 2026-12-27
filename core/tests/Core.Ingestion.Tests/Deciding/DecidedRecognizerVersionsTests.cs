@@ -32,12 +32,27 @@ public sealed class DecidedRecognizerVersionsTests
     [InlineData("zqx@model@7")]
     [InlineData("zqx model@7")]
     [InlineData("zqx-model@7\n")]
+    [InlineData("-zqx@7")]
+    [InlineData("zqx@.7")]
+    [InlineData("zqx+model@7")]
+    [InlineData("zqxé@7")]
+    [InlineData("zqx@٧")]
     [InlineData(LongerThanKept)]
     public void ModelTheAnswerGaveNoneOfOrOneTheItemCannotKeepIsNone(string? model)
     {
         var decided = DecidedMaterial.Decide(Conversation, Answered(model)).Decided!;
 
         Assert.Null(decided.ModelVersion);
+    }
+
+    [Theory]
+    [InlineData("z@7")]
+    [InlineData("Zqx_1.a-b@3.8.0-dev_1+c")]
+    public void ModelInTheFormIsKeptWithTheSignsItAllows(string model)
+    {
+        var decided = DecidedMaterial.Decide(Conversation, Answered(model)).Decided!;
+
+        Assert.Equal(model, decided.ModelVersion);
     }
 
     [Fact]

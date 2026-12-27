@@ -152,7 +152,7 @@ def test_item_success_line_holds_no_text_and_no_author_name(
 ) -> None:
     install_root_handler(sys.stderr)
     routes = Routes(
-        WordRecognizer((Word(MARKER),), "m2"),
+        WordRecognizer((Word(MARKER),), "m@2"),
         RequestLog(logging.getLogger("language_service")),
     )
     texts = [ItemText(text=TEXT, author=f"{MARKER}-AUTHOR"), ItemText(text="ok", author=None)]

@@ -6,9 +6,9 @@
 - Piso: 90 %
 - Crítica: sim
 - Fase: 2
-- Partes da mutação: 88
+- Partes da mutação: 96
 - Motivo: Declara o domínio que o banco usa para decidir o que uma consulta de conteúdo vê (decisão
-  0006); inteira, a área estoura o teto da 017 (#580) e por isso muta em 88 partes (#557, #716:
+  0006); inteira, a área estoura o teto da 017 (#580) e por isso muta em 96 partes (#557, #716:
   com 5 partes a 3 passou dos 20 min; #726: com 8, a 2 levou 17 a 20 min por 17 mutantes de 41 a
   61 s cada, que rodam a suíte do banco; #791: com 12, a 6 testou 26 mutantes de 65 a 93 s cada,
   a suíte inteira, e passou dos 20 min com 0 mutantes; #801: com 16, a 3 testou 15 mutantes de 70
@@ -24,7 +24,7 @@
   noturna inteira; #1414: na execução agendada 51320623106, 18 das 48 passaram dos 20 min, e a área
   passa a 64, sem rodar o argumento de `ConfigureAwait`, com o tempo medido dos membros mais caros e
   com o Postgres de teste sem esperar o disco, decisão 0095; #1619: com 64, a 49 passou dos 20 min
-  em duas rodadas, e a área passa a 88, com corte por dentro acima de 200 s, decisão 0111).
+  em duas rodadas, e a área passa a 96, com corte por dentro acima de 200 s, decisão 0111).
   O tempo de uma parte segue os mutantes que rodam a suíte inteira: o peso conta um por literal de
   inicializador estático, e os métodos por onde passa todo teste de conteúdo, `OpenAsync` e
   `DeclareAsync` de `ContentTransaction`, e os que o `All` estático roda, `Exposed` e `IsQuery` de

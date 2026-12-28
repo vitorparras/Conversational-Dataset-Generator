@@ -7,6 +7,10 @@ declara `- Partes da mutação: N` no seu arquivo de áreas (a [014](014-modulos
 diz o campo), e `tools/ci/mutate.py` a reparte em N jobs, cada um com o mesmo teto, projeto de
 teste e limite de sobreviventes.
 
+A matriz da noturna está quase cheia. Por isso, módulo novo que não couber no teto pede solução que
+não aumente a matriz, e não mais partes
+([0111](../decisoes/0111-partes-da-mutacao-de-content.md)).
+
 ## A unidade e o peso
 
 A mutação corta cada arquivo C# entre os membros dos seus tipos e passa os trechos ao Stryker como

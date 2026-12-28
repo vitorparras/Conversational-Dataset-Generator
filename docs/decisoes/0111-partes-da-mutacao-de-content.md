@@ -1,4 +1,4 @@
-# 0111 — A mutação de `Core.Persistence.Content` passa a 88 partes, com corte acima de 200 s
+# 0111 — A mutação de `Core.Persistence.Content` passa a 96 partes, com corte acima de 200 s
 
 > Decisão vigente. 2026-12-28. Exceção à régua congelada da
 > [0065](0065-portao-rapido-e-regua-noturna.md). Substitui a
@@ -14,11 +14,14 @@ segunda. A 0095 manda reabrir a divisão quando uma parte passa do teto também 
 
 ## Decisão
 
-**Repartir `Core.Persistence.Content` em 88 partes e cortar por dentro todo membro da área que leve
+**Repartir `Core.Persistence.Content` em 96 partes e cortar por dentro todo membro da área que leve
 mais de 200 s.** Nas outras áreas da tabela, o corte continua acima de 300 s.
 
 A tabela da área recebe o tempo novo dos membros que os registros dessas execuções mediram por
 inteiro. Não mudam os 20 minutos por parte, os 20 % de sobreviventes, os mutantes nem o que conta.
+
+**Daqui em diante, repartir não é mais saída.** Outro módulo que não couber no teto pede solução que
+não aumente a matriz.
 
 ## Medição
 
@@ -61,13 +64,13 @@ resto do job. O teto conta só o passo da mutação, cerca de meio minuto menor 
 |---|---|---|---|
 | 64 | 19,0 | 20,7 a 21,6 | 218 |
 | 80 | 17,7 | 19,6 a 20,6 | 234 |
-| **88** | 17,3 | **19,1 a 20,1** | 242 |
-| 96 | 17,2 | 18,1 a 18,7 | 250 |
+| 88 | 17,3 | 19,1 a 20,1 | 242 |
+| **96** | 17,2 | **18,1 a 18,7** | 250 |
 
 **A pior parte é estimativa, não medida.** Ela soma à tabela uma fração, de 0,38 a 0,59, do que os
 testes que cobrem cada mutante indicam a mais. A fração vem dos jobs das duas execuções com 64
 partes. **A maior parte da variação entre os jobs não é explicada pela tabela**, nem por essa conta,
-que responde por menos de um quinto dela. Só uma rodada completa com as 88 partes mostra o tempo
+que responde por menos de um quinto dela. Só uma rodada completa com as 96 partes mostra o tempo
 real.
 
 O tempo de cada membro cortado se reparte entre os pedaços pelo que cada mutante levou ou, no que
@@ -83,20 +86,22 @@ minuto à área inteira, pelos tokens.
 | Opção | Por quê |
 |---|---|
 | Continuar em 64 | A 49 passou do teto em duas execuções |
-| 80 partes | A estimativa da pior parte passa mais do teto |
-| 96 partes | Ganha de 1 a 1,4 minuto na estimativa, repete o preparo em mais 8 jobs e deixa 6 vagas na matriz |
+| 80 partes | A estimativa da pior parte passa do teto |
+| 88 partes | Poupa 8 jobs, mas a estimativa da pior parte é de 1 a 1,4 minuto maior e encosta no teto |
 | Refazer a tabela inteira pela cobertura | Ela explica pouco do tempo dos jobs |
 | Corte acima de 200 s em todas as áreas | As outras não pediram, e cada corte repete blocos que não contam |
 
 ## Consequências
 
-A noturna ganha 24 jobs, e a matriz vai a 242 dos 256 que o GitHub aceita: sobram 14 para as outras
-áreas. A estimativa da pior parte fica rente ao teto, sem folga garantida. Cada parte tem menos
-mutantes, e um sobrevivente pesa mais na proporção dela.
+A noturna ganha 32 jobs, e a matriz vai a 250 dos 256 que o GitHub aceita: sobram 6 vagas. A
+estimativa da pior parte fica mais de um minuto abaixo do teto, sem folga garantida.
+
+Cada parte tem menos mutantes, e um sobrevivente pesa mais na proporção dela. Com os sobreviventes
+das duas execuções, nenhuma das 96 passa dos 20 %: as piores são duas com 1 em 5, 20,0 %, no limite
+e sem passar dele. Também é previsão. Em 23 partes, um sobrevivente novo já reprova.
 
 ## O que reabre esta decisão
 
-- Parte da área que passe dos 20 minutos também quando reexecutada, ou em duas execuções. A conta
-  de 96 partes, com a mesma tabela, está acima.
-- Área que precise de mais partes do que a matriz ainda aceita.
+- Parte da área que passe dos 20 minutos também quando reexecutada, ou em duas execuções.
+- Módulo que não caiba no teto e para o qual não haja solução sem aumentar a matriz.
 - O que reabre a 0095, no que vale para a tabela e o corte.

@@ -1,10 +1,12 @@
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Core.Boundary.Contracts;
+using Core.Boundary.Text;
 using Core.Export.Auditing;
 using Core.Export.Tests.Writing;
 using Core.Export.Writing;
 using Core.Ingestion.Contracts.Residue;
+using Core.Ingestion.Sanitizing;
 using static Core.Export.Tests.Auditing.Auditing;
 
 namespace Core.Export.Tests.Auditing;
@@ -102,6 +104,25 @@ public sealed class ResidueAuditTests
         var finding = Assert.Single(Found(text, Nothing with { Names = names }));
 
         Assert.Equal((ResidueKind.MapName, 3, text.Length, true), (finding.Kind, finding.Start, finding.End, finding.Blocks));
+    }
+
+    /// <summary>A name glued to an address, which the entrance did not mark in this message, stays whole after the cleaning, so that the map still finds it (#1646).</summary>
+    [Theory]
+    [InlineData("Zqx Zqw/zqx@exemplo.invalid", "Zqx Zqw")]
+    [InlineData("zqx zqw|zqx@exemplo.invalid", "Zqx Zqw")]
+    [InlineData("Zqx de Zqw=zqx@exemplo.invalid", "Zqx de Zqw")]
+    [InlineData("Zqx Zqw Zqk\u2014zqx@exemplo.invalid", "Zqx Zqw Zqk")]
+    public void NameGluedToAnAddressBlocksAfterTheCleaning(string raw, string name)
+    {
+        var boundaries = new TextBoundaries();
+        var steps = new SanitizationSteps([new IdentifierStep(boundaries), new DestinationsStep()]);
+        var left = Assert.IsType<SanitizedText>(new Sanitizer(steps, boundaries).Sanitize(raw, []).Sanitized).Text;
+
+        var finding = Assert.Single(Found(left, Nothing with { Names = new Dictionary<string, IReadOnlyCollection<string>> { [Item] = [name] } }));
+
+        Assert.Equal((ResidueKind.MapName, 0, name.Length), PlaceOf(finding));
+        Assert.True(finding.Blocks);
+        Assert.EndsWith("[contato]", left, StringComparison.Ordinal);
     }
 
     /// <summary>The words of a name are looked for across the end of a sentence too: the coincidence blocks, and leaves by the release of the stretch.</summary>

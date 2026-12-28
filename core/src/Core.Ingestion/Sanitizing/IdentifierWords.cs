@@ -1,3 +1,5 @@
+using System.Globalization;
+
 namespace Core.Ingestion.Sanitizing;
 
 /// <summary>
@@ -18,6 +20,18 @@ internal static class IdentifierWords
 
     /// <summary>The signs a local part holds besides letters and digits.</summary>
     private const string LocalSigns = "._%+-\uFF0E";
+
+    /// <summary>The signs that join two words of a local part, as addresses in use do. The others the standard allows (RFC 5322, 3.2.3) split it, because common text glues words, dates and names with them.</summary>
+    private const string InnerSigns = "&'\u2019\u00B4";
+
+    /// <summary>What starts a label that writes in ASCII one of another script (RFC 5890, 2.3.2.1).</summary>
+    private const string EncodedLabel = "xn--";
+
+    /// <summary>What starts the numbered domain of the sixth version (RFC 5321, 4.1.3).</summary>
+    private const string SixthVersion = "IPv6:";
+
+    /// <summary>The most a numbered domain takes with its brackets, the longest of the sixth version and some invisible characters.</summary>
+    private const int NumberedReach = 64;
 
     /// <summary>The month abbreviations, each between bars.</summary>
     private const string Months = "|JAN|FEV|MAR|ABR|MAI|JUN|JUL|AGO|SET|OUT|NOV|DEZ|";
@@ -102,26 +116,67 @@ internal static class IdentifierWords
     private static IdentifierSpan? Address(string[] text, int at)
     {
         var start = LocalStart(text, at);
-        var end = NameEnd(text, at, DomainEnd(text, at));
-        return start < at && end > at ? new IdentifierSpan(start, end, SanitizationMarker.Contact) : null;
+        if (start < at && NumberedEnd(text, at) is var numbered && numbered > at)
+        {
+            return new IdentifierSpan(start, numbered, SanitizationMarker.Contact);
+        }
+
+        var end = NameEnd(text, at, DomainEnd(text, at, IsDomain));
+        return start < at && end > at ? new IdentifierSpan(start, RestEnd(text, end, DomainEnd(text, at, IsJoined)), SanitizationMarker.Contact) : null;
     }
 
+    /// <summary>
+    /// The start of the local part, read across the inner signs when none of them touches the at sign: one glued to it stays, with the address whole, for the audit. When the reading reaches the
+    /// domain of another address, it goes back to the first inner sign after it.
+    /// </summary>
     private static int LocalStart(string[] text, int at)
     {
-        var start = at;
-        for (var back = at - 1; back >= 0 && (IsLocal(text[back]) || IdentifierPoints.IsInvisible(text[back])); back--)
+        var (start, afterSign) = (at, at);
+        for (var back = at - 1; back >= 0; back--)
         {
-            start = IsLocal(text[back]) ? back : start;
+            if (IsLocal(text[back]))
+            {
+                start = back;
+            }
+            else if (start < at && InnerSigns.Contains(text[back], StringComparison.Ordinal))
+            {
+                afterSign = start;
+            }
+            else if (!IdentifierPoints.IsInvisible(text[back]))
+            {
+                return IsAt(text[back]) && afterSign < at ? afterSign : start;
+            }
         }
 
         return start;
     }
 
-    /// <summary>Just past the last letter or digit of the domain, which an ellipsis ends, its closing dots and dashes left out.</summary>
-    private static int DomainEnd(string[] text, int at)
+    /// <summary>Just past the numbered domain between brackets, as in "zqx@[192.0.2.1]"; the at sign when there is none.</summary>
+    private static int NumberedEnd(string[] text, int at)
+    {
+        var open = IdentifierPoints.Visible(text, at + 1, 1);
+        if (open >= text.Length || text[open] != "[")
+        {
+            return at;
+        }
+
+        var close = Array.IndexOf(text, "]", open, Math.Min(NumberedReach, text.Length - open));
+        if (close < 0)
+        {
+            return at;
+        }
+
+        var number = IdentifierPoints.VisibleText(text, open + 1, close);
+        var isNumber = number.StartsWith(SixthVersion, StringComparison.OrdinalIgnoreCase)
+            || (number.Split('.') is { Length: 4 } parts && parts.All(part => part.Length > 0 && part.All(char.IsAsciiDigit)));
+        return isNumber ? close + 1 : at;
+    }
+
+    /// <summary>Just past the last letter or digit of the domain, which an ellipsis ends, its closing signs left out.</summary>
+    private static int DomainEnd(string[] text, int at, Func<string, bool> kind)
     {
         var end = at + 1;
-        while (end < text.Length && (IsDomain(text[end]) || IdentifierPoints.IsInvisible(text[end])) && !IsEllipsis(text, end))
+        while (end < text.Length && (kind(text[end]) || IdentifierPoints.IsInvisible(text[end])) && !IsEllipsis(text, end))
         {
             end++;
         }
@@ -139,7 +194,7 @@ internal static class IdentifierWords
     {
         for (var (dot, end) = (LastDot(text, at, limit), limit); dot > at; (dot, end) = (LastDot(text, at, dot), dot))
         {
-            var letters = Past(text, dot + 1, end, IsLetter);
+            var letters = NameLetters(text, dot, end);
             if (text[dot..letters].Count(IsLetter) >= MinimumTopLevel && (!text[letters..end].Any(IsLetter) || IsQuantity(text, letters)))
             {
                 return Closed(text, at, letters, limit);
@@ -148,6 +203,32 @@ internal static class IdentifierWords
 
         return at;
     }
+
+    /// <summary>
+    /// Where the domain ends when it goes on from the name that ends at the position given, up to the limit: the letters of the last label of two or more, with the digits after them as in any name. So no
+    /// piece of "zqx@sub.exemplo_zqx.invalid" or of "zqx@sub.exemplo.invalid2x" stays without the at sign the audit needs. The position itself when there is no such label.
+    /// </summary>
+    private static int RestEnd(string[] text, int end, int limit)
+    {
+        for (var (dot, labelEnd) = (LastRestDot(limit), limit); dot >= end; (dot, labelEnd) = (LastRestDot(dot), dot))
+        {
+            var letters = NameLetters(text, dot, labelEnd);
+            if (text[dot..letters].Count(IsLetter) >= MinimumTopLevel)
+            {
+                return Past(text, letters, limit, IdentifierPoints.IsDigit) == limit ? BeforeDate(text, letters, limit) : letters;
+            }
+        }
+
+        return end;
+
+        int LastRestDot(int before) => Array.FindLastIndex(text, before - 1, before - end, point => IsDot(point) || point is "\u3002" or "\uFF61");
+    }
+
+    /// <summary>Just past the letters a label starts with, or past the whole label when it is an encoded one, whose letters and digits are one name.</summary>
+    private static int NameLetters(string[] text, int dot, int end) =>
+        IdentifierPoints.VisibleText(text, dot + 1, end).StartsWith(EncodedLabel, StringComparison.OrdinalIgnoreCase)
+            ? DomainEnd(text, dot, point => IsAddressWord(point) || point == "-")
+            : Past(text, dot + 1, end, IsLetter);
 
     private static int LastDot(string[] text, int at, int end) => Array.FindLastIndex(text, end - 1, end - 1 - at, IsDot);
 
@@ -211,14 +292,21 @@ internal static class IdentifierWords
     private static bool IsEllipsis(string[] text, int at) =>
         IsDot(text[at]) && IdentifierPoints.Visible(text, at + 1, 1) is var next && next < text.Length && IsDot(text[next]);
 
-    /// <summary>A visible letter of any script or a digit.</summary>
-    private static bool IsAddressWord(string point) => !IdentifierPoints.IsInvisible(point) && IdentifierPoints.IsWord(point);
+    /// <summary>A visible letter of any script, with the vowel signs some write beside it, or a digit.</summary>
+    private static bool IsAddressWord(string point) => IsLetter(point) || (!IdentifierPoints.IsInvisible(point) && IdentifierPoints.IsWord(point));
 
-    private static bool IsLetter(string point) => IsAddressWord(point) && char.IsLetter(point, 0);
+    private static bool IsLetter(string point) =>
+        !IdentifierPoints.IsInvisible(point) && (char.IsLetter(point, 0) || CharUnicodeInfo.GetUnicodeCategory(point, 0) == UnicodeCategory.SpacingCombiningMark);
+
+    /// <summary>A visible sign outside ASCII, which some labels of a domain hold, as the middle dot.</summary>
+    private static bool IsForeignSign(string point) => !char.IsAscii(point[0]) && !char.IsWhiteSpace(point, 0) && !IdentifierPoints.IsInvisible(point) && !IsAt(point);
 
     private static bool IsLocal(string point) => IsAddressWord(point) || LocalSigns.Contains(point, StringComparison.Ordinal);
 
     private static bool IsDomain(string point) => IsAddressWord(point) || IsDot(point) || point == "-";
+
+    /// <summary>What a domain holds, or joins two pieces of one, as the low line and any sign outside ASCII do.</summary>
+    private static bool IsJoined(string point) => IsDomain(point) || point == "_" || IsForeignSign(point);
 
     internal static bool IsDot(string point) => point is "." or "\uFF0E";
 

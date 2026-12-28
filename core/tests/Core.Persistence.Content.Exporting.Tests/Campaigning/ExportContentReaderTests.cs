@@ -58,6 +58,22 @@ public sealed class ExportContentReaderTests
     }
 
     [DatabaseFact]
+    public async Task TextsKeptClosedLeaveTheRestAsItIsAndEnterNoEvent()
+    {
+        await using var ready = await CreateAsync();
+        var campaign = (await ready.OpenAsync()).Id;
+        await ready.AgreeAsync(0, 1, 2);
+        await ReversalReveals.RefuseInTheChainAsync(ready.World.Content, Step);
+
+        var closed = await ExportGathered.ContentAsync(ready.World, campaign, facts => ExportGathered.Everything(facts) with { KeepsTextsClosed = true });
+
+        Assert.Equal(await CodesAsync(ready), closed.Items.Select(item => item.Code));
+        Assert.All(closed.Items, item => Assert.Empty(item.Text));
+        Assert.Equal(6, closed.Readings.Count);
+        Assert.Empty(closed.Names);
+    }
+
+    [DatabaseFact]
     public async Task NoTextLeavesWhenTheChainRefuses()
     {
         await using var ready = await CreateAsync();

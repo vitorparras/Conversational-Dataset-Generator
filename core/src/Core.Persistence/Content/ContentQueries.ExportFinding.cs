@@ -14,6 +14,16 @@ public static partial class ContentQueries
     internal const string ReadReleasedExportFindings =
         "SELECT file, record, part, span_start, span_end, kind FROM content.export_finding WHERE request_id = @request AND files_digest = @digest AND released_at IS NOT NULL ORDER BY id";
 
+    /// <summary>What was found in the files the request was last stopped by.</summary>
+    internal const string ReadExportFindings =
+        "SELECT f.id, f.item_id, f.file, f.record, f.part, f.span_start, f.span_end, f.kind, t.code, f.released_at IS NOT NULL "
+        + "FROM content.export_finding f LEFT JOIN content.item_text t ON t.id = f.item_id "
+        + "WHERE f.request_id = @request AND f.files_digest = (SELECT l.files_digest FROM content.export_finding l WHERE l.request_id = @request ORDER BY l.id DESC LIMIT 1) ORDER BY f.id";
+
+    /// <summary>A row when the person approved the request and the approval holds, as the database judges it when they release.</summary>
+    internal const string ReadExportReleaser =
+        "SELECT 1 FROM content.export_decision d WHERE d.request_id = @request AND d.decided_by = @person AND public.export_approval_holds(d.request_id)";
+
     /// <summary>Releases a finding of the request in the name of the person, dated by the database, which takes it only from who approved, and answers what the chain is to say of it; no row when it is not there or was already released.</summary>
     internal const string CloseExportFinding =
         "UPDATE content.export_finding SET released_by = @person, reason = @reason WHERE id = @id AND request_id = @request AND released_by IS NULL RETURNING 'achado=' || id || ';motivo=' || reason";

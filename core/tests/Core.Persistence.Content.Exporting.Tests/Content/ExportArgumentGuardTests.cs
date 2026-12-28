@@ -90,10 +90,11 @@ public sealed class ExportArgumentGuardTests
         var releases = new ExportReleases(dataSource, TimeProvider.System);
 
         Assert.Equal(
-            ["dataSource", "time", "act", "reason"],
+            ["dataSource", "time", "act", "act", "reason"],
             [
                 Assert.Throws<ArgumentNullException>(() => new ExportReleases(null!, TimeProvider.System)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new ExportReleases(dataSource, null!)).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => releases.FindingsAsync(null!, 1, Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => releases.ReleaseAsync(null!, 1, 1, ExportReleaseReason.Other, Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => releases.ReleaseAsync(new CampaignAct(1, 1), 1, 1, (ExportReleaseReason)99, Token))).ParamName,
             ]);

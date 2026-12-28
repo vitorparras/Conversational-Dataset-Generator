@@ -73,6 +73,11 @@ public sealed class ExportContentReader
         }
 
         var (content, untold) = await ExportRecords.ReadAsync(scope, campaign, facts, choice, cancellationToken).ConfigureAwait(false);
+        if (choice.KeepsTextsClosed)
+        {
+            return new ExportGathering { Content = content with { Items = [.. untold.Select(one => one.Item)] } };
+        }
+
         var items = new List<GatheredItem>(untold.Count);
         foreach (var block in untold.Chunk(Block))
         {

@@ -59,6 +59,9 @@ internal sealed class ReleaseWorld : IAsyncDisposable
     /// <summary>What gathers a set, with the parts of the root.</summary>
     internal ReleaseSelections Selections => host.Services.GetRequiredService<ReleaseSelections>();
 
+    /// <summary>What the host tells of the productions.</summary>
+    internal ReleaseProgress Progress => host.Services.GetRequiredService<ReleaseProgress>();
+
     /// <summary>Every label the key of the domain needs, the one of the shift included.</summary>
     internal static IReadOnlyList<string> Labels => [.. ReversalScreensWorld.Labels, ShiftLabel];
 

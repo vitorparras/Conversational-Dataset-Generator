@@ -1,0 +1,59 @@
+using Core.Host.Releasing;
+using Core.Host.Screens;
+using Core.Persistence.Content.Campaigning;
+using Core.Persistence.Content.Exporting;
+using Core.Persistence.People;
+using Microsoft.AspNetCore.Mvc;
+
+namespace Core.Host.Endpoints;
+
+/// <summary>The production of an export: whoever asked for it sends it to be produced, and the curation of the domain follows it. A request never approved leads to its own page.</summary>
+internal static class ReleaseProductionEndpoint
+{
+    internal static void Map(IEndpointRouteBuilder endpoints)
+    {
+        var access = ScreenAccess.WithoutEntry(PersonFunctions.Curation);
+        _ = endpoints.MapGet(ScreenPaths.ReleaseProduction, ShowAsync).WithMetadata(access);
+        _ = endpoints.MapPost(ScreenPaths.ReleaseProduce, ProduceAsync).WithMetadata(access);
+    }
+
+    private static Task<IResult> ShowAsync(HttpContext context, long id, [FromServices] ReleaseDesk? desk) =>
+        ReleaseScreensEndpoint.ActingAsync(context, desk, (acting, act) => PageAsync(context, acting, act, id));
+
+    private static Task<IResult> ProduceAsync(HttpContext context, long id, [FromServices] ReleaseDesk? desk) => ReleaseScreensEndpoint.ActingAsync(context, desk, async (acting, act) =>
+        (await acting.Runs.AskAsync(act, id, context.RequestAborted)).Outcome switch
+        {
+            ExportRunAskOutcome.NotOfThisPerson => ScreenResult.NotFound(context),
+            ExportRunAskOutcome.ChainBroken => await PageAsync(context, acting, act, id, isChainBroken: true),
+            _ => PageRedirect.Of(context, ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduction, id))
+        });
+
+    private static async Task<IResult> PageAsync(HttpContext context, ReleaseDesk desk, CampaignAct act, long id, bool isChainBroken = false)
+    {
+        var stopped = context.RequestAborted;
+        if (await desk.RequestAsync(act, id, stopped) is not { } request)
+        {
+            return ScreenResult.NotFound(context);
+        }
+
+        if (request.Standing is not (ExportRequestStanding.Approved or ExportRequestStanding.Expired))
+        {
+            return PageRedirect.Of(context, ScreenPaths.ReleaseOf(ScreenPaths.ReleaseDecision, id));
+        }
+
+        var run = await desk.Runs.LastAsync(act, id, stopped);
+        var note = run is null ? null : desk.Progress.Of(id, run.Id);
+        var isBroken = isChainBroken || (run is { EndedAt: null } && note is { IsPutOff: true, At: ExportRunCheck.Chain });
+        var page = ScreenResult.Of(context, typeof(ReleaseProductionScreen), ReleaseProductionScreen.TitleOf(id), new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            [nameof(ReleaseProductionScreen.Decision)] = new ReleaseDecision(request, run is { EndedAt: null } ? null : await desk.MeasuredAsync(act.DomainId, request, stopped)),
+            [nameof(ReleaseProductionScreen.Run)] = run,
+            [nameof(ReleaseProductionScreen.Note)] = note,
+            [nameof(ReleaseProductionScreen.IsOwn)] = request.RequestedBy == act.PersonId,
+            [nameof(ReleaseProductionScreen.IsChainBroken)] = isBroken,
+            [nameof(ReleaseProductionScreen.BrokenAt)] = isBroken ? await desk.BrokenAtAsync(stopped) : null
+        });
+        page.StatusCode = isChainBroken ? StatusCodes.Status503ServiceUnavailable : StatusCodes.Status200OK;
+        return page;
+    }
+}

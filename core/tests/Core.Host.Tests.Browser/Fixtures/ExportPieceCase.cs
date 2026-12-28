@@ -24,7 +24,7 @@ internal static class ExportPieceCase
     internal const string Refuse = "confirmar-recusa";
 
     /// <summary>Every state of the screens, by the name of its address.</summary>
-    internal static IEnumerable<string> Slugs => [.. ReleaseCase.States.Keys, List, .. ReleaseCase.Decisions.Keys, Approve, Refuse];
+    internal static IEnumerable<string> Slugs => [.. ReleaseCase.States.Keys, List, .. ReleaseCase.Decisions.Keys, Approve, Refuse, .. ReleaseCase.Productions.Keys];
 
     internal static ScreenParts Parts() => new() { Screens = Map };
 
@@ -41,6 +41,11 @@ internal static class ExportPieceCase
         foreach (var (slug, given) in ReleaseCase.Decisions)
         {
             _ = routes.MapGet(AddressOf(slug), (HttpContext context) => Decision(context, given)).WithMetadata(ScreenAccess.Everyone);
+        }
+
+        foreach (var (slug, given) in ReleaseCase.Productions)
+        {
+            _ = routes.MapGet(AddressOf(slug), (HttpContext context) => Production(context, given)).WithMetadata(ScreenAccess.Everyone);
         }
 
         _ = routes.MapGet(AddressOf(Approve), (HttpContext context) => Confirmation(context, ReleaseCase.Stopped, ReleaseCase.Opened)).WithMetadata(ScreenAccess.Everyone);
@@ -67,6 +72,9 @@ internal static class ExportPieceCase
 
     private static IResult Decision(HttpContext context, IDictionary<string, object?> given) =>
         ScreenResult.Of(context, typeof(ReleaseDecisionScreen), ReleaseDecisionScreen.TitleOf(ReleaseCase.Asked, isToDecide: true), new Dictionary<string, object?>(given, StringComparer.Ordinal));
+
+    private static IResult Production(HttpContext context, IDictionary<string, object?> given) =>
+        ScreenResult.Of(context, typeof(ReleaseProductionScreen), ReleaseProductionScreen.TitleOf(ReleaseCase.Approved.Id), new Dictionary<string, object?>(given, StringComparer.Ordinal));
 
     private static IResult Confirmation(HttpContext context, AskedExport request, ExportParties? parties) => ScreenResult.Of(
         context,

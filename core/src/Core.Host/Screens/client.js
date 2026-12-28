@@ -32,6 +32,7 @@
     }
 
     document.addEventListener("DOMContentLoaded", measureHeader);
+    document.addEventListener("DOMContentLoaded", function () { follow(60); });
     document.addEventListener("DOMContentLoaded", function () { takeToggle(true); });
     window.addEventListener("resize", measureHeader);
 
@@ -95,6 +96,40 @@
         focusIn(region);
         sayInPlace(received);
         return true;
+    }
+
+    // A page that follows a work asks for itself again and takes what changed, without moving the focus nor the history.
+    // It asks only while it is seen and for five minutes, so that a page left open does not keep the session alive.
+    function follow(left) {
+        if (!left || !document.querySelector("[data-follow]")) {
+            return;
+        }
+        setTimeout(function () {
+            if (document.hidden) {
+                follow(left);
+                return;
+            }
+            fetch(location.href, { credentials: "same-origin", headers: { Accept: "text/html" } }).then(function (response) {
+                return response.text();
+            }).then(function (html) {
+                var received = new DOMParser().parseFromString(html, "text/html");
+                var region = document.querySelector("[data-follow]");
+                var now = region && received.getElementById(region.id);
+                if (now) {
+                    if (now.outerHTML !== region.outerHTML) {
+                        var focused = region.contains(document.activeElement) && document.activeElement.id;
+                        region.replaceWith(document.adoptNode(now));
+                        var again = focused && document.getElementById(focused);
+                        if (again) {
+                            again.focus();
+                        }
+                    }
+                    sayInPlace(received);
+                } else if (region) {
+                    location.reload();
+                }
+            }).catch(function () { /* The next turn asks again. */ }).then(function () { follow(left - 1); });
+        }, 5000);
     }
 
     // The server always answers the whole page; an answer without the region is shown whole, frame and all; a redirect is followed by a plain load of where it points.

@@ -99,6 +99,10 @@ else
     {
         <Button Id="pedir" Href="@ScreenPaths.ReleaseNew" Kind="Button.Look.Secondary">Faça outro pedido</Button>
     }
+    @if (Request.Standing is ExportRequestStanding.Approved or ExportRequestStanding.Expired)
+    {
+        <Button Id="producao" Href="@ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduction, Request.Id)" Kind="@(IsOwn && IsApproved && Decision.Holds ? Button.Look.Primary : Button.Look.Secondary)">Produção</Button>
+    }
     <Button Href="@ScreenPaths.Releases" Kind="Button.Look.Quiet">Voltar</Button>
 </div>
 

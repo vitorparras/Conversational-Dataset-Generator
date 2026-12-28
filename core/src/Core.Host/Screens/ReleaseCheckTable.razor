@@ -1,0 +1,64 @@
+@using Core.Export
+@using Core.Host.Releasing
+@using Core.Persistence.Content.Exporting
+
+<DataTable Id="conferencias" Caption="Conferências" Headers="Columns">
+    <tbody role="rowgroup">
+        @foreach (var check in Enum.GetValues<ExportRunCheck>())
+        {
+            <tr role="row">
+                <th data-header="@Columns[0]" scope="row" role="rowheader" class="data-table__plain">@NameOf(check)</th>
+                <td data-header="@Columns[1]" role="cell">
+                    @switch (At is { } at ? ReleaseProductionChecks.StandingOf(check, at, IsEnded, Refusals) : ReleaseCheckStanding.Passed)
+                    {
+                        case ReleaseCheckStanding.Passed:
+                            <StateMark Kind="StateMark.Tone.Good">Passou</StateMark>
+                            break;
+                        case ReleaseCheckStanding.Current:
+                            <StateMark Kind="StateMark.Tone.Waiting">Conferindo</StateMark>
+                            break;
+                        case ReleaseCheckStanding.Failed:
+                            <StateMark Kind="StateMark.Tone.Bad">Não passou</StateMark>
+                            break;
+                        default:
+                            <StateMark>@(IsEnded ? "Sem resultado" : "Não começou")</StateMark>
+                            break;
+                    }
+                </td>
+            </tr>
+        }
+    </tbody>
+</DataTable>
+
+@code {
+    private static readonly string[] Columns = ["Conferência", "Resultado"];
+
+    /// <summary>The check being made, or the one that stopped the production; none when every one passed.</summary>
+    [Parameter, EditorRequired]
+    public ExportRunCheck? At { get; set; }
+
+    /// <summary>Whether the production ended.</summary>
+    [Parameter, EditorRequired]
+    public bool IsEnded { get; set; }
+
+    /// <summary>What refused the set, when that stopped the production: more than one check may have failed.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ExportRefusal> Refusals { get; set; } = [];
+
+    /// <summary>The check as who produces reads it.</summary>
+    internal static string NameOf(ExportRunCheck check) => check switch
+    {
+        ExportRunCheck.Chain => "Cadeia de custódia",
+        ExportRunCheck.Seal => "Selo",
+        ExportRunCheck.Request => "Aprovação",
+        ExportRunCheck.Opinion => "Parecer",
+        ExportRunCheck.Reports => "Relatos abertos",
+        ExportRunCheck.Labels => "Categorias",
+        ExportRunCheck.Condition => "Condição de uso",
+        ExportRunCheck.Floors => "Mínimos",
+        ExportRunCheck.Shift => "Datas deslocadas",
+        ExportRunCheck.Residue => "Dado pessoal",
+        ExportRunCheck.Cases => "Frases de conferência",
+        _ => throw new ArgumentOutOfRangeException(nameof(check), check, message: null)
+    };
+}

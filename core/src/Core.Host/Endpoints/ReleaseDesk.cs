@@ -4,6 +4,7 @@ using Core.Persistence.Content;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Exporting;
 using Core.Persistence.Content.Reading;
+using Core.Persistence.Custody.Verification;
 using Core.Persistence.Domains;
 using Core.Persistence.People;
 using Core.Platform.Keys;
@@ -34,6 +35,16 @@ internal sealed class ReleaseDesk
 
     /// <summary>What writes the decision on a request.</summary>
     internal ExportDecisions Decisions { get; }
+
+    /// <summary>The productions of the exports.</summary>
+    internal required ExportRuns Runs { get; init; }
+
+    /// <summary>What is known of the productions of this process.</summary>
+    internal required ReleaseProgress Progress { get; init; }
+
+    /// <summary>The first event that does not hold, by the last verification of the chain; none when it passed or none was made.</summary>
+    internal async Task<long?> BrokenAtAsync(CancellationToken cancellationToken) =>
+        await new RecordedVerificationReader(source).LastAsync(cancellationToken).ConfigureAwait(false) is { Passed: false } last ? last.FirstInconsistent : null;
 
     internal Task<int?> DomainIdOfAsync(string name, CancellationToken cancellationToken) => GrantedDomains.IdOfAsync(domains, name, cancellationToken);
 

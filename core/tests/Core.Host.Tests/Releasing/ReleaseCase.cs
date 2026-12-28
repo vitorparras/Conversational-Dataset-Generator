@@ -92,6 +92,22 @@ internal static class ReleaseCase
         ["vencido"] = Deciding(new ReleaseDecision(Approved with { Standing = ExportRequestStanding.Expired }, null))
     };
 
+    /// <summary>The page of the production in each state, as whoever asked for it reads it.</summary>
+    internal static IReadOnlyDictionary<string, IDictionary<string, object?>> Productions { get; } = new Dictionary<string, IDictionary<string, object?>>(StringComparer.Ordinal)
+    {
+        ["produzir"] = Producing(null),
+        ["produzindo"] = Producing(OpenRun, new ReleaseProgressNote(ExportRunCheck.Opinion)),
+        ["produzindo-espera"] = Producing(OpenRun, new ReleaseProgressNote(ExportRunCheck.Seal) { IsPutOff = true }),
+        ["cadeia-quebrada"] = Producing(OpenRun, new ReleaseProgressNote(ExportRunCheck.Chain) { IsPutOff = true }, brokenAt: 41),
+        ["parou-selo"] = Producing(StoppedAt(ExportRunCheck.Seal), new ReleaseProgressNote(ExportRunCheck.Seal) { IsUnsealed = true }),
+        ["parou-mudou"] = Producing(StoppedAt(ExportRunCheck.Request), new ReleaseProgressNote(ExportRunCheck.Request) { View = View(Emptied) }, View(Emptied)),
+        ["parou-recorte"] = Producing(StoppedAt(ExportRunCheck.Reports), new ReleaseProgressNote(ExportRunCheck.Reports) { View = View(Standing with { OpenReports = 2, Shift = ShiftStanding.NotDrawn }) }),
+        ["parou-dado-pessoal"] = Producing(
+            StoppedAt(ExportRunCheck.Residue),
+            new ReleaseProgressNote(ExportRunCheck.Residue) { View = View(Standing), Findings = [new ListedFinding(1240, ResidueKind.Document, false)], Unanswered = 3 }),
+        ["produzida"] = Producing(MadeRun, new ReleaseProgressNote(ExportRunCheck.Cases) { View = View(Standing), Unanswered = 3 })
+    };
+
     /// <summary>The page of each state, by the name of its address.</summary>
     internal static IReadOnlyDictionary<string, (ReleaseView? View, ReleaseAsked? Asked)> States { get; } = new Dictionary<string, (ReleaseView? View, ReleaseAsked? Asked)>(StringComparer.Ordinal)
     {
@@ -110,6 +126,12 @@ internal static class ReleaseCase
     /// <summary>Who receives it, as it opens to whoever decides.</summary>
     internal static ExportParties Opened => new(ContentReadOutcome.Read, Recipient, Contract);
 
+    /// <summary>A production still open.</summary>
+    internal static ExportRunStanding OpenRun => new(5, null, null, null, null);
+
+    /// <summary>A production that ended with its content.</summary>
+    internal static ExportRunStanding MadeRun => new(5, Day, null, "zqx-resumo", 57);
+
     private static DateTimeOffset Day => new(2026, 12, 20, 12, 0, 0, TimeSpan.Zero);
 
     internal static ReleaseView View(ExportStanding standing, string condition = Strict, bool leavesOut = false, ExportFloors? floors = null) =>
@@ -127,6 +149,20 @@ internal static class ReleaseCase
         [nameof(ReleaseDecisionScreen.Requester)] = "zqx-curadora",
         [nameof(ReleaseDecisionScreen.IsOwn)] = isOwn,
         [nameof(ReleaseDecisionScreen.IsJustDecided)] = isJustDecided
+    };
+
+    /// <summary>A production the check given stopped.</summary>
+    internal static ExportRunStanding StoppedAt(ExportRunCheck check) => new(5, Day, check, null, null);
+
+    /// <summary>What the page of a production takes, over an approval that holds unless another set is given.</summary>
+    internal static Dictionary<string, object?> Producing(ExportRunStanding? run, ReleaseProgressNote? note = null, ReleaseView? now = null, bool isOwn = true, AskedExport? request = null, long? brokenAt = null) => new()
+    {
+        [nameof(ReleaseProductionScreen.Decision)] = new ReleaseDecision(request ?? Approved, now ?? View(Standing)),
+        [nameof(ReleaseProductionScreen.Run)] = run,
+        [nameof(ReleaseProductionScreen.Note)] = note,
+        [nameof(ReleaseProductionScreen.IsOwn)] = isOwn,
+        [nameof(ReleaseProductionScreen.IsChainBroken)] = brokenAt is not null,
+        [nameof(ReleaseProductionScreen.BrokenAt)] = brokenAt
     };
 
     /// <summary>What the list takes, read by a person who asked for none, with nothing to decide when none is given.</summary>

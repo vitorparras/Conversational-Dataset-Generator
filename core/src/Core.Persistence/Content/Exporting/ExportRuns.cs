@@ -50,6 +50,28 @@ public sealed class ExportRuns
         (await ReadAsync(Conductor, domainId, ContentQueries.ReadExportRunToMake, [], row => new OpenExportRun(row.GetInt64(0), row.GetInt64(1)), cancellationToken).ConfigureAwait(false))
             .SingleOrDefault();
 
+    /// <summary>The last production of the request; none when it was never sent to be produced or who reads does not curate the domain.</summary>
+    /// <param name="act">Who reads, and in which domain.</param>
+    /// <param name="requestId">The request.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public async Task<ExportRunStanding?> LastAsync(CampaignAct act, long requestId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(act);
+        var found = await ReadAsync(
+            ContentActor.Person(act.PersonId),
+            act.DomainId,
+            ContentQueries.ReadLastExportRun,
+            [new("request", NpgsqlDbType.Bigint, requestId)],
+            row => new ExportRunStanding(
+                row.GetInt64(0),
+                row.IsDBNull(1) ? null : row.GetFieldValue<DateTimeOffset>(1),
+                row.IsDBNull(2) ? null : (ExportRunCheck)row.GetInt32(2),
+                row.IsDBNull(3) ? null : row.GetString(3),
+                row.IsDBNull(4) ? null : row.GetInt64(4)),
+            cancellationToken).ConfigureAwait(false);
+        return found.SingleOrDefault();
+    }
+
     /// <summary>What keeps an open production from going on: the first of the checks of the chain, of the seal and of the request that stops it, or that it is not open; none when it may go on. Nothing closes here. The chain is verified again, and the verdict recorded.</summary>
     /// <param name="domainId">The domain.</param>
     /// <param name="run">The production.</param>

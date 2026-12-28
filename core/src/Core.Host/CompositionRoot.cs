@@ -168,6 +168,10 @@ internal static class CompositionRoot
     internal static ReleaseDesk ReleaseDeskOf(IServiceProvider provider) =>
         provider.GetService<ServiceProvider>() is { } startup && startup.GetService<NpgsqlDataSource>() is { } source && provider.GetService<ReleaseSelections>() is { } selections
             ? new ReleaseDesk(startup, source, selections, provider.GetRequiredService<TimeProvider>())
+            {
+                Runs = provider.GetRequiredService<ExportRuns>(),
+                Progress = provider.GetRequiredService<ReleaseProgress>()
+            }
             : null!;
 
     /// <summary>The desk of the readings, over the queue of each person; none with no database.</summary>

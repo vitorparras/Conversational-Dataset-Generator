@@ -150,6 +150,32 @@ public sealed class ExportRunsTests
     }
 
     [DatabaseFact]
+    public async Task LastProductionIsReadAsItEndedByWhoCuratesTheDomainAlone()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var request = await ApprovedAsync(world);
+        var act = new CampaignAct(1, Curator);
+        var none = await world.ExportRuns.LastAsync(act, request, Token);
+        var stopped = await SendAsync(world, request);
+        var open = await world.ExportRuns.LastAsync(act, request, Token);
+        _ = await world.ExportRuns.BlockAsync(1, stopped, ExportRunCheck.Seal, Versions, Token);
+        var blocked = await world.ExportRuns.LastAsync(act, request, Token);
+        var seal = await SealAsync(world, CustodyAuthor.System);
+        var made = await SendAsync(world, request);
+        _ = await world.ExportRuns.ProduceAsync(1, made, Digests, Versions, Token);
+
+        var ready = await world.ExportRuns.LastAsync(act, request, Token);
+
+        Assert.Null(none);
+        Assert.Equal(new ExportRunStanding(stopped, null, null, null, null), open);
+        Assert.Equal((stopped, true, ExportRunCheck.Seal, null), (blocked!.Id, blocked.EndedAt is not null, blocked.StoppedAt, blocked.Content));
+        Assert.Equal((made, true, null, Digests.Content, seal), (ready!.Id, ready.EndedAt is not null, ready.StoppedAt, ready.Content, ready.Seal));
+        Assert.Null(await world.ExportRuns.LastAsync(act with { DomainId = 2 }, request, Token));
+        Assert.Null(await world.ExportRuns.LastAsync(act with { PersonId = 1 }, request, Token));
+        Assert.Null(await world.ExportRuns.LastAsync(act, request + 1, Token));
+    }
+
+    [DatabaseFact]
     public async Task BrokenChainProducesNothing()
     {
         await using var world = await ContentWorld.CreateAsync();

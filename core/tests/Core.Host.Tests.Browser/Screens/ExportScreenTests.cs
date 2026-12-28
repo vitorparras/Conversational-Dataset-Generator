@@ -18,6 +18,7 @@ namespace Core.Host.Tests.Browser.Screens;
 public sealed class ExportScreenTests(BrowserFixture browser, ExportHostFixture fixture) : IClassFixture<ExportHostFixture>
 {
     private const int MostStops = 80;
+    private const int FollowingTurn = 5000;
     private const string Overflow = "() => document.documentElement.scrollWidth - document.documentElement.clientWidth";
     private const string Stop = "() => document.activeElement.id || document.activeElement.name || ''";
 
@@ -97,6 +98,43 @@ public sealed class ExportScreenTests(BrowserFixture browser, ExportHostFixture 
         await Expect(page.GetByText("a aprovação foi gravada")).ToBeVisibleAsync();
         await Expect(page.GetByText("Aprovado até 27/12/2026")).ToBeVisibleAsync();
         await Expect(page.Locator("#aprovar")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task ProductionIsFollowedInPlaceWithoutTakingTheFocus()
+    {
+        await using var tab = await ScreenSession.SignedInAsync(browser, fixture.Host, fixture.Host.Curator);
+        var page = tab.Page;
+        await page.Clock.InstallAsync();
+        _ = await page.GotoAsync(ExportPieceCase.AddressOf("produzindo"));
+        var said = page.GetByRole(AriaRole.Status).Filter(new() { HasText = "Conferindo: Parecer, 4 de 11." });
+        await Expect(said).ToBeVisibleAsync();
+        await page.Locator("#pedido").FocusAsync();
+        _ = await page.EvaluateAsync("() => { document.getElementById('producao-andamento').zqx = true; }");
+        var finished = new Uri(new Uri(page.Url), ExportPieceCase.AddressOf("produzida")).ToString();
+        await page.RouteAsync("**" + ExportPieceCase.AddressOf("produzindo"), route => route.ContinueAsync(new() { Url = finished }));
+
+        await page.Clock.FastForwardAsync(FollowingTurn);
+
+        await Expect(page.Locator("#producao-andamento")).ToHaveTextAsync("Todas as conferências passaram.");
+        Assert.True(await page.EvaluateAsync<bool>("() => document.getElementById('producao-andamento').zqx === true"));
+        await Expect(page.Locator("#pedido")).ToBeFocusedAsync();
+        await Expect(page.Locator("[data-follow]")).ToHaveCountAsync(0);
+        Assert.EndsWith(ExportPieceCase.AddressOf("produzindo"), page.Url, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task CheckThatStoppedTheProductionIsReadInTheRowAndInTheNotice()
+    {
+        await using var tab = await ScreenSession.SignedInAsync(browser, fixture.Host, fixture.Host.Curator);
+        var page = tab.Page;
+
+        _ = await page.GotoAsync(ExportPieceCase.AddressOf("parou-dado-pessoal"));
+
+        await Expect(page.GetByRole(AriaRole.Row, new() { Name = "Dado pessoal" })).ToContainTextAsync("Não passou");
+        await Expect(page.GetByText("há dado pessoal no que sairia.")).ToBeVisibleAsync();
+        await Expect(page.GetByRole(AriaRole.Link, new() { Name = "Item 1240" })).ToBeVisibleAsync();
+        await Expect(page.Locator("a[download]")).ToHaveCountAsync(0);
     }
 
     private static async Task ReachAsync(IPage page, string stop)

@@ -1,0 +1,123 @@
+@using System.Globalization
+@using Core.Host.Endpoints
+@using Core.Host.Releasing
+@using Core.Persistence.Content.Exporting
+
+<h1>@TitleOf(Request.Id)</h1>
+<p id="producao-andamento" class="status" role="status" data-live>@Said</p>
+<div id="producao" data-follow="@(IsOpen && !IsPutOff)">
+    @if (IsChainBroken)
+    {
+        <Notice Kind="Notice.Tone.Error">a cadeia não confere@(BrokenAt is { } broken ? string.Create(CultureInfo.InvariantCulture, $" a partir do evento {broken}") : ""). Nada sai deste domínio. Fale com a Administração técnica.</Notice>
+    }
+    else if (IsPutOff)
+    {
+        <Notice Kind="Notice.Tone.Error">a cadeia de custódia não conferiu ou não gravou, ou a chave mestra não foi lida. O servidor tenta de novo sozinho; atualize a página para ver. Se demorar, fale com a Administração técnica.</Notice>
+    }
+    else if (IsOpen)
+    {
+        <p>A página se atualiza sozinha por cinco minutos. Pode sair e voltar.</p>
+    }
+    @if (Run?.StoppedAt is { } stop)
+    {
+        <Notice Kind="Notice.Tone.Error">@ReasonOf(stop)</Notice>
+        @if (stop == ExportRunCheck.Request && AtTheStop is { IsChanged: true, Totals: { } totals })
+        {
+            <ReleaseChanges Asked="Request.Totals" Now="totals" />
+        }
+        @if (stop >= ExportRunCheck.Request && AtTheStop.Now is { } view)
+        {
+            <ReleaseObstacleTable View="view" />
+        }
+        @if (Note is { Findings.Count: > 0 })
+        {
+            <ReleaseFindings Findings="Note.Findings" />
+        }
+    }
+    <FactList>
+        <Fact Term="Situação"><ReleaseStandingMark Request="Request" /></Fact>
+        <Fact Term="Saem">@CampaignFacts.ItemsOf(Request.Totals.Items)</Fact>
+        @if (Run is { Content: { } content, Seal: { } seal })
+        {
+            <Fact Term="Produzida em">@ReversalMark.DayOf(Run.EndedAt)</Fact>
+            <Fact Term="Resumo do conteúdo"><code>@content</code></Fact>
+            <Fact Term="Selo">cobre os eventos até o @seal.ToString(CultureInfo.InvariantCulture)</Fact>
+            <Fact Term="Nomes fora do mapa">não foram procurados@(Note?.Unanswered is { } texts ? $" em {CampaignFacts.Number(texts)} {(texts == 1 ? "texto" : "textos")}" : ""): o serviço que reconhece nomes não é consultado aqui</Fact>
+        }
+    </FactList>
+    @if (Run is not null)
+    {
+        <ReleaseCheckTable At="@(IsReady ? null : Run.StoppedAt ?? Note?.At ?? ExportRunCheck.Chain)" IsEnded="!IsOpen" Refusals="@(AtTheStop.Now?.Selection.Refusals ?? [])" />
+    }
+    <div class="actions">
+        @if (!IsOpen && !IsReady && IsOwn && Request.Standing == ExportRequestStanding.Approved && Decision.Holds)
+        {
+            <form method="post" action="@ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduce, Request.Id)" data-wait="produzir-espera">
+                <Button Id="produzir" Kind="Button.Look.Primary">@(Run is null ? "Produzir" : "Produzir de novo")</Button>
+                <WaitNotice Id="produzir-espera" Text="Conferindo a cadeia de custódia antes de começar." />
+            </form>
+        }
+        <Button Id="pedido" Href="@ScreenPaths.ReleaseOf(ScreenPaths.ReleaseDecision, Request.Id)" Kind="Button.Look.Quiet">Ver o pedido</Button>
+    </div>
+</div>
+
+@code {
+    /// <summary>The request, held against what it would take now unless its production is open.</summary>
+    [Parameter, EditorRequired]
+    public ReleaseDecision Decision { get; set; } = null!;
+
+    /// <summary>The last production of the request; none when it was never sent to be produced.</summary>
+    [Parameter]
+    public ExportRunStanding? Run { get; set; }
+
+    /// <summary>What this process knows of the production; none after it started again.</summary>
+    [Parameter]
+    public ReleaseProgressNote? Note { get; set; }
+
+    /// <summary>Whether whoever reads is whoever asked for the export.</summary>
+    [Parameter]
+    public bool IsOwn { get; set; }
+
+    /// <summary>Whether the chain did not hold when the production was to start.</summary>
+    [Parameter]
+    public bool IsChainBroken { get; set; }
+
+    /// <summary>The first event that does not hold, when the last verification recorded says it.</summary>
+    [Parameter]
+    public long? BrokenAt { get; set; }
+
+    private AskedExport Request => Decision.Request;
+
+    private bool IsOpen => Run is { EndedAt: null };
+
+    private bool IsReady => Run?.Content is not null;
+
+    private bool IsPutOff => IsOpen && Note is { IsPutOff: true };
+
+    // What stopped it is told as it was then; after the server started again, as it is now.
+    private ReleaseDecision AtTheStop => Note?.View is { } view ? new ReleaseDecision(Request, view) : Decision;
+
+    private string Said => Run switch
+    {
+        null => IsOwn ? "Nada foi produzido ainda." : "Nada foi produzido ainda. Quem fez o pedido manda produzir.",
+        { StoppedAt: { } stop } => $"A produção parou em: {ReleaseCheckTable.NameOf(stop)}.",
+        { Content: not null } => "Todas as conferências passaram.",
+        _ when IsPutOff => "A produção espera.",
+        _ => string.Create(CultureInfo.InvariantCulture, $"Conferindo: {ReleaseCheckTable.NameOf(Note?.At ?? ExportRunCheck.Chain)}, {(int)(Note?.At ?? ExportRunCheck.Chain)} de {Enum.GetValues<ExportRunCheck>().Length}.")
+    };
+
+    internal static string TitleOf(long id) => string.Create(CultureInfo.InvariantCulture, $"Produção da exportação {id}");
+
+    private string ReasonOf(ExportRunCheck stop) => stop switch
+    {
+        ExportRunCheck.Seal when Note is { IsUnsealed: true } => "o selo não chegou ao destino configurado, e sem ele nada é produzido. Peça à Administração técnica.",
+        ExportRunCheck.Seal => "falta guardar um selo depois da aprovação. Peça à Administração técnica.",
+        ExportRunCheck.Request when AtTheStop.IsChanged => "o conjunto mudou depois da aprovação. Faça outro pedido.",
+        ExportRunCheck.Request => "a aprovação não valia mais quando a produção começou. Faça outro pedido.",
+        ExportRunCheck.Residue when Note is { Findings.Count: > 0 } => "há dado pessoal no que sairia. Corrija os itens e faça outro pedido.",
+        ExportRunCheck.Residue when Note is { Unchecked: > 0 } => $"{CampaignFacts.Number(Note.Unchecked)} {(Note.Unchecked == 1 ? "registro não pôde" : "registros não puderam")} ser conferidos contra os nomes da própria conversa. Fale com a Administração técnica.",
+        ExportRunCheck.Residue when Note is null => "a busca por dado pessoal parou a produção. Os itens não ficam guardados quando o servidor reinicia: produza de novo para ver quais são.",
+        _ when AtTheStop.Now?.Selection.Refusals.Count > 0 => "algo impede a saída. Nada foi produzido.",
+        _ => "esta conferência não pôde ser feita ou já não impede. Produza de novo; se repetir, fale com a Administração técnica."
+    };
+}

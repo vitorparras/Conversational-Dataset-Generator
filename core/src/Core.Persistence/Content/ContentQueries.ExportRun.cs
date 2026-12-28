@@ -13,6 +13,10 @@ public static partial class ContentQueries
     /// <summary>The oldest open production of the domain declared.</summary>
     internal const string ReadExportRunToMake = "SELECT id, request_id FROM content.export_run WHERE ended_at IS NULL ORDER BY id LIMIT 1";
 
+    /// <summary>The last production of the request, as it stands.</summary>
+    internal const string ReadLastExportRun =
+        "SELECT id, ended_at, stopped_at, content_digest, seal_sequence FROM content.export_run WHERE request_id = @request ORDER BY id DESC LIMIT 1";
+
     /// <summary>The campaign the production is of.</summary>
     internal const string ReadExportRunCampaign = "SELECT r.campaign_id FROM content.export_run u JOIN content.export_request r ON r.id = u.request_id WHERE u.id = @id";
 

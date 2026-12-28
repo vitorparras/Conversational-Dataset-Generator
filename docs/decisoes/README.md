@@ -120,7 +120,7 @@ deliberada e justificada.
 | [0103](0103-nao-decidivel-sai-so-pelas-leituras.md) | O não decidível sai só pelas leituras, e o esvaziado não sai | Decisão vigente |
 | [0104](0104-formato-do-conjunto-exportado.md) | O conjunto exportado é um ZIP com JSON | Decisão vigente |
 | [0105](0105-medidas-do-conjunto-exportado.md) | O conjunto publica toda medida que os arquivos dele sustentam | Decisão vigente |
-| [0106](0106-esvaziados-fora-do-parecer-e-do-andamento.md) | O parecer e o andamento não dizem quantos itens foram esvaziados | Decisão vigente |
+| [0106](0106-esvaziados-fora-do-parecer-e-do-andamento.md) | O número de itens esvaziados sai do parecer e, na #1629, do andamento | Decisão vigente |
 
 ## Formato
 

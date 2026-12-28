@@ -1,4 +1,4 @@
-# 0106 — O parecer e o andamento não dizem quantos itens foram esvaziados
+# 0106 — O número de itens esvaziados sai do parecer e, na #1629, do andamento
 
 > Decisão vigente. 2026-12-27. Substitui a 0098 só na frequência e no que ainda sobra com o item
 > esvaziado, e a 0092 só no número de esvaziados do parecer.

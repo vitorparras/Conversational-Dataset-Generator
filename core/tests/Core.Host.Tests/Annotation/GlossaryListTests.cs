@@ -150,6 +150,22 @@ public sealed class GlossaryListTests
         Assert.DoesNotContain("Nenhum verbete", page, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(true, true, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public async Task OnlyTheCurationIsToldThatTheCheckStoppedEvenWhenTheGlossaryCannotBeRead(bool curating, bool stopped, bool said)
+    {
+        foreach (var entries in new[] { Entries, null })
+        {
+            var page = await ScreenPattern.RenderAsync(typeof(GlossaryList), Given(new GlossaryList.View(entries, WithReplaced: false, Term: null) { TellsWithheld = curating, CheckStopped = stopped }));
+
+            Assert.Equal(said, page.Contains(GlossaryList.Stopped, StringComparison.Ordinal));
+            Assert.Equal(said, page.Contains("notice--pending", StringComparison.Ordinal));
+            Assert.Equal(entries is null, page.Contains(GlossaryList.Unread, StringComparison.Ordinal));
+        }
+    }
+
     private static Task<string> RenderAsync(bool withReplaced, string? term) => ScreenPattern.RenderAsync(typeof(GlossaryList), Given(new GlossaryList.View(Entries, withReplaced, term)));
 
     private static Task<string> ShownAsync(GlossaryEntry[] entries, bool told) =>

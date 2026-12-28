@@ -12,7 +12,7 @@ namespace Core.Host.Tests;
 
 /// <summary>
 /// The worker that checks the entries of the glossary in the background: it ends the check of every domain and then waits; it reads no key while no entry waits, and the entry stays where it is
-/// while the key is not read; a domain that fails does not hold the others; and its log never says a word of an entry. The host as it is installed runs it. With no database it does nothing.
+/// while the key is not read; a domain that fails does not hold the others, waits its pause to be tried again and holds the entries after the one that failed; and its log never says a word of an entry. The host as it is installed runs it. With no database it does nothing.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class GlossaryCheckServiceTests
@@ -66,11 +66,14 @@ public sealed class GlossaryCheckServiceTests
         var none = await RunUntilIdleAsync(world.Submissions.DataSource, new FailingKeySource(MasterKeyFailureKind.Absent));
         await RecordAsync(world, world.Curator, "zqx-termo");
 
-        var unread = await RunUntilIdleAsync(world.Submissions.DataSource, new FailingKeySource(MasterKeyFailureKind.Absent));
+        var clock = new ManualClock();
+        var stops = new GlossaryCheckStops(clock);
+        var unread = await RunUntilIdleAsync(world.Submissions.DataSource, new FailingKeySource(MasterKeyFailureKind.Absent), (clock, stops));
         var waiting = await world.ScalarAsync(States);
         _ = await RunUntilIdleAsync(world.Submissions.DataSource, new ReversalScreensWorld.MapKeySource());
 
         Assert.Empty(none);
+        Assert.True(stops.IsStopped(1));
         Assert.Contains("chave mestra não foi lida", Assert.Single(unread), StringComparison.Ordinal);
         Assert.Equal(("1:checking", "1:holds"), (waiting, await world.ScalarAsync(States)));
     }
@@ -81,15 +84,34 @@ public sealed class GlossaryCheckServiceTests
         await using var world = await ReversalScreensWorld.StartAsync();
         await RecordAsync(world, world.Curator, "zqx-termo-um");
         await RecordAsync(world, world.Other, "zqx-termo-dois");
-        await world.Submissions.Database.ExecuteAsSuperuserAsync(
-            "ALTER TABLE content.glossary_entry DISABLE TRIGGER USER; "
-            + "UPDATE content.glossary_entry SET example = set_byte(example, length(example) - 1, get_byte(example, length(example) - 1) # 1) WHERE domain_id = 1; "
-            + "ALTER TABLE content.glossary_entry ENABLE TRIGGER USER");
+        await SpoilFirstExampleAsync(world);
 
         var lines = await RunUntilIdleAsync(world.Submissions.DataSource, new ReversalScreensWorld.MapKeySource());
 
         Assert.Equal("1:checking,2:holds", await world.ScalarAsync(States));
-        Assert.Contains(lines, line => line.StartsWith("Error: Conferência do glossário interrompida no domínio 1:", StringComparison.Ordinal));
+        _ = Assert.Single(lines, IsInterruption);
+    }
+
+    [DatabaseFact]
+    public async Task EntryWhoseExampleDoesNotOpenHoldsTheOnesAfterItAndIsTriedAgainOnlyAfterThePause()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        await RecordAsync(world, world.Curator, "zqx-termo-um");
+        await RecordAsync(world, world.Curator, "zqx-termo-dois");
+        await SpoilFirstExampleAsync(world);
+        var clock = new ManualClock();
+        var stops = new GlossaryCheckStops(clock);
+
+        var lines = await RunUntilIdleAsync(world.Submissions.DataSource, new ReversalScreensWorld.MapKeySource(), (clock, stops), rounds: 2);
+        var held = await world.ScalarAsync(States);
+        var stopped = stops.IsStopped(1);
+        await SpoilFirstExampleAsync(world);
+        clock.Advance(GlossaryCheckService.Pause);
+        _ = await RunUntilIdleAsync(world.Submissions.DataSource, new ReversalScreensWorld.MapKeySource(), (clock, stops));
+
+        Assert.Equal(2, lines.Count(IsInterruption));
+        Assert.Equal(("1:checking,1:checking", true), (held, stopped));
+        Assert.Equal(("1:holds,1:holds", false), (await world.ScalarAsync(States), stops.IsStopped(1)));
     }
 
     [Fact]
@@ -106,7 +128,7 @@ public sealed class GlossaryCheckServiceTests
     public async Task WithNoDatabaseTheWorkerDoesNothingAndEnds()
     {
         using var loggers = new LoggerFactory();
-        using var worker = new GlossaryCheckService(null, new ManualClock(), loggers);
+        using var worker = new GlossaryCheckService(null, new ManualClock(), loggers, new GlossaryCheckStops(new ManualClock()));
 
         await worker.StartAsync(Token);
         await worker.ExecuteTask!.WaitAsync(Patience, Token);
@@ -114,23 +136,42 @@ public sealed class GlossaryCheckServiceTests
         Assert.True(worker.ExecuteTask.IsCompletedSuccessfully);
     }
 
-    /// <summary>Runs the worker until it waits, which is when no domain had a step to make, and stops it: what it logged.</summary>
-    private static async Task<IReadOnlyList<string>> RunUntilIdleAsync(NpgsqlDataSource source, IMasterKeySource key)
+    private static bool IsInterruption(string line) => line.StartsWith("Error: Conferência do glossário interrompida no domínio 1:", StringComparison.Ordinal);
+
+    /// <summary>Changes one bit of the example of the oldest entry of the first domain, which then does not open; done again, it puts the bit back.</summary>
+    private static Task SpoilFirstExampleAsync(ReversalScreensWorld world) => world.Submissions.Database.ExecuteAsSuperuserAsync(
+        "ALTER TABLE content.glossary_entry DISABLE TRIGGER USER; "
+        + "UPDATE content.glossary_entry SET example = set_byte(example, length(example) - 1, get_byte(example, length(example) - 1) # 1) "
+        + "WHERE id = (SELECT min(id) FROM content.glossary_entry WHERE domain_id = 1); "
+        + "ALTER TABLE content.glossary_entry ENABLE TRIGGER USER");
+
+    /// <summary>Runs the worker until it waits, which is when no domain had a step to make, as many times as the rounds asked, a pause apart, and stops it: what it logged.</summary>
+    private static async Task<IReadOnlyList<string>> RunUntilIdleAsync(NpgsqlDataSource source, IMasterKeySource key, (ManualClock Clock, GlossaryCheckStops Stops)? kept = null, int rounds = 1)
     {
         using var log = new RecordedLog();
         using var loggers = new LoggerFactory([log]);
-        var clock = new ManualClock();
-        using var worker = new GlossaryCheckService(new GlossaryCheckService.Parts(source, key), clock, loggers);
+        var clock = kept?.Clock ?? new ManualClock();
+        using var worker = new GlossaryCheckService(new GlossaryCheckService.Parts(source, key), clock, loggers, kept?.Stops ?? new GlossaryCheckStops(clock));
         await worker.StartAsync(Token);
-        var until = DateTimeOffset.UtcNow + Patience;
-        while (clock.Waiting == 0 && DateTimeOffset.UtcNow < until)
+        await IdleAsync(clock);
+        for (var round = 1; round < rounds; round++)
         {
-            await Task.Delay(TimeSpan.FromMilliseconds(10), Token);
+            clock.Advance(GlossaryCheckService.Pause);
+            await IdleAsync(clock);
         }
 
         Assert.Equal((1, (TimeSpan?)GlossaryCheckService.Pause), (clock.Waiting, clock.NextDue));
         await worker.StopAsync(Token);
         return log.Lines;
+    }
+
+    private static async Task IdleAsync(ManualClock clock)
+    {
+        var until = DateTimeOffset.UtcNow + Patience;
+        while (clock.Waiting == 0 && DateTimeOffset.UtcNow < until)
+        {
+            await Task.Delay(TimeSpan.FromMilliseconds(10), Token);
+        }
     }
 
     private static async Task RecordAsync(ReversalScreensWorld world, long person, string term)

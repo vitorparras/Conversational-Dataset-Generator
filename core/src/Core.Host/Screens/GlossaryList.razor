@@ -2,6 +2,10 @@
 @using Core.Host.Endpoints
 @using Core.Persistence.Content.Glossary
 
+@if (Shown is { TellsWithheld: true, CheckStopped: true })
+{
+    <Notice Kind="Notice.Tone.Pending">@Stopped</Notice>
+}
 @if (Shown.Entries is null)
 {
     <Notice Kind="Notice.Tone.Error">@Unread</Notice>
@@ -85,6 +89,9 @@ else
     {
         /// <summary>Whether who reads is told that an example was withheld and how the check of the entry goes; whoever does not write the entries sees only the ones that hold.</summary>
         public bool TellsWithheld { get; init; }
+
+        /// <summary>Whether the check of the domain stopped at an entry it could not check, which keeps the ones after it waiting.</summary>
+        public bool CheckStopped { get; init; }
     }
 
     /// <summary>What is said to the curation in the place of an example withheld.</summary>
@@ -97,6 +104,9 @@ else
     internal const string TermKey = "termo";
 
     internal const string Unread = "o glossário não pôde ser lido agora; tente de novo em instantes.";
+
+    /// <summary>What is said to the curation while the check of the domain is stopped.</summary>
+    internal const string Stopped = "A conferência dos verbetes está parada: um deles não pôde ser conferido, e os seguintes esperam. Avise quem administra o servidor.";
 
     private List<GlossaryEntry> listed = [];
 

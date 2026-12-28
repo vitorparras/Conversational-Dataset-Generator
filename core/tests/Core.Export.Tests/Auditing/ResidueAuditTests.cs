@@ -291,6 +291,28 @@ public sealed class ResidueAuditTests
     }
 
     [Fact]
+    public void ReleaseOutsideTheItemsReachesTheSameTextOutsideThemAndNeverInsideThem()
+    {
+        var files = new[] { "itens.jsonl", "fora.jsonl", "outro.jsonl" }.Select(name => File(name, $$"""{"codigo":"{{Item}}","texto":"{{Document}}"}""")).ToArray();
+        var release = new ReleasedStretch("fora.jsonl", 1, 3, 0, 14, ReleasedStretch.DigestOf(Document));
+
+        var report = Report(Named with { Released = [release] }, files);
+
+        Assert.Equal([("itens.jsonl", true), ("fora.jsonl", false), ("outro.jsonl", false)], report.Findings.Select(finding => (finding.File, finding.Blocks)));
+    }
+
+    [Fact]
+    public void ReleaseOutsideTheItemsDoesNotReachAnotherTextOutsideThem()
+    {
+        var files = new[] { "fora.jsonl", "outro.jsonl" }.Zip([Document, "000.000.000-02"], (name, text) => File(name, $$"""{"codigo":"{{Item}}","texto":"{{text}}"}""")).ToArray();
+        var release = new ReleasedStretch("fora.jsonl", 1, 3, 0, 14, ReleasedStretch.DigestOf(Document));
+
+        var report = Report(Named with { Released = [release] }, files);
+
+        Assert.Equal([("fora.jsonl", false), ("outro.jsonl", true)], report.Findings.Select(finding => (finding.File, finding.Blocks)));
+    }
+
+    [Fact]
     public void ReleaseIsReadByCodePoints()
     {
         var release = new ReleasedStretch("itens.jsonl", 1, 3, 2, 16, ReleasedStretch.DigestOf(Document));

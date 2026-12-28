@@ -3,7 +3,7 @@ using System.Text;
 
 namespace Core.Export.Auditing;
 
-/// <summary>A stretch somebody released: it stops blocking there, and only while the same text stands there.</summary>
+/// <summary>A stretch somebody released: it stops blocking there, and only while the same text stands there; outside the file of the items, wherever else outside it the same text stands.</summary>
 /// <param name="File">The name of the file.</param>
 /// <param name="Record">The record of the file.</param>
 /// <param name="Part">The text of the record.</param>

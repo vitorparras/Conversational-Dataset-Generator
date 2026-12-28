@@ -41,6 +41,7 @@ public sealed class ResidueAudit
 
         var everyone = new NameIndex(indexes.Keys.SelectMany(names => names).Select(forms.Words));
         var released = knowledge.Released.ToHashSet();
+        var elsewhere = knowledge.Released.Where(stretch => stretch.File != DatasetWriter.ItemsName).Select(stretch => stretch.Digest).ToHashSet(StringComparer.Ordinal);
         var synthetic = DatasetSanitizationFile.Of().Content;
         List<AuditedText> texts =
         [
@@ -54,7 +55,7 @@ public sealed class ResidueAudit
             var names = text.Code is { } code && knowledge.Names.TryGetValue(code, out var own) ? indexes[own] : everyone;
             var words = forms.Words(text.Text);
             var spans = forms.Find(text.Text).Concat(names.Find(words).Union(Suspicions(knowledge.Suspected.GetValueOrDefault(text.Text) ?? [], words)));
-            findings.AddRange(Weighed(text, spans, released));
+            findings.AddRange(Weighed(text, spans, released, elsewhere));
         }
 
         var uncheckedRecords = texts.Where(text => text.Code is { } code && !knowledge.Names.ContainsKey(code)).Select(text => new UncheckedRecord(text.File, text.Record)).Distinct();
@@ -70,15 +71,17 @@ public sealed class ResidueAudit
             .Select(occurrence => new ResidueSpan(occurrence.Start, occurrence.End, ResidueKind.SuspectedName));
     }
 
-    private IEnumerable<ResidueFinding> Weighed(AuditedText text, IEnumerable<ResidueSpan> spans, HashSet<ReleasedStretch> released)
+    private IEnumerable<ResidueFinding> Weighed(AuditedText text, IEnumerable<ResidueSpan> spans, HashSet<ReleasedStretch> released, HashSet<string> elsewhere)
     {
         var points = released.Count == 0 ? [] : boundaries.CodePoints(text.Text);
         return spans.OrderBy(span => span.Start).Select(span => new ResidueFinding(
             text.File, text.Record, text.Part, text.Code, span.Start, span.End, span.Kind, BlockingResidue.Kinds.Contains(span.Kind) && !IsReleased(span)));
 
-        bool IsReleased(ResidueSpan span) => released.Count > 0
-            && released.Contains(new ReleasedStretch(
-                text.File, text.Record, text.Part, span.Start, span.End, ReleasedStretch.DigestOf(string.Concat(points.Skip(span.Start).Take(span.End - span.Start)))));
+        bool IsReleased(ResidueSpan span)
+        {
+            var digest = released.Count == 0 ? string.Empty : ReleasedStretch.DigestOf(string.Concat(points.Skip(span.Start).Take(span.End - span.Start)));
+            return released.Contains(new ReleasedStretch(text.File, text.Record, text.Part, span.Start, span.End, digest)) || (text.File != DatasetWriter.ItemsName && elsewhere.Contains(digest));
+        }
     }
 
     /// <summary>Whether the text is wholly an instant, which the export writes already moved.</summary>

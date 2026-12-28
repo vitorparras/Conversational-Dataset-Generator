@@ -67,11 +67,14 @@ internal sealed record HostInstallation(string BinaryDirectory, string WorkingDi
     /// The arguments given plus, unless the test withholds them, the fake recognizer with an interpreter the host never
     /// starts, or the interpreter of the language service when the test asks for the real one.
     /// </summary>
-    public IReadOnlyList<string> LaunchArguments
+    public IReadOnlyList<string> LaunchArguments => [.. ServiceArguments, .. DeclaredArguments];
+
+    /// <summary>What the installation declares apart from the recognizer and the language service: all a test that only prepares the root, and starts nothing, needs of it.</summary>
+    public IReadOnlyList<string> DeclaredArguments
     {
         get
         {
-            var arguments = new List<string>(ServiceArguments) { ResetLinkLifetimeArgument, ResetLinkAddressArgument };
+            var arguments = new List<string> { ResetLinkLifetimeArgument, ResetLinkAddressArgument };
             if (DeclaresWorkFactor)
             {
                 arguments.Add(WorkFactorArgument);

@@ -371,6 +371,7 @@ internal static class CompositionRoot
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetRequiredService<ServiceProcessWatch>())
             .AddSingleton(provider => provider.GetRequiredService<ServiceProvider>().GetService<GuaranteeVerifier>()!)
             .AddSingleton<SealWarningState>()
+            .AddSingleton<GlossaryCheckStops>()
             .AddSingleton(provider => new ChainVerificationService(provider))
             .AddHostedService(provider => provider.GetRequiredService<ChainVerificationService>())
             .AddSingleton(provider => new SealSendingService(provider))

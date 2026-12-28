@@ -7,23 +7,25 @@ namespace Core.Host;
 
 /// <summary>
 /// Checks the entries of the glossary in the background, one entry of each domain at a time and a step of it per round; with no entry waiting in any domain it waits <see cref="Pause"/>. The queue
-/// is in the database, so what a stopped process left goes on when the next one starts. A failure is told in the log by its type, and the next round tries again. With no database it does nothing.
+/// is in the database, so what a stopped process left goes on when the next one starts. A failure is told in the log by its type, and the domain is tried again after <see cref="Pause"/>, even while the others go on. With no database it does nothing.
 /// </summary>
 internal sealed class GlossaryCheckService : BackgroundService
 {
-    /// <summary>How long the worker waits when no domain has an entry for it.</summary>
+    /// <summary>How long the worker waits when no domain has an entry for it, and how long a domain that failed waits to be tried again.</summary>
     internal static readonly TimeSpan Pause = TimeSpan.FromSeconds(5);
 
     private readonly Parts? parts;
     private readonly TimeProvider time;
     private readonly ILoggerFactory loggers;
+    private readonly GlossaryCheckStops stops;
 
     internal GlossaryCheckService(IServiceProvider host)
-        : this(PartsOf(host), host.GetRequiredService<TimeProvider>(), host.GetRequiredService<ILoggerFactory>())
+        : this(PartsOf(host), host.GetRequiredService<TimeProvider>(), host.GetRequiredService<ILoggerFactory>(), host.GetRequiredService<GlossaryCheckStops>())
     {
     }
 
-    internal GlossaryCheckService(Parts? parts, TimeProvider time, ILoggerFactory loggers) => (this.parts, this.time, this.loggers) = (parts, time, loggers);
+    internal GlossaryCheckService(Parts? parts, TimeProvider time, ILoggerFactory loggers, GlossaryCheckStops stops) =>
+        (this.parts, this.time, this.loggers, this.stops) = (parts, time, loggers, stops);
 
     private ILogger Logger => loggers.CreateLogger<GlossaryCheckService>();
 
@@ -77,13 +79,24 @@ internal sealed class GlossaryCheckService : BackgroundService
     // A domain that fails does not keep the entries of the others waiting.
     private async Task<bool> TryStepAsync(Parts work, int domainId, CancellationToken cancellationToken)
     {
+        if (stops.IsPaused(domainId))
+        {
+            return false;
+        }
+
         try
         {
-            return await GlossaryChecking.IsWaitedForAsync(work.Source, domainId, cancellationToken).ConfigureAwait(false)
-                && await StepAsync(work, domainId, cancellationToken).ConfigureAwait(false);
+            if (await GlossaryChecking.IsWaitedForAsync(work.Source, domainId, cancellationToken).ConfigureAwait(false))
+            {
+                return await StepAsync(work, domainId, cancellationToken).ConfigureAwait(false);
+            }
+
+            stops.Clear(domainId);
+            return false;
         }
         catch (Exception failure) when (ServingFailure.CanReport(failure) && !cancellationToken.IsCancellationRequested)
         {
+            stops.Stop(domainId);
             Logger.GlossaryInterrupted(domainId, failure.GetType().Name);
             return false;
         }
@@ -94,13 +107,16 @@ internal sealed class GlossaryCheckService : BackgroundService
         using var reading = await work.Key.ReadAsync(cancellationToken).ConfigureAwait(false);
         if (reading.Failure is not null)
         {
+            stops.Stop(domainId);
             Logger.GlossaryKeyUnread(domainId);
             return false;
         }
 
         var content = CompositionRoot.ContentOf(reading, await RegisteredLabels.ReadAsync(work.Source, cancellationToken).ConfigureAwait(false));
         var checking = CompositionRoot.GlossaryCheckingOf(work.Source, content);
-        if (await checking.StepAsync(domainId, cancellationToken).ConfigureAwait(false) is not { } step)
+        var stepped = await checking.StepAsync(domainId, cancellationToken).ConfigureAwait(false);
+        stops.Clear(domainId);
+        if (stepped is not { } step)
         {
             return false;
         }

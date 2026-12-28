@@ -1,5 +1,6 @@
 using Core.Boundary.Http;
 using Core.Host.Screens;
+using Core.Host.Supervision;
 using Core.Persistence.People;
 using Core.Platform.Configuration;
 using Core.Platform.Versions;
@@ -25,17 +26,20 @@ internal static class SystemScreensEndpoint
         _ = endpoints.MapGet(
                 ScreenPaths.State,
                 (HttpContext context, [AsParameters] StatusSources sources, [FromServices] VersionReport versions, [FromServices] IServiceVersionReader service) =>
-                    StateAsync(context, SystemState.Status(sources, recognizer), versions, service))
+                    StateAsync(context, (SystemState.Status(sources, recognizer), sources.Watch.LastRestart), versions, service))
             .WithMetadata(ScreenAccess.Of(SystemStateScreen.Title, StatePlace, Readers));
         _ = endpoints.MapGet(ScreenPaths.Configuration, InForce)
             .WithMetadata(ScreenAccess.Of(ConfigurationScreen.Title, ConfigurationPlace, Readers));
     }
 
-    private static async Task<RazorComponentResult<ScreenFrame>> StateAsync(HttpContext context, StatusResponse status, VersionReport versions, IServiceVersionReader service)
+    private static async Task<RazorComponentResult<ScreenFrame>> StateAsync(
+        HttpContext context, (StatusResponse Status, LastRestart? LastRestart) now, VersionReport versions, IServiceVersionReader service)
     {
+        var status = now.Status;
         var screen = new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(SystemStateScreen.State)] = status,
+            [nameof(SystemStateScreen.LastRestart)] = now.LastRestart,
             [nameof(SystemStateScreen.SealLink)] = status.SealWarning is not null && context.Features.Get<ScreenReach>() is { } reach && reach.Reaches(SealScreensEndpoint.Access),
             [nameof(SystemStateScreen.Versions)] = await SystemState.VersionsAsync(versions, service, context.RequestAborted),
         };

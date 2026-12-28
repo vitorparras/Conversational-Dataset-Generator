@@ -1,3 +1,6 @@
+using System.Text.RegularExpressions;
+using Core.Host.Screens;
+using Core.Host.Supervision;
 using Core.Host.Tests.Browser.Accessibility;
 using Core.Host.Tests.Browser.Fixtures;
 using Core.Platform.Startup;
@@ -193,15 +196,41 @@ public sealed class SystemStateScreenTests(BrowserFixture browser, SystemHostFix
         var reached = new List<string>();
         var seen = new List<bool>();
 
-        for (var stop = 0; stop < HeaderStops.Count + 4; stop++)
+        for (var stop = 0; stop < HeaderStops.Count + 5; stop++)
         {
             await tab.Page.Keyboard.PressAsync("Tab");
             reached.Add(await tab.Page.EvaluateAsync<string>(FocusedId));
             seen.Add(await tab.Page.EvaluateAsync<bool>(FocusIsSeen));
         }
 
-        Assert.Equal(HeaderStops.Then("nav__link", "nav__link", "facts__note", HeaderStops.TableStop), reached);
+        Assert.Equal(HeaderStops.Then("nav__link", "nav__link", "facts__note", SystemStateScreen.RefreshId, HeaderStops.TableStop), reached);
         Assert.DoesNotContain(false, seen);
+    }
+
+    [Fact]
+    public async Task RefreshingByTheKeyboardSaysTheAttemptInPlaceAndKeepsTheFocus()
+    {
+        await using var restarting = await SystemCase.StartAsync(TestContext.Current.CancellationToken, RecognizerKind.Http);
+        restarting.Watch.Move(ServiceState.Unavailable);
+        await using var tab = await OpenAsync(restarting.Host, restarting.Host.Administrator);
+        await Expect(tab.Page).ToHaveTitleAsync(new Regex($"^{SystemStateScreen.Title}", RegexOptions.None, TimeSpan.FromSeconds(1)));
+        var service = FactOf(tab.Page, "Serviço de linguagem").First;
+        await Expect(service).ToContainTextAsync("Indisponível");
+        _ = await tab.Page.EvaluateAsync("() => { window.zqxSamePage = true; }");
+        for (var stop = 0; stop < HeaderStops.Count + 5 && await tab.Page.EvaluateAsync<string>(FocusedId) != SystemStateScreen.RefreshId; stop++)
+        {
+            await tab.Page.Keyboard.PressAsync("Tab");
+        }
+
+        restarting.Watch.Move(ServiceState.Restarting, 2);
+        await tab.Page.Keyboard.PressAsync("Enter");
+
+        await Expect(service).ToContainTextAsync("Religando, tentativa 2 de 3");
+        await Expect(tab.Page.Locator($"#{SystemStateScreen.LiveId}")).ToMatchAriaSnapshotAsync("- status: \"Serviço de linguagem: Religando, tentativa 2 de 3.\"");
+        await Expect(tab.Page.Locator($"#{SystemStateScreen.RefreshId}")).ToBeFocusedAsync();
+        Assert.True(await tab.Page.EvaluateAsync<bool>("() => window.zqxSamePage === true"), "The link loaded the page again.");
+        await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Light, "estado-do-sistema-religando");
+        await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Dark, "estado-do-sistema-religando");
     }
 
     /// <summary>The message of a check as the page says it: with the first letter in capital.</summary>
@@ -210,9 +239,11 @@ public sealed class SystemStateScreenTests(BrowserFixture browser, SystemHostFix
     /// <summary>The detail of a term of the lists of facts, found by the term and not by the markup that holds it.</summary>
     private static ILocator FactOf(IPage page, string term) => page.Locator($"dl > div:has(dt:text-is('{term}')) dd");
 
-    private async Task<BrowserTab> OpenAsync(string name)
+    private Task<BrowserTab> OpenAsync(string name) => OpenAsync(system.Host, name);
+
+    private async Task<BrowserTab> OpenAsync(ScreenHost host, string name)
     {
-        var tab = await ScreenSession.SignedInAsync(browser, system.Host, name);
+        var tab = await ScreenSession.SignedInAsync(browser, host, name);
         try
         {
             _ = await tab.Page.GotoAsync(Route);

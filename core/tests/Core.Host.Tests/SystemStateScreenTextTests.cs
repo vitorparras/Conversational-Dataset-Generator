@@ -16,6 +16,9 @@ public sealed class SystemStateScreenTextTests
 {
     private static readonly DateTimeOffset At = new(2026, 12, 1, 14, 30, 0, TimeSpan.Zero);
 
+    private const string Happened = "O que aconteceu";
+    private const string NotBack = "não voltou";
+
     [Fact]
     public async Task TheSealIsThePrimaryActionAndTheScreenHasNoPanel()
     {
@@ -50,9 +53,61 @@ public sealed class SystemStateScreenTextTests
         Assert.Matches(Pattern($">\\s*{said}\\s*<"), page);
     }
 
+    [Fact]
+    public async Task ServiceThatCameBackInNoAttemptTellsToRestartTheCore()
+    {
+        var page = await ScreenPattern.DocumentAsync(typeof(SystemStateScreen), Given(ServiceState.Unavailable, null, new LastRestart(At, BackAt: null, 3)));
+
+        const string Told = "O serviço de linguagem não voltou em 3 tentativas. Reinicie o núcleo.";
+        var region = page.QuerySelector($"#{SystemStateScreen.NowId}")!;
+        Assert.EndsWith(Told, region.QuerySelector(".notice--error p")!.TextContent, StringComparison.Ordinal);
+        Assert.Empty(region.QuerySelectorAll("[role=alert], [role=status], [aria-live], [data-live]"));
+        Assert.EndsWith(Told, page.QuerySelector($"#{SystemStateScreen.LiveId}[data-live][role=status]")!.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain(Happened, page.Body!.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ServiceThatCameBackSaysWhenAndInWhichAttemptUnderAFold()
+    {
+        var page = await ShownAsync(ServiceState.Available, ended: new LastRestart(At, At.AddMinutes(1), 2));
+
+        ScreenPattern.IsFoldedUnder(page, Happened, "O serviço de linguagem caiu em ");
+        Assert.Matches(Pattern("caiu em <time [^>]+>01/12/2026\\sàs\\s14:30\\sUTC</time> e voltou em <time [^>]+>01/12/2026\\sàs\\s14:31\\sUTC</time>, na tentativa 2\\."), page);
+        Assert.DoesNotContain(NotBack, page, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("Available", false)]
+    [InlineData("Unavailable", false)]
+    [InlineData("Unavailable", true)]
+    [InlineData("Restarting", true)]
+    public async Task ServiceStillExpectedOrNeverLostSaysNeither(string service, bool cameBackBefore)
+    {
+        var page = await ShownAsync(Enum.Parse<ServiceState>(service), ended: cameBackBefore ? new LastRestart(At, At.AddMinutes(1), 2) : null);
+
+        Assert.DoesNotContain(NotBack, page, StringComparison.Ordinal);
+        Assert.DoesNotContain(Happened, page, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task SituationIsARegionTheLinkAsksAgainAndTheServiceIsSaidOutsideIt()
+    {
+        var page = await ScreenPattern.DocumentAsync(typeof(SystemStateScreen), Given(ServiceState.Restarting, 2, null));
+
+        var region = page.QuerySelector($"#{SystemStateScreen.NowId}[data-region]")!;
+        var refresh = region.QuerySelector($"a#{SystemStateScreen.RefreshId}")!;
+        Assert.Equal((ScreenPaths.State, SystemStateScreen.NowId, $"#{SystemStateScreen.RefreshId}"), (refresh.GetAttribute("href"), refresh.GetAttribute("data-swap"), region.GetAttribute("data-focus")));
+        Assert.NotNull(region.QuerySelector("#agora-titulo"));
+        Assert.Null(region.QuerySelector("[data-live]"));
+        Assert.Equal("Serviço de linguagem: Religando, tentativa 2 de 3.", page.QuerySelector($"#{SystemStateScreen.LiveId}[data-live][role=status]")!.TextContent);
+    }
+
     private static Regex Pattern(string text) => new(text, RegexOptions.None, TimeSpan.FromSeconds(1));
 
-    private static Task<string> ShownAsync(ServiceState service = ServiceState.Available, int? attempt = null)
+    private static Task<string> ShownAsync(ServiceState service = ServiceState.Available, int? attempt = null, LastRestart? ended = null) =>
+        ScreenPattern.RenderAsync(typeof(SystemStateScreen), Given(service, attempt, ended));
+
+    private static Dictionary<string, object?> Given(ServiceState service, int? attempt, LastRestart? ended)
     {
         var checks = new[]
         {
@@ -62,6 +117,6 @@ public sealed class SystemStateScreenTextTests
         var state = new StatusResponse(true, false, RecognizerKind.Http, service, attempt, At, checks, new Installation(InstallationKind.Real),
             new AuditComparisonStatus(AuditComparisonResult.Agreed, At, 0, 0, []), "O último selo tem mais de 48 horas: emita e confirme um novo.");
         var versions = new VersionReport(new BuildInfo(VersionValue.Present("0.9.0"), VersionValue.Present("aec931b7"), WorkingTree.Clean));
-        return ScreenPattern.RenderAsync(typeof(SystemStateScreen), new Dictionary<string, object?> { ["State"] = state, ["Versions"] = versions, ["SealLink"] = true });
+        return new() { ["State"] = state, ["Versions"] = versions, ["SealLink"] = true, [nameof(SystemStateScreen.LastRestart)] = ended };
     }
 }

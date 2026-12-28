@@ -28,11 +28,12 @@ internal sealed class SystemCase : IAsyncDisposable
 
     private readonly ReportKeeper keeper;
 
-    internal SystemCase(ScreenHost host, string secret, EffectiveConfiguration configuration, ReportKeeper keeper)
+    internal SystemCase(ScreenHost host, string secret, EffectiveConfiguration configuration, ReportKeeper keeper, ServiceProcessWatch watch)
     {
         Host = host;
         Secret = secret;
         Configuration = configuration;
+        Watch = watch;
         this.keeper = keeper;
     }
 
@@ -45,6 +46,9 @@ internal sealed class SystemCase : IAsyncDisposable
     /// <summary>The configuration in force the screen shows, which the test compares with the page.</summary>
     public EffectiveConfiguration Configuration { get; }
 
+    /// <summary>The state of the language service the screen says, which a test moves; only a case that asks for the service shows it.</summary>
+    public ServiceProcessWatch Watch { get; }
+
     /// <summary>The startup report the next request of the state reads: one check that passed and one that failed, until a test sets another.</summary>
     public StartupReport Report
     {
@@ -53,29 +57,30 @@ internal sealed class SystemCase : IAsyncDisposable
     }
 
     [SuppressMessage("Reliability", "CA2000", Justification = "The host goes to the case that is returned, which disposes it.")]
-    public static async Task<SystemCase> StartAsync(CancellationToken cancellationToken)
+    public static async Task<SystemCase> StartAsync(CancellationToken cancellationToken, RecognizerKind recognizer = RecognizerKind.Fake)
     {
         var secret = $"zqx-segredo-{Guid.NewGuid():N}";
         var configuration = ClosedConfiguration.Load(
             new ConfigurationSchema([HostConfiguration.Section, SafekeepingConfiguration.Section]),
             new StrictArgumentsSource([$"--{SafekeepingConfiguration.HolderPath}={secret}", $"--{SafekeepingConfiguration.LastRecoveryTestPath}={DeclaredDate}"])).View;
         var keeper = new ReportKeeper();
+        var watch = new ServiceProcessWatch();
         var host = await ScreenHost.StartAsync(
             new ScreenParts
             {
                 Configuration = configuration,
                 Services = (services, _) => services.AddTransient(_ => keeper.Current)
-                    .AddSingleton(new ServiceProcessWatch())
+                    .AddSingleton(watch)
                     .AddSingleton(new Installation(InstallationKind.Demonstration))
                     .AddSingleton<AuditComparisonState>()
                     .AddSingleton<SealWarningState>()
                     .AddSingleton(new VersionReport(new BuildInfo(VersionValue.Present("9.8.7"), VersionValue.Present("0123456789abcdef0123456789abcdef01234567"), WorkingTree.Clean))
                         .WithSchemaVersion(VersionValue.Present("0042")))
                     .AddSingleton<IServiceVersionReader, NoServiceVersionReader>(),
-                Screens = routes => SystemScreensEndpoint.Map(routes, RecognizerKind.Fake),
+                Screens = routes => SystemScreensEndpoint.Map(routes, recognizer),
             },
             cancellationToken);
-        return new SystemCase(host, secret, configuration, keeper);
+        return new SystemCase(host, secret, configuration, keeper, watch);
     }
 
     public ValueTask DisposeAsync() => Host.DisposeAsync();

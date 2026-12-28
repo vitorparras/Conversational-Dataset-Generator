@@ -142,6 +142,12 @@ public sealed class GlossaryScreenTests(BrowserFixture browser, ReversalHostFixt
         await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Light, "glossario-em-conferencia");
         await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Dark, "glossario-em-conferencia");
 
+        await reversal.Case.LeaveCheckHalfwayAsync(1500, 12_400);
+        _ = await tab.Page.ReloadAsync();
+
+        await Expect(entry.GetByRole(AriaRole.Status)).ToMatchAriaSnapshotAsync("- status: \"Em conferência: 1.500 de 12.400 itens\"");
+        await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Light, "glossario-conferencia-parcial");
+
         await reversal.Case.CheckGlossaryAsync();
         _ = await tab.Page.ReloadAsync();
 

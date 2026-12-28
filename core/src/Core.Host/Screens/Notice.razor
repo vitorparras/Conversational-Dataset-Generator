@@ -1,4 +1,4 @@
-<div class="notice notice--@Kind.ToString().ToLowerInvariant()" role="@(Kind == Tone.Error ? "alert" : "status")">
+<div class="notice notice--@Kind.ToString().ToLowerInvariant()" role="@Role">
     <span class="notice__mark" aria-hidden="true">@Mark</span>
     <p><span class="notice__kind">@(Lead ?? Word):</span> @ChildContent</p>
 </div>
@@ -23,8 +23,19 @@
     [Parameter]
     public string? Lead { get; set; }
 
+    /// <summary>Whether a live region of the page already says it: the notice is then only shown, since one put again in the page by a swap would be read again with nothing changed.</summary>
+    [Parameter]
+    public bool SaidElsewhere { get; set; }
+
     [Parameter, EditorRequired]
     public RenderFragment? ChildContent { get; set; }
+
+    private string? Role => (SaidElsewhere, Kind) switch
+    {
+        (true, _) => null,
+        (_, Tone.Error) => "alert",
+        _ => "status",
+    };
 
     private string Word => Kind switch
     {

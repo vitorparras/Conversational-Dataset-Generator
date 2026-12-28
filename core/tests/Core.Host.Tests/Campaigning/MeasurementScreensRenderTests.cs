@@ -306,15 +306,19 @@ public sealed partial class MeasurementScreensRenderTests
     }
 
     [Theory]
-    [InlineData(43, "Você pediu uma medição há pouco. Tente de novo em 43 segundos.")]
-    [InlineData(1, "Você pediu uma medição há pouco. Tente de novo em 1 segundo.")]
+    [InlineData(40, "Você mediu há 20 segundos. Tente de novo em 40 segundos.")]
+    [InlineData(1, "Você mediu há 59 segundos. Tente de novo em 1 segundo.")]
+    [InlineData(59, "Você mediu há 1 segundo. Tente de novo em 59 segundos.")]
+    [InlineData(60, "Você mediu agora. Tente de novo em 60 segundos.")]
     public async Task RequestThatCameTooSoonSaysHowLongToWaitMeasuredOrNot(int wait, string said)
     {
         foreach (var view in new[] { Whole, new MeasurementView(Campaign, [], Reliable) })
         {
             var page = await ScreenPattern.DocumentAsync(typeof(MeasurementScreen), new Dictionary<string, object?> { [nameof(MeasurementScreen.View)] = view, [nameof(MeasurementScreen.Wait)] = wait });
 
-            Assert.EndsWith(said, Assert.Single(page.QuerySelectorAll(".notice")).TextContent.TrimEnd(), StringComparison.Ordinal);
+            var notice = Assert.Single(page.QuerySelectorAll(".notice"));
+            Assert.EndsWith($"{said} O pedido anterior conta mesmo se a página dele não chegou a abrir.", notice.TextContent.TrimEnd(), StringComparison.Ordinal);
+            Assert.Equal("status", notice.GetAttribute("role"));
             Assert.NotNull(page.QuerySelector("button#medir"));
         }
     }

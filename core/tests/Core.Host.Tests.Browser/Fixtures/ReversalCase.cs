@@ -154,6 +154,14 @@ internal sealed class ReversalCase : IAsyncDisposable
         return (written.ItemId ?? throw new InvalidOperationException("The item was not written."), marker);
     }
 
+    /// <summary>Leaves the last entry of the glossary with the check part of the way, as a step of it over a large material does.</summary>
+    /// <param name="looked">How many items it looked in.</param>
+    /// <param name="total">How many there are.</param>
+    public Task LeaveCheckHalfwayAsync(int looked, int total) => Host.Database.RunAsOwnerAsync(
+        "SELECT set_config('app.actor', 'system:glossary_check', false), set_config('app.domain', '1', false)",
+        string.Create(CultureInfo.InvariantCulture, $"UPDATE content.glossary_entry SET checked_items = {looked}, items_to_check = {total} WHERE id = (SELECT max(id) FROM content.glossary_entry)"),
+        "SELECT set_config('app.domain', '', false)");
+
     /// <summary>Checks every entry of the glossary that waits, as the worker of the host does.</summary>
     public async Task CheckGlossaryAsync()
     {

@@ -16,6 +16,7 @@ internal sealed class RestarterRun : IAsyncDisposable
     private readonly ConcurrentQueue<StartOutcome?> outcomes;
     private readonly ConcurrentQueue<int> attempts = new();
     private readonly ConcurrentQueue<CustodyEvent> chain = new();
+    private readonly ConcurrentQueue<LastRestart> told = new();
     private readonly LoggerFactory loggers;
     private readonly ServiceRestarter restarter;
     private int listened;
@@ -24,7 +25,7 @@ internal sealed class RestarterRun : IAsyncDisposable
     {
         outcomes = new(ends);
         loggers = new([Log]);
-        restarter = new(new RestartPlan(LostAsync, RestartAsync, AppendAsync, stopping.Token), Clock, loggers);
+        restarter = new(new RestartPlan(LostAsync, RestartAsync, AppendAsync, told.Enqueue, stopping.Token), Clock, loggers);
     }
 
     public ManualClock Clock { get; } = new();
@@ -42,6 +43,9 @@ internal sealed class RestarterRun : IAsyncDisposable
 
     /// <summary>The events the chain took.</summary>
     public IReadOnlyList<CustodyEvent> Chain => [.. chain];
+
+    /// <summary>How each loss was told to have ended.</summary>
+    public IReadOnlyList<LastRestart> Told => [.. told];
 
     public static async Task<RestarterRun> StartedAsync(params StartOutcome?[] ends)
     {

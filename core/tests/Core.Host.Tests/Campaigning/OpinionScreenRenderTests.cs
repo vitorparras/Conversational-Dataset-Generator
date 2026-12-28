@@ -64,9 +64,12 @@ public sealed class OpinionScreenRenderTests
     public async Task RequestThatCameTooSoonSaysHowLongToWaitAndKeepsTheOpinion()
     {
         var page = await ScreenPattern.DocumentAsync(
-            typeof(OpinionScreen), new Dictionary<string, object?> { [nameof(OpinionScreen.View)] = View(byTheEvaluation: true, Unfinished), [nameof(OpinionScreen.Wait)] = 43 });
+            typeof(OpinionScreen), new Dictionary<string, object?> { [nameof(OpinionScreen.View)] = View(byTheEvaluation: true, Unfinished), [nameof(OpinionScreen.Wait)] = 40 });
 
-        Assert.EndsWith("Você pediu um parecer há pouco. Tente de novo em 43 segundos.", Assert.Single(page.QuerySelectorAll(".notice")).TextContent.TrimEnd(), StringComparison.Ordinal);
+        var notice = Assert.Single(page.QuerySelectorAll(".notice"));
+        Assert.EndsWith(
+            "Você emitiu um parecer há 20 segundos. Tente de novo em 40 segundos. O pedido anterior conta mesmo se a página dele não chegou a abrir.", notice.TextContent.TrimEnd(), StringComparison.Ordinal);
+        Assert.Equal("status", notice.GetAttribute("role"));
         Assert.NotEmpty(RowsOf(page, Checks));
     }
 

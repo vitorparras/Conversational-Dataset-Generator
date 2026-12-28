@@ -68,8 +68,9 @@ na versão que a função alcança ([006](../privacidade/006-acesso.md)).
   recusado volta a ficar aberta.
 - O andamento fica no banco: se o sistema parar, a conferência segue de onde estava. O item que
   chega durante ela também é conferido. Verbete cujo exemplo não abre por defeito segura os
-  seguintes do domínio, e o log diz o domínio e o tipo da falha; com a perda da chave declarada, ele
-  é recusado e a fila segue.
+  seguintes do domínio, e o sistema tenta de novo a cada cinco segundos. O log diz o domínio e o
+  tipo da falha, e a K3 diz à Curadoria que a conferência está parada. Com a perda da chave
+  declarada, ele é recusado e a fila segue.
 - O material que entra depois é comparado com os exemplos já escritos, do glossário e da taxonomia
   em vigor. O que aparece nele some da K3 e da N2, e só a Curadoria lê, no lugar, "Exemplo retirado:
   aparece no material." O material entra do mesmo jeito, salvo se um exemplo do glossário não

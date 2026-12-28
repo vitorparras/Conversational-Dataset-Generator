@@ -36,7 +36,8 @@ internal static class MeasurementScreensEndpoint
         {
             { Outcome: SeriesOutcome.Read, Campaign: { } measured } => Drawn(
                 context,
-                new MeasurementView(measured, ToldMeasurement.Of(series.Measurements, acting.Limit), acting.Reliable) { Before = series.Before, ReadTwice = series.ReadTwice, InForce = sources.Marking?.InForce.Of(acting.Act.DomainId)?.Taxonomy }),
+                new MeasurementView(measured, ToldMeasurement.Of(series.Measurements, acting.Limit), acting.Reliable) { Before = series.Before, ReadTwice = series.ReadTwice, InForce = sources.Marking?.InForce.Of(acting.Act.DomainId)?.Taxonomy },
+                sources.Limits!.Measuring),
             { Outcome: SeriesOutcome.NotFound } when campaign == 0 && id is null => ScreenResult.Of(context, typeof(MeasurementScreen), MeasurementScreen.Title),
             { Outcome: SeriesOutcome.NotRecorded } => ScreenResult.Unavailable(context),
             _ => ScreenResult.NotFound(context),
@@ -72,7 +73,7 @@ internal static class MeasurementScreensEndpoint
     }
 
     /// <summary>The view the address asks for; the summary, which says why, while there is no result to draw another from.</summary>
-    private static RazorComponentResult<ScreenFrame> Drawn(HttpContext context, MeasurementView view)
+    private static RazorComponentResult<ScreenFrame> Drawn(HttpContext context, MeasurementView view, RepetitionLimit measuring)
     {
         var asked = context.Request.Query[MeasurementScreen.ViewKey].ToString();
         var parameters = new Dictionary<string, object?>(StringComparer.Ordinal) { [nameof(MeasurementScreen.View)] = view };
@@ -87,7 +88,7 @@ internal static class MeasurementScreensEndpoint
                 return ScreenResult.Of(context, typeof(MeasurementSeriesScreen), MeasurementSeriesScreen.Title, parameters);
             case "" or MeasurementScreen.Where or MeasurementScreen.Readers or MeasurementScreen.Earlier:
                 parameters[nameof(MeasurementScreen.Result)] = context.Request.Query[MeasurementScreen.ResultKey].ToString();
-                parameters[nameof(MeasurementScreen.Wait)] = Repetition.WaitOf(context);
+                parameters[nameof(MeasurementScreen.Wait)] = Repetition.WaitOf(context, measuring);
                 return ScreenResult.Of(context, typeof(MeasurementScreen), MeasurementScreen.Title, parameters);
             default:
                 return ScreenResult.NotFound(context);

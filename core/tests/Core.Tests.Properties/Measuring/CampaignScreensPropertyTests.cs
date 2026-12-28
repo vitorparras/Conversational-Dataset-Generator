@@ -324,16 +324,16 @@ public sealed class CampaignScreensPropertyTests
     public void FewTheAgreementGivesWithTheTotalAreALeakWhenTold(string screens, string items) =>
         Assert.Equal([PassedOver.None], KindsOf(WrittenCampaign.Read(double.PositiveInfinity, screens, items), limit: 3, hiding: false));
 
-    // Without the total, the rest and the read twice, the 98 decided and the 10 waiting less the 60 measured, 40 of one reading and 6 repeated are 2. In the first case they are the 2 undecided the agreement
-    // told, and that nobody read an item in between is a sum of six numbers. In the second nobody was undecided, and they are 2 read since.
+    // Without the total, the 3 decided, the 3 waiting and the 5 of the rest less the 7 measured and the 3 of one reading are 1. In the first case it is the repeated one the agreement told, and that no item
+    // was left unread is a sum of six numbers. In the second none was repeated, and it is the one nobody read.
     [Theory]
-    [InlineData(nameof(PassedOver.SameByALongerSum), "60x20:22 30x10:11 10x20:11 2x2u1:22 6x2r0:22 20x20:00")]
-    [InlineData(nameof(PassedOver.None), "60x20:22 30x10:11 10x20:11 6x2r0:22 2x20:02 20x20:00")]
-    public void FewTheAgreementToldOnlyPassWhenALongerSumSaysTheyAreTheSame(string kind, string items)
+    [InlineData(nameof(PassedOver.SameByALongerSum), "2x20:22 1x2d0:02 1x2r0:02 3x20:12 1x2d0:33 3x10:01")]
+    [InlineData(nameof(PassedOver.None), "2x20:22 1x2d0:02 1x20:00 3x20:12 1x2d0:33 3x10:01")]
+    public void FewTheAgreementTellsOnlyPassWhenALongerSumSaysTheyAreTheSame(string kind, string items)
     {
-        var campaign = WrittenCampaign.Read(double.PositiveInfinity, "Agreement@1 Progress@2", items);
+        var campaign = WrittenCampaign.Read(double.PositiveInfinity, "Progress@1 Agreement@2", items);
 
-        var kinds = KindsOf(campaign, limit: 3, number => number.Name is not ("items" or "rest" or "read twice"), hiding: false);
+        var kinds = KindsOf(campaign, limit: 3, number => !number.IsTotal, hiding: false, terms: Terms);
 
         Assert.Equal([kind], kinds.Select(one => one.ToString()));
     }
@@ -439,7 +439,7 @@ public sealed class CampaignScreensPropertyTests
 
     // Of 200 campaigns a round. Drawn 22,277 closed and 29,609 open, by a rule that hid no more than this one, what came the most, always with the limit 3: StillTheSameFew in 2 of
     // 5,097 closed, so three in a round come by chance less than once in 10,000 rounds, and two would come three times in 1,000. AlreadyByAYes in 1 of the same. MomentsMixed came once, in 1,446 with
-    // the limit 2, and never with the limits of these tests. EmptiedUnseen came in 3 of 15,000 with items emptied, so two come less than once in 1,000. SameByALongerSum came in none of 96,000.
+    // the limit 2, and never with the limits of these tests. EmptiedUnseen came in 4 of 12,000 with items emptied, so two come about twice in 1,000. SameByALongerSum came in none of 180,000.
     private static int MostPassedOver(PassedOver kind) => kind is PassedOver.StillTheSameFew ? 2 : 1;
 
     /// <summary>Fails when the screens of a drawn campaign give a small group back, save the kinds the rule is known not to hide, and when one of them comes more often than it was measured to.</summary>
@@ -534,10 +534,10 @@ public sealed class CampaignScreensPropertyTests
     private static bool LeftToldWithTheLimitThree(ToldNumber number) =>
         number.Name is not ("read twice" or "undecided" or "repeated" or "opinion missing" or "opinion reason 1" or "opinion reason 2");
 
-    private static HashSet<PassedOver> KindsOf(DrawnCampaign campaign, int limit, Func<ToldNumber, bool>? heard = null, bool hiding = true)
+    private static HashSet<PassedOver> KindsOf(DrawnCampaign campaign, int limit, Func<ToldNumber, bool>? heard = null, bool hiding = true, int terms = 4)
     {
         HashSet<PassedOver> kinds = [];
-        _ = GivenBackByAnswers(campaign, limit, terms: 4, byAYes: false, (kind, _) => kinds.Add(kind), heard, hiding);
+        _ = GivenBackByAnswers(campaign, limit, terms, byAYes: false, (kind, _) => kinds.Add(kind), heard, hiding);
         return kinds;
     }
 

@@ -188,6 +188,7 @@ public sealed class WrittenDateLimitTests
     [InlineData("zqx@exemplo.invalid14\uFF1A30 e zqx@exemplo.invalid10\uFF0C50 reais ok", "[contato]14\uFF1A30 e [contato]10\uFF0C50 reais ok")]
     [InlineData("zqx@exemplo.invalid10\uFF0F12 reais ok", "[contato]10\uFF0F12 reais ok")]
     [InlineData("zqx@exemplo.invalid1234567 reais e zqx@exemplo.invalid12345678 reais ok", "[contato]1234567 reais e [contato] reais ok")]
+    [InlineData("zqx@exemplo.invalid.custa5kg ok", "[contato]5kg ok")]
     public void AddressLeavesAndTheHourThePriceOrTheMeasureGluedToItStays(string raw, string expected) =>
         Assert.Equal(expected, Sanitized(Sanitizer([.. StepConformance.Registered()]), raw).Text);
 
@@ -196,6 +197,7 @@ public sealed class WrittenDateLimitTests
     [InlineData("zqx@zqx.exemplo.invalid2x ok", "[contato].invalid2x ok")]
     [InlineData("zqx@zqx.exemplo.invalid2-zqx ok", "[contato].invalid2-zqx ok")]
     [InlineData("zqx@exemplo.invalid2 pessoas ok", "[contato] pessoas ok")]
+    [InlineData("zqx@exemplo.invalid14-16h, zqx@exemplo.invalid5-10kg, zqx@exemplo.invalid220V e zqx@exemplo.invalid12345678kg ok", "zqx@exemplo.invalid14-16h, zqx@exemplo.invalid5-10kg, zqx@exemplo.invalid220V e zqx@exemplo.invalid12345678kg ok")]
     [InlineData("zqx@1.0.rc1h, zqx@v2.0.rc1 mil, zqx@14h30, zqx@exemplo.i14h30 e zqx@exemplo.invalid2mais ok", "zqx@1.0.rc1h, zqx@v2.0.rc1 mil, zqx@14h30, zqx@exemplo.i14h30 e zqx@exemplo.invalid2mais ok")]
     public void TextGluedToAnAddressThatIsNoQuantityIsReadAsBefore(string raw, string expected) =>
         Assert.Equal(expected, Sanitized(Sanitizer([.. StepConformance.Registered()]), raw).Text);

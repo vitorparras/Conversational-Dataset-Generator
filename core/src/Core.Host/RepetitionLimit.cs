@@ -30,6 +30,17 @@ internal sealed class RepetitionLimit
         }
     }
 
+    /// <summary>How long is left of the window of the session, without admitting it; null when no act was admitted within it.</summary>
+    /// <param name="session">The identifier of the session.</param>
+    /// <param name="now">The moment of the reading.</param>
+    internal TimeSpan? LeftOf(string session, DateTimeOffset now)
+    {
+        lock (gate)
+        {
+            return admitted.TryGetValue(session, out var last) && now - last < Window ? last + Window - now : null;
+        }
+    }
+
     private void Forget(DateTimeOffset now)
     {
         foreach (var session in admitted.Where(entry => now - entry.Value >= Window).Select(entry => entry.Key).ToList())

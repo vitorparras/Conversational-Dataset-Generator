@@ -44,7 +44,9 @@ public sealed class RepetitionRouteTests
         var screen = ScreenPaths.MeasurementOf(long.Parse(form[MeasurementScreen.CampaignField], CultureInfo.InvariantCulture));
 
         var first = await AnswerAsync(host, HttpMethod.Post, ScreenPaths.MeasurementNew, session, form);
+        var recorded = await world.ScalarAsync(ReversalScreensWorld.CountEvents);
         var second = await AnswerAsync(host, HttpMethod.Post, ScreenPaths.MeasurementNew, session, form);
+        var recordedAfter = await world.ScalarAsync(ReversalScreensWorld.CountEvents);
         var measuringsWithin = measurings;
         var shown = await AnswerAsync(host, HttpMethod.Get, screen + Wait + "60", session);
         clock.Advance(Window - TimeSpan.FromSeconds(1));
@@ -54,6 +56,7 @@ public sealed class RepetitionRouteTests
 
         Assert.Equal((screen + Kept, screen + Wait + "60", screen + Wait + "1"), (first.Location, second.Location, early.Location));
         Assert.Equal((1, 2), (measuringsWithin, measurings));
+        Assert.Equal(recorded, recordedAfter);
         Assert.StartsWith($"{screen}?{MeasurementScreen.ResultKey}=", after.Location, StringComparison.Ordinal);
         Assert.Contains("Tente de novo em 60 segundos.", shown.Page, StringComparison.Ordinal);
     }
@@ -68,7 +71,9 @@ public sealed class RepetitionRouteTests
         var form = await FormAsync(world);
 
         var first = await AnswerAsync(host, HttpMethod.Post, ScreenPaths.OpinionNew, session, form);
+        var recorded = await world.ScalarAsync(ReversalScreensWorld.CountEvents);
         var second = await AnswerAsync(host, HttpMethod.Post, ScreenPaths.OpinionNew, session, form);
+        var recordedAfter = await world.ScalarAsync(ReversalScreensWorld.CountEvents);
         var keptWithin = await world.ScalarAsync(Opinions);
         var shown = await AnswerAsync(host, HttpMethod.Get, ScreenPaths.Opinion + Wait + "60", session);
         clock.Advance(Window);
@@ -76,6 +81,7 @@ public sealed class RepetitionRouteTests
 
         Assert.Equal((ScreenPaths.Opinion, ScreenPaths.Opinion + Wait + "60", ScreenPaths.Opinion), (first.Location, second.Location, after.Location));
         Assert.Equal(("1", "2"), (keptWithin, await world.ScalarAsync(Opinions)));
+        Assert.Equal(recorded, recordedAfter);
         Assert.Contains("Tente de novo em 60 segundos.", shown.Page, StringComparison.Ordinal);
     }
 

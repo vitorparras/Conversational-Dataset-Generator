@@ -1,17 +1,23 @@
 @if (Seconds is { } wait)
 {
-    <Notice>Você pediu @Asked há pouco. Tente de novo em @wait @(wait == 1 ? "segundo" : "segundos").</Notice>
+    <Notice>Você @Done @Ago((int)RepetitionLimit.Window.TotalSeconds - wait). Tente de novo em @Counted(wait). @StillCounts</Notice>
 }
 
 @code {
     /// <summary>The key, in the address, of the seconds to wait.</summary>
     internal const string Key = "espera";
 
-    /// <summary>What the session asked for, with its article.</summary>
+    internal const string StillCounts = "O pedido anterior conta mesmo se a página dele não chegou a abrir.";
+
+    /// <summary>What the session did, as the sentence says it.</summary>
     [Parameter, EditorRequired]
-    public string Asked { get; set; } = "";
+    public string Done { get; set; } = "";
 
     /// <summary>The seconds to wait before asking again; none when the request was not refused for coming too soon.</summary>
     [Parameter]
     public int? Seconds { get; set; }
+
+    private static string Ago(int seconds) => seconds == 0 ? "agora" : $"há {Counted(seconds)}";
+
+    private static string Counted(int seconds) => seconds == 1 ? "1 segundo" : $"{seconds} segundos";
 }

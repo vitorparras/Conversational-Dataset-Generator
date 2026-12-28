@@ -48,7 +48,7 @@ internal static class OpinionScreensEndpoint
             view = view with { Measured = ToldMeasurement.Of(series.Measurements, acting.Limit) is [var last, ..] ? last.Shown : null };
         }
 
-        return ScreenResult.Of(context, typeof(OpinionScreen), OpinionScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal) { [nameof(OpinionScreen.View)] = view, [nameof(OpinionScreen.Wait)] = Repetition.WaitOf(context) });
+        return ScreenResult.Of(context, typeof(OpinionScreen), OpinionScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal) { [nameof(OpinionScreen.View)] = view, [nameof(OpinionScreen.Wait)] = Repetition.WaitOf(context, sources.Limits!.Issuing) });
     });
 
     private static Task<IResult> IssueAsync(HttpContext context, [AsParameters] OpinionSources sources)

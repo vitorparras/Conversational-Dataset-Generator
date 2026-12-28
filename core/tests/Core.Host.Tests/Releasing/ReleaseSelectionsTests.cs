@@ -2,6 +2,7 @@ using Core.Export;
 using Core.Host.Campaigning;
 using Core.Host.Releasing;
 using Core.Host.Tests.Submissions;
+using Core.Ingestion.Sanitizing;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Dating;
@@ -25,8 +26,7 @@ public sealed class ReleaseSelectionsTests
     {
         await using var database = await WithACampaignAsync();
         await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
-        var campaign = Assert.IsType<Campaign>(await new Campaigns(source, TimeProvider.System, CampaignDraws.Drawing).LatestAsync(1, Token)).Id;
-        var ask = new ReleaseAsk(1, campaign, Request, new ExportSelection { Version = "ensaio-1" });
+        var ask = await AskAsync(source);
 
         var undrawn = await GatherAsync(source, ask);
         _ = await new DateShifts(source, SubmissionWorld.SealingOf([Label])).EstablishAsync(ContentActor.Of(SystemWork.Taxonomy), 1, Token);
@@ -36,10 +36,29 @@ public sealed class ReleaseSelectionsTests
         Assert.Equal((null, null), (undrawn.Content, drawn.Content));
     }
 
-    private static Task<ReleaseGathering> GatherAsync(NpgsqlDataSource source, ReleaseAsk ask) => new ReleaseSelections(
+    [DatabaseFact]
+    public async Task StepWithoutACaseIsNamedByTheRefusal()
+    {
+        await using var database = await WithACampaignAsync();
+        await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
+        var steps = new SanitizationSteps([.. CompositionRoot.StepsOf().Steps, new ConversationRerun.ForgetStep("zqx_sem_caso", [])]);
+
+        var gathering = await GatherAsync(source, await AskAsync(source), steps);
+
+        Assert.Equal(["zqx_sem_caso"], Assert.Single(gathering.Refusals, refusal => refusal.Kind == ExportRefusalKind.StepWithoutACase).Names);
+    }
+
+    private static async Task<ReleaseAsk> AskAsync(NpgsqlDataSource source)
+    {
+        var campaign = Assert.IsType<Campaign>(await new Campaigns(source, TimeProvider.System, CampaignDraws.Drawing).LatestAsync(1, Token)).Id;
+        return new ReleaseAsk(1, campaign, Request, new ExportSelection { Version = "ensaio-1" });
+    }
+
+    private static Task<ReleaseGathering> GatherAsync(NpgsqlDataSource source, ReleaseAsk ask, SanitizationSteps? steps = null) => new ReleaseSelections(
         source,
         new DomainShifts(source, new LabelledKeySource(Label)),
-        new ReleaseTerms([Request.Condition], _ => new ExportFloors(1, 0, 100), "zqx-base", "9.9.9")).GatherAsync(ask, Token);
+        new ReleaseTerms([Request.Condition], _ => new ExportFloors(1, 0, 100), "zqx-base", "9.9.9"),
+        steps ?? CompositionRoot.StepsOf()).GatherAsync(ask, Token);
 
     private static async Task<ScratchDatabase> WithACampaignAsync()
     {

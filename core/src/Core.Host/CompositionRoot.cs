@@ -137,7 +137,7 @@ internal static class CompositionRoot
                 AdmissionConfiguration.Conditions(values).Names,
                 domain => ReleaseConfiguration.Floors(values, domain),
                 ReleaseConfiguration.LegalBasis(values),
-                provider.GetRequiredService<VersionReport>().CoreVersion.ToString()))
+                provider.GetRequiredService<VersionReport>().CoreVersion.ToString()), StepsOf())
             : null!);
 
     /// <summary>The desk of the requests to export; none with no database.</summary>

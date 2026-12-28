@@ -29,9 +29,14 @@ O pedido novo tem três limites:
 - **No máximo 60 pedidos por carregamento**, perto de cinco minutos à vista.
 - **Só enquanto o servidor declara a região.** A resposta sem a declaração encerra os pedidos.
 
+**A resposta que não traz a região recarrega a página**, e nada dela entra na região. É o que leva à
+entrada quem teve a sessão encerrada: esse carregamento não a renova. Se o endereço voltar a trazer
+a região declarada, é um carregamento novo, com a sua própria conta de 60. Falha do servidor (5xx)
+não recarrega: a página fica como está, o pedido conta, e a volta seguinte pede de novo.
+
 Cada pedido conta como atividade da sessão. Por isso há o teto: a página esquecida à vista adia
-o fim por inatividade em cerca de cinco minutos, e depois o prazo corre como em qualquer outra. O
-prazo absoluto da [0029](0029-identidade-e-sessao.md) não muda.
+o fim por inatividade em cerca de cinco minutos por carregamento, e depois o prazo corre como em
+qualquer outra. O prazo absoluto da [0029](0029-identidade-e-sessao.md) não muda.
 
 Sem script, a página abre inteira com a situação daquele momento, e a pessoa a recarrega para ver a
 seguinte. A produção não depende da página aberta.

@@ -96,10 +96,11 @@ tentativa, até uma hora. No selo, ela para quando o destino não o recebe, quan
 aceito depois da aprovação ou quando um defeito que não passa impede de fazê-lo ou registrá-lo. O
 rótulo não carregado da chave do deslocamento das datas ou do mapa de reversão ainda para a
 produção, nas conferências 9 e 10: o programa não o distingue de um valor que não abre. Servidor que
-reinicia também refaz do começo. O detalhe da parada (itens achados, quantos registros ficaram sem
-conferir) fica só na memória do processo: a tela o mostra enquanto o servidor não reinicia, e depois
-diz só qual conferência parou. O serviço que reconhece nomes não é consultado na produção: conta-se
-em quantos textos os nomes não foram procurados, e isso não vale como conferido.
+reinicia também refaz do começo. O detalhe da parada (itens achados, se algum registro ficou sem
+conferir) fica só na memória do processo: a tela o mostra enquanto o servidor não reinicia, sem
+dizer quantos registros foram, e depois diz só qual conferência parou. O serviço que reconhece nomes
+não é consultado na produção: conta-se em quantos textos os nomes não foram procurados, e isso não
+vale como conferido.
 
 ## Nenhum texto bruto sai
 

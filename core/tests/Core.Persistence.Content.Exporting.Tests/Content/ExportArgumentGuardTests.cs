@@ -66,7 +66,7 @@ public sealed class ExportArgumentGuardTests
         var runs = new ExportRuns(dataSource, verifier, TimeProvider.System);
 
         Assert.Equal(
-            ["dataSource", "verifier", "time", "act", "selection", "digests", "versions", "versions", "stoppedAt"],
+            ["dataSource", "verifier", "time", "act", "selection", "digests", "versions", "versions", "stoppedAt", "files", "found", "versions"],
             [
                 Assert.Throws<ArgumentNullException>(() => new ExportRuns(null!, verifier, TimeProvider.System)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new ExportRuns(dataSource, null!, TimeProvider.System)).ParamName,
@@ -77,6 +77,25 @@ public sealed class ExportArgumentGuardTests
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => runs.ProduceAsync(1, 1, SeededExportRuns.Digests, null!, Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => runs.BlockAsync(1, 1, ExportRunCheck.Seal, null!, Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => runs.BlockAsync(1, 1, ExportRunCheck.Chain, SeededExportRuns.Versions, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentException>(() => runs.BlockByResidueAsync(1, 1, " ", [], SeededExportRuns.Versions, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => runs.BlockByResidueAsync(1, 1, SeededExportRequests.Digest, null!, SeededExportRuns.Versions, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => runs.BlockByResidueAsync(1, 1, SeededExportRequests.Digest, [], null!, Token))).ParamName,
+            ]);
+    }
+
+    [Fact]
+    public async Task FindingIsReleasedOnlyByWhoIsSaidAndForAReasonOfTheList()
+    {
+        using var dataSource = Unreachable();
+        var releases = new ExportReleases(dataSource, TimeProvider.System);
+
+        Assert.Equal(
+            ["dataSource", "time", "act", "reason"],
+            [
+                Assert.Throws<ArgumentNullException>(() => new ExportReleases(null!, TimeProvider.System)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new ExportReleases(dataSource, null!)).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => releases.ReleaseAsync(null!, 1, 1, ExportReleaseReason.Other, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => releases.ReleaseAsync(new CampaignAct(1, 1), 1, 1, (ExportReleaseReason)99, Token))).ParamName,
             ]);
     }
 

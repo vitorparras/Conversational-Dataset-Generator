@@ -38,4 +38,14 @@ public sealed class CustodyExportRequestEventTests
             (CustodyAuthor.System, new CustodyItem(CustodyItemKind.ExportRequest, 5), step, CustodyReason.AdministrativeAct, "producao=9"),
             (ended.Author, ended.Item, ended.Step, ended.Reason, ended.Reference));
     }
+
+    [Fact]
+    public void ReleaseIsOfThePersonAboutTheRequestWithTheReferenceGiven()
+    {
+        var released = CustodyEvent.ExportReleased(4, 5, "achado=9;motivo=amount");
+
+        Assert.Equal(
+            (CustodyAuthor.Person(4), new CustodyItem(CustodyItemKind.ExportRequest, 5), CustodyStep.ExportReleased, CustodyReason.AdministrativeAct, "achado=9;motivo=amount"),
+            (released.Author, released.Item, released.Step, released.Reason, released.Reference));
+    }
 }

@@ -127,6 +127,7 @@ deliberada e justificada.
 | [0110](0110-auditoria-acusa-o-endereco-que-fica.md) | A auditoria acusa tudo o que tem cara de endereço eletrônico | Decisão vigente |
 | [0111](0111-partes-da-mutacao-de-content.md) | A mutação de `Core.Persistence.Content` passa a 96 partes, com corte acima de 200 s | Decisão vigente |
 | [0112](0112-pagina-que-se-atualiza-sozinha.md) | O que a camada de cliente faz, com a página que se atualiza sozinha | Decisão vigente |
+| [0113](0113-quem-aprovou-libera-o-trecho-acusado.md) | Quem aprovou libera o trecho que a auditoria acusou, um por vez | Decisão vigente |
 
 ## Formato
 

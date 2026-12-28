@@ -105,5 +105,30 @@ public sealed class CustodyExportRequestTests : IClassFixture<CustodyDatabase>
         Assert.Equal((PostgresErrorCodes.CheckViolation, "custody_event_export_request_shape"), (refused.SqlState, refused.ConstraintName));
     }
 
+    [DatabaseFact]
+    public async Task ReleaseIsTakenFromAPersonAndNeverFromTheSystem()
+    {
+        var person = await database.PersonAsync(active: true);
+
+        await database.RunAsOwnerAsync(Row($"{person}, false, 'export_request', 5, 'export_released', 'administrative_act', NULL, 'achado=9;motivo=amount'"));
+        var refused = await database.RefusedToOwnerAsync(Row("NULL, true, 'export_request', 5, 'export_released', 'administrative_act', NULL, 'achado=9;motivo=amount'"));
+
+        Assert.Equal((PostgresErrorCodes.CheckViolation, "custody_event_export_request_shape"), (refused.SqlState, refused.ConstraintName));
+    }
+
+    [DatabaseTheory]
+    [InlineData("achado=0;motivo=amount")]
+    [InlineData("achado=9;motivo=zqx")]
+    [InlineData("achado=9;motivo=amount;inicio=4")]
+    [InlineData("achado=9")]
+    public async Task ReleaseThatSaysMoreOrLessThanTheFindingAndTheReasonIsRefused(string reference)
+    {
+        var person = await database.PersonAsync(active: true);
+
+        var refused = await database.RefusedToOwnerAsync(Row($"{person}, false, 'export_request', 5, 'export_released', 'administrative_act', NULL, '{reference}'"));
+
+        Assert.Equal((PostgresErrorCodes.CheckViolation, "custody_event_export_request_shape"), (refused.SqlState, refused.ConstraintName));
+    }
+
     private static string Row(string values) => Insert + values + ")";
 }

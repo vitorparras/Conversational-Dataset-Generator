@@ -88,6 +88,18 @@ internal sealed class ProductionWorld : IAsyncDisposable
     /// <summary>Makes the oldest production once, and says whether it ended.</summary>
     internal Task<bool?> MakeAsync(bool isManual = false, ReleaseProgress? progress = null) => Production(isManual, progress).StepAsync(SubmissionWorld.Domain, Token);
 
+    /// <summary>Has who approved the request release every finding it is stopped by.</summary>
+    internal async Task ReleaseEveryFindingAsync()
+    {
+        var releases = new ExportReleases(Release.Inner.Submissions.DataSource, TimeProvider.System);
+        var found = await Release.Inner.ScalarAsync("SELECT string_agg(id::text, ',' ORDER BY id) FROM content.export_finding WHERE released_at IS NULL");
+        foreach (var finding in found.Split(',').Select(id => long.Parse(id, CultureInfo.InvariantCulture)))
+        {
+            var act = new CampaignAct(SubmissionWorld.Domain, Release.Inner.Second);
+            Assert.Equal(CampaignOutcome.Done, (await releases.ReleaseAsync(act, Request, finding, ExportReleaseReason.InventedExample, Token)).Outcome);
+        }
+    }
+
     /// <summary>What is told of the last production of the request.</summary>
     internal async Task<ReleaseProgressNote?> NoteAsync(ReleaseProgress progress) =>
         progress.Of(Request, long.Parse(await Release.Inner.ScalarAsync("SELECT max(id)::text FROM content.export_run"), CultureInfo.InvariantCulture));

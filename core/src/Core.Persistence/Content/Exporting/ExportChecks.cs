@@ -105,11 +105,13 @@ public static class ExportChecks
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, message: null)
     };
 
+    internal static ResidueKind KindOf(string word) => BlockingResidue.Kinds.Single(known => Of(known) == word);
+
     private static ListedFinding FindingOf(string item, string kind, long[] emptied)
     {
         long? of = item.Length == 0 ? null : long.Parse(item, CultureInfo.InvariantCulture);
         var isEmptied = of is { } id && emptied.Contains(id);
-        return new ListedFinding(isEmptied ? null : of, BlockingResidue.Kinds.Single(known => Of(known) == kind), isEmptied);
+        return new ListedFinding(isEmptied ? null : of, KindOf(kind), isEmptied);
     }
 
     private static Task<ContentTransaction> OpeningAsync(NpgsqlDataSource dataSource, int domainId, CancellationToken cancellationToken) =>

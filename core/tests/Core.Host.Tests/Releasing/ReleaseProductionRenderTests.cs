@@ -30,7 +30,7 @@ public sealed class ReleaseProductionRenderTests
 
         Assert.Equal($"A produção parou em: {name}.", SaidBy(page));
         Assert.Contains(reason, NoticeOf(page), StringComparison.Ordinal);
-        Assert.Equal([[name, Failed]], ScreenPattern.RowsOf(page).Where(row => row[1] == Failed));
+        Assert.Equal([name], ScreenPattern.RowsOf(page).Where(row => row[1] == Failed).Select(row => row[0]));
         Assert.Equal(["Ver o pedido"], page.QuerySelectorAll("a").Select(link => link.TextContent.Trim()));
     }
 
@@ -55,7 +55,7 @@ public sealed class ReleaseProductionRenderTests
 
         Assert.Contains("algo impede a saída. Nada foi produzido.", NoticeOf(page), StringComparison.Ordinal);
         Assert.Equal(["Relatos abertos", "Datas deslocadas"], ScreenPattern.RowsOf(page).Where(row => row[1] == Failed).Select(row => row[0]));
-        Assert.NotNull(page.GetElementById("impedimentos"));
+        Assert.NotNull(page.GetElementById("impedimentos-legenda"));
     }
 
     [Fact]

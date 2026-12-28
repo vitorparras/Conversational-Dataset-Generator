@@ -77,7 +77,7 @@ public sealed class RestoredExportRequestTests
         _ = await sealer.RecordAsync(await sealer.MakeAsync(token), CustodyAuthor.System, token);
         var asked = await world.ExportRuns.AskAsync(new CampaignAct(1, 1), request, token);
         var produced = await world.ExportRuns.ProduceAsync(
-            1, asked.Run!.Value, new ExportRunDigests(selection, new string('b', 64)), new ExportRunVersions("0.1.0", new string('c', 64)), token);
+            1, asked.Run!.Value, new ExportRunDigests(_ => selection, new string('b', 64)), new ExportRunVersions("0.1.0", new string('c', 64)), token);
         Assert.Equal(ExportRunOutcome.Ready, produced.Outcome);
         Assert.Equal(ExportRunAskOutcome.Asked, (await world.ExportRuns.AskAsync(new CampaignAct(1, 1), request, token)).Outcome);
     }

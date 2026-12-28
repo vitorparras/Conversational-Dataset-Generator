@@ -64,10 +64,12 @@ internal sealed class ReleaseWorld : IAsyncDisposable
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    internal static async Task<ReleaseWorld> StartAsync()
+    /// <summary>Starts the world.</summary>
+    /// <param name="first">What the first item says.</param>
+    internal static async Task<ReleaseWorld> StartAsync(string first = "zqx um")
     {
         var inner = await ReversalScreensWorld.StartAsync();
-        List<KeyValuePair<string, string>> declared = [.. (await CampaignReady.OfAsync(inner)).Select(field => field.Key switch
+        List<KeyValuePair<string, string>> declared = [.. (await CampaignReady.OfAsync(inner, first)).Select(field => field.Key switch
         {
             CampaignTyped.PairField => new(field.Key, "100"),
             CampaignTyped.RepeatField => new(field.Key, "0"),
@@ -222,6 +224,9 @@ internal sealed class ReleaseWorld : IAsyncDisposable
         /// <summary>Whether the key cannot be read from now on.</summary>
         internal bool IsLost { get; set; }
 
+        /// <summary>The label that is not loaded; none when every one is.</summary>
+        internal string? Unloaded { get; set; }
+
         /// <summary>What happens, once, just before the key is read again.</summary>
         internal Func<Task>? BeforeNextReading { get; set; }
 
@@ -236,7 +241,7 @@ internal sealed class ReleaseWorld : IAsyncDisposable
             }
 
             var epochs = CustodyEpochs.Of(new Dictionary<int, byte[]> { [1] = CustodyFiles.SyntheticEpoch(1) });
-            return MasterKeyReading.FromBytes(SubmissionWorld.KeyBytes(), DerivationLabels.Of(Labels), epochs, Origin);
+            return MasterKeyReading.FromBytes(SubmissionWorld.KeyBytes(), DerivationLabels.Of([.. Labels.Where(label => label != Unloaded)]), epochs, Origin);
         }
     }
 }

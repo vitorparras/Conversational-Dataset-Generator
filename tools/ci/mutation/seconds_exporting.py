@@ -58,8 +58,8 @@ EXPORTING: dict[str, dict[str, int | tuple[int, ...]]] = {
     "Core.Persistence/Content/Exporting/ExportRuns.cs": {
         "Task<ExportRunResult> OnceAsync(": 199,
         "Task<ExportRunAsk> AskingAsync(": 179,
-        "Task<ExportRunCheck?> CheckAsync(": 68,
-        "Task<ExportRunCheck?> StopOfAsync(": 51,
+        "Task<ExportRunResult?> CheckAsync(": 68,
+        "static async Task<int?> StopOfAsync(": 51,
         "Task<ExportRunResult> BlockAsync(": 48,
         "Task<bool> StillCuratesAsync(": 48,
         "Task<ExportRunResult> ClosingAsync(": 42,

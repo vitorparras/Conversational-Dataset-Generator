@@ -245,7 +245,8 @@ envio grava o evento `SealRecorded`, que aponta o selo que foi enviado, ainda qu
 crescido entre o envio e a gravação. Se o envio falha (rede, certificado, resposta que não seja 2xx
 ou tempo esgotado), nada é gravado, o log diz o motivo e a contagem do selo, nunca o selo, e a
 próxima tentativa vem no intervalo seguinte. Ao subir, o núcleo espera o que resta do dia desde o
-último selo registrado. A situação `Manual` não envia nada.
+último selo registrado. Uma produção de exportação envia um selo na hora, sem esperar o intervalo, e
+não segue se o envio falhar. A situação `Manual` não envia nada.
 
 Se o servidor de banco cai enquanto grava, o arquivo `csv` que ele escrevia fica terminado numa
 linha cortada, sem a quebra de linha, e o servidor segue em outro arquivo. Essa última linha de um

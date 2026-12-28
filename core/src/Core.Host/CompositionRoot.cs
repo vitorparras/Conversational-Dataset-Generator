@@ -24,6 +24,7 @@ using Core.Persistence.Content;
 using Core.Persistence.Content.Assigning;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Drafting;
+using Core.Persistence.Content.Exporting;
 using Core.Persistence.Content.Measuring;
 using Core.Persistence.Content.Opinions;
 using Core.Persistence.Content.Reading;
@@ -33,6 +34,7 @@ using Core.Persistence.Content.Sealing;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
+using Core.Persistence.Custody.Verification;
 using Core.Persistence.Domains;
 using Core.Persistence.Migrations;
 using Core.Persistence.People;
@@ -138,7 +140,29 @@ internal static class CompositionRoot
                 domain => ReleaseConfiguration.Floors(values, domain),
                 ReleaseConfiguration.LegalBasis(values),
                 provider.GetRequiredService<VersionReport>().CoreVersion.ToString()), StepsOf())
-            : null!);
+            : null!)
+            .AddSingleton<ReleaseProgress>()
+            .AddSingleton(ReleaseRunsOf)
+            .AddSingleton(ReleaseProductionOf);
+
+    private static ExportRuns ReleaseRunsOf(IServiceProvider provider)
+    {
+        var (startup, time) = (provider.GetRequiredService<ServiceProvider>(), provider.GetRequiredService<TimeProvider>());
+        return startup.GetService<NpgsqlDataSource>() is { } source
+            ? new ExportRuns(source, new CustodyVerifier(source, time) { Identity = startup.GetService<SealIdentity>() }, time)
+            : null!;
+    }
+
+    private static ReleaseProduction ReleaseProductionOf(IServiceProvider provider) =>
+        provider.GetRequiredService<ServiceProvider>().GetService<NpgsqlDataSource>() is { } source
+            ? new ReleaseProduction(
+                source,
+                provider.GetRequiredService<ExportRuns>(),
+                provider.GetRequiredService<ReleaseSelections>(),
+                provider.GetRequiredService<SealSendingService>(),
+                provider.GetRequiredService<ReleaseProgress>(),
+                provider.GetRequiredService<ILoggerFactory>())
+            : null!;
 
     /// <summary>The desk of the requests to export; none with no database.</summary>
     internal static ReleaseDesk ReleaseDeskOf(IServiceProvider provider) =>
@@ -349,7 +373,8 @@ internal static class CompositionRoot
             .AddSingleton<SealWarningState>()
             .AddSingleton(provider => new ChainVerificationService(provider))
             .AddHostedService(provider => provider.GetRequiredService<ChainVerificationService>())
-            .AddHostedService(provider => new SealSendingService(provider))
+            .AddSingleton(provider => new SealSendingService(provider))
+            .AddHostedService(provider => provider.GetRequiredService<SealSendingService>())
             .AddHostedService(provider => new ConfigurationInForce(provider))
             .AddHostedService(provider => new GlossaryCheckService(provider))
             .AddHostedService(provider => new ReleaseCheckService(provider))

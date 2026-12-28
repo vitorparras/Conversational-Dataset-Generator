@@ -36,6 +36,15 @@ internal sealed class ReleaseSelections
     /// <summary>Whether the installation knows the condition.</summary>
     internal bool Knows(string condition) => terms.Conditions.Contains(condition, StringComparer.Ordinal);
 
+    /// <summary>What a production is made by, as the database keeps it, which takes no version that was not obtained but by a plain word.</summary>
+    internal ExportRunVersions Versions => new(terms.CoreVersion.Trim('<', '>'), steps.Version);
+
+    /// <summary>What the request would take now, selected again as it was asked; none when its condition is not declared anymore or its campaign is not there.</summary>
+    internal async Task<ReleaseView?> OfAsync(int domainId, AskedExport asked, CancellationToken cancellationToken) =>
+        Knows(asked.Condition) && await ExportListing.ClosedAsync(source, domainId, asked.Campaign, cancellationToken).ConfigureAwait(false) is { } campaign
+            ? await OfAsync(domainId, campaign, new ExportRequest(asked.Condition, asked.LeavesOut), cancellationToken).ConfigureAwait(false)
+            : null;
+
     /// <summary>What would leave of the campaign as it is asked, or under the strictest condition, which covers everything, when nothing was asked yet. Who asks has to be judged before.</summary>
     internal async Task<ReleaseView?> OfAsync(int domainId, ClosedCampaign campaign, ExportRequest? request, CancellationToken cancellationToken)
     {
@@ -64,6 +73,9 @@ internal sealed class ReleaseSelections
                 cancellationToken).ConfigureAwait(false)
             : await RefusedAsync(ask, shift, cancellationToken).ConfigureAwait(false),
         cancellationToken);
+
+    /// <summary>The digest of what would leave by what is recorded, under a shift already read; none when something stops it.</summary>
+    internal string? DigestOf(ExportFacts facts, ExportRequest request) => SelectionOf(facts, ShiftStanding.Kept, request) is { Refusals.Count: 0 } selection ? selection.Digest : null;
 
     /// <summary>What the manifest says was asked, and of what wrote it.</summary>
     /// <param name="domain">The name of the domain.</param>

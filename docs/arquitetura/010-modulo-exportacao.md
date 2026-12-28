@@ -18,7 +18,9 @@
 > primeiras conferências estão em `ExportRuns`: a cadeia fecha, há um selo aceito, e o pedido segue
 > aprovado e com o mesmo conjunto. O selo aceito conta eventos até o da aprovação ou depois, pela
 > sequência e nunca pelo instante, e saiu do alcance do banco: o sistema o enviou, ou uma pessoa
-> confirmou que o guardou. Nenhuma tela manda produzir ainda, e entregar não existe. Ver a [exportação](../roadmap/009-exportacao.md).
+> confirmou que o guardou. O mesmo serviço de segundo plano faz a produção, em
+> `core/src/Core.Host/Releasing/ReleaseProduction.cs`. Nenhuma rota nem tela manda produzir ainda, e
+> entregar não existe. Ver a [exportação](../roadmap/009-exportacao.md).
 
 A exportação é a única porta de saída, e o que ela produz não volta: ninguém corrige um dataset que
 já está em outra máquina. É o que torna este o módulo mais conservador do pipeline.
@@ -62,12 +64,39 @@ categoria no limite, sem dizer qual. Na razão entre categorias o contrário tam
 atende" que vira "Atende" diz que o item era da maior. A recusa por rótulo fora da versão que some
 diz que o item tinha um. A condição do conjunto é a mais restrita entre as do que sai, e material
 mais restrito do que o contrato cobre recusa o todo ou, a pedido, fica fora e é contado. O
-deslocamento das datas do domínio impede por três razões diferentes: ainda não sorteado, guardado
-mas que não abre, e não lido por falta da chave mestra. A exportação nunca sorteia. Item esvaziado
-ou que ninguém pôde decidir fica fora com o motivo contado, e item com duas categorias conta nas
-duas. As leituras do não decidível saem à parte, sem o texto, então a condição dele também conta; do
-esvaziado nada sai. O resumo do recorte muda com qualquer texto, leitura, condição, versão ou limite
-do que sairia, e com o motivo e as leituras de cada item esvaziado ou não decidível.
+deslocamento das datas do domínio impede por três razões diferentes: ainda não sorteado, perdido (o
+guardado não abre, ou falta depois de uma produção) e não lido por falta da chave mestra. A
+exportação nunca sorteia. Item esvaziado ou que ninguém pôde decidir fica fora com o motivo contado,
+e item com duas categorias conta nas duas. As leituras do não decidível saem à parte, sem o texto,
+então a condição dele também conta; do esvaziado nada sai. O resumo do recorte muda com qualquer
+texto, leitura, condição, versão ou limite do que sairia, e com o motivo e as leituras de cada item
+esvaziado ou não decidível.
+
+## A produção para na primeira conferência que reprova
+
+O servidor faz uma produção por vez em cada domínio, a mais antiga primeiro, nesta ordem: cadeia de
+custódia, selo, pedido aprovado e com o mesmo conjunto, parecer, relatos e textos retidos, rótulos,
+condição de uso, limites, deslocamento das datas, auditoria de resíduo em todos os arquivos e etapas
+sem caso no conjunto sintético. Ela para na primeira que reprova, e a linha e o evento da cadeia
+dizem qual foi. A etapa sem caso já é conhecida antes de os arquivos serem montados: se ela falta, a
+produção para ali, sem passar pela auditoria. Produção repetida confere tudo de novo.
+
+O selo é enviado na hora, antes das conferências. Se o envio falha, nada é produzido, mesmo que
+exista um selo anterior aceito. Na situação `Manual` nada é enviado: vale o selo que uma pessoa
+confirmou depois da aprovação, e sem ele a produção para no selo.
+
+Depois da auditoria a seleção é refeita, e mais uma vez na mesma transação que fecha a produção:
+item esvaziado enquanto os arquivos eram montados, ou no instante do fechamento, muda o conjunto, e
+a produção para no pedido. Fica guardado só o resumo do conteúdo, nunca o arquivo.
+
+Falha do sistema não é reprovação. Cadeia que não confere, chave mestra não lida, rótulo da chave de
+um texto não carregado, selo que não pôde ser feito ou registrado e falha do banco, também ao gravar
+o evento, podem passar: a produção segue aberta e é refeita do começo, com espera que dobra a cada
+tentativa, até uma hora. No selo, ela só para quando o destino não o recebe ou quando falta um selo
+aceito depois da aprovação. Servidor que reinicia também refaz do começo. O detalhe da parada (itens
+achados, quantos registros ficaram sem conferir) fica só na memória do processo. O serviço que
+reconhece nomes não é consultado na produção: conta-se em quantos textos os nomes não foram
+procurados, e isso não vale como conferido.
 
 ## Nenhum texto bruto sai
 

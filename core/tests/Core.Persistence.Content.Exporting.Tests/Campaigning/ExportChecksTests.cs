@@ -78,6 +78,23 @@ public sealed class ExportChecksTests
     }
 
     [DatabaseFact]
+    public async Task FindingOfAProductionIsToldOnceByItsItemUpToOneMoreThanIsShown()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var codes = await CampaignCase.ItemCodesAsync(ready.World);
+        var code = codes[ready.Items[1]];
+        ExportFinding[] found = [new(code, ResidueKind.Contact), new(code, ResidueKind.Contact), new(null, ResidueKind.Document), new("ZQXNONE", ResidueKind.MapName)];
+        var source = ready.World.Content.DataSource;
+
+        var listed = await ExportChecks.ListAsync(source, 1, found, Token);
+        var elsewhere = await ExportChecks.ListAsync(source, 2, [found[0]], Token);
+        var many = await ExportChecks.ListAsync(source, 1, Enumerable.Range(0, ExportChecks.Shown + 5).Select(at => new ExportFinding($"ZQX{at}", ResidueKind.Contact)), Token);
+
+        Assert.Equal([new(ready.Items[1], ResidueKind.Contact, false), new(null, ResidueKind.Document, false), new(null, ResidueKind.MapName, false)], listed);
+        Assert.Equal((new ListedFinding(null, ResidueKind.Contact, false), ExportChecks.Shown + 1), (Assert.Single(elsewhere), many.Count));
+    }
+
+    [DatabaseFact]
     public async Task ItemEmptiedAfterTheCheckIsNoLongerTold()
     {
         await using var ready = await MeasurementCase.CreateAsync();

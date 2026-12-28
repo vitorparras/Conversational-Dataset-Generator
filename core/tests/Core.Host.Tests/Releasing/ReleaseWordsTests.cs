@@ -8,7 +8,7 @@ public sealed class ReleaseWordsTests
 {
     [Theory]
     [InlineData(ExportRefusalKind.ShiftNotDrawn, "ainda não foi sorteado", "Reinicie o servidor")]
-    [InlineData(ExportRefusalKind.ShiftLost, "está guardado, mas não abre", "Confira se os arquivos de rótulos e de épocas")]
+    [InlineData(ExportRefusalKind.ShiftLost, "falta ou não abre", "Confira se os arquivos de rótulos e de épocas")]
     [InlineData(ExportRefusalKind.ShiftUnread, "A chave mestra não foi lida", "Confira o arquivo da chave")]
     [InlineData(ExportRefusalKind.VersionWithoutText, "A versão ensaio-1 da taxonomia está guardada sem o texto", "Ponha de volta o arquivo dessa versão")]
     [InlineData(ExportRefusalKind.VersionWithoutText, "que acompanha o conjunto", "Depois de exportar, volte o arquivo em uso e reinicie de novo.")]

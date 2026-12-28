@@ -49,10 +49,7 @@ internal sealed class ReleaseDesk
         (await registry.NamesOfAsync([id], cancellationToken).ConfigureAwait(false))[id];
 
     /// <summary>What the request would take now, selected again as it was asked; none when its condition is not declared anymore or its campaign is not there.</summary>
-    internal async Task<ReleaseView?> MeasuredAsync(int domainId, AskedExport asked, CancellationToken cancellationToken) =>
-        selections.Knows(asked.Condition) && await ExportListing.ClosedAsync(source, domainId, asked.Campaign, cancellationToken).ConfigureAwait(false) is { } campaign
-            ? await selections.OfAsync(domainId, campaign, new ExportRequest(asked.Condition, asked.LeavesOut), cancellationToken).ConfigureAwait(false)
-            : null;
+    internal Task<ReleaseView?> MeasuredAsync(int domainId, AskedExport asked, CancellationToken cancellationToken) => selections.OfAsync(domainId, asked, cancellationToken);
 
     /// <summary>Who receives the export and its contract, with the reading in the chain; a key that cannot be read opens nothing.</summary>
     internal async Task<ExportParties> PartiesAsync(CampaignAct act, long id, CancellationToken cancellationToken)

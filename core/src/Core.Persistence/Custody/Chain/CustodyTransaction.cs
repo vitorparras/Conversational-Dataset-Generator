@@ -49,7 +49,7 @@ internal static class CustodyTransaction
         }
     }
 
-    /// <summary>What the server's refusal means; one that is none of these is a defect, and its message names the item, the step and the reason and nothing else.</summary>
+    /// <summary>What the server's refusal means; one that is none of these is a defect, and its message names the item, the step and the reason and nothing else. Only a failure of the server itself, which may pass, is carried inside it.</summary>
     internal static CustodyResult Refused(PostgresException failed, CustodyEvent pending) => (failed.SqlState, failed.ConstraintName) switch
     {
         (PostgresErrorCodes.UniqueViolation, _) or (PostgresErrorCodes.SerializationFailure, _) => CustodyRefusals.Conflict(),
@@ -60,8 +60,11 @@ internal static class CustodyTransaction
         (CustodyStatements.ImmutableSqlState, _) => CustodyRefusals.Immutable(),
         (CustodyStatements.ChainBrokenSqlState, _) => CustodyRefusals.ChainBroken(),
         (CustodyStatements.PassedAfterFailureSqlState, _) => CustodyRefusals.PassedAfterFailure(),
-        _ => throw new InvalidOperationException(Describe(failed.SqlState, pending)),
+        _ => throw new InvalidOperationException(Describe(failed.SqlState, pending), IsOfTheServer(failed) ? failed : null),
     };
+
+    // Class 57 is the server stopped, or the statement cancelled by it or by its time limit.
+    private static bool IsOfTheServer(PostgresException failed) => failed.IsTransient || failed.SqlState.StartsWith("57", StringComparison.Ordinal);
 
     private static string Describe(string? sqlState, CustodyEvent pending) =>
         string.Create(

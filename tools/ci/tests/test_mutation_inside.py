@@ -29,6 +29,8 @@ TEXT = (
 MEMBER = next((a, b) for a, b, _ in slices(TEXT) if "Long(" in TEXT[a:b])
 #: The seconds a member of the table may take whole, as the 039 says.
 LONGEST = 300
+#: The same, for the area whose parts have the least room (0111).
+LONGEST_OF = {"Core.Persistence.Content": 200}
 type Node = tuple[int, int]
 
 
@@ -174,14 +176,19 @@ class RepositoryCutTests(unittest.TestCase):
         return sorted(at for at in near if member.start <= at <= member.end)
 
     def test_the_table_cuts_every_member_above_the_longest_and_no_other(self) -> None:
-        files = [held for area in measured_cost.MEASURED.values() for held in area.values()]
-        held = [seconds for file in files for seconds in file.values()]
-        timed = [s for s in held if isinstance(s, tuple)]
+        every: list[tuple[int, ...]] = []
+        for area, files in measured_cost.MEASURED.items():
+            longest = LONGEST_OF.get(area, LONGEST)
+            held = [seconds for file in files.values() for seconds in file.values()]
+            timed = [s for s in held if isinstance(s, tuple)]
+            every += timed
 
-        self.assertEqual([s for s in held if isinstance(s, int) and s > LONGEST], [])
-        self.assertEqual([s for s in timed if sum(s) <= LONGEST], [])
+            with self.subTest(area=area):
+                self.assertEqual([s for s in held if isinstance(s, int) and s > longest], [])
+                self.assertEqual([s for s in timed if sum(s) <= longest], [])
+
         self.assertEqual(
-            sorted(map(len, timed)), sorted(len(member.pieces) + 1 for member in self.long)
+            sorted(map(len, every)), sorted(len(member.pieces) + 1 for member in self.long)
         )
 
     def test_no_member_of_another_area_is_cut_inside(self) -> None:

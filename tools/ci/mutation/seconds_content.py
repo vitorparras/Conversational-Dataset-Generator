@@ -1,6 +1,10 @@
 """The time the mutants of ``Core.Persistence.Content`` took, from the logs of run
 52151642296, without the share of the tests of the export, which run in the module of their own:
-the table `measured_cost` reads."""
+the table `measured_cost` reads. The members above 200 s are cut inside (0111): their time is shared
+among the pieces by what each mutant took or, for one that did not run, by the tests that cover it;
+the rest also has the time of a block that runs again when its mutants are all in pieces. What the
+logs of runs 52200262878 and 52300076422 timed whole has the time they give; of the two mutants of
+`Create`, the last has the time of the first."""
 
 from __future__ import annotations
 
@@ -12,8 +16,8 @@ CONTENT: dict[str, dict[str, int | tuple[int, ...]]] = {
         "IReadOnlyList<AnnotationSupport> Of(": 102,
     },
     "Core.Persistence/Content/Annotations.cs": {
-        "private static Bound[] Values(A": (104, 161, 148, 152, 74, 158, 162),
-        "Task<AnnotationResult> OnceAsync(": 271,
+        "private static Bound[] Values(A": (104, 161, 167, 152, 74, 158, 162),
+        "Task<AnnotationResult> OnceAsync(": (0, 97, 174),
         "public Annotations(": 196,
         "Task<bool> IsAssignedAsync(": 193,
         "Task<AnnotationResult> RecordAsync(": 100,
@@ -42,8 +46,8 @@ CONTENT: dict[str, dict[str, int | tuple[int, ...]]] = {
         "static class AssignmentRule": 49,
     },
     "Core.Persistence/Content/Assigning/AssignmentWriting.cs": {
-        "Task<CustodyResult> MakeAsync(": 227,
-        "Task<CustodyResult> AfterItsEventAsync(": 119,
+        "Task<CustodyResult> MakeAsync(": (27, 134, 93),
+        "Task<CustodyResult> AfterItsEventAsync(": 132,
         "Task<CustodyResult?> RemoveAsync(": 20,
     },
     "Core.Persistence/Content/Assigning/Assignments.cs": {
@@ -52,7 +56,7 @@ CONTENT: dict[str, dict[str, int | tuple[int, ...]]] = {
     },
     "Core.Persistence/Content/Assigning/CampaignAssignments.cs": {
         "Task<CampaignResult> RedistributeAsync(": 55,
-        "Task<AssignmentBoard?> BoardAsync(": 39,
+        "Task<AssignmentBoard?> BoardAsync(": 65,
         "Task<LabelLookup> LookUpAsync(": 34,
         "Bound[] Of(": 16,
         "public CampaignAssignments(": 15,
@@ -64,14 +68,17 @@ CONTENT: dict[str, dict[str, int | tuple[int, ...]]] = {
         "Task<CustodyResult?> WriteAsync(": 12,
     },
     "Core.Persistence/Content/Assigning/WorkList.cs": {
-        "public WorkList(": 102,
+        "public WorkList(": (117, 117, 0),
         "Task<WorkPage> PageAsync(": 35,
         "Task<WorkTotals> CountingAsync(": 21,
         "Bound[] ValuesOf(": 13,
         "AssignedItem ItemOf(": 10,
     },
+    "Core.Persistence/Content/Campaigning/CampaignGround.cs": {
+        "string ItemsDigest": 93,
+    },
     "Core.Persistence/Content/Campaigning/CampaignOpening.cs": {
-        "Bound[] Values(": (149, 81, 135, 139, 128),
+        "Bound[] Values(": (93, 0, 40, 96, 55, 109, 46, 93, 171, 43, 43),
         "Refused)> WriteAsync(": (0, 186, 179),
         "long[] PeopleOf(": 163,
         "string> CodesOf(": 143,
@@ -84,11 +91,11 @@ CONTENT: dict[str, dict[str, int | tuple[int, ...]]] = {
         "sealed record CampaignProgress": 45,
     },
     "Core.Persistence/Content/Campaigning/CampaignRule.cs": {
-        "IReadOnlyList<CampaignDefect> DefectsOf(": (26, 56, 47, 1, 49, 93, 168, 240, 134, 0),
+        "IReadOnlyList<CampaignDefect> DefectsOf(": (56, 56, 47, 1, 49, 93, 168, 240, 134, 0),
         "Defect)> OfPeople(": (260, 0, 116, 23, 93, 210),
         "Defect)> OfMaterial(": (44, 0, 0, 140, 175),
-        "bool IsPercent(": 292,
-        "bool IsInterval(": 259,
+        "bool IsPercent(": (196, 0, 96),
+        "bool IsInterval(": (195, 0, 0, 139, 143, 0),
         "IReadOnlyList<string> Forms": 70,
     },
     "Core.Persistence/Content/Campaigning/CampaignWriting.cs": {
@@ -97,7 +104,7 @@ CONTENT: dict[str, dict[str, int | tuple[int, ...]]] = {
         "internal CampaignWriting(": 31,
     },
     "Core.Persistence/Content/Campaigning/Campaigns.cs": {
-        "Campaign CampaignOf(": (173, 60, 0, 76, 0, 89, 167),
+        "Campaign CampaignOf(": (173, 60, 0, 80, 0, 89, 167),
         "Task<CampaignResult> OpenAsync(": (44, 147, 79, 0, 96, 109, 6, 0),
         "Task<CampaignProgress> ProgressAsync(": 192,
         "public Campaigns(": 177,
@@ -118,7 +125,7 @@ CONTENT: dict[str, dict[str, int | tuple[int, ...]]] = {
         "IReadOnlyList<ClearColumn> Clear": 90,
         "ProtectedColumn SanitizedText": 80,
         "ProtectedColumn SanitizationTrail": 79,
-        "ProtectedColumn ItemKey": 76,
+        "ProtectedColumn ItemKey": 98,
         "string ItemText": 74,
         "string ReversalMap": 74,
         "ProtectedColumn Entries": 70,
@@ -128,8 +135,8 @@ CONTENT: dict[str, dict[str, int | tuple[int, ...]]] = {
         "string ReadConversationReached": 45,
     },
     "Core.Persistence/Content/ContentTransaction.cs": {
-        "internal static void Bind(": 247,
-        "internal static Task<ContentTransaction> BeginAsync(": 218,
+        "internal static void Bind(": (87, 87, 160),
+        "internal static Task<ContentTransaction> BeginAsync(": (28, 73, 145),
         "private ContentTransaction(": 88,
         "ValueTask DisposeAsync(": 88,
         "private static void Bind(": 84,
@@ -148,13 +155,13 @@ CONTENT: dict[str, dict[str, int | tuple[int, ...]]] = {
         "Bound[] TargetOf(": 11,
     },
     "Core.Persistence/Content/ItemSealing.cs": {
-        "SealedContent Seal(": 257,
+        "SealedContent Seal(": (0, 81, 176, 0, 0),
     },
     "Core.Persistence/Content/Measuring/MeasurementSurroundings.cs": {
         "sealed record MeasurementSurroundings": 27,
     },
     "Core.Persistence/Content/Measuring/Measurements.cs": {
-        "Task<long> KeepAsync(": 227,
+        "Task<long> KeepAsync(": (11, 151, 76),
         "CampaignReading ReadingOf(": 149,
         "public Measurements(": 143,
         "Task<MeasurementResult> MeasureAsync(": 69,
@@ -173,6 +180,7 @@ CONTENT: dict[str, dict[str, int | tuple[int, ...]]] = {
         "Task<Material?> MaterialAsync(": 12,
     },
     "Core.Persistence/Content/OccurrenceJson.cs": {
+        "JsonSerializerOptions Create(": (0, 0, 0, 147, 147),
         "string Write(": 71,
     },
     "Core.Persistence/Content/Opinions/ReadinessOpinions.cs": {
@@ -182,7 +190,7 @@ CONTENT: dict[str, dict[str, int | tuple[int, ...]]] = {
         "Task<OpinionReading> LatestAsync(": 71,
         "Task<OpinionOutcome> IssueAsync(": 31,
         "EveryoneTwice)?> LastCampaignAsync(": 20,
-        "Bound Of(": 19,
+        "Bound Of(": 26,
         "Task<List<StandingItem>> ItemsAsync(": 18,
         "Task<CustodyResult?> AppendedAsync(": 10,
     },
@@ -194,13 +202,13 @@ CONTENT: dict[str, dict[str, int | tuple[int, ...]]] = {
     },
     "Core.Persistence/Content/TaxonomyVersions.cs": {
         "Task<bool> InsertAsync(": (136, 0, 0, 70, 114, 136, 131, 136, 90, 68),
-        "Task<string?> RecordAsync(": (37, 136, 91, 136),
-        "Task<string?> WriteAsync(": 284,
+        "Task<string?> RecordAsync(": (37, 136, 83, 136),
+        "Task<string?> WriteAsync(": (6, 136, 142),
         "NpgsqlCommand OfVersion(": 143,
         "Task<List<string>> DefectsAsync(": 136,
         "HasDocument)?> WrittenAsync(": 125,
         "Task<List<PreviousTaxonomyVersion>> BeforeAsync(": 72,
         "Task<string?> OfCampaignAsync(": 40,
-        "public TaxonomyVersions(": 36,
+        "public TaxonomyVersions(": 27,
     },
 }

@@ -1,3 +1,5 @@
+using System.Text;
+using System.Text.Json;
 using Core.Boundary.Http;
 using Core.Export;
 using Core.Export.Auditing;
@@ -48,14 +50,11 @@ public sealed class ReleaseProductionTests
     {
         await using var world = await ProductionWorld.SentAsync();
         _ = await world.MakeAsync();
-        var selections = world.Release.Selections;
-        var asked = await ExportListing.RequestAsync(world.Release.Inner.Submissions.DataSource, ContentActor.Of(SystemWork.Assignment), SubmissionWorld.Domain, world.Request, Token);
-        var view = await selections.OfAsync(SubmissionWorld.Domain, asked!, Token);
 
-        var gathered = await selections.GatherAsync(new ReleaseAsk(SubmissionWorld.Domain, asked!.Campaign, new ExportRequest(asked.Condition, asked.LeavesOut), view!.Selection), Token);
+        var files = await FilesOfAsync(world);
         var kept = await world.Release.Inner.ScalarAsync("SELECT substring(reference from 'conteudo=([0-9a-f]{64})') FROM public.custody_event WHERE step = 'export_produced'");
 
-        Assert.Equal(DatasetArchive.DigestOf(DatasetArchive.SumsOf(DatasetWriter.Of(gathered.Content!))), kept);
+        Assert.Equal(DatasetArchive.DigestOf(DatasetArchive.SumsOf(files)), kept);
     }
 
     [DatabaseFact]
@@ -132,7 +131,12 @@ public sealed class ReleaseProductionTests
 
         _ = await world.MakeAsync();
 
-        Assert.Equal("itens.jsonl:1:4:18:document:true", await world.Release.Inner.ScalarAsync(
+        // The order of the items in the file is the one of their codes, which are drawn.
+        var code = await world.Release.Inner.ScalarAsync("SELECT code FROM content.item_text WHERE id = (SELECT min(item_id) FROM content.campaign_item)");
+        var lines = await ItemsOfAsync(world);
+        var record = 1 + lines.FindIndex(line => line.GetProperty("codigo").GetString() == code);
+        Assert.Equal("000.000.000-01", lines[record - 1].GetProperty("texto").GetString()![4..18]);
+        Assert.Equal($"itens.jsonl:{record}:4:18:document:true", await world.Release.Inner.ScalarAsync(
             "SELECT string_agg(concat_ws(':', file, record, span_start, span_end, kind, (item_id = (SELECT min(item_id) FROM content.campaign_item))::text), ',') FROM content.export_finding"));
         Assert.Equal("0", await world.Release.Inner.ScalarAsync(
             $"SELECT count(*)::text FROM (SELECT to_jsonb(f)::text AS said FROM content.export_finding f UNION ALL SELECT to_jsonb(e)::text FROM public.custody_event e) s WHERE said LIKE '%000.000%' OR said LIKE '%{ReleasedStretch.DigestOf("000.000.000-01")}%'"));
@@ -349,5 +353,22 @@ public sealed class ReleaseProductionTests
         var made = await world.Production().StepAsync(SubmissionWorld.Domain + 1, Token);
 
         Assert.Equal((null, "queued", 0), (made, await world.StatesAsync(), world.Sent.Count));
+    }
+
+    /// <summary>The files of the request, gathered again as the production gathers them.</summary>
+    private static async Task<IReadOnlyList<DatasetFile>> FilesOfAsync(ProductionWorld world)
+    {
+        var selections = world.Release.Selections;
+        var asked = await ExportListing.RequestAsync(world.Release.Inner.Submissions.DataSource, ContentActor.Of(SystemWork.Assignment), SubmissionWorld.Domain, world.Request, Token);
+        var view = await selections.OfAsync(SubmissionWorld.Domain, asked!, Token);
+        var gathered = await selections.GatherAsync(new ReleaseAsk(SubmissionWorld.Domain, asked!.Campaign, new ExportRequest(asked.Condition, asked.LeavesOut), view!.Selection), Token);
+        return DatasetWriter.Of(gathered.Content!);
+    }
+
+    /// <summary>The records of the file of the items, in its order.</summary>
+    private static async Task<List<JsonElement>> ItemsOfAsync(ProductionWorld world)
+    {
+        var items = (await FilesOfAsync(world)).Single(file => file.Name == DatasetWriter.ItemsName);
+        return [.. Encoding.UTF8.GetString(items.Content.Span).Split('\n', StringSplitOptions.RemoveEmptyEntries).Select(line => JsonSerializer.Deserialize<JsonElement>(line))];
     }
 }

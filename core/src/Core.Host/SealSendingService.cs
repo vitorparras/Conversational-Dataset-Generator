@@ -8,7 +8,7 @@ namespace Core.Host;
 /// <summary>
 /// Sends the seal of the chain to the destination the installation declared, once a day: the seal of the tip is made and sent, and only when it arrived is it recorded in the chain, as the seal
 /// that was sent and not as the tip of the moment of the record. A failure writes nothing and is told in the log with its reason and the count of the seal; the next try comes at the next
-/// interval. The manual situation has nothing to send, and a host with no database has no chain: the service then does nothing.
+/// interval. A production of an export has the seal sent at once, whatever the day. The manual situation has nothing to send, and a host with no database has no chain: the service then does nothing.
 /// </summary>
 internal sealed class SealSendingService : BackgroundService
 {
@@ -55,7 +55,7 @@ internal sealed class SealSendingService : BackgroundService
             await Task.Delay(await WaitAsync(steps, stoppingToken).ConfigureAwait(false), time, stoppingToken).ConfigureAwait(false);
             while (true)
             {
-                await SendOnceAsync(steps, stoppingToken).ConfigureAwait(false);
+                _ = await SendOnceAsync(steps, stoppingToken).ConfigureAwait(false);
                 await Task.Delay(Interval, time, stoppingToken).ConfigureAwait(false);
             }
         }
@@ -64,6 +64,9 @@ internal sealed class SealSendingService : BackgroundService
             // The host is stopping: ending is not a failure.
         }
     }
+
+    /// <summary>Sends the seal of the tip now, and says whether it arrived and was recorded; none when the installation has a person keep it, and nothing is sent.</summary>
+    internal async Task<bool?> SendNowAsync(CancellationToken cancellationToken) => steps is null ? null : await SendOnceAsync(steps, cancellationToken).ConfigureAwait(false);
 
     private static SealDelivery? DeliveryOf(IServiceProvider host) =>
         host.GetRequiredService<SealDeclaration>() is { Situation: not SealSituation.Manual, Destination: { } destination } ? SealDelivery.To(destination) : null;
@@ -95,7 +98,7 @@ internal sealed class SealSendingService : BackgroundService
         }
     }
 
-    private async Task SendOnceAsync(SealSteps toSend, CancellationToken cancellationToken)
+    private async Task<bool> SendOnceAsync(SealSteps toSend, CancellationToken cancellationToken)
     {
         var logger = loggers.CreateLogger<SealSendingService>();
         try
@@ -104,20 +107,20 @@ internal sealed class SealSendingService : BackgroundService
             var sent = await toSend.Send(made.ToText(), cancellationToken).ConfigureAwait(false);
             if (sent.Delivered)
             {
-                Report(logger, made, await toSend.Record(made, cancellationToken).ConfigureAwait(false));
+                return Report(logger, made, await toSend.Record(made, cancellationToken).ConfigureAwait(false));
             }
-            else
-            {
-                logger.SealNotDelivered(sent.Failure, sent.Status, made.Events);
-            }
+
+            logger.SealNotDelivered(sent.Failure, sent.Status, made.Events);
         }
         catch (Exception failure) when (ServingFailure.CanReport(failure) && !cancellationToken.IsCancellationRequested)
         {
             logger.SealSendingFailed(failure.GetType().Name);
         }
+
+        return false;
     }
 
-    private static void Report(ILogger logger, ChainSeal made, SealRecording recording)
+    private static bool Report(ILogger logger, ChainSeal made, SealRecording recording)
     {
         if (recording.Seal is null)
         {
@@ -127,5 +130,7 @@ internal sealed class SealSendingService : BackgroundService
         {
             logger.SealSentAndRecorded(made.Events, recording.Recorded.Sequence);
         }
+
+        return recording.Seal is not null;
     }
 }

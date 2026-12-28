@@ -184,6 +184,29 @@ public sealed class SealSendingServiceTests
         _ = Assert.Single(fakes.Recorded);
     }
 
+    [Fact]
+    public async Task SealSentAtOnceSaysWhetherItArrivedAndWasRecorded()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var arrived = new Fakes();
+        await using var run = new Run(arrived);
+        await using var lost = new Run(new Fakes { Send = _ => Task.FromResult(new SealDeliveryResult(SealDeliveryFailure.DestinationAnswered, 500)) });
+        await using var thrown = new Run(new Fakes { Send = _ => throw new InvalidOperationException("zqx") });
+        await using var refused = new Run(new Fakes { Outcome = CustodyOutcome.SealNotOfTheChain });
+
+        Assert.Equal((true, false, false, false), (await run.SendNowAsync(token), await lost.SendNowAsync(token), await thrown.SendNowAsync(token), await refused.SendNowAsync(token)));
+        Assert.Equal((1, 1), (arrived.Sent.Count, arrived.Recorded.Count));
+    }
+
+    [Fact]
+    public async Task InstallationWhereAPersonKeepsTheSealSendsNoneAtOnce()
+    {
+        using var loggers = new LoggerFactory();
+        using var service = new SealSendingService(steps: null, new ManualClock(), loggers);
+
+        Assert.Null(await service.SendNowAsync(TestContext.Current.CancellationToken));
+    }
+
     private sealed class Fakes
     {
         private static readonly DateTimeOffset Moment = new(2031, 3, 4, 5, 6, 7, TimeSpan.Zero);
@@ -236,6 +259,8 @@ public sealed class SealSendingServiceTests
         public RecordedLog Log { get; } = new();
 
         public Task StartAsync(CancellationToken cancellationToken) => service.StartAsync(cancellationToken);
+
+        public Task<bool?> SendNowAsync(CancellationToken cancellationToken) => service.SendNowAsync(cancellationToken);
 
         /// <summary>Waits until the service waits again, which is when a sending has ended.</summary>
         public async Task WaitingAsync(CancellationToken cancellationToken)

@@ -3,13 +3,17 @@ using System.Collections.Concurrent;
 namespace Core.Host;
 
 /// <summary>
-/// The domains where the check of the glossary stopped at an entry it could not check, written by the worker and read by the screen of the curation. Each is tried again after its own pause,
+/// The domains where the check of the glossary stopped by a failure, written by the worker and read by the screen of the curation. Each is tried again after its own pause,
 /// however fast the others go, and stays stopped until a step of it is made. In memory: the next process finds the failure again.
 /// </summary>
-/// <param name="time">The clock the pause is measured with.</param>
-internal sealed class GlossaryCheckStops(TimeProvider time)
+internal sealed class GlossaryCheckStops
 {
     private readonly ConcurrentDictionary<int, long> stopped = new();
+    private readonly TimeProvider time;
+
+    /// <summary>No domain stopped yet.</summary>
+    /// <param name="time">The clock the pause is measured with.</param>
+    public GlossaryCheckStops(TimeProvider time) => this.time = time;
 
     internal void Stop(int domainId) => stopped[domainId] = time.GetTimestamp();
 

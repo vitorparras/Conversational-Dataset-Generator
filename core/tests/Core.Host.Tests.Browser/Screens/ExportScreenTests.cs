@@ -19,6 +19,9 @@ public sealed class ExportScreenTests(BrowserFixture browser, ExportHostFixture 
 {
     private const int MostStops = 80;
     private const int FollowingTurn = 5000;
+    private const int MostAsked = 60;
+    private const int MostTries = 5000;
+    private const int SpareTurns = 50;
     private const string Overflow = "() => document.documentElement.scrollWidth - document.documentElement.clientWidth";
     private const string Stop = "() => document.activeElement.id || document.activeElement.name || ''";
 
@@ -124,6 +127,40 @@ public sealed class ExportScreenTests(BrowserFixture browser, ExportHostFixture 
     }
 
     [Fact]
+    public async Task PageThatIsNotSeenDoesNotAskForItselfUntilItIsSeenAgain()
+    {
+        await using var tab = await ScreenSession.SignedInAsync(browser, fixture.Host, fixture.Host.Curator);
+        var page = tab.Page;
+        await page.Clock.InstallAsync();
+        _ = await page.GotoAsync(ExportPieceCase.AddressOf("produzindo"));
+        var asked = CountAsked(page);
+        _ = await page.EvaluateAsync("() => { window.zqx = true; Object.defineProperty(document, 'hidden', { get: () => window.zqx }); }");
+        await TurnsAsync(page, SpareTurns);
+        var whileHidden = asked();
+
+        _ = await page.EvaluateAsync("() => { window.zqx = false; }");
+        await TurnsAsync(page, MostTries, () => asked() > 0);
+
+        Assert.Equal((0, true), (whileHidden, asked() > 0));
+    }
+
+    [Fact]
+    public async Task PageLeftOpenStopsAskingForItself()
+    {
+        await using var tab = await ScreenSession.SignedInAsync(browser, fixture.Host, fixture.Host.Curator);
+        var page = tab.Page;
+        await page.Clock.InstallAsync();
+        _ = await page.GotoAsync(ExportPieceCase.AddressOf("produzindo"));
+        var asked = CountAsked(page);
+
+        await TurnsAsync(page, MostTries, () => asked() >= MostAsked);
+        await TurnsAsync(page, SpareTurns);
+
+        Assert.Equal(MostAsked, asked());
+        await Expect(page.Locator("[data-follow]")).ToHaveCountAsync(1);
+    }
+
+    [Fact]
     public async Task CheckThatStoppedTheProductionIsReadInTheRowAndInTheNotice()
     {
         await using var tab = await ScreenSession.SignedInAsync(browser, fixture.Host, fixture.Host.Curator);
@@ -135,6 +172,23 @@ public sealed class ExportScreenTests(BrowserFixture browser, ExportHostFixture 
         await Expect(page.GetByText("há dado pessoal no que sairia.")).ToBeVisibleAsync();
         await Expect(page.GetByRole(AriaRole.Link, new() { Name = "Item 1240" })).ToBeVisibleAsync();
         await Expect(page.Locator("a[download]")).ToHaveCountAsync(0);
+    }
+
+    /// <summary>Counts the times the page asked for itself and was answered.</summary>
+    private static Func<int> CountAsked(IPage page)
+    {
+        var asked = 0;
+        page.RequestFinished += (_, request) => asked += request.ResourceType == "fetch" ? 1 : 0;
+        return () => Volatile.Read(ref asked);
+    }
+
+    /// <summary>Moves the clock of the page one turn at a time, since the next turn is only set after the answer of the one before.</summary>
+    private static async Task TurnsAsync(IPage page, int most, Func<bool>? isEnough = null)
+    {
+        for (var turn = 0; turn < most && isEnough?.Invoke() != true; turn++)
+        {
+            await page.Clock.RunForAsync(FollowingTurn);
+        }
     }
 
     private static async Task ReachAsync(IPage page, string stop)

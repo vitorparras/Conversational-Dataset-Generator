@@ -23,6 +23,24 @@ public sealed class ReleaseObstaclesTests
     public void RefusalNobodyWroteWordsForIsNotShownAsAnother() =>
         Assert.Throws<ArgumentOutOfRangeException>(() => ReleaseObstacles.Of(new ExportRefusal((ExportRefusalKind)99), ReleaseCase.View(ReleaseCase.Standing)));
 
+    // The condition is of the request, and a campaign that is no longer the last gets no opinion: neither is mended with the request kept.
+    [Theory]
+    [InlineData(ExportRefusalKind.OpenReport, true, true)]
+    [InlineData(ExportRefusalKind.OpenReport, false, true)]
+    [InlineData(ExportRefusalKind.HeldText, false, true)]
+    [InlineData(ExportRefusalKind.OutdatedOpinion, true, true)]
+    [InlineData(ExportRefusalKind.OutdatedOpinion, false, false)]
+    [InlineData(ExportRefusalKind.WithoutOpinion, false, false)]
+    [InlineData(ExportRefusalKind.NotReady, false, false)]
+    [InlineData(ExportRefusalKind.ConditionNotCovered, true, false)]
+    public void RequestIsMendedOnlyByWhatDoesNotAskForAnother(ExportRefusalKind kind, bool isLast, bool isMended)
+    {
+        var last = ReleaseCase.View(ReleaseCase.Standing);
+        var view = last with { Campaign = last.Campaign with { IsLast = isLast }, Selection = last.Selection with { Refusals = [new ExportRefusal(kind)] } };
+
+        Assert.Equal(isMended, ReleaseObstacles.CanBeMended(view));
+    }
+
     [Theory]
     [InlineData(ExportRefusalKind.WithoutOpinion)]
     [InlineData(ExportRefusalKind.OutdatedOpinion)]

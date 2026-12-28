@@ -37,6 +37,14 @@ internal static class ReleaseObstacles
         _ => throw new ArgumentOutOfRangeException(nameof(refusal), refusal.Kind, "A refusal with no words.")
     };
 
+    /// <summary>Whether everything that stops an approved request is mended with the request kept; otherwise only another request leaves.</summary>
+    internal static bool CanBeMended(ReleaseView view) => view.Selection.Refusals.All(refusal => refusal.Kind switch
+    {
+        ExportRefusalKind.WithoutOpinion or ExportRefusalKind.OutdatedOpinion or ExportRefusalKind.NotReady => view.Campaign.IsLast,
+        ExportRefusalKind.ConditionNotCovered or ExportRefusalKind.ForeignLabel or ExportRefusalKind.MixedVersions => false,
+        _ => true
+    });
+
     /// <summary>The name of a limit of the domain, by the one the rule gives it.</summary>
     internal static string FloorOf(string name) => name switch
     {

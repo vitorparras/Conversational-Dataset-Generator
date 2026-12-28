@@ -26,13 +26,13 @@ public sealed class ProgressCutTests
     public void SmallerIsKeptAloneWhenTheReadTwiceGiveAGroupBackToo() =>
         Assert.Equal(CampaignNumbers.Waiting | CampaignNumbers.Items, Told(new ToldCampaign(4, 0, 60, 64)));
 
-    // The total alone is 4 away from the decided told before, and every choice has it.
+    // The total and the decided are both 4 away from the decided told before; the read twice and the rest are not.
     [Fact]
-    public void NothingIsToldWhenEveryChoiceGivesAGroupBackBesideTheLastPublication()
+    public void TotalIsHiddenWhenEveryChoiceWithItGivesAGroupBackBesideTheLastPublication()
     {
         var now = new ToldCampaign(200, 0, 60, 200);
 
-        Assert.Equal((Everything, CampaignNumbers.None), (Told(now), Told(now, now with { Decided = 196, Told = CampaignNumbers.Decided })));
+        Assert.Equal((Everything, CampaignNumbers.Twice | CampaignNumbers.Rest), (Told(now), Told(now, now with { Decided = 196, Told = CampaignNumbers.Decided })));
     }
 
     [Theory]

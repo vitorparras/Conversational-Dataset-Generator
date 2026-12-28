@@ -88,15 +88,18 @@ public sealed class SmallGroupsTests
         Assert.Equal(CampaignNumbers.Decided | CampaignNumbers.Twice | CampaignNumbers.Items, told);
     }
 
-    // Of four, two read twice when the progress told, and three measured after it: the one read since is given back only beside nobody undecided and nothing repeated.
-    [Fact]
-    public void MeasuredAFewAwayFromTheProgressBeforeHidesTheOnesLeftOut()
+    // Of five, two read twice when the progress told, and three measured after it: the one read since is given back only beside nobody undecided and nothing repeated. Of four, the total less the three
+    // measured is one item, and nothing is told.
+    [Theory]
+    [InlineData(5, true)]
+    [InlineData(4, false)]
+    public void MeasuredAFewAwayFromTheProgressBeforeHidesTheOnesLeftOut(int items, bool shows)
     {
         var whole = new MeasuredCounts(3, 0, 0, 0, 0, EveryReplicated: true);
 
-        var told = MeasurementCut.Of(new CampaignScreen(new ToldCampaign(3, 0, 3, 4), whole), [new CampaignScreen(new ToldCampaign(2, 0, 2, 4, Everything))], new SmallGroups(everyoneTwice: true, 2));
+        var told = MeasurementCut.Of(new CampaignScreen(new ToldCampaign(3, 0, 3, items), whole), [new CampaignScreen(new ToldCampaign(2, 0, 2, items, Everything))], new SmallGroups(everyoneTwice: true, 2));
 
-        Assert.Equal(whole with { Undecided = null, Replicated = null }, told);
+        Assert.Equal(shows ? whole with { Undecided = null, Replicated = null } : null, told);
     }
 
     [Fact]
@@ -179,17 +182,16 @@ public sealed class SmallGroupsTests
         Assert.False(new SmallGroups(everyoneTwice: false, 5).GivenBackBy([agreement, before], new CampaignScreen(now with { Decided = 52 })));
     }
 
-    // Of 106, 34 read twice less 32 measured are 2. With 72 of one reading the agreement and the total gave the same 2 already; with 79, of whom 7 were emptied before, they gave 3, the ones that are not
-    // of one reading nor of the 24 that agree: one small group known either way, and only the first time the same.
+    // The agreement tells 60 measured and 2 undecided. The 62 read twice give the same 2 back; the 64 give 2 as well, the repeated, which the agreement does not tell.
     [Theory]
-    [InlineData(72, false)]
-    [InlineData(79, true)]
-    public void SmallGroupIsKnownAlreadyOnlyWhenItIsTheSame(int ofOneReading, bool given)
+    [InlineData(62, false)]
+    [InlineData(64, true)]
+    public void SmallGroupIsKnownAlreadyOnlyWhenItIsTheSame(int twice, bool given)
     {
-        var before = new CampaignScreen(new ToldCampaign(106, 0, 34, 106, Everything));
-        var agreement = new CampaignScreen(new ToldCampaign(102, 0, 32, 102), new MeasuredCounts(32, 8, ofOneReading, null, null, EveryReplicated: false));
+        var now = new ToldCampaign(100, 0, twice, 200, CampaignNumbers.Twice);
+        var agreement = new CampaignScreen(now, new MeasuredCounts(60, 20, null, 2, null, EveryReplicated: false));
 
-        Assert.Equal(given, new SmallGroups(everyoneTwice: false, 5).GivenBackBy([before], agreement));
+        Assert.Equal(given, new SmallGroups(everyoneTwice: false, 5).GivenBackBy([agreement], new CampaignScreen(now)));
     }
 
     // Of 68, 47 of one reading and 8 measured; 11 were undecided the time before, and how many are now is hidden, for it moved too little. The 21 read twice, less the 8 and the 11, are the 2 it moved by.
@@ -227,14 +229,16 @@ public sealed class SmallGroupsTests
         Assert.Equal(OpinionCut.Most, OpinionCut.Of(opinion, [.. order.Select(at => told[at])], new SmallGroups(everyoneTwice: false, 3)));
     }
 
-    // Of 100, 60 measured and 37 of one reading leave 3 nobody read: the agreement and the total say so by themselves, and the read twice add nothing to it.
+    // Of 100, 60 measured and 37 of one reading leave 3 nobody read. Without the total no sum gives them, so the decided, the waiting and the read twice stay; the rest are the 3 themselves.
     [Fact]
-    public void WhatTheAgreementAndTheTotalGiveBackHidesNothingOfTheProgress()
+    public void WhatTheAgreementAndTheTotalGiveBackHidesOnlyTheTotalOfTheProgress()
     {
-        var now = new ToldCampaign(100, 0, 60, 100, CampaignNumbers.Twice | CampaignNumbers.Items);
+        var now = new ToldCampaign(97, 0, 60, 100);
         var agreement = new CampaignScreen(now, new MeasuredCounts(60, 20, 37, 0, 0, EveryReplicated: false));
+        var groups = new SmallGroups(everyoneTwice: false, 5);
 
-        Assert.False(new SmallGroups(everyoneTwice: false, 5).GivenBackBy([agreement], new CampaignScreen(now)));
+        Assert.True(groups.GivenBackBy([agreement], new CampaignScreen(now with { Told = CampaignNumbers.Items })));
+        Assert.Equal(CampaignNumbers.Decided | CampaignNumbers.Waiting | CampaignNumbers.Twice, ProgressCut.Of(now, null, [agreement], groups));
     }
 
     // Sixty read twice in the progress and fewer in the agreement, with nobody undecided: no group explains what is missing, which is told all the same.
@@ -249,12 +253,12 @@ public sealed class SmallGroupsTests
         Assert.Equal(givesBack, new SmallGroups(everyoneTwice: false, 5).GivenBackBy([agreement], new CampaignScreen(now)));
     }
 
-    // The items emptied explain two totals, and the total only moves by the limit at least: the rule of the successive counts keeps the ones closer, and not this one.
+    // Two totals apart by fewer than the limit say how many items were emptied between them.
     [Theory]
     [InlineData(200, false)]
-    [InlineData(204, false)]
+    [InlineData(204, true)]
     [InlineData(205, false)]
-    public void TotalsThatFellAreNotHiddenByHowManyWereEmptied(int before, bool givesBack)
+    public void TotalsThatFellByAFewGiveBackHowManyWereEmptied(int before, bool givesBack)
     {
         var now = new ToldCampaign(100, 0, 60, 200, CampaignNumbers.Items);
 

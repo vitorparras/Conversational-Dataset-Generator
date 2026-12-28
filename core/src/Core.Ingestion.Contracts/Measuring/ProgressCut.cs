@@ -2,7 +2,7 @@ namespace Core.Ingestion.Contracts.Measuring;
 
 /// <summary>
 /// Which counts of the campaign the progress tells when it publishes them. A count above zero and below the limit hides, and with it as few others as leave no small group to be given back by the
-/// sums and the differences with what the progress told before and what the agreement and the opinion tell.
+/// sums and the differences with what the progress told before and what the agreement and the opinion tell. The total of the campaign goes only when hiding the others is not enough.
 /// </summary>
 public static class ProgressCut
 {
@@ -25,7 +25,8 @@ public static class ProgressCut
         CampaignScreen[] beside = [.. before is null ? Array.Empty<CampaignScreen>() : [new CampaignScreen(before)], .. others];
 
         // With the decided too few to tell, the choices that keep them would leave the waiting and the rest together, which give them back, or neither.
-        return choices.Where(choice => sizable.HasFlag(Decided) || !choice.HasFlag(Decided)).Select(choice => (choice | CampaignNumbers.Items) & sizable)
+        CampaignNumbers[] left = [.. choices.Where(choice => sizable.HasFlag(Decided) || !choice.HasFlag(Decided))];
+        return left.Select(choice => choice | CampaignNumbers.Items).Concat(left).Select(choice => choice & sizable)
             .FirstOrDefault(told => !groups.GivenBackBy(beside, new CampaignScreen(now with { Told = told })));
     }
 

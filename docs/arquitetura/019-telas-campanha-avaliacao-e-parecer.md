@@ -38,28 +38,33 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   próprio total, que perde o item esvaziado. Os lotes por estado não apontam item e não entram na
   regra. Também ficaram fora do sorteio da 0106: contam lotes, e só diriam quantos itens há se cada
   lote tivesse um item.
-- Como o total da campanha aparece em outras telas, a parte escondida leva junto a menor seguinte,
+- Com o total da campanha à vista, a parte escondida leva junto a menor seguinte,
   com todas as iguais a ela, até a soma das escondidas não dizer nenhuma. O aviso no lugar delas é o
   mesmo, "Escondido para não revelar poucos itens": outro aviso diria qual delas é a pequena, e a
   soma a devolveria.
 - Entre o andamento, a concordância e o parecer vale uma regra só: nenhuma soma ou diferença dos
   números das telas, no mesmo momento ou entre duas publicações, devolve quantos itens tem um grupo
-  de um até o limite do recorte pequeno menos um. Exemplo, com limite 5: 62 itens com mais de uma
-  leitura e 40 de uma leitura só, menos 60 decididos por todos e 38 esperando outra leitura, são as
-  4 divergências abertas. A diferença zero não esconde nada, nem a que não conta item: 60 decididos
-  e 62 itens medidos ficam a 2, mas os decididos incluem itens de uma pessoa só. Entre duas medições
-  da mesma campanha valem a [0093](../decisoes/0093-medicoes-seguidas-podem-devolver-contagem.md) e,
-  na final, a [0096](../decisoes/0096-medicao-final-da-campanha-encerrada.md).
-  O item esvaziado entra na conta: sai do total, que é um número de cada momento, e a medição que
-  já o contava segue contando. De 281 itens para 261, com 260 decididos, os decididos se escondem
-  com limite 10. Telas de mesmas contagens são pesadas em toda ordem em que podem ter saído,
-  porque a medição não guarda qual saiu antes. O que ainda sobra está na
+  de um até o limite do recorte pequeno menos um. O total da campanha entra nela como os outros
+  ([0109](../decisoes/0109-total-da-campanha-na-regra-das-telas.md)). Exemplo, com limite 5: 62
+  itens com mais de uma leitura e 40 de uma leitura só, menos 60 decididos por todos e 38 esperando
+  outra leitura, são as 4 divergências abertas. A diferença zero não esconde nada, nem a que não
+  conta item: 60 decididos e 62 itens medidos ficam a 2, mas os decididos incluem itens de uma
+  pessoa só. Entre duas medições da mesma campanha valem a
+  [0093](../decisoes/0093-medicoes-seguidas-podem-devolver-contagem.md) e, na final, a
+  [0096](../decisoes/0096-medicao-final-da-campanha-encerrada.md). O item esvaziado entra na conta:
+  sai do total, que é um número de cada momento, e a medição que já o contava segue contando. De 281
+  itens para 261, com 260 decididos, os decididos se escondem com limite 10. Telas de mesmas
+  contagens são pesadas em toda ordem em que podem ter saído, porque a medição não guarda qual saiu
+  antes. O que ainda sobra está na
   [0098](../decisoes/0098-item-esvaziado-e-proporcao-no-andamento.md) e na
   [0106](../decisoes/0106-esvaziados-fora-do-parecer-e-do-andamento.md).
 - A tela que publica por último esconde o seu número. O andamento escolhe o que mostra quando
   publica, contra a sua publicação anterior, as duas últimas medições que a concordância mostra e os
   dois últimos pareceres, e guarda a escolha com as contagens até publicar de novo. Procura manter
-  os decididos e os que têm mais de uma leitura; esconde antes os que esperam outra.
+  os decididos e os que têm mais de uma leitura; esconde antes os que esperam outra. Se nenhuma
+  escolha com o total serve, tenta as mesmas sem ele. Exemplo, com limite 5: de 100 itens, 60
+  medidos e 37 de uma leitura só deixam 3 sem leitura. O andamento esconde o total e esses 3, e
+  mostra os 97 decididos e os 60 com mais de uma leitura.
 - A tabela diz quais contagens do andamento se comparam com N, os itens medidos que a concordância
   mostra. "Sozinha" é a diferença direta entre as duas; "na soma", só com outras contagens.
 
@@ -68,7 +73,7 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
 | Decididos por todos | Sozinha, com todos os itens lidos por duas pessoas; senão, na soma | As divergências abertas, e também que as poucas que a concordância mostra seguem todas abertas |
 | Esperando outra leitura | Na soma, com "De uma leitura só" | As divergências abertas |
 | Com mais de uma leitura | Sozinha | Os itens que alguém não decidiu e os repetidos |
-| Total da campanha | Na soma, com "De uma leitura só" | Os itens sem leitura |
+| Total da campanha | Sozinha, sem nenhum de uma leitura só; senão, na soma | Os itens fora da medição: sem leitura, não decididos, repetidos ou esvaziados |
 
 - A concordância são quatro visões da última medição de uma campanha (`/concordancia` abre a mais
   recente, `/concordancia/{id}` a pedida): o resumo, onde diverge (`?ver=onde`), por pessoa
@@ -129,11 +134,13 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   esvaziamento ou a medição, ele aparece como desatualizado, sem número, até ser emitido outro.
 - Emitir o parecer publica antes o andamento, que já conta com as respostas que ele vai dar; o
   parecer sai por último e esconde o que ainda devolver poucos itens. Some primeiro o total do
-  conjunto com as divergências resolvidas, depois os excluídos por motivo e por fim o que falta ler
-  e as divergências abertas. A resposta "sim" ou "não" nunca some, nem o zero que ela diz. Por isso
-  resta um caso, aceito na [0094](../decisoes/0094-resposta-do-parecer-pode-devolver-contagem.md): o
-  "sim" ainda pode devolver poucos itens a quem guarda o que as outras telas mostraram antes dele.
-  A [0096](../decisoes/0096-medicao-final-da-campanha-encerrada.md) aceita outros, raros, das três
+  conjunto com as divergências resolvidas, também quando devolveriam poucos itens com o total da
+  campanha e a concordância ([0109](../decisoes/0109-total-da-campanha-na-regra-das-telas.md));
+  depois, os excluídos por motivo; e por fim o que falta ler e as divergências abertas. A resposta
+  "sim" ou "não" nunca some, nem o zero que ela diz. Por isso resta um caso, aceito na
+  [0094](../decisoes/0094-resposta-do-parecer-pode-devolver-contagem.md): o "sim" ainda pode
+  devolver poucos itens a quem guarda o que as outras telas mostraram antes dele. A
+  [0096](../decisoes/0096-medicao-final-da-campanha-encerrada.md) aceita outros, raros, das três
   telas somadas.
 - As contagens do parecer se comparam com as dos pareceres anteriores da campanha e com as do
   andamento. A de excluídos leva a de itens, porque as duas somam a campanha. A

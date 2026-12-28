@@ -5,10 +5,10 @@ namespace Core.Ingestion.Contracts.Measuring;
 /// <param name="Measured">The counts of the measurement; none of the other two.</param>
 public sealed record CampaignScreen(ToldCampaign At, MeasuredCounts? Measured = null)
 {
-    /// <summary>Each count told, with the items it counts, and whether it is of the agreement alone, or the total of the campaign: those among themselves are weighed when a measurement is kept.</summary>
-    internal IEnumerable<(Func<ItemStanding, bool> Counts, long Told, bool Weighed)> Numbers() => Measured is { } measured ? Of(measured) : OfTheCampaign();
+    /// <summary>Each count told, with the items it counts.</summary>
+    internal IEnumerable<(Func<ItemStanding, bool> Counts, long Told)> Numbers() => Measured is { } measured ? Of(measured) : OfTheCampaign();
 
-    private static IEnumerable<(Func<ItemStanding, bool> Counts, long Told, bool Weighed)> Of(MeasuredCounts measured)
+    private static IEnumerable<(Func<ItemStanding, bool> Counts, long Told)> Of(MeasuredCounts measured)
     {
         bool IsMeasured(ItemStanding item) => item.IsTwice && (measured.EveryReplicated || !item.Repeated);
         (Func<ItemStanding, bool> Counts, long? Told)[] all =
@@ -19,10 +19,10 @@ public sealed record CampaignScreen(ToldCampaign At, MeasuredCounts? Measured = 
             (item => IsMeasured(item) && item.Undecided, measured.Undecided),
             (item => item.IsTwice && !IsMeasured(item), measured.Replicated),
         ];
-        return all.Where(number => number.Told is not null).Select(number => (number.Counts, number.Told!.Value, true));
+        return all.Where(number => number.Told is not null).Select(number => (number.Counts, number.Told!.Value));
     }
 
-    private IEnumerable<(Func<ItemStanding, bool> Counts, long Told, bool Weighed)> OfTheCampaign()
+    private IEnumerable<(Func<ItemStanding, bool> Counts, long Told)> OfTheCampaign()
     {
         (Func<ItemStanding, bool> Counts, long Told, CampaignNumbers Number)[] all =
         [
@@ -37,6 +37,6 @@ public sealed record CampaignScreen(ToldCampaign At, MeasuredCounts? Measured = 
             (item => !item.IsLeftOut, At.Items - At.LeftOut, CampaignNumbers.Kept),
             (item => item.IsLeftOut, At.LeftOut, CampaignNumbers.LeftOut),
         ];
-        return all.Where(number => At.Told.HasFlag(number.Number)).Select(number => ((Func<ItemStanding, bool>)(item => !item.Emptied && number.Counts(item)), number.Told, number.Number is CampaignNumbers.Items));
+        return all.Where(number => At.Told.HasFlag(number.Number)).Select(number => ((Func<ItemStanding, bool>)(item => !item.Emptied && number.Counts(item)), number.Told));
     }
 }

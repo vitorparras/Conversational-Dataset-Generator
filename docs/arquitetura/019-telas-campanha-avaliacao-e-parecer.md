@@ -19,25 +19,24 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
 ## Observações
 
 - A M1 tem duas telas: o andamento nasce na fase 6 e a concordância, na 8 (requisitos 013 e 016).
-- O andamento mostra itens por condição, do domínio ou de um lote (`?lote=N`), e lotes por estado,
-  só do domínio. No domínio, mostra também a campanha aberta, ou a última encerrada: os itens
-  decididos por todos, os que esperam outra leitura e os que têm mais de uma, com o total e a
-  porcentagem dele. A proporção declarada na abertura não aparece: com ela, a conta diria quantos
-  itens da dupla ninguém leu ([0098](../decisoes/0098-item-esvaziado-e-proporcao-no-andamento.md)).
-  Sem campanha, diz que não há.
-- Os números do andamento são os últimos publicados, com a data, pela
-  [0088](../decisoes/0088-contagem-escondida-entre-leituras.md). As partes de cada lote são
-  os itens com texto, os esvaziados e os com pedido de reversão; o domínio soma o que os lotes
-  publicaram. As partes da campanha são os decididos, os que esperam outra leitura, o resto do
-  total, os que têm mais de uma leitura, o resto do total e o próprio total, que perde o item
-  esvaziado. Os lotes por estado não apontam item e não entram na regra.
-- A linha de status diz de quando é cada número. Cada lote publica por si, e por isso os itens por
-  condição mostram o dia mais antigo e o mais recente entre os lotes; a campanha mostra o seu dia
-  quando é outro.
-- Como o total de um lote e o da campanha aparecem em outras telas, a parte escondida leva junto a
-  menor seguinte, com todas as iguais a ela, até a soma das escondidas não dizer nenhuma. O aviso
-  no lugar delas é o mesmo, "Escondido para não revelar poucos itens": outro aviso diria qual delas
-  é a pequena, e a soma a devolveria.
+- O andamento mostra, do domínio, os lotes por estado e a campanha aberta, ou a última encerrada: os
+  itens decididos por todos, os que esperam outra leitura e os que têm mais de uma, com o total e a
+  porcentagem dele. Não mostra itens por condição, do domínio nem de um lote, porque somados às
+  outras telas devolviam poucos itens
+  ([0106](../decisoes/0106-esvaziados-fora-do-parecer-e-do-andamento.md)); a condição de cada item
+  fica no acervo, que é da Curadoria ([016](016-telas-ingestao-e-acervo.md)). A proporção declarada
+  na abertura não aparece: com ela, a conta diria quantos itens da dupla ninguém leu
+  ([0098](../decisoes/0098-item-esvaziado-e-proporcao-no-andamento.md)). Sem campanha, diz que não
+  há.
+- Os números da campanha no andamento são os últimos publicados, com a data na linha de status, pela
+  [0088](../decisoes/0088-contagem-escondida-entre-leituras.md). As partes dela são os decididos, os
+  que esperam outra leitura, o resto do total, os que têm mais de uma leitura, o resto do total e o
+  próprio total, que perde o item esvaziado. Os lotes por estado não apontam item e não entram na
+  regra.
+- Como o total da campanha aparece em outras telas, a parte escondida leva junto a menor seguinte,
+  com todas as iguais a ela, até a soma das escondidas não dizer nenhuma. O aviso no lugar delas é o
+  mesmo, "Escondido para não revelar poucos itens": outro aviso diria qual delas é a pequena, e a
+  soma a devolveria.
 - Entre o andamento, a concordância e o parecer vale uma regra só: nenhuma soma ou diferença dos
   números das telas, no mesmo momento ou entre duas publicações, devolve quantos itens tem um grupo
   de um até o limite do recorte pequeno menos um. Exemplo, com limite 5: 62 itens com mais de uma

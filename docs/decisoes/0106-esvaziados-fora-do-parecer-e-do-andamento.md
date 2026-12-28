@@ -1,4 +1,4 @@
-# 0106 — O número de itens esvaziados sai do parecer e do andamento
+# 0106 — O número de itens esvaziados sai do parecer e, na #1629, do andamento
 
 > Decisão vigente. 2026-12-27. Substitui a 0098 só na frequência e no que ainda sobra com o item
 > esvaziado, e a 0092 só no número de esvaziados do parecer.
@@ -14,18 +14,18 @@ também não o somavam. Somado às outras telas, ele devolvia poucos itens, com 
 - o andamento diz 99 itens e depois 94, e o parecer, 7 esvaziados: 94 + 7 - 99 = 2 já estavam
   esvaziados antes do primeiro andamento.
 
-A tabela "Itens por condição" do andamento, por domínio e por lote, devolvia o mesmo, já sem esse
-número no parecer. Numa campanha que cobre um lote inteiro, o andamento dizia 68 itens com texto no
-lote e, depois, 65 itens na campanha; 3 foram esvaziados nesse meio-tempo.
+A tabela "Itens por condição" do andamento, por domínio e por lote, devolve o mesmo, já sem esse
+número no parecer: o andamento diz 60 itens com texto no lote, e a concordância, 58 medidos; 2 itens
+ficaram fora da medição.
 
 ## Decisão
 
 **Não diga no parecer quantos itens foram esvaziados, a nenhuma das duas funções, nem os conte na
 soma dos excluídos por motivo.** A página da campanha, que é só da Curadoria, segue dizendo.
 
-**Tire do andamento a tabela "Itens por condição", do domínio e de cada lote.** O que cada lote já
-tinha publicado fica guardado no banco, e nenhuma tela o lê. A Curadoria segue vendo a condição de
-cada item no acervo.
+**Tire do andamento a tabela "Itens por condição", do domínio e de cada lote.** Essa mudança vem na
+#1629; até lá, o que a tabela devolve é um limite conhecido, com a frequência medida abaixo. A
+Curadoria segue vendo a condição de cada item no acervo.
 
 ## O que foi medido
 
@@ -60,12 +60,7 @@ Por limite 2, 3, 5 e 10, a tabela toda devolve em 46, 43, 49 e 41 com o lote, e 
 com o domínio. O grupo tem de 1 a 9 itens, e em 39 dos 227 casos há item vivo nele. "Com texto"
 devolve sozinho porque cada lote publica por si, em outro momento que o total da campanha. **Não foi
 medido:** lotes publicados em momentos diferentes, pedido de reversão e campanha que cobre um lote e
-mais itens de fora. Os lotes por estado, que o andamento segue dizendo, também não entraram:
-contam lotes, e só diriam quantos itens há se cada lote tivesse um item.
-
-**O que estes números não contam:** o grupo que o total da campanha e a concordância já devolvem
-entre si, com ou sem a tabela. Com 60 itens no andamento e 58 medidos, nenhum de uma leitura só, são
-os 2 que ninguém leu. Isso já existia e fica para a #1636.
+mais itens de fora.
 
 **Por que um número volta a aparecer quando a regra passa a esconder mais.** A regra tenta as
 combinações de números numa ordem fixa e mostra a primeira que não devolve grupo pequeno. Pesar o
@@ -92,7 +87,8 @@ item esvaziado recusa combinações que antes passavam. Em 11.250 casos com esva
 **Piora:** quem lê o parecer não sabe quantos itens saíram por esvaziamento; a Curadoria ainda vê na
 página da campanha, e a Avaliação não. O parecer guardado mantém a contagem, e só a tela deixa de
 dizê-la. Os outros motivos seguem como estavam, e o que some com eles não depende mais dos
-esvaziados. A Avaliação deixa de ver também os itens com texto e os com pedido de reversão.
+esvaziados. Com a #1629, a Avaliação deixa de ver também os itens com texto e os com pedido de
+reversão.
 
 ## O que reabre esta decisão
 

@@ -13,7 +13,7 @@ internal static class ReleaseObstacles
     internal const string Server = "Administração técnica";
 
     /// <summary>What can be done about the opinion of a campaign that is no longer the last, which no opinion is given on anymore.</summary>
-    internal const string Superseded = "Já há uma campanha mais nova, e só a última recebe parecer: esta não sairá mais. Encerre a mais nova, peça o parecer dela e exporte-a.";
+    internal const string Superseded = "Já há uma campanha mais nova, e só a última recebe parecer: esta não sairá mais. Quando a mais nova estiver encerrada, peça o parecer dela e exporte-a.";
 
     internal static ReleaseObstacle Of(ExportRefusal refusal, ReleaseView view) => refusal.Kind switch
     {

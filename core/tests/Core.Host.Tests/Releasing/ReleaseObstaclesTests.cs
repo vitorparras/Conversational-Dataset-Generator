@@ -33,6 +33,8 @@ public sealed class ReleaseObstaclesTests
     [InlineData(ExportRefusalKind.WithoutOpinion, false, false)]
     [InlineData(ExportRefusalKind.NotReady, false, false)]
     [InlineData(ExportRefusalKind.ConditionNotCovered, true, false)]
+    [InlineData(ExportRefusalKind.ForeignLabel, true, false)]
+    [InlineData(ExportRefusalKind.MixedVersions, true, false)]
     public void RequestIsMendedOnlyByWhatDoesNotAskForAnother(ExportRefusalKind kind, bool isLast, bool isMended)
     {
         var last = ReleaseCase.View(ReleaseCase.Standing);

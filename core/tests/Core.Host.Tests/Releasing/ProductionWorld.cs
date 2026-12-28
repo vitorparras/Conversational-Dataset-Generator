@@ -16,6 +16,8 @@ namespace Core.Host.Tests.Releasing;
 /// <summary>A request approved by a second person who curates, sent to be produced by who asked for it, and what makes its production, with a destination of the seal that is invented.</summary>
 internal sealed class ProductionWorld : IAsyncDisposable
 {
+    private static readonly Guid Installation = new("11111111-1111-4111-8111-111111111111");
+
     private const string States =
         "SELECT coalesce(string_agg(state || coalesce(':' || stopped_at, '') || CASE WHEN content_digest IS NULL THEN '' ELSE ':made' END, ',' ORDER BY id), 'none') FROM content.export_run";
 
@@ -96,7 +98,7 @@ internal sealed class ProductionWorld : IAsyncDisposable
     /// <summary>Seals the chain as it stands, by the author given.</summary>
     internal async Task SealAsync(CustodyAuthor author)
     {
-        var sealer = new ChainSealer(Release.Inner.Submissions.DataSource, TimeProvider.System);
+        var sealer = Sealer();
         Assert.Equal(CustodyOutcome.Appended, (await sealer.RecordAsync(await sealer.MakeAsync(Token), author, Token)).Recorded.Outcome);
     }
 
@@ -124,9 +126,12 @@ internal sealed class ProductionWorld : IAsyncDisposable
         await Release.DisposeAsync();
     }
 
+    private ChainSealer Sealer() =>
+        new(Release.Inner.Submissions.DataSource, TimeProvider.System) { Identity = new SealIdentity(Installation, Release.Key, CompositionRoot.DerivationOf) };
+
     private SealSteps Steps()
     {
-        var sealer = new ChainSealer(Release.Inner.Submissions.DataSource, TimeProvider.System);
+        var sealer = Sealer();
         return new SealSteps(sealer.MakeAsync, SendAsync, (seal, token) => sealer.RecordAsync(seal, CustodyAuthor.System, token), _ => Task.FromResult<DateTimeOffset?>(null));
 
         Task<SealDeliveryResult> SendAsync(string text, CancellationToken cancellationToken)

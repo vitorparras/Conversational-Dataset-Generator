@@ -136,6 +136,20 @@ public sealed class ReleaseProductionTests
     }
 
     [DatabaseFact]
+    public async Task ReportOpenedAfterTheApprovalStopsAtTheReports()
+    {
+        await using var world = await ProductionWorld.SentAsync();
+        await world.Release.Inner.Submissions.Database.ExecuteAsSuperuserAsync(
+            "ALTER TABLE content.personal_data_report DISABLE TRIGGER ALL; INSERT INTO content.personal_data_report (domain_id, item_id, span_start, span_end, span_unit, clearance, motive, reported_by) "
+            + $"SELECT domain_id, item_id, 0, 3, 'code-point', id, 'name', {world.Release.Inner.Curator} FROM content.item_cleared WHERE item_id = (SELECT min(item_id) FROM content.campaign_item)");
+
+        var made = await world.MakeAsync();
+
+        Assert.Equal((true, "blocked:5"), (made, await world.StatesAsync()));
+        Assert.Contains(";conferencia=5;", await world.Release.Inner.ScalarAsync("SELECT reference FROM public.custody_event WHERE step = 'export_blocked'"), StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
     public async Task ItemEmptiedDuringTheProductionIsNotDelivered()
     {
         await using var world = await ProductionWorld.ApprovedAsync();
@@ -164,20 +178,66 @@ public sealed class ReleaseProductionTests
         Assert.Equal(("queued", true, "ready:made", 2), (interrupted, made, await world.StatesAsync(), world.Sent.Count));
     }
 
-    [DatabaseFact]
-    public async Task KeyThatIsNotReadLeavesTheProductionToBeMadeAgain()
+    [DatabaseTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task KeyThatIsNotReadLeavesTheProductionToBeMadeAgain(bool isManual)
     {
         await using var world = await ProductionWorld.SentAsync();
+        await world.SealAsync(CustodyAuthor.Person(world.Release.Inner.Curator));
         var progress = new ReleaseProgress();
         world.Release.Key.IsLost = true;
 
-        var kept = await world.MakeAsync(progress: progress);
+        var kept = await world.MakeAsync(isManual, progress);
         var (state, note) = (await world.StatesAsync(), await world.NoteAsync(progress));
         world.Release.Key.IsLost = false;
-        var made = await world.MakeAsync(progress: progress);
+        var made = await world.MakeAsync(isManual, progress);
 
         Assert.Equal((false, "queued", true), (kept, state, note!.IsPutOff));
         Assert.Equal((true, "ready:made"), (made, await world.StatesAsync()));
+    }
+
+    [DatabaseFact]
+    public async Task TextWhoseLabelIsNotLoadedLeavesTheProductionToBeMadeAgain()
+    {
+        await using var world = await ProductionWorld.SentAsync();
+        var progress = new ReleaseProgress();
+        world.Release.Key.Unloaded = "texto-bruto/1/v1";
+
+        var kept = await world.MakeAsync(progress: progress);
+        var (state, note) = (await world.StatesAsync(), await world.NoteAsync(progress));
+        world.Release.Key.Unloaded = null;
+        var made = await world.MakeAsync(progress: progress);
+
+        Assert.Equal((false, "queued", ExportRunCheck.Residue, true), (kept, state, note!.At, note.IsPutOff));
+        Assert.Equal((true, "ready:made"), (made, await world.StatesAsync()));
+    }
+
+    [DatabaseTheory]
+    [InlineData("seal_recorded", "40001")]
+    [InlineData("seal_recorded", "57P01")]
+    [InlineData("pseudonymized_text_read", "40P01")]
+    [InlineData("pseudonymized_text_read", "57014")]
+    [InlineData("export_produced", "40P01")]
+    [InlineData("export_produced", "57014")]
+    [InlineData("export_produced", "57P01")]
+    public async Task FailureOfTheDatabaseAtAnEventLeavesTheProductionToBeMadeAgain(string step, string sqlState)
+    {
+        await using var world = await ProductionWorld.SentAsync();
+        var progress = new ReleaseProgress();
+        await world.Release.Inner.Submissions.Database.ExecuteAsSuperuserAsync(
+            "CREATE FUNCTION public.a_zqx_fails() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+            + $"BEGIN RAISE EXCEPTION 'zqx' USING ERRCODE = '{sqlState}'; END $f$; "
+            + $"CREATE TRIGGER a_zqx_fails BEFORE INSERT ON public.custody_event FOR EACH ROW WHEN (NEW.step = '{step}') EXECUTE FUNCTION public.a_zqx_fails()");
+
+        _ = await Record.ExceptionAsync(() => world.MakeAsync(progress: progress));
+        var (state, note) = (await world.StatesAsync(), await world.NoteAsync(progress));
+        await world.Release.Inner.Submissions.Database.ExecuteAsSuperuserAsync("DROP TRIGGER a_zqx_fails ON public.custody_event");
+        var made = await world.MakeAsync(progress: progress);
+
+        Assert.Equal(("queued", true), (state, note!.IsPutOff));
+        Assert.Equal((true, "ready:made"), (made, await world.StatesAsync()));
+        Assert.All(world.Log.Lines, line => Assert.DoesNotContain("zqx", line, StringComparison.Ordinal));
     }
 
     [DatabaseFact]
@@ -193,16 +253,18 @@ public sealed class ReleaseProductionTests
         Assert.True((await world.NoteAsync(progress))!.IsPutOff);
     }
 
-    [DatabaseFact]
-    public async Task FailureOfTheSetItselfEndsTheProductionAtTheCheckBeingMade()
+    [DatabaseTheory]
+    [InlineData(false, ExportRunCheck.Residue, "blocked:10")]
+    [InlineData(true, ExportRunCheck.Chain, "blocked:3")]
+    public async Task FailureOfTheSetItselfEndsTheProductionAtTheCheckBeingMade(bool isManual, ExportRunCheck check, string state)
     {
         await using var world = await ProductionWorld.ApprovedAsync();
         var progress = new ReleaseProgress();
-        world.WhenAt(ExportRunCheck.Residue, progress, await world.SendAgainAsync(), () => throw new InvalidOperationException("zqx"));
+        world.WhenAt(check, progress, await world.SendAgainAsync(), () => throw new InvalidOperationException("zqx"));
 
-        var made = await world.MakeAsync(progress: progress);
+        var made = await world.MakeAsync(isManual, progress);
 
-        Assert.Equal((true, "blocked:10"), (made, await world.StatesAsync()));
+        Assert.Equal((true, state), (made, await world.StatesAsync()));
         Assert.Contains(world.Log.Lines, line => line.EndsWith("falha InvalidOperationException", StringComparison.Ordinal));
         Assert.All(world.Log.Lines, line => Assert.DoesNotContain("zqx", line, StringComparison.Ordinal));
     }

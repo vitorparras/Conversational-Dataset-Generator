@@ -13,7 +13,7 @@ internal static partial class ReleaseProductionLogMessages
     [LoggerMessage(
         EventId = 397,
         Level = LogLevel.Error,
-        Message = "Produção da exportação: a produção {RunId} do domínio {DomainId} espera, porque a cadeia não confere ou não gravou, ou a chave mestra não foi lida; nova tentativa mais tarde, cada uma após espera maior")]
+        Message = "Produção da exportação: a produção {RunId} do domínio {DomainId} espera, porque a cadeia não confere ou não gravou, o selo não pôde ser feito ou registrado, ou a chave mestra ou um rótulo dela não foi lido; nova tentativa mais tarde, cada uma após espera maior")]
     internal static partial void ReleaseProductionPutOff(this ILogger logger, long runId, int domainId);
 
     [LoggerMessage(

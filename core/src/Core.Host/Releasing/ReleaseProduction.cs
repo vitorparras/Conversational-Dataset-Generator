@@ -48,7 +48,7 @@ internal sealed class ReleaseProduction
         var ended = await TryMakeAsync(domainId, run, cancellationToken).ConfigureAwait(false);
         if (ended is not { Outcome: not ExportRunOutcome.NotRecorded })
         {
-            progress.Tell(run, (progress.Of(run.Request, run.Id) ?? new ReleaseProgressNote(ExportRunCheck.Chain)) with { IsPutOff = true });
+            PutOff(run);
             logger.ReleaseProductionPutOff(run.Id, domainId);
             return false;
         }
@@ -57,6 +57,8 @@ internal sealed class ReleaseProduction
         return true;
     }
 
+    private void PutOff(OpenExportRun run) => progress.Tell(run, (progress.Of(run.Request, run.Id) ?? new ReleaseProgressNote(ExportRunCheck.Chain)) with { IsPutOff = true });
+
     // Tried again for ever, a failure of the set itself would keep the production, and every one after it, with no end.
     private async Task<ExportRunResult?> TryMakeAsync(int domainId, OpenExportRun run, CancellationToken cancellationToken)
     {
@@ -64,10 +66,18 @@ internal sealed class ReleaseProduction
         {
             return await MakeAsync(domainId, run, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception failure) when (ServingFailure.CanReport(failure) && !ReleaseCheckService.MayPass(failure) && progress.Of(run.Request, run.Id) is { At: > ExportRunCheck.Chain })
+        catch (Exception failure) when (ServingFailure.CanReport(failure))
         {
+            if (ReleaseCheckService.MayPass(failure))
+            {
+                PutOff(run);
+                throw;
+            }
+
+            // Nothing is closed by the chain: before the first check answers, what fails is the reading of the request.
+            var at = progress.Of(run.Request, run.Id) is { At: > ExportRunCheck.Chain and var reached } ? reached : ExportRunCheck.Request;
             loggers.CreateLogger<ReleaseProduction>().ReleaseProductionFailed(run.Id, domainId, failure.GetType().Name);
-            return await StopAsync(domainId, run, new ReleaseProgressNote(progress.Of(run.Request, run.Id)!.At), cancellationToken).ConfigureAwait(false);
+            return await StopAsync(domainId, run, new ReleaseProgressNote(at), cancellationToken).ConfigureAwait(false);
         }
     }
 
@@ -76,7 +86,12 @@ internal sealed class ReleaseProduction
     {
         var asked = await ExportListing.RequestAsync(source, ContentActor.Of(SystemWork.Assignment), domainId, run.Request, cancellationToken).ConfigureAwait(false)
             ?? throw new InvalidOperationException("A production of a request that is not there.");
-        var isUnsealed = await seals.SendNowAsync(cancellationToken).ConfigureAwait(false) is false;
+        var sending = await seals.SendNowAsync(cancellationToken).ConfigureAwait(false);
+        if (sending == SealSending.Interrupted)
+        {
+            return null;
+        }
+
         var view = await selections.OfAsync(domainId, asked, cancellationToken).ConfigureAwait(false);
         switch (await runs.CheckAsync(domainId, run.Id, view?.Selection.Digest ?? Undecided, cancellationToken).ConfigureAwait(false))
         {
@@ -84,7 +99,7 @@ internal sealed class ReleaseProduction
                 return closed;
             case { StoppedAt: ExportRunCheck.Chain }:
                 return null;
-            case var _ when isUnsealed:
+            case var _ when sending == SealSending.NotDelivered:
                 return await StopAsync(domainId, run, new ReleaseProgressNote(ExportRunCheck.Seal) { IsUnsealed = true }, cancellationToken).ConfigureAwait(false);
             case { StoppedAt: { } stop }:
                 return await StopAsync(domainId, run, new ReleaseProgressNote(stop) { View = view }, cancellationToken).ConfigureAwait(false);
@@ -104,7 +119,7 @@ internal sealed class ReleaseProduction
         progress.Tell(run, new ReleaseProgressNote(ExportRunCheck.Residue));
         var request = new ExportRequest(asked.Condition, asked.LeavesOut);
         var gathered = await selections.GatherAsync(new ReleaseAsk(domainId, asked.Campaign, request, view.Selection), cancellationToken).ConfigureAwait(false);
-        if (gathered.Reason == ContentReadOutcome.NotRecorded)
+        if (gathered.Reason is ContentReadOutcome.NotRecorded or ContentReadOutcome.LabelMissing)
         {
             return null;
         }

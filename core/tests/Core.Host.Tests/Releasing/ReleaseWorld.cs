@@ -224,6 +224,9 @@ internal sealed class ReleaseWorld : IAsyncDisposable
         /// <summary>Whether the key cannot be read from now on.</summary>
         internal bool IsLost { get; set; }
 
+        /// <summary>The label that is not loaded; none when every one is.</summary>
+        internal string? Unloaded { get; set; }
+
         /// <summary>What happens, once, just before the key is read again.</summary>
         internal Func<Task>? BeforeNextReading { get; set; }
 
@@ -238,7 +241,7 @@ internal sealed class ReleaseWorld : IAsyncDisposable
             }
 
             var epochs = CustodyEpochs.Of(new Dictionary<int, byte[]> { [1] = CustodyFiles.SyntheticEpoch(1) });
-            return MasterKeyReading.FromBytes(SubmissionWorld.KeyBytes(), DerivationLabels.Of(Labels), epochs, Origin);
+            return MasterKeyReading.FromBytes(SubmissionWorld.KeyBytes(), DerivationLabels.Of([.. Labels.Where(label => label != Unloaded)]), epochs, Origin);
         }
     }
 }

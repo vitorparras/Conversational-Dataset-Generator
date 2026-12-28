@@ -65,8 +65,8 @@ internal sealed class SealSendingService : BackgroundService
         }
     }
 
-    /// <summary>Sends the seal of the tip now, and says whether it arrived and was recorded; none when the installation has a person keep it, and nothing is sent.</summary>
-    internal async Task<bool?> SendNowAsync(CancellationToken cancellationToken) => steps is null ? null : await SendOnceAsync(steps, cancellationToken).ConfigureAwait(false);
+    /// <summary>Sends the seal of the tip now, and says how it ended; none when the installation has a person keep it, and nothing is sent.</summary>
+    internal async Task<SealSending?> SendNowAsync(CancellationToken cancellationToken) => steps is null ? null : await SendOnceAsync(steps, cancellationToken).ConfigureAwait(false);
 
     private static SealDelivery? DeliveryOf(IServiceProvider host) =>
         host.GetRequiredService<SealDeclaration>() is { Situation: not SealSituation.Manual, Destination: { } destination } ? SealDelivery.To(destination) : null;
@@ -98,7 +98,7 @@ internal sealed class SealSendingService : BackgroundService
         }
     }
 
-    private async Task<bool> SendOnceAsync(SealSteps toSend, CancellationToken cancellationToken)
+    private async Task<SealSending> SendOnceAsync(SealSteps toSend, CancellationToken cancellationToken)
     {
         var logger = loggers.CreateLogger<SealSendingService>();
         try
@@ -111,26 +111,24 @@ internal sealed class SealSendingService : BackgroundService
             }
 
             logger.SealNotDelivered(sent.Failure, sent.Status, made.Events);
+            return SealSending.NotDelivered;
         }
         catch (Exception failure) when (ServingFailure.CanReport(failure) && !cancellationToken.IsCancellationRequested)
         {
             logger.SealSendingFailed(failure.GetType().Name);
+            return SealSending.Interrupted;
         }
-
-        return false;
     }
 
-    private static bool Report(ILogger logger, ChainSeal made, SealRecording recording)
+    private static SealSending Report(ILogger logger, ChainSeal made, SealRecording recording)
     {
         if (recording.Seal is null)
         {
             logger.SealSentButNotRecorded(made.Events, recording.Recorded.Outcome);
-        }
-        else
-        {
-            logger.SealSentAndRecorded(made.Events, recording.Recorded.Sequence);
+            return SealSending.Interrupted;
         }
 
-        return recording.Seal is not null;
+        logger.SealSentAndRecorded(made.Events, recording.Recorded.Sequence);
+        return SealSending.Recorded;
     }
 }

@@ -78,7 +78,8 @@ O servidor faz uma produção por vez em cada domínio, a mais antiga primeiro, 
 custódia, selo, pedido aprovado e com o mesmo conjunto, parecer, relatos e textos retidos, rótulos,
 condição de uso, limites, deslocamento das datas, auditoria de resíduo em todos os arquivos e etapas
 sem caso no conjunto sintético. Ela para na primeira que reprova, e a linha e o evento da cadeia
-dizem qual foi. Produção repetida confere tudo de novo.
+dizem qual foi. A etapa sem caso já é conhecida antes de os arquivos serem montados: se ela falta, a
+produção para ali, sem passar pela auditoria. Produção repetida confere tudo de novo.
 
 O selo é enviado na hora, antes das conferências. Se o envio falha, nada é produzido, mesmo que
 exista um selo anterior aceito. Na situação `Manual` nada é enviado: vale o selo que uma pessoa
@@ -88,11 +89,14 @@ Depois da auditoria a seleção é refeita, e mais uma vez na mesma transação 
 item esvaziado enquanto os arquivos eram montados, ou no instante do fechamento, muda o conjunto, e
 a produção para no pedido. Fica guardado só o resumo do conteúdo, nunca o arquivo.
 
-Cadeia que não confere, chave mestra não lida e falha do banco podem passar: a produção segue aberta
-e é refeita do começo, com espera que dobra a cada tentativa, até uma hora. Servidor que reinicia
-também refaz do começo. O detalhe da parada (itens achados, quantos registros ficaram sem conferir)
-fica só na memória do processo. O serviço que reconhece nomes não é consultado na produção: conta-se
-em quantos textos os nomes não foram procurados, e isso não vale como conferido.
+Falha do sistema não é reprovação. Cadeia que não confere, chave mestra não lida, rótulo da chave de
+um texto não carregado, selo que não pôde ser feito ou registrado e falha do banco, também ao gravar
+o evento, podem passar: a produção segue aberta e é refeita do começo, com espera que dobra a cada
+tentativa, até uma hora. No selo, ela só para quando o destino não o recebe ou quando falta um selo
+aceito depois da aprovação. Servidor que reinicia também refaz do começo. O detalhe da parada (itens
+achados, quantos registros ficaram sem conferir) fica só na memória do processo. O serviço que
+reconhece nomes não é consultado na produção: conta-se em quantos textos os nomes não foram
+procurados, e isso não vale como conferido.
 
 ## Nenhum texto bruto sai
 

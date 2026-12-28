@@ -1,5 +1,5 @@
 using Core.Export;
-using Core.Export.Auditing;
+using Core.Export.Writing;
 using Core.Host.Releasing;
 using Core.Persistence.Content.Exporting;
 
@@ -41,7 +41,18 @@ public sealed class ReleaseProductionChecksTests
     }
 
     [Fact]
-    public void UncheckedRecordProducesNothing() => Assert.True(new ResidueReport([], [new UncheckedRecord("zqx.jsonl", 1)], 0).Blocks);
+    public void RecordWhoseNamesAreNotKnownProducesNothing()
+    {
+        var files = DatasetWriter.Of(ReleaseContentTests.InParts("TEXTO_1"));
+        var known = new Dictionary<string, IReadOnlyCollection<string>> { ["ZQX1"] = [], ["ZQX2"] = [] };
+
+        var (whole, partial) = (ReleaseAudit.Of(files, known), ReleaseAudit.Of(files, known.Where(one => one.Key == "ZQX1").ToDictionary()));
+
+        Assert.Equal((false, 0), (whole.Blocks, whole.Unchecked.Count));
+        Assert.True(partial.Blocks);
+        Assert.Empty(partial.Findings);
+        Assert.NotEmpty(partial.Unchecked);
+    }
 
     [Fact]
     public void WhatIsToldOfAProductionIsNotToldOfTheNextOne()

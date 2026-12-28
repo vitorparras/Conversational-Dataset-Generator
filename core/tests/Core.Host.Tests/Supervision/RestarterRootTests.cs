@@ -2,7 +2,6 @@ using Core.Host.Supervision;
 using Core.Platform.Configuration;
 using Core.Platform.Configuration.Sources;
 using Core.Platform.Startup;
-using Core.Tests.Support.Annotation;
 using Core.Tests.Support.Harness;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -21,12 +20,7 @@ public sealed class RestarterRootTests
             HostConfiguration.Schema(migrating: false, comparing: false),
             new StrictArgumentsSource(
                 [
-                    "--Recognizer:Kind=fake", "--Installation:Kind=demonstracao", $"--Taxonomy:Folder={TaxonomyFiles.Folder}",
-                    HostInstallation.ResetLinkLifetimeArgument, HostInstallation.ResetLinkAddressArgument, HostInstallation.WorkFactorArgument,
-                    .. HostInstallation.SessionArguments, .. HostInstallation.GrantLimitsArguments, HostInstallation.DraftLifetimeArgument,
-                    HostInstallation.IngestionConditionsArgument, HostInstallation.SmallSliceLimitsArgument, HostInstallation.VerificationIntervalArgument,
-                    HostInstallation.SealArgument, HostInstallation.InstallationIdArgument, .. HostInstallation.TlsArguments,
-                    HostInstallation.ServerLogArgument, HostInstallation.CompareIntervalArgument, .. HostInstallation.MasterKeyArguments,
+                    .. new HostInstallation(string.Empty, string.Empty, ["--Recognizer:Kind=fake"]) { ProvidesLanguageService = false }.LaunchArguments,
                     "--Database:Host=127.0.0.1:1", "--Database:Name=zqx", "--Database:Username=zqx_app", "--Database:Password=" + SyntheticPassword.New(),
                 ]));
         Assert.Empty(loaded.Problems);

@@ -6,25 +6,10 @@
     <tbody role="rowgroup">
         @foreach (var check in Enum.GetValues<ExportRunCheck>())
         {
+            var (tone, told) = ResultOf(check);
             <tr role="row">
                 <th data-header="@Columns[0]" scope="row" role="rowheader" class="data-table__plain">@NameOf(check)</th>
-                <td data-header="@Columns[1]" role="cell">
-                    @switch (At is { } at ? ReleaseProductionChecks.StandingOf(check, at, IsEnded, Refusals) : ReleaseCheckStanding.Passed)
-                    {
-                        case ReleaseCheckStanding.Passed:
-                            <StateMark Kind="StateMark.Tone.Good">Passou</StateMark>
-                            break;
-                        case ReleaseCheckStanding.Current:
-                            <StateMark Kind="StateMark.Tone.Waiting">Conferindo</StateMark>
-                            break;
-                        case ReleaseCheckStanding.Failed:
-                            <StateMark Kind="StateMark.Tone.Bad">Não passou</StateMark>
-                            break;
-                        default:
-                            <StateMark>@(IsEnded ? "Sem resultado" : "Não começou")</StateMark>
-                            break;
-                    }
-                </td>
+                <td data-header="@Columns[1]" role="cell"><StateMark Kind="tone">@told</StateMark></td>
             </tr>
         }
     </tbody>
@@ -33,17 +18,33 @@
 @code {
     private static readonly string[] Columns = ["Conferência", "Resultado"];
 
-    /// <summary>The check being made, or the one that stopped the production; none when every one passed.</summary>
+    /// <summary>The production told.</summary>
     [Parameter, EditorRequired]
-    public ExportRunCheck? At { get; set; }
+    public ExportRunStanding Run { get; set; } = null!;
 
-    /// <summary>Whether the production ended.</summary>
+    /// <summary>What this process knows of it; none after it started again.</summary>
     [Parameter, EditorRequired]
-    public bool IsEnded { get; set; }
+    public ReleaseProgressNote? Note { get; set; }
 
     /// <summary>What refused the set, when that stopped the production: more than one check may have failed.</summary>
     [Parameter, EditorRequired]
     public IReadOnlyList<ExportRefusal> Refusals { get; set; } = [];
+
+    // The approval is answered together with the chain and the seal: when a failure stopped it there, nothing is known of those two.
+    private bool IsUnanswered => Run.StoppedAt == ExportRunCheck.Request && Note?.View is null;
+
+    private (StateMark.Tone Tone, string Told) ResultOf(ExportRunCheck check)
+    {
+        var isEnded = Run.EndedAt is not null;
+        var standing = Run.Content is null ? ReleaseProductionChecks.StandingOf(check, Run.StoppedAt ?? Note?.At ?? ExportRunCheck.Chain, isEnded, Refusals) : ReleaseCheckStanding.Passed;
+        return standing switch
+        {
+            ReleaseCheckStanding.Passed when !IsUnanswered => (StateMark.Tone.Good, "Passou"),
+            ReleaseCheckStanding.Current => (StateMark.Tone.Waiting, Note is { IsPutOff: true } ? "Esperando" : "Conferindo"),
+            ReleaseCheckStanding.Failed => (StateMark.Tone.Bad, "Não passou"),
+            _ => (StateMark.Tone.Plain, isEnded ? "Sem resultado" : "Não começou")
+        };
+    }
 
     /// <summary>The check as who produces reads it.</summary>
     internal static string NameOf(ExportRunCheck check) => check switch

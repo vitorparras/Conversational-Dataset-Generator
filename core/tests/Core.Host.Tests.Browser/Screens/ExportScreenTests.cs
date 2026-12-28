@@ -161,6 +161,40 @@ public sealed class ExportScreenTests(BrowserFixture browser, ExportHostFixture 
     }
 
     [Fact]
+    public async Task SessionThatEndedLeadsToTheEntryAndNotIntoTheRegion()
+    {
+        await using var tab = await ScreenSession.SignedInAsync(browser, fixture.Host, fixture.Host.Curator);
+        var page = tab.Page;
+        await page.Clock.InstallAsync();
+        _ = await page.GotoAsync(ExportPieceCase.AddressOf("produzindo"));
+        await page.Context.ClearCookiesAsync();
+
+        await page.Clock.FastForwardAsync(FollowingTurn);
+
+        await page.WaitForURLAsync("**/entrada*");
+        await Expect(page.Locator("#entrada-nome")).ToBeVisibleAsync();
+        await Expect(page.Locator("#producao")).ToHaveCountAsync(0);
+    }
+
+    [Fact]
+    public async Task FailureOfTheServerLeavesThePageAsItIsAndTheNextTurnAsksAgain()
+    {
+        await using var tab = await ScreenSession.SignedInAsync(browser, fixture.Host, fixture.Host.Curator);
+        var page = tab.Page;
+        await page.Clock.InstallAsync();
+        _ = await page.GotoAsync(ExportPieceCase.AddressOf("produzindo"));
+        _ = await page.EvaluateAsync("() => { window.zqx = true; }");
+        await page.RouteAsync("**" + ExportPieceCase.AddressOf("produzindo"), route => route.FulfillAsync(new() { Status = 503, ContentType = "text/html", Body = "<p>zqx</p>" }));
+        var asked = CountAsked(page);
+
+        await TurnsAsync(page, MostTries, () => asked() > 1);
+
+        Assert.True(asked() > 1);
+        Assert.True(await page.EvaluateAsync<bool>("() => window.zqx === true"));
+        await Expect(page.Locator("#producao")).ToHaveCountAsync(1);
+    }
+
+    [Fact]
     public async Task CheckThatStoppedTheProductionIsReadInTheRowAndInTheNotice()
     {
         await using var tab = await ScreenSession.SignedInAsync(browser, fixture.Host, fixture.Host.Curator);

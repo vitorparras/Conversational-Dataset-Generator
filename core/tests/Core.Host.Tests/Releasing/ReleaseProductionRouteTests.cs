@@ -2,6 +2,7 @@ using System.Net;
 using Core.Boundary.Http;
 using Core.Host.Endpoints;
 using Core.Host.Releasing;
+using Core.Persistence.Content.Exporting;
 using Core.Persistence.Tests.Fixtures;
 using static Core.Host.Tests.Releasing.ExportDecisionRoutes;
 
@@ -81,6 +82,34 @@ public sealed class ReleaseProductionRouteTests
     }
 
     [DatabaseFact]
+    public async Task FailureBeforeTheFirstAnswerIsNotToldAsAnApprovalThatDoesNotHold()
+    {
+        await using var world = await ProductionWorld.ApprovedAsync();
+        var progress = world.Release.Progress;
+        world.WhenAt(ExportRunCheck.Chain, progress, await world.SendAgainAsync(), () => throw new InvalidOperationException("zqx"));
+
+        _ = await world.MakeAsync(isManual: true, progress);
+        var page = await PageAsync(world, world.Release.Inner.Curator);
+
+        Assert.Equal("blocked:3", await world.StatesAsync());
+        Assert.Contains("esta conferência não pôde ser feita", page.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain("a aprovação não vale mais", page.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain("Passou", page.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task CurationOfAnotherDomainNeitherFollowsItNorSendsIt()
+    {
+        await using var world = await ProductionWorld.ApprovedAsync();
+        var other = world.Release.Inner.Other;
+
+        var page = await PageAsync(world, other);
+        var sent = await SendAsync(world, other);
+
+        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound, "none"), (page.Status, sent.Status, await world.StatesAsync()));
+    }
+
+    [DatabaseFact]
     public async Task SetThatChangedAfterTheApprovalIsToldAndNotSentAgain()
     {
         await using var world = await ProductionWorld.SentAsync();
@@ -138,7 +167,7 @@ public sealed class ReleaseProductionRouteTests
         world.Release.Key.IsLost = false;
         var page = await PageAsync(world, world.Release.Inner.Curator);
 
-        Assert.Contains("ou a chave mestra não foi lida.", page.Page, StringComparison.Ordinal);
+        Assert.Contains("o banco falhou ou a chave mestra não foi lida.", page.Page, StringComparison.Ordinal);
         Assert.DoesNotContain("a cadeia não confere", page.Page, StringComparison.Ordinal);
     }
 

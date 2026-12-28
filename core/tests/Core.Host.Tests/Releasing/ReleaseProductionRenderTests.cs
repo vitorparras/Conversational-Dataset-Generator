@@ -14,8 +14,8 @@ public sealed class ReleaseProductionRenderTests
     private const string Failed = "Não passou";
 
     [Theory]
-    [InlineData(ExportRunCheck.Seal, "Selo", "falta guardar um selo depois da aprovação. Peça à Administração técnica.")]
-    [InlineData(ExportRunCheck.Request, "Aprovação", "a aprovação não valia mais quando a produção começou. Faça outro pedido.")]
+    [InlineData(ExportRunCheck.Seal, "Selo", "esta conferência não pôde ser feita ou já não impede.")]
+    [InlineData(ExportRunCheck.Request, "Aprovação", "esta conferência não pôde ser feita ou já não impede.")]
     [InlineData(ExportRunCheck.Opinion, "Parecer", "esta conferência não pôde ser feita ou já não impede.")]
     [InlineData(ExportRunCheck.Reports, "Relatos abertos", "esta conferência não pôde ser feita ou já não impede.")]
     [InlineData(ExportRunCheck.Labels, "Categorias", "esta conferência não pôde ser feita ou já não impede.")]
@@ -68,13 +68,64 @@ public sealed class ReleaseProductionRenderTests
     }
 
     [Theory]
-    [InlineData(1, "1 registro não pôde ser conferido")]
-    [InlineData(2, "2 registros não puderam ser conferidos")]
-    public async Task RecordThatWasNotCheckedIsCounted(int records, string told)
+    [InlineData(1)]
+    [InlineData(12)]
+    public async Task RecordThatWasNotCheckedIsToldWithoutSayingHowMany(int records)
     {
         var page = await PageAsync(Producing(StoppedAt(ExportRunCheck.Residue), new ReleaseProgressNote(ExportRunCheck.Residue) { Unchecked = records }));
 
-        Assert.Contains(told, NoticeOf(page), StringComparison.Ordinal);
+        Assert.EndsWith("há registros que não puderam ser conferidos contra os nomes da própria conversa. Fale com a Administração técnica.", NoticeOf(page).Trim(), StringComparison.Ordinal);
+        Assert.DoesNotContain(NoticeOf(page) + SaidBy(page), char.IsDigit);
+    }
+
+    [Fact]
+    public async Task FailureBeforeTheFirstAnswerIsNotToldAsARefusalNorAsChecksThatPassed()
+    {
+        var page = await PageAsync(Producing(StoppedAt(ExportRunCheck.Request), new ReleaseProgressNote(ExportRunCheck.Request)));
+
+        Assert.Contains("esta conferência não pôde ser feita", NoticeOf(page), StringComparison.Ordinal);
+        Assert.Equal(["Sem resultado", "Sem resultado", Failed, "Sem resultado"], ScreenPattern.RowsOf(page).Take(4).Select(row => row[1]));
+    }
+
+    [Fact]
+    public async Task ApprovalThatNoLongerHoldsIsToldAndTheChecksBeforeItPassed()
+    {
+        var expired = Approved with { Standing = ExportRequestStanding.Expired };
+
+        var page = await PageAsync(Producing(StoppedAt(ExportRunCheck.Request), new ReleaseProgressNote(ExportRunCheck.Request) { View = View(Standing) }, request: expired));
+
+        Assert.Contains("a aprovação não vale mais. Faça outro pedido.", NoticeOf(page), StringComparison.Ordinal);
+        Assert.Equal(["Passou", "Passou", Failed], ScreenPattern.RowsOf(page).Take(3).Select(row => row[1]));
+    }
+
+    [Fact]
+    public async Task SealThatCouldNotBeMadeIsToldApartFromTheOneThatIsMissing()
+    {
+        var failed = await PageAsync(Producing(StoppedAt(ExportRunCheck.Seal), new ReleaseProgressNote(ExportRunCheck.Seal)));
+        var missing = await PageAsync(Producing(StoppedAt(ExportRunCheck.Seal), new ReleaseProgressNote(ExportRunCheck.Seal) { View = View(Standing) }));
+
+        Assert.Contains("esta conferência não pôde ser feita", NoticeOf(failed), StringComparison.Ordinal);
+        Assert.Contains("falta guardar um selo depois da aprovação. Peça à Administração técnica.", NoticeOf(missing), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ProductionThatWaitsSaysWhyAndIsNotToldAsBeingChecked()
+    {
+        var page = await PageAsync("produzindo-espera");
+
+        Assert.Equal("A produção espera.", SaidBy(page));
+        Assert.Contains("a chave de um texto não foi carregada, o banco falhou ou a chave mestra não foi lida. O servidor tenta de novo sozinho", NoticeOf(page), StringComparison.Ordinal);
+        Assert.Equal(["Passou", "Esperando", "Não começou"], ScreenPattern.RowsOf(page).Take(3).Select(row => row[1]));
+    }
+
+    [Fact]
+    public async Task PageThatSaysTheChainIsBrokenIsNotFollowedEvenWithAProductionOpen()
+    {
+        var given = Producing(OpenRun, new ReleaseProgressNote(ExportRunCheck.Opinion), brokenAt: 41);
+
+        var page = await PageAsync(given);
+
+        Assert.Empty(page.QuerySelectorAll("[data-follow]"));
     }
 
     [Fact]

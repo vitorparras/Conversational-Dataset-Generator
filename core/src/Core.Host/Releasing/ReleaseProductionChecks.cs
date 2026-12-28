@@ -29,6 +29,6 @@ internal static class ReleaseProductionChecks
             return isEnded ? ReleaseCheckStanding.Failed : ReleaseCheckStanding.Current;
         }
 
-        return check < at && !(check == ExportRunCheck.Residue && at == ExportRunCheck.Cases) ? ReleaseCheckStanding.Passed : ReleaseCheckStanding.NotMade;
+        return check < at && !(isEnded && check == ExportRunCheck.Residue && at == ExportRunCheck.Cases) ? ReleaseCheckStanding.Passed : ReleaseCheckStanding.NotMade;
     }
 }

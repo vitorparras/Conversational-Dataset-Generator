@@ -109,7 +109,7 @@
                 return;
             }
             fetch(location.href, { credentials: "same-origin", headers: { Accept: "text/html" } }).then(function (response) {
-                return response.text();
+                return response.status < 500 ? response.text() : Promise.reject(new Error("The server failed."));
             }).then(function (html) {
                 var received = new DOMParser().parseFromString(html, "text/html");
                 var region = document.querySelector("[data-follow]");

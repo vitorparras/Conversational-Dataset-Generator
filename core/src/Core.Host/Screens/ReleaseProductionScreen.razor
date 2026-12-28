@@ -5,14 +5,14 @@
 
 <h1>@TitleOf(Request.Id)</h1>
 <p id="producao-andamento" class="status" role="status" data-live>@Said</p>
-<div id="producao" data-follow="@(IsOpen && !IsPutOff)">
+<div id="producao" data-follow="@(IsOpen && !IsPutOff && !IsChainBroken)">
     @if (IsChainBroken)
     {
         <Notice Kind="Notice.Tone.Error">a cadeia não confere@(BrokenAt is { } broken ? string.Create(CultureInfo.InvariantCulture, $" a partir do evento {broken}") : ""). Nada sai deste domínio. Fale com a Administração técnica.</Notice>
     }
     else if (IsPutOff)
     {
-        <Notice Kind="Notice.Tone.Error">a cadeia de custódia não conferiu ou não gravou, ou a chave mestra não foi lida. O servidor tenta de novo sozinho; atualize a página para ver. Se demorar, fale com a Administração técnica.</Notice>
+        <Notice Kind="Notice.Tone.Error">a cadeia de custódia não conferiu ou não gravou, a chave de um texto não foi carregada, o banco falhou ou a chave mestra não foi lida. O servidor tenta de novo sozinho; atualize a página para ver. Se demorar, fale com a Administração técnica.</Notice>
     }
     else if (IsOpen)
     {
@@ -47,10 +47,10 @@
     </FactList>
     @if (Run is not null)
     {
-        <ReleaseCheckTable At="@(IsReady ? null : Run.StoppedAt ?? Note?.At ?? ExportRunCheck.Chain)" IsEnded="!IsOpen" Refusals="@(AtTheStop.Now?.Selection.Refusals ?? [])" />
+        <ReleaseCheckTable Run="Run" Note="Note" Refusals="@(AtTheStop.Now?.Selection.Refusals ?? [])" />
     }
     <div class="actions">
-        @if (!IsOpen && !IsReady && IsOwn && Request.Standing == ExportRequestStanding.Approved && Decision.Holds)
+        @if (!IsOpen && Run?.Content is null && IsOwn && Request.Standing == ExportRequestStanding.Approved && Decision.Holds)
         {
             <form method="post" action="@ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduce, Request.Id)" data-wait="produzir-espera">
                 <Button Id="produzir" Kind="Button.Look.Primary">@(Run is null ? "Produzir" : "Produzir de novo")</Button>
@@ -90,8 +90,6 @@
 
     private bool IsOpen => Run is { EndedAt: null };
 
-    private bool IsReady => Run?.Content is not null;
-
     private bool IsPutOff => IsOpen && Note is { IsPutOff: true };
 
     // What stopped it is told as it was then; after the server started again, as it is now.
@@ -111,13 +109,13 @@
     private string ReasonOf(ExportRunCheck stop) => stop switch
     {
         ExportRunCheck.Seal when Note is { IsUnsealed: true } => "o selo não chegou ao destino configurado, e sem ele nada é produzido. Peça à Administração técnica.",
-        ExportRunCheck.Seal => "falta guardar um selo depois da aprovação. Peça à Administração técnica.",
+        ExportRunCheck.Seal when Note?.View is not null => "falta guardar um selo depois da aprovação. Peça à Administração técnica.",
         ExportRunCheck.Request when AtTheStop.IsChanged => "o conjunto mudou depois da aprovação. Faça outro pedido.",
-        ExportRunCheck.Request => "a aprovação não valia mais quando a produção começou. Faça outro pedido.",
+        ExportRunCheck.Request when Request.Standing != ExportRequestStanding.Approved => "a aprovação não vale mais. Faça outro pedido.",
         ExportRunCheck.Residue when Note is { Findings.Count: > 0 } => "há dado pessoal no que sairia. Corrija os itens e faça outro pedido.",
-        ExportRunCheck.Residue when Note is { Unchecked: > 0 } => $"{CampaignFacts.Number(Note.Unchecked)} {(Note.Unchecked == 1 ? "registro não pôde" : "registros não puderam")} ser conferidos contra os nomes da própria conversa. Fale com a Administração técnica.",
+        ExportRunCheck.Residue when Note is { Unchecked: > 0 } => "há registros que não puderam ser conferidos contra os nomes da própria conversa. Fale com a Administração técnica.",
         ExportRunCheck.Residue when Note is null => "a busca por dado pessoal parou a produção. Os itens não ficam guardados quando o servidor reinicia: produza de novo para ver quais são.",
-        _ when AtTheStop.Now?.Selection.Refusals.Count > 0 => "algo impede a saída. Nada foi produzido.",
+        > ExportRunCheck.Request when AtTheStop.Now?.Selection.Refusals.Count > 0 => "algo impede a saída. Nada foi produzido.",
         _ => "esta conferência não pôde ser feita ou já não impede. Produza de novo; se repetir, fale com a Administração técnica."
     };
 }

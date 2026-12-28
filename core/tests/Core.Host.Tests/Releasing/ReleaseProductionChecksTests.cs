@@ -52,6 +52,7 @@ public sealed class ReleaseProductionChecksTests
     [InlineData(ExportRunCheck.Shift, ExportRunCheck.Cases, true, nameof(ReleaseCheckStanding.Failed))]
     [InlineData(ExportRunCheck.Floors, ExportRunCheck.Cases, true, nameof(ReleaseCheckStanding.Passed))]
     [InlineData(ExportRunCheck.Residue, ExportRunCheck.Cases, true, nameof(ReleaseCheckStanding.NotMade))]
+    [InlineData(ExportRunCheck.Residue, ExportRunCheck.Cases, false, nameof(ReleaseCheckStanding.Passed))]
     public void CheckIsToldByWhereTheProductionIsAndByWhatRefusedTheSet(ExportRunCheck check, ExportRunCheck at, bool isEnded, string standing) =>
         Assert.Equal(standing, ReleaseProductionChecks.StandingOf(check, at, isEnded, [new(ExportRefusalKind.ShiftLost)]).ToString());
 

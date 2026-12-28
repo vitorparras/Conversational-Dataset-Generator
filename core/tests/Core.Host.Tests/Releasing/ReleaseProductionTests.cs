@@ -1,7 +1,10 @@
 using Core.Boundary.Http;
+using Core.Export;
+using Core.Export.Writing;
 using Core.Host.Releasing;
 using Core.Host.Tests.Submissions;
 using Core.Ingestion.Contracts.Residue;
+using Core.Persistence.Content;
 using Core.Persistence.Content.Exporting;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Verification;
@@ -37,6 +40,21 @@ public sealed class ReleaseProductionTests
         Assert.Equal((true, null, "ready:made", 1), (made, none, await world.StatesAsync(), world.Sent.Count));
         Assert.Equal(3, (await world.NoteAsync(progress))!.Unanswered);
         Assert.All(world.Log.Lines, line => Assert.DoesNotContain("zqx", line, StringComparison.Ordinal));
+    }
+
+    [DatabaseFact]
+    public async Task DigestOfTheFilesIsTheOneTheChainKeeps()
+    {
+        await using var world = await ProductionWorld.SentAsync();
+        _ = await world.MakeAsync();
+        var selections = world.Release.Selections;
+        var asked = await ExportListing.RequestAsync(world.Release.Inner.Submissions.DataSource, ContentActor.Of(SystemWork.Assignment), SubmissionWorld.Domain, world.Request, Token);
+        var view = await selections.OfAsync(SubmissionWorld.Domain, asked!, Token);
+
+        var gathered = await selections.GatherAsync(new ReleaseAsk(SubmissionWorld.Domain, asked!.Campaign, new ExportRequest(asked.Condition, asked.LeavesOut), view!.Selection), Token);
+        var kept = await world.Release.Inner.ScalarAsync("SELECT substring(reference from 'conteudo=([0-9a-f]{64})') FROM public.custody_event WHERE step = 'export_produced'");
+
+        Assert.Equal(DatasetArchive.DigestOf(DatasetArchive.SumsOf(DatasetWriter.Of(gathered.Content!))), kept);
     }
 
     [DatabaseFact]

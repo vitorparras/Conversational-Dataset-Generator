@@ -19,7 +19,9 @@ public sealed class ReleaseProductionTests
     private const string Planted = "zqx 000.000.000-01";
 
     private const string BreakTheMaps =
-        "SET session_replication_role = replica; UPDATE content.reversal_map SET entries = set_byte(entries, length(entries) - 1, get_byte(entries, length(entries) - 1) # 255); RESET session_replication_role";
+        "ALTER TABLE content.reversal_map DISABLE TRIGGER USER; "
+        + "UPDATE content.reversal_map SET entries = set_byte(entries, length(entries) - 1, get_byte(entries, length(entries) - 1) # 255); "
+        + "ALTER TABLE content.reversal_map ENABLE TRIGGER USER";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -115,7 +117,9 @@ public sealed class ReleaseProductionTests
 
         var note = await world.NoteAsync(progress);
         Assert.Equal("blocked:10", await world.StatesAsync());
-        Assert.Equal((3, 0), (note!.Unchecked, note.Findings.Count));
+
+        // The three items and the two readings of each.
+        Assert.Equal((9, 0), (note!.Unchecked, note.Findings.Count));
     }
 
     [DatabaseFact]
@@ -135,6 +139,7 @@ public sealed class ReleaseProductionTests
     public async Task ItemEmptiedDuringTheProductionIsNotDelivered()
     {
         await using var world = await ProductionWorld.ApprovedAsync();
+        var asked = await world.Release.Inner.ScalarAsync("SELECT selection_digest FROM content.export_request");
         var progress = new ReleaseProgress();
         world.WhenAt(ExportRunCheck.Cases, progress, await world.SendAgainAsync(), world.Release.EmptyOneAsync);
 
@@ -142,6 +147,7 @@ public sealed class ReleaseProductionTests
 
         Assert.Null(world.Release.Key.BeforeNextReading);
         Assert.Equal((true, "blocked:3"), (made, await world.StatesAsync()));
+        Assert.NotEqual(asked, (await world.NoteAsync(progress))!.View!.Selection.Digest);
     }
 
     [DatabaseFact]

@@ -149,7 +149,7 @@ Em **medidas.json**, **como** diz de onde os números vêm, **medidas** traz cad
 |---|---|
 | **nome** | Qual é: um dos nomes da tabela de contas |
 | **de** | Os códigos da categoria, da dimensão ou das pessoas; lista vazia se é do conjunto todo |
-| **contagem** | **uma_vez**: entre os itens de mesmo conteúdo, conta o de menor código entre os lidos por mais de uma pessoa. **todas**: cada item conta. **sem_repetidas**: item de **conteudo_repetido** não entra |
+| **contagem** | **uma_vez**: entre os itens de mesmo conteúdo, conta o de menor código entre os lidos por mais de uma pessoa. **todas**: cada item conta. **sem_repetidas**: item de **conteudo_repetido** não entra. Em **nao_publicadas**, é nula nas medidas que este formato nunca publica |
 | **dominio** e **taxonomia** | O nome do domínio e a versão da taxonomia a que ela se refere |
 | **unidade** | Sempre **item** |
 | **funcao** | O crédito de um par de leituras: **igualdade**, um ou zero; **jaccard**, as categorias em comum sobre as das duas juntas; nula quando só se conta |
@@ -158,8 +158,8 @@ Em **medidas.json**, **como** diz de onde os números vêm, **medidas** traz cad
 | **denominador** | Por quanto se divide a soma; nos alfas, quantas leituras foram medidas, e no kappa, quantos itens as duas pessoas têm a comparar |
 | **denominador_de** | O que o denominador conta: **itens**, **leituras** ou **leituras com a categoria** |
 | **itens** | Quantos itens entraram; em **itens_medidos**, quantos foram lidos |
-| **pessoas_por_item** | Desses itens, quantos (**itens**) tiveram cada número de **pessoas** com leitura independente, contadas todas, também no kappa; nas medidas de uma pessoa só, sempre 1 |
-| **fora** | O que não entrou nela, por motivo; vazio quando a medida não tem o que contar ali |
+| **pessoas_por_item** | Desses itens, quantos (**itens**) tiveram cada número de **pessoas** com leitura independente, contadas todas, também no kappa; nas três **consigo** e em **segunda_leitura_que_faltou**, sempre 1 |
+| **fora** | O que não entrou nela, por motivo; vazio nas medidas que não estão na tabela de **fora** |
 | **detalhe** | O que o número sozinho esconderia; vazio nas medidas que não estão na tabela de **detalhe** |
 
 Entre pessoas, entram as leituras de **anotacoes.jsonl** e **fora.jsonl** com **independente**
@@ -175,8 +175,8 @@ de um item é a média dos pares de leituras dele.
 | **alfa_uniforme** e **alfa_de_sobreposicao** | Um menos a discordância observada sobre a do acaso. A observada é a média de um menos o crédito do item, com peso igual às leituras dele. A do acaso é a média de um menos o crédito entre todos os pares de leituras medidas. A função é a igualdade no primeiro e jaccard no segundo |
 | **kappa_por_par** | Nos itens que duas pessoas leram, com o mesmo **principal_por_empate**: a concordância observada da principal menos a do acaso, sobre um menos a do acaso. A do acaso soma, por categoria, o produto das proporções de uso das duas |
 | **concordancia_por_categoria** e **concordancia_por_pessoa_e_categoria** | Para cada leitura com a categoria, a parte das outras leituras do item que também a tem; a média delas |
-| **troca_de_principal** | Itens em que uma pessoa pôs uma categoria como principal e outra pôs a segunda, sobre os itens de **concordancia_principal** |
-| **consigo_total**, **consigo_parcial** e **consigo_principal** | As três primeiras concordâncias, entre a primeira leitura de uma pessoa e a **segunda_passagem** dela, nos itens sem **conteudo_repetido**. A primeira leitura só se compara quando **independente** é verdadeiro nela; as outras contam em **sem_a_primeira_leitura** |
+| **troca_de_principal** | Itens com ao menos um par de leituras de mesmo **principal_por_empate** em que as principais são as duas categorias de **de**, uma de cada pessoa, sobre os itens de **concordancia_principal** |
+| **consigo_total**, **consigo_parcial** e **consigo_principal** | As três primeiras concordâncias, entre a primeira leitura de uma pessoa e a **segunda_passagem** dela, com as leituras de **anotacoes.jsonl** e de **fora.jsonl**, nos itens sem **conteudo_repetido**. A primeira leitura só se compara quando **independente** é verdadeiro nela; as outras contam em **sem_a_primeira_leitura** |
 | **segunda_leitura_que_faltou** | Dos itens que o sorteio inicial mandou voltar para a pessoa, quantos não têm **segunda_passagem**. Só sai quando o sorteio se refaz |
 
 As chaves de **fora** contam itens, salvo onde se diz outra coisa:

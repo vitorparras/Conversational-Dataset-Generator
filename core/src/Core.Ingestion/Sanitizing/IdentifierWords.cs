@@ -185,21 +185,27 @@ internal static class IdentifierWords
     private static int BeforeDate(string[] text, int digits, int end) =>
         Enumerable.Range(digits, end - digits).Where(at => IdentifierPoints.IsDigit(text[at])).TakeLast(DateStart)
             .Where(at => WrittenDates.Find(text[at..Math.Min(text.Length, at + DateReach)]).Exists(date => date.Start == 0 && date.End > end - at))
-            .DefaultIfEmpty(GoesOn(text, end) || IsQuantity(text, digits) ? digits : end).First();
+            .DefaultIfEmpty((IsKept(text, digits, end) && GoesOn(text, end)) || IsQuantity(text, digits) ? digits : end).First();
 
     /// <summary>A sign of an hour, a price or a fraction, of any width, with a digit after it.</summary>
     private static bool GoesOn(string[] text, int at) =>
         IdentifierPoints.Visible(text, at, 1) is var sign && sign < text.Length && WrittenDates.PlainOf(text[sign], notes: false) is ':' or ',' or '/'
             && IdentifierPoints.Visible(text, sign + 1, 1) is var next && next < text.Length && IdentifierPoints.IsDigit(text[next]);
 
-    /// <summary>A number, after a dash or not, with the unit of an hour, a price or a measure after it, as in "14h30" and "50 reais"; more digits than the policy keeps are none.</summary>
+    /// <summary>A number or a range, after a dash or not, with the unit of an hour, a price or a measure after it, as in "14h30", "50 reais" and "14-16h".</summary>
     private static bool IsQuantity(string[] text, int from)
     {
         var digits = Past(text, from, text.Length, point => point == "-");
-        var end = Past(text, digits, text.Length, IdentifierPoints.IsDigit);
-        return text[digits..end].Count(IdentifierPoints.IsDigit) is > 0 and < IdentifierNumbers.IdentifierDigits
+        var first = Past(text, digits, text.Length, IdentifierPoints.IsDigit);
+        var dash = IdentifierPoints.Visible(text, first, 1);
+        var last = dash < text.Length && IdentifierPoints.IsDash(text[dash]) ? Past(text, dash + 1, text.Length, IdentifierPoints.IsDigit) : first;
+        var end = last > dash + 1 ? last : first;
+        return IsKept(text, digits, end)
             && (IdentifierNumbers.UnitAfter(text, end) || WrittenDates.UnitAfter(text[end..Math.Min(text.Length, end + DateReach)]));
     }
+
+    /// <summary>Whether there are digits between the positions given, and fewer than the policy takes for an identifier, those of both ends of a range counted together.</summary>
+    private static bool IsKept(string[] text, int from, int to) => text[from..to].Count(IdentifierPoints.IsDigit) is > 0 and < IdentifierNumbers.IdentifierDigits;
 
     /// <summary>A dot whose next visible code point is another.</summary>
     private static bool IsEllipsis(string[] text, int at) =>

@@ -189,6 +189,10 @@ public sealed class WrittenDateLimitTests
     [InlineData("zqx@exemplo.invalid10\uFF0F12 reais ok", "[contato]10\uFF0F12 reais ok")]
     [InlineData("zqx@exemplo.invalid1234567 reais e zqx@exemplo.invalid12345678 reais ok", "[contato]1234567 reais e [contato] reais ok")]
     [InlineData("zqx@exemplo.invalid.custa5kg ok", "[contato]5kg ok")]
+    [InlineData("zqx@exemplo.invalid14-16h, zqx@exemplo.invalid8-12h e zqx@exemplo.invalid14-16 h ok", "[contato]14-16h, [contato]8-12h e [contato]14-16 h ok")]
+    [InlineData("zqx@exemplo.invalid5-10kg, zqx@exemplo.invalid10-12reais e zqx@exemplo.invalid10-12 reais ok", "[contato]5-10kg, [contato]10-12reais e [contato]10-12 reais ok")]
+    [InlineData("zqx@exemplo.invalid14\u201316h, zqx@exemplo.invalid14\u200B-\u200B16h e zqx@exemplo.invalid-14-16h ok", "[contato]14\u201316h, [contato]14\u200B-\u200B16h e [contato]-14-16h ok")]
+    [InlineData("zqx@zqx.exemplo.invalid14-16h e zqx@exemplo.invalid123-4567kg ok", "[contato]14-16h e [contato]123-4567kg ok")]
     public void AddressLeavesAndTheHourThePriceOrTheMeasureGluedToItStays(string raw, string expected) =>
         Assert.Equal(expected, Sanitized(Sanitizer([.. StepConformance.Registered()]), raw).Text);
 
@@ -197,10 +201,24 @@ public sealed class WrittenDateLimitTests
     [InlineData("zqx@zqx.exemplo.invalid2x ok", "[contato].invalid2x ok")]
     [InlineData("zqx@zqx.exemplo.invalid2-zqx ok", "[contato].invalid2-zqx ok")]
     [InlineData("zqx@exemplo.invalid2 pessoas ok", "[contato] pessoas ok")]
-    [InlineData("zqx@exemplo.invalid14-16h, zqx@exemplo.invalid5-10kg, zqx@exemplo.invalid220V e zqx@exemplo.invalid12345678kg ok", "zqx@exemplo.invalid14-16h, zqx@exemplo.invalid5-10kg, zqx@exemplo.invalid220V e zqx@exemplo.invalid12345678kg ok")]
+    [InlineData("zqx@exemplo.invalid220V e zqx@exemplo.invalid12345678kg ok", "zqx@exemplo.invalid220V e zqx@exemplo.invalid12345678kg ok")]
+    [InlineData("zqx@exemplo.invalid98765-4321kg, zqx@exemplo.invalid1234-5678kg, zqx@exemplo.invalid14-h e zqx@exemplo.invalid14--16h ok", "zqx@exemplo.invalid98765-4321kg, zqx@exemplo.invalid1234-5678kg, zqx@exemplo.invalid14-h e zqx@exemplo.invalid14--16h ok")]
+    [InlineData("zqx@exemplo.invalid11987654321:5zqx, zqx@exemplo.invalid11987654321/zqx e zqx@exemplo.invalid14-16 pessoas ok", "[contato]:5zqx, [contato]/zqx e [contato]14-16 pessoas ok")]
+    [InlineData("zqx@exemplo.invalid11987654321,5zqx, zqx@exemplo.invalid11987654321\uFF0C5zqx e zqx@exemplo.invalid1234567,5zqx ok", "[contato],5zqx, [contato]\uFF0C5zqx e [contato]1234567,5zqx ok")]
     [InlineData("zqx@1.0.rc1h, zqx@v2.0.rc1 mil, zqx@14h30, zqx@exemplo.i14h30 e zqx@exemplo.invalid2mais ok", "zqx@1.0.rc1h, zqx@v2.0.rc1 mil, zqx@14h30, zqx@exemplo.i14h30 e zqx@exemplo.invalid2mais ok")]
     public void TextGluedToAnAddressThatIsNoQuantityIsReadAsBefore(string raw, string expected) =>
         Assert.Equal(expected, Sanitized(Sanitizer([.. StepConformance.Registered()]), raw).Text);
+
+    /// <summary>The unit only the detector of dates reads is found up to thirty-two code points after the number, those nobody sees counted, as the architecture 006 declares.</summary>
+    [Theory]
+    [InlineData(31, "[contato]14")]
+    [InlineData(32, "zqx@exemplo.invalid14")]
+    public void HourGluedToAnAddressIsReadUpToItsLimit(int invisibles, string kept)
+    {
+        var rest = $"{new string('\u200B', invisibles)}h ok";
+
+        Assert.Equal(kept + rest, Sanitized(Sanitizer([.. StepConformance.Registered()]), $"zqx@exemplo.invalid14{rest}").Text);
+    }
 
     /// <summary>The marker hides where the address was cut: the edit tells that the longest date is the one left.</summary>
     [Theory]

@@ -34,6 +34,7 @@ public sealed class ResidueFormsTests
     [InlineData("foi zqx@exemplo.invalid14h30 ok")]
     [InlineData("foi zqx@exemplo.invalid-14h30 ok")]
     [InlineData("foi zqx@exemplo.invalid5kg ok")]
+    [InlineData("foi zqx@exemplo.invalid14-16h ok")]
     [InlineData("foi zqx@exemplo.invalid50 reais ok")]
     [InlineData("foi zqx@exemplo.invalid14\uFF1A30 ok")]
     public void AddressBeforeAnHourAPriceOrAMeasureIsFound(string text) => Assert.Equal(["zqx@exemplo.invalid"], Found(text, ResidueKind.Contact));

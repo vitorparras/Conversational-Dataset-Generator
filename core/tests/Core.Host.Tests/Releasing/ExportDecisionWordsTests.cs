@@ -67,6 +67,19 @@ public sealed partial class ExportDecisionWordsTests
         Assert.Equal(offersAnother, page.GetElementById("pedir") is not null);
     }
 
+    // What the server mends keeps the request, so the table cannot send whoever reads to ask again beside a notice that says to wait.
+    [Theory]
+    [InlineData(ShiftStanding.Unread)]
+    [InlineData(ShiftStanding.NotDrawn)]
+    public async Task ApprovalStoppedByTheServerIsNotToldToAskAgain(ShiftStanding shift)
+    {
+        var page = await ScreenPattern.DocumentAsync(typeof(ReleaseDecisionScreen), Deciding(new ReleaseDecision(Approved, View(Standing with { Shift = shift })), isOwn: true));
+
+        Assert.Contains("a aprovação volta a valer até 27/12/2026", page.QuerySelector(".notice")!.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("peça de novo", page.Body!.TextContent, StringComparison.OrdinalIgnoreCase);
+        Assert.Null(page.GetElementById("pedir"));
+    }
+
     [Fact]
     public async Task ApprovalThatHoldsAndARequestStillToDecideAreNotToldToMendAnything()
     {

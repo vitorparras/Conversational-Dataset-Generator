@@ -15,7 +15,7 @@ public sealed class ReleaseCheckNoteRenderTests
     [Theory]
     [InlineData(null, "Conferindo", "Atualize a página para ver o resultado.")]
     [InlineData(ExportCheckOutcome.Clear, "Nada que a produção barre", null)]
-    [InlineData(ExportCheckOutcome.Changed, "O conjunto mudou", "Já não é o que foi pedido, ou algo passou a impedir. Peça de novo: o pedido novo mostra o que resolver antes.")]
+    [InlineData(ExportCheckOutcome.Changed, "O pedido não vale mais", "Já não é o que foi pedido, ou algo passou a impedir. Peça de novo: o pedido novo mostra o que resolver antes.")]
     [InlineData(ExportCheckOutcome.Unread, "Não pôde ser conferido", "Peça de novo. Se repetir, fale com a Administração técnica.")]
     public async Task EachResultHasItsWordsAndWhatToDo(ExportCheckOutcome? outcome, string state, string? next)
     {
@@ -63,6 +63,15 @@ public sealed class ReleaseCheckNoteRenderTests
 
         Assert.Equal("O conjunto mudou", ScreenPattern.Read(note.QuerySelector(".mark")!));
         Assert.Equal([ScreenPaths.Opinion], note.QuerySelectorAll("a").Select(link => link.GetAttribute("href")));
+    }
+
+    // An item still to be decided leaves nothing to compare the set by.
+    [Fact]
+    public async Task SetThatCannotBeComparedIsNotSaidToBeAnother()
+    {
+        var note = await ChangedAsync(ReleaseCase.View(ReleaseCase.Waiting));
+
+        Assert.Equal("Algo impede a saída", ScreenPattern.Read(note.QuerySelector(".mark")!));
     }
 
     [Fact]

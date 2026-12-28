@@ -63,7 +63,8 @@
 
     private string Mark => Current switch
     {
-        { IsTheSame: false } => "O conjunto mudou",
+        { Now: null } => "O pedido não vale mais",
+        { IsChanged: true } => "O conjunto mudou",
         { Holds: true } => "Algo impediu a saída",
         _ => "Algo impede a saída"
     };

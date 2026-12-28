@@ -30,6 +30,15 @@ public sealed class ResidueFormsTests
     [InlineData("3 de marso, 3 de setenbro e 3 de feverero", "3 de marso|3 de setenbro|3 de feverero")]
     public void DateTheStepLeavesIsFound(string text, string expected) => Assert.Equal(expected.Split('|'), Found(text, ResidueKind.Date));
 
+    [Theory]
+    [InlineData("foi zqx@exemplo.invalid14h30 ok")]
+    [InlineData("foi zqx@exemplo.invalid-14h30 ok")]
+    [InlineData("foi zqx@exemplo.invalid5kg ok")]
+    [InlineData("foi zqx@exemplo.invalid14-16h ok")]
+    [InlineData("foi zqx@exemplo.invalid50 reais ok")]
+    [InlineData("foi zqx@exemplo.invalid14\uFF1A30 ok")]
+    public void AddressBeforeAnHourAPriceOrAMeasureIsFound(string text) => Assert.Equal(["zqx@exemplo.invalid"], Found(text, ResidueKind.Contact));
+
     /// <summary>Eight digits joined by a colon are a document to the step of the identifiers before they are two dates.</summary>
     [Fact]
     public void TwoDatesJoinedByAColonAreFoundAsADocument() =>

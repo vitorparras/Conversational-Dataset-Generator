@@ -46,6 +46,18 @@ public sealed class CampaignTests
     }
 
     [DatabaseFact]
+    public async Task CampaignThatStopsWhenAllIsDecidedKeepsNoDay()
+    {
+        await using var ready = await CampaignCase.CreateAsync();
+
+        var result = await ready.OpenAsync(ready.Declared with { Stop = CampaignStop.AllDecided });
+
+        Assert.Equal(CampaignOutcome.Done, result.Outcome);
+        var kept = (await ready.LatestAsync()).Declared;
+        Assert.Equal((CampaignStop.AllDecided, null), (kept.Stop, kept.StopOn));
+    }
+
+    [DatabaseFact]
     public async Task SecondOpenCampaignIsRefused()
     {
         await using var ready = await CampaignCase.CreateAsync();

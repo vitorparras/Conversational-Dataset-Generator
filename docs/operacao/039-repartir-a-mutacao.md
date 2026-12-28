@@ -7,6 +7,10 @@ declara `- Partes da mutação: N` no seu arquivo de áreas (a [014](014-modulos
 diz o campo), e `tools/ci/mutate.py` a reparte em N jobs, cada um com o mesmo teto, projeto de
 teste e limite de sobreviventes.
 
+A matriz da noturna está quase cheia. Por isso, módulo novo que não couber no teto pede solução que
+não aumente a matriz, e não mais partes
+([0111](../decisoes/0111-partes-da-mutacao-de-content.md)).
+
 ## A unidade e o peso
 
 A mutação corta cada arquivo C# entre os membros dos seus tipos e passa os trechos ao Stryker como
@@ -25,8 +29,9 @@ da área, ou que um inicializador estático chama (#857), é declarado pela assi
 (`tools/ci/mutation/mutation_cost.py`), porque nada no texto o diz; cada token dele pesa um
 mutante de suíte, e ele fica sozinho numa parte. O tempo de uma parte segue os mutantes de suíte.
 
-Os tokens não dizem quantos testes alcançam um método. Em quatro áreas, `Core.Ingestion`,
-`Core.Persistence.Content`, `Core.Persistence.Ingestion` e `Core.Persistence.People`, os membros
+Os tokens não dizem quantos testes alcançam um método. Em cinco áreas, `Core.Ingestion`,
+`Core.Persistence.Content`, `Core.Persistence.Content.Exporting`, `Core.Persistence.Ingestion` e
+`Core.Persistence.People`, os membros
 pesam pelo **tempo medido** dos seus mutantes: segundos por trecho da declaração, num arquivo
 `seconds_<área>.py` por área em `tools/ci/mutation/`, divididos pelo que um token pesa (0,6 s).
 Estão neles os que levaram 10 s ou mais. O outro membro da área, medido abaixo disso ou novo,
@@ -65,12 +70,14 @@ elemento, e por isso a soma continua sendo a da área; se isso mudar na versão 
 
 ## O corte dentro do membro longo
 
-O membro que leva mais de 300 s não deixa folga na parte e se corta por dentro
-(`tools/ci/mutation/mutation_inside.py`). Na tabela, a entrada dele traz os segundos do resto e os
-de cada pedaço, e o corte dá tantos pedaços quantos a entrada tem, de tamanho parecido em tokens.
+O membro que leva mais de 300 s não deixa folga na parte e se corta por dentro; em
+`Core.Persistence.Content`, o que leva mais de 200 s
+([0111](../decisoes/0111-partes-da-mutacao-de-content.md)). Quem corta é
+`tools/ci/mutation/mutation_inside.py`. Na tabela, a entrada do membro traz os segundos do resto e
+os de cada pedaço, e o corte dá tantos pedaços quantos a entrada tem, de tamanho parecido em tokens.
 O número de pedaços é o menor que deixa cada um com 200 s ou menos ou, se nenhum até 12 deixa, o que
-torna o mais pesado mais leve. O teste da tabela reprova o membro acima de 300 s sem pedaços e o
-cortado abaixo disso. Só se corta o membro que está na tabela.
+torna o mais pesado mais leve. O teste da tabela reprova o membro acima do limite da sua área sem
+pedaços e o cortado abaixo dele. Só se corta o membro que está na tabela.
 
 O corte pode cair em qualquer ponto entre dois tokens, porque o nó que o atravessa não se perde. A
 parte do membro recebe a faixa dele inteira e, como excluídos, os pedaços que estão em outras

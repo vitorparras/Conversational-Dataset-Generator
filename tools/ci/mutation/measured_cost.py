@@ -7,6 +7,7 @@ from __future__ import annotations
 from .mutation_cost import Cost
 from .seconds_content import CONTENT
 from .seconds_core_ingestion import CORE_INGESTION
+from .seconds_exporting import EXPORTING
 from .seconds_ingestion import INGESTION
 from .seconds_people import PEOPLE
 
@@ -27,6 +28,7 @@ UNLISTED = 10
 MEASURED: dict[str, dict[str, dict[str, int | tuple[int, ...]]]] = {
     "Core.Ingestion": CORE_INGESTION,
     "Core.Persistence.Content": CONTENT,
+    "Core.Persistence.Content.Exporting": EXPORTING,
     "Core.Persistence.Ingestion": INGESTION,
     "Core.Persistence.People": PEOPLE,
 }

@@ -16,7 +16,7 @@ namespace Core.Ingestion.Sanitizing;
 /// </summary>
 internal static class IdentifierNumbers
 {
-    private const int IdentifierDigits = 8;
+    internal const int IdentifierDigits = 8;
     private const int AccountDigits = 6;
     private const int MaximumSpacesToContext = 2;
 
@@ -196,7 +196,7 @@ internal static class IdentifierNumbers
         return at >= 0 && CharUnicodeInfo.GetUnicodeCategory(text[at], 0) == UnicodeCategory.CurrencySymbol;
     }
 
-    private static bool UnitAfter(string[] text, int end)
+    internal static bool UnitAfter(string[] text, int end)
     {
         var at = Beside(text, end, 1);
         var word = new StringBuilder();

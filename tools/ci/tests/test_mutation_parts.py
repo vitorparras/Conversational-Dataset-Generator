@@ -504,12 +504,12 @@ class RepositoryAreaTests(unittest.TestCase):
         root = fakes.CI.parents[1]
         areas = {a.prefix: a for a in areas_doc.read_areas(root).areas}
 
-        self.assertEqual(areas["Core.Persistence.Content"].parts, 64)
+        self.assertEqual(areas["Core.Persistence.Content"].parts, 96)
         self.assertEqual(areas["Core.Persistence.Content.Writing"].parts, 24)
         self.assertEqual(areas["Core.Persistence.Content.Sealing"].parts, 5)
         self.assertEqual(areas["Core.Persistence.Content.Rotation"].parts, 3)
         self.assertEqual(areas["Core.Persistence.Content.Reading"].parts, 6)
-        self.assertEqual(areas["Core.Persistence.Content.Exporting"].parts, 3)
+        self.assertEqual(areas["Core.Persistence.Content.Exporting"].parts, 16)
         self.assertEqual(areas["Core.Persistence.Ingestion"].parts, 14)
         self.assertEqual(areas["Core.Persistence.Migrations"].parts, 4)
         self.assertEqual(areas["Core.Persistence.Custody"].parts, 3)
@@ -618,7 +618,7 @@ class RepositoryAreaTests(unittest.TestCase):
         sealing = [name for name in names if name.startswith("Core.Persistence.Content.Sealing@")]
         rotation = [name for name in names if name.startswith("Core.Persistence.Content.Rotation@")]
 
-        expected = [f"Core.Persistence.Content@{n}/64" for n in range(1, 65)]
+        expected = [f"Core.Persistence.Content@{n}/96" for n in range(1, 97)]
         ingestion = [name for name in names if name.startswith("Core.Persistence.Ingestion@")]
         reading = [name for name in names if name.startswith("Core.Persistence.Content.Reading@")]
         self.assertEqual(

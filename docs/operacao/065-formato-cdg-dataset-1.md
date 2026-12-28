@@ -147,14 +147,20 @@ Em **medidas.json**, **como** diz de onde os números vêm, **medidas** traz cad
 
 | Chave | O que diz |
 |---|---|
-| **nome** e **de** | Qual é, e os códigos da categoria, da dimensão ou das pessoas; vazio se é do conjunto todo |
+| **nome** | Qual é: um dos nomes da tabela de contas |
+| **de** | Os códigos da categoria, da dimensão ou das pessoas; lista vazia se é do conjunto todo |
 | **contagem** | **uma_vez**: entre os itens de mesmo conteúdo, conta o de menor código entre os lidos por mais de uma pessoa. **todas**: cada item conta. **sem_repetidas**: item de **conteudo_repetido** não entra |
-| **dominio**, **taxonomia** e **unidade** | A que domínio e versão ela se refere; a unidade é sempre o item |
+| **dominio** e **taxonomia** | O nome do domínio e a versão da taxonomia a que ela se refere |
+| **unidade** | Sempre **item** |
 | **funcao** | O crédito de um par de leituras: **igualdade**, um ou zero; **jaccard**, as categorias em comum sobre as das duas juntas; nula quando só se conta |
-| **valor**, **numerador** e **denominador** | O número, com até seis casas e a metade arredondada para longe do zero. O **valor** é nulo quando não há o que comparar ou o acaso já explica tudo; o **numerador**, quando ela não é uma divisão de contagens |
-| **denominador_de** | O que o denominador conta: itens, leituras ou leituras com a categoria |
-| **itens** e **pessoas_por_item** | Quantos itens entraram, e quantos deles tiveram cada número de pessoas |
-| **fora** e **detalhe** | O que não entrou nela, por motivo, e o que o número sozinho esconderia |
+| **valor** | O número, com até seis casas e a metade arredondada para longe do zero; nulo quando não há o que comparar ou o acaso já explica tudo |
+| **numerador** | A soma dos créditos, ou a contagem, com o mesmo arredondamento; nulo nos alfas e no kappa, que não são uma divisão simples |
+| **denominador** | Por quanto se divide a soma; nos alfas, quantas leituras foram medidas, e no kappa, quantos itens as duas pessoas têm a comparar |
+| **denominador_de** | O que o denominador conta: **itens**, **leituras** ou **leituras com a categoria** |
+| **itens** | Quantos itens entraram; em **itens_medidos**, quantos foram lidos |
+| **pessoas_por_item** | Desses itens, quantos (**itens**) tiveram cada número de **pessoas** com leitura independente, contadas todas, também no kappa; nas medidas de uma pessoa só, sempre 1 |
+| **fora** | O que não entrou nela, por motivo; vazio quando a medida não tem o que contar ali |
+| **detalhe** | O que o número sozinho esconderia; vazio nas medidas que não estão na tabela de **detalhe** |
 
 Entre pessoas, entram as leituras de **anotacoes.jsonl** e **fora.jsonl** com **independente**
 verdadeiro e **alvo** item. Um item se mede quando tem ao menos duas e todas decidiram. O crédito
@@ -162,7 +168,7 @@ de um item é a média dos pares de leituras dele.
 
 | Medida | Conta |
 |---|---|
-| **itens_medidos** | Itens medidos sobre itens lidos. Em **fora**, os de uma leitura só, os sem decisão, os de outra ocorrência do conteúdo e as leituras da conversa inteira |
+| **itens_medidos** | Itens medidos sobre itens lidos, que são os de ao menos uma leitura independente |
 | **concordancia_total** e **concordancia_parcial** | Média do crédito dos itens, por igualdade do conjunto de categorias e por jaccard |
 | **concordancia_principal** | Média da igualdade da principal, só nos pares com o mesmo **principal_por_empate** |
 | **concordancia_por_dimensao** | Média da igualdade do valor, nos itens em que todas as leituras têm um |
@@ -170,18 +176,48 @@ de um item é a média dos pares de leituras dele.
 | **kappa_por_par** | Nos itens que duas pessoas leram, com o mesmo **principal_por_empate**: a concordância observada da principal menos a do acaso, sobre um menos a do acaso. A do acaso soma, por categoria, o produto das proporções de uso das duas |
 | **concordancia_por_categoria** e **concordancia_por_pessoa_e_categoria** | Para cada leitura com a categoria, a parte das outras leituras do item que também a tem; a média delas |
 | **troca_de_principal** | Itens em que uma pessoa pôs uma categoria como principal e outra pôs a segunda, sobre os itens de **concordancia_principal** |
-| **consigo_total**, **consigo_parcial** e **consigo_principal** | As mesmas três, entre a primeira leitura de uma pessoa e a **segunda_passagem** dela |
+| **consigo_total**, **consigo_parcial** e **consigo_principal** | As três primeiras concordâncias, entre a primeira leitura de uma pessoa e a **segunda_passagem** dela, nos itens sem **conteudo_repetido**. A primeira leitura só se compara quando **independente** é verdadeiro nela; as outras contam em **sem_a_primeira_leitura** |
 | **segunda_leitura_que_faltou** | Dos itens que o sorteio inicial mandou voltar para a pessoa, quantos não têm **segunda_passagem**. Só sai quando o sorteio se refaz |
+
+As chaves de **fora** contam itens, salvo onde se diz outra coisa:
+
+| Medida | Chave | O que conta |
+|---|---|---|
+| **itens_medidos** | **uma_leitura_so** | Os de uma leitura independente só, tenha ela decidido ou não |
+| **itens_medidos** | **outra_ocorrencia_conta** | Dos lidos por mais de uma pessoa, os que dão lugar a outro de mesmo conteúdo; zero em **todas** |
+| **itens_medidos** | **sem_decisao** | Dos que restam, os em que alguém não decidiu. Estes três e o **numerador** somam o **denominador** |
+| **itens_medidos** | **leituras_da_conversa_inteira** | As leituras independentes de **alvo** conversa, e não itens |
+| **concordancia_principal** | **principal_escolhido_contra_empate** | Os itens medidos sem nenhum par de leituras com o mesmo **principal_por_empate** |
+| **kappa_por_par** | **principal_escolhido_contra_empate** | Os itens medidos que as duas pessoas leram, com **principal_por_empate** diferente entre elas |
+| **concordancia_por_dimensao** | **sem_valor** | Os itens medidos em que ao menos uma leitura não tem valor na dimensão |
+| As três **consigo** | **conteudo_repetido** | As segundas passagens da pessoa em itens de **conteudo_repetido** |
+| As três **consigo** | **sem_a_primeira_leitura** | Dos outros, os de segunda passagem cuja primeira leitura tem **independente** falso ou não está no conjunto |
+| As três **consigo** | **sem_decisao** | Os que têm as duas leituras, e uma delas ao menos não decidiu |
+| As três **consigo** | **principal_escolhido_contra_empate** | Os de duas leituras decididas com **principal_por_empate** diferente; só em **consigo_principal**, e zero nas outras duas |
+
+As de **detalhe**:
+
+| Medida | Chave | O que diz |
+|---|---|---|
+| **concordancia_principal** | **itens_com_empate** | Dos itens do **denominador**, os em que alguma leitura tem **principal_por_empate** verdadeiro |
+| **alfa_uniforme** e **alfa_de_sobreposicao** | **discordancia_observada** e **discordancia_ao_acaso** | As duas parcelas da conta; nulas quando nenhum item foi medido |
+| **kappa_por_par** | **concordancia_observada** e **concordancia_ao_acaso** | As duas parcelas da conta; nulas quando não há item a comparar |
+| **kappa_por_par** | **peso_da_categoria_mais_usada** | Nos itens do **denominador**, juntas as principais das duas pessoas: quantas são da categoria mais usada, sobre o total delas, que é o dobro dos itens. Quanto maior, mais o acaso derruba o kappa; nulo quando não há item a comparar |
 
 Quando um item de **fora.jsonl** tem **conteudo_repetido**, os arquivos não dizem de qual item é o
 conteúdo. A medida de contagem **uma_vez** que mudaria com isso vai para **nao_publicadas**.
 
 ## A ficha
 
-**ficha.md** só tem frases fixas, contas feitas sobre os outros arquivos e a base legal, que a
-instalação declara em `Export:LegalBasis` ([060](060-configuracao-do-nucleo.md)). A ferramenta
-imprime a base como foi declarada e não a confere. Fora dela, a ficha não traz nome de pessoa, de
-instituição nem de fonte.
+**ficha.md** só tem frases fixas, contas feitas sobre os outros arquivos, o nome do domínio, a
+versão da taxonomia e a base legal, que a instalação declara em `Export:LegalBasis`
+([060](060-configuracao-do-nucleo.md)). A ferramenta imprime os três como foram declarados e não os
+confere. Fora deles, a ficha não traz nome de pessoa, de instituição nem de fonte.
+
+O nome do domínio é texto livre, escolhido ao criá-lo ([027](027-criar-dominio.md)), e a versão da
+taxonomia é o nome que o arquivo dela declara. Não ponha em nenhum dos dois nome de instituição nem
+de pessoa: eles saem também no manifesto e em **medidas.json**, e a ferramenta não reconhece um nome
+ali.
 
 ## O conjunto sintético
 

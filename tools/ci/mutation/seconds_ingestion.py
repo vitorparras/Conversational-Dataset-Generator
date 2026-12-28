@@ -81,8 +81,6 @@ INGESTION: dict[str, dict[str, int | tuple[int, ...]]] = {
         "Task<ProgressRead> ReadingAsync(": 66,
         "Task<Published> KeepAsync(": 23,
         "Task<ProgressRead> ReadAsync(": 16,
-        "long>>> ConditionsAsync(": 14,
-        "long>> CountsAsync(": 12,
     },
     "Core.Persistence/Ingestion/ReviewStatements.cs": {
         "Task<long[]> NumbersAsync(": 93,

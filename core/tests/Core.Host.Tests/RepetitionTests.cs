@@ -90,7 +90,7 @@ public sealed class RepetitionTests
             using var start = new Barrier(Together);
             var asking = Enumerable.Range(0, Together).Select(_ => new Thread(() =>
             {
-                start.SignalAndWait();
+                start.SignalAndWait(CancellationToken.None);
                 if (limit.Admit("zqx-sessao", now) is null)
                 {
                     _ = Interlocked.Increment(ref admitted);

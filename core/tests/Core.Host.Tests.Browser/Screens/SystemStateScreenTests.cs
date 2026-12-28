@@ -213,7 +213,7 @@ public sealed class SystemStateScreenTests(BrowserFixture browser, SystemHostFix
         await using var restarting = await SystemCase.StartAsync(TestContext.Current.CancellationToken, RecognizerKind.Http);
         restarting.Watch.Move(ServiceState.Unavailable);
         await using var tab = await OpenAsync(restarting.Host, restarting.Host.Administrator);
-        await Expect(tab.Page).ToHaveTitleAsync(new Regex($"^{SystemStateScreen.Title}"));
+        await Expect(tab.Page).ToHaveTitleAsync(new Regex($"^{SystemStateScreen.Title}", RegexOptions.None, TimeSpan.FromSeconds(1)));
         var service = FactOf(tab.Page, "Serviço de linguagem").First;
         await Expect(service).ToContainTextAsync("Indisponível");
         _ = await tab.Page.EvaluateAsync("() => { window.zqxSamePage = true; }");

@@ -1,4 +1,4 @@
-// The client layer of the screens (decision 0086): swaps a region the markup declares, moves the focus after it,
+// The client layer of the screens (decision 0112): swaps a region the markup declares, moves the focus after it,
 // fires a shortcut the markup declares and sends the draft of a form where the markup says. It decides nothing: every rule of the system answers on the server.
 (function () {
     "use strict";
@@ -98,8 +98,7 @@
         return true;
     }
 
-    // A page that follows a work asks for itself again and takes what changed, without moving the focus nor the history.
-    // It asks only while it is seen and for five minutes, so that a page left open does not keep the session alive.
+    // Takes what changed and leaves the focus and the history alone. It asks only while it is seen, and 60 times, so that a page left open does not keep the session alive.
     function follow(left) {
         if (!left || !document.querySelector("[data-follow]")) {
             return;
@@ -128,7 +127,7 @@
                 } else if (region) {
                     location.reload();
                 }
-            }).catch(function () { /* The next turn asks again. */ }).then(function () { follow(left - 1); });
+            }).finally(function () { follow(left - 1); }).catch(function () { /* The next turn asks again. */ });
         }, 5000);
     }
 

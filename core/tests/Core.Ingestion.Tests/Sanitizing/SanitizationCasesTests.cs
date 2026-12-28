@@ -56,20 +56,33 @@ public sealed class SanitizationCasesTests
     public void StepWithoutACaseStopsTheExport() =>
         Assert.Equal(["zqx_nova", "zqx_outra"], SanitizationCases.StepsWithoutACase([Steps[0], "zqx_nova", .. Steps[1..], "zqx_outra"]));
 
-    /// <summary>Nothing of the set is of anyone: a document has the wrong check digits, a telephone the area code 00 and an address the reserved domain, also with a digit after it.</summary>
+    /// <summary>Nothing of the set is of anyone: a document has the wrong check digits, a telephone the area code 00 and an address the reserved domain, also with a digit after it. The name of a person is seen only by reading the cases.</summary>
     [Fact]
     public void NoCaseHoldsAnythingThatCouldBeOfSomeone()
     {
         Assert.All(SanitizationCases.All, one =>
         {
-            var invalid = Found(one.Raw, $@"{Document}|\(00\) \d{{5}}-\d{{4}}|\w+[@\uFF20]exemplo[.\uFF0E]invalid2?\b").Select(found => found.Value).ToList();
-
-            Assert.Equal(one.Step == "identificadores" ? 1 : 0, invalid.Count);
-            Assert.Empty(Found(invalid.Aggregate(one.Raw, (text, value) => text.Replace(value, "", StringComparison.Ordinal)), @"@|\d{5}|\d[\d./-]{9,}\d"));
+            Assert.Equal(one.Step == "identificadores" ? 1 : 0, InvalidIn(one.Raw).Count);
+            Assert.Empty(OfSomeoneIn(one.Raw));
         });
         var documents = SanitizationCases.All.SelectMany(one => Found(one.Raw, Document)).Select(found => found.Value.Where(char.IsAsciiDigit).Select(digit => digit - '0').ToArray());
         Assert.False(documents.Any(digits => CheckOf(digits[..9]) == digits[9] && CheckOf(digits[..10]) == digits[10]));
     }
+
+    /// <summary>A telephone of an area code that exists is told even beside a value that is not valid; the numbers here start with a zero, which no telephone does.</summary>
+    [Theory]
+    [InlineData("(11) 0000-0000")]
+    [InlineData("11 0000 0000")]
+    [InlineData("0000-0000")]
+    public void FixedTelephoneIsToldBesideAnInvalidValue(string telephone) =>
+        Assert.NotEmpty(OfSomeoneIn($"O telefone era (00) 90000-0000 e agora é {telephone}."));
+
+    private static List<string> InvalidIn(string text) =>
+        [.. Found(text, $@"{Document}|\(00\) \d{{5}}-\d{{4}}|\w+[@\uFF20]exemplo[.\uFF0E]invalid2?\b").Select(found => found.Value)];
+
+    /// <summary>What has the look of an address, of a telephone or of a document once the values that are not valid are taken away.</summary>
+    private static MatchCollection OfSomeoneIn(string text) =>
+        Found(InvalidIn(text).Aggregate(text, (left, value) => left.Replace(value, "", StringComparison.Ordinal)), @"@|\d{5}|\d{4}\W{0,3}\d{4}|\d[\d./-]{9,}\d");
 
     private static MatchCollection Found(string text, string pattern) => Regex.Matches(text, pattern, RegexOptions.None, TimeSpan.FromSeconds(1));
 

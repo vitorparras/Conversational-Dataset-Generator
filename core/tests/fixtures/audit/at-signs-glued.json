@@ -32,6 +32,14 @@
     {"categoria": "depois do nome", "endereco": false, "texto": "zqx@exemplo.invalid—valeu.tchau", "antes": "[contato]—valeu.tchau", "depois": "[contato]"},
     {"categoria": "depois do nome", "endereco": false, "texto": "zqx@exemplo.invalid_ok.beijo", "antes": "[contato]_ok.beijo", "depois": "[contato]"},
     {"categoria": "depois do nome", "endereco": false, "texto": "foto@zqx.perfil–hoje.cedo", "antes": "[contato]–hoje.cedo", "depois": "[contato]"},
-    {"categoria": "depois do nome", "endereco": false, "texto": "zqx@zqx.canal.pré-venda abre", "antes": "[contato].pré-venda abre", "depois": "[contato]-venda abre"}
+    {"categoria": "depois do nome", "endereco": false, "texto": "zqx@zqx.canal.pré-venda abre", "antes": "[contato].pré-venda abre", "depois": "[contato]-venda abre"},
+    {"categoria": "sinal fora do ASCII", "endereco": false, "texto": "oi…zqx@exemplo.invalid", "antes": "oi…[contato]", "depois": "[contato]"},
+    {"categoria": "sinal fora do ASCII", "endereco": false, "texto": "kkk😂zqx@exemplo.invalid", "antes": "kkk😂[contato]", "depois": "[contato]"},
+    {"categoria": "sinal fora do ASCII", "endereco": false, "texto": "valeu—zqx@exemplo.invalid", "antes": "valeu—[contato]", "depois": "[contato]"},
+    {"categoria": "sinal fora do ASCII", "endereco": false, "texto": "nome•zqx@exemplo.invalid", "antes": "nome•[contato]", "depois": "[contato]"},
+    {"categoria": "sinal fora do ASCII", "endereco": false, "texto": "“oi”zqx@exemplo.invalid", "antes": "“oi”[contato]", "depois": "“[contato]"},
+    {"categoria": "sinal fora do ASCII", "endereco": false, "texto": "chama no→zqx@exemplo.invalid", "antes": "chama no→[contato]", "depois": "chama [contato]"},
+    {"categoria": "sinal fora do ASCII", "endereco": false, "texto": "zqx@exemplo.invalid…valeu.tchau", "antes": "[contato]…valeu.tchau", "depois": "[contato]"},
+    {"categoria": "sinal fora do ASCII", "endereco": false, "texto": "zqx@exemplo.invalid😂bora.lá hoje", "antes": "[contato]😂bora.lá hoje", "depois": "[contato] hoje"}
   ]
 }

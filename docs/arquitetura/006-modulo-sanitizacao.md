@@ -60,19 +60,37 @@ fica "zqx!@exemplo.invalid[data]".
 **O endereço sai inteiro também quando um sinal o parte**, porque o pedaço sem arroba não seria
 acusado:
 
-- antes da arroba, com um de ``! # $ & ' * / = ? ^ ` { | } ~`` ou com os apóstrofos "’" e "´" entre
-  duas palavras: "zqx'zqw@exemplo.invalid" vira "[contato]". O sinal em volta do endereço fica;
-- no domínio que já tem um final e continua, com "_" ou qualquer traço no meio:
-  "zqx@sub.exemplo_zqx.invalid" vira "[contato]". O que segue sem outro ponto fica, como em
-  "[contato]_zqx";
+- antes da arroba, com um de ``! # $ & ' * / = ? ^ ` { | } ~`` ou qualquer sinal visível fora do
+  ASCII, como "’" e "·", entre duas palavras: "zqx'zqw@exemplo.invalid" vira "[contato]". São os que
+  a [RFC 5322](https://www.rfc-editor.org/rfc/rfc5322) (2008) e a
+  [RFC 6531](https://www.rfc-editor.org/rfc/rfc6531) (2012) aceitam sem aspas. O sinal em volta do
+  endereço fica;
+- no domínio que já tem um final e continua, com "_", qualquer traço ou outro sinal fora do ASCII no
+  meio, inclusive o ponto ideográfico: "zqx@sub.exemplo_zqx.invalid" vira "[contato]". O que segue
+  sem outro ponto fica, como em "[contato]_zqx";
+- no final escrito na forma codificada, que começa por "xn--", ou com vogal combinada de outra
+  escrita: "zqx@exemplo.zqx.xn--zqx" vira "[contato]";
+- no domínio numérico entre colchetes, como em "zqx@[192.0.2.1]", que vira "[contato]";
 - no domínio de três partes ou mais com algo colado ao final, de que saem as letras:
   "zqx@exemplo.zqx.invalid2x" vira "[contato]2x".
 
 **O custo é a palavra comum colada a um contato, que sai com ele:** "valeu!zqx@exemplo.invalid" vira
 "[contato]", "12/03/zqx@exemplo.invalid" perde a data e "zqx@exemplo.invalid.segunda-feira" vira
 "[contato]-feira". Nos 106 textos comuns da 0110 nada mais saiu, mas nenhum deles tem essa forma. Em
-32 escritos para ela, 31 perderam um pedaço, sempre junto de um contato ou de uma menção que já
+40 escritos para ela, 39 perderam um pedaço, sempre junto de um contato ou de uma menção que já
 saía. Não é frequência em conversa real.
+
+**O que tem espaço e está colado por sinal ao endereço sai só em parte**, porque a leitura para no
+espaço, e o que sobra passa sem aviso:
+
+- a data: "12 de março/zqx@exemplo.invalid" fica "12 de [contato]", e "março de
+  1990/zqx@exemplo.invalid" fica "março de [contato]";
+- o nome de duas palavras: "Zqx Zqw/zqx@exemplo.invalid" fica "Zqx [contato]", e a etapa de
+  pseudônimos recebe só a primeira.
+
+O telefone sai inteiro, mas com o endereço, sob um marcador só: "11 98765-4321/zqx@exemplo.invalid"
+fica "[contato]". A data com o mês por nome depois de "_" ou de traço perde o dia e o mês:
+"zqx@exemplo.invalid_12.mar.1980" fica "[contato].1980", e a auditoria acusa o ano.
 
 **Estas passam sem aviso:**
 
@@ -82,14 +100,23 @@ saía. Não é frequência em conversa real.
   do ponto, como em "zqx@exem plo.invalid";
 - o ponto em forma que não seja a comum nem a de largura dupla (U+FF0E), como o ideográfico em
   "zqx@exemplo。invalid";
-- o domínio sem ponto, ou com sinal logo depois do único ponto, como em "zqx@exemplo.-invalid";
-- o pedaço de um endereço que o passo tira só em parte, porque o que sobra não tem arroba e ponto:
-  com sinal fora da lista acima antes da arroba, "zqx)zqw@exemplo.invalid" fica "zqx)[contato]"; com
-  sinal que não seja "_" nem traço depois de um domínio completo, "zqx@exemplo.zqx&zqx.invalid" fica
-  "[contato]&zqx.invalid"; com dois pontos seguidos ali, que se leem como reticências,
-  "zqx@exemplo.zqx..zqx.invalid" fica "[contato]..zqx.invalid"; com final que não começa por duas
-  letras, "zqx@exemplo.zqx.c0m" fica "[contato].c0m"; e com duas arrobas, "zqx@zqw@exemplo.invalid"
-  fica "zqx@[contato]".
+- o domínio sem ponto, como em "zqx@exemplo", ou com sinal logo depois do único ponto, como em
+  "zqx@exemplo.-invalid";
+- o pedaço de um texto que o passo tira só em parte, porque o que sobra não tem arroba e ponto.
+  **Quatro formas não são endereço válido**, nem no padrão internacional, a não ser que a parte
+  antes da última arroba esteja entre aspas: com outro sinal do ASCII antes da arroba,
+  "zqx)zqw@exemplo.invalid" fica "zqx)[contato]"; com ele depois de um domínio completo,
+  "zqx@exemplo.zqx&zqx.invalid" fica "[contato]&zqx.invalid"; com dois pontos seguidos ali,
+  "zqx@exemplo.zqx..zqx.invalid" fica "[contato]..zqx.invalid"; e com duas arrobas,
+  "zqx@zqw@exemplo.invalid" fica "zqx@[contato]" e "@zqw'zqx@exemplo.invalid" fica
+  "@zqw'[contato]". **Três a gramática aceita:** o final que não começa por duas letras, em que
+  "zqx@exemplo.zqx.c0m" fica "[contato].c0m"; o espaço que não quebra linha (U+00A0) antes da
+  arroba, que se lê como espaço comum; e o domínio numérico depois de aspas ou de outro sinal colado
+  à arroba, em que o número de oito algarismos ou mais sai como documento e deixa o resto. O da
+  sexta versão, nesse lugar, fica inteiro e também passa.
+
+O endereço entre aspas com domínio de nome, como em `"zqx)zqw"@exemplo.invalid`, fica com a arroba e
+é acusado.
 
 O contato acusado barra a produção inteira, e a conferência nomeia o item sem mostrar o trecho.
 Enquanto a produção não aceita liberar um trecho, a saída é relatar: o relato confirmado o troca por

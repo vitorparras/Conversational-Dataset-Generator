@@ -79,7 +79,7 @@ public sealed class AddressTracesTests
         Assert.Empty(Accused(address));
     }
 
-    /// <summary>A sign the standard of the electronic address allows, or the apostrophe a keyboard writes for one, does not split the part before the at sign (#1646).</summary>
+    /// <summary>A sign the standards of the electronic address allow, those outside ASCII among them (RFC 5322 and RFC 6531), does not split the part before the at sign (#1646).</summary>
     [Theory]
     [InlineData("!")]
     [InlineData("#")]
@@ -98,6 +98,11 @@ public sealed class AddressTracesTests
     [InlineData("~")]
     [InlineData("\u2019")]
     [InlineData("\u00B4")]
+    [InlineData("\u00B7")]
+    [InlineData("\u2026")]
+    [InlineData("\u201D")]
+    [InlineData("\u2014")]
+    [InlineData("\U0001F602")]
     public void SignInsideTheLocalPartLeavesWithTheAddress(string sign)
     {
         Assert.Equal("foi [contato] ok", Left($"foi zqx{sign}zqw@exemplo.invalid ok"));
@@ -118,6 +123,18 @@ public sealed class AddressTracesTests
     [InlineData("zqx@exemplo.zqx.invalid2x", "[contato]2x")]
     [InlineData("zqx@sub.exemplo.invalid-zqx", "[contato]-zqx")]
     [InlineData("zqx@sub.exemplo.invalid7mar2024", "[contato][data]")]
+    [InlineData("zqx@sub.exemplo_zqx.zq", "[contato]")]
+    [InlineData("zqx@sub.exemplo_zqx.invalid12/03", "[contato][data]")]
+    [InlineData("zqx@exemplo.zqx.xn--zqx", "[contato]")]
+    [InlineData("zqx@sub.exemplo.XN--90, zqx", "[contato], zqx")]
+    [InlineData("zqx@exemplo.xn--90", "[contato]")]
+    [InlineData("zqx@exemplo.xn--90zqx-2", "[contato]")]
+    [InlineData("zqx@sub.exemplo.xn--zqx_ok", "[contato]_ok")]
+    [InlineData("zqx@sub.zqx\u00B7zqw.invalid", "[contato]")]
+    [InlineData("zqx@sub.exemplo\u3002invalid", "[contato]")]
+    [InlineData("zqx@sub.exemplo\uFF61invalid", "[contato]")]
+    [InlineData("zqx@exemplo.\u092D\u093E\u0930\u0924", "[contato]")]
+    [InlineData("zqx@sub.exemplo.\u092D\u093E\u0930\u0924", "[contato]")]
     public void RestOfTheDomainLeavesWithTheAddress(string address, string left) => Assert.Equal($"foi {left} ok", Left($"foi {address} ok"));
 
     /// <summary>What is glued to an address and is no part of it stays, and so does the at sign of another text.</summary>
@@ -138,8 +155,35 @@ public sealed class AddressTracesTests
         var texts = Read("at-signs-glued.json");
 
         Assert.All(texts, labelled => Assert.Equal(labelled.Depois, Left(labelled.Texto)));
-        Assert.Equal((32, 31), (texts.Count, texts.Count(labelled => labelled.Antes != labelled.Depois)));
+        Assert.Equal((40, 39), (texts.Count, texts.Count(labelled => labelled.Antes != labelled.Depois)));
     }
+
+    /// <summary>A date with spaces, a telephone or a name of two words that a sign glues to the address leaves only in part, or under the one marker, as the architecture 006 declares.</summary>
+    [Theory]
+    [InlineData("12 de mar\u00E7o/zqx@exemplo.invalid", "12 de [contato]")]
+    [InlineData("mar\u00E7o de 1990/zqx@exemplo.invalid", "mar\u00E7o de [contato]")]
+    [InlineData("7 de mar\u00E7o de 2024/zqx@exemplo.invalid", "[data] de [contato]")]
+    [InlineData("zqx@exemplo.invalid_12.mar.1980", "[contato].1980")]
+    [InlineData("11 98765-4321/zqx@exemplo.invalid", "[contato]")]
+    [InlineData("Zqx Zqw/zqx@exemplo.invalid", "Zqx [contato]")]
+    public void WhatHoldsSpacesAndIsGluedToTheAddressLeavesInPart(string text, string left) => Assert.Equal(left, Left(text));
+
+    /// <summary>The numbered domain between brackets (RFC 5321, 4.1.3) is not taken for a document that leaves the rest of the address unseen.</summary>
+    [Theory]
+    [InlineData("zqx@[192.0.2.1]", "[contato]")]
+    [InlineData("zqx@[192.168.100.200], ok", "[contato], ok")]
+    [InlineData("zqx!zqw@[IPv6:2001:db8::1] ok", "[contato] ok")]
+    [InlineData("zqx@[1.2]", "zqx@[1.2]")]
+    [InlineData("zqx@[ok]", "zqx@[ok]")]
+    [InlineData("zqx@[192.0.2.1", "zqx@[192.0.2.1")]
+    [InlineData("@[192.0.2.1]", "@[192.0.2.1]")]
+    public void AddressAtANumberedDomainLeavesWhole(string text, string left) => Assert.Equal(left, Left(text));
+
+    /// <summary>An address between quotation marks is valid too: it stays with its at sign and is found.</summary>
+    [Theory]
+    [InlineData("\"zqx)zqw\"@exemplo.invalid")]
+    [InlineData("\"zqx@zqw.zqx\"@exemplo.invalid")]
+    public void QuotedAddressIsFound(string address) => Assert.Single(Accused(Left(address)));
 
     /// <summary>The pieces that still pass unseen, as the architecture 006 declares.</summary>
     [Theory]
@@ -148,6 +192,11 @@ public sealed class AddressTracesTests
     [InlineData("zqx@exemplo.zqx..zqx.invalid", "[contato]..zqx.invalid")]
     [InlineData("zqx@exemplo.zqx.c0m", "[contato].c0m")]
     [InlineData("zqx@zqw@exemplo.invalid", "zqx@[contato]")]
+    [InlineData("@zqw'zqx@exemplo.invalid", "@zqw'[contato]")]
+    [InlineData("\"zqx\"@[192.168.100.200]", "\"zqx\"@[[documento]]")]
+    [InlineData("zqx!@[192.168.100.200]", "zqx!@[[documento]]")]
+    [InlineData("zqx!@[IPv6:2001:db8::1]", "zqx!@[IPv6:2001:db8::1]")]
+    [InlineData("zqx\u00A0zqw@exemplo.invalid", "zqx\u00A0[contato]")]
     public void PieceOfAnAddressTheStepTakesInPartIsNotFound(string address, string left)
     {
         Assert.Equal(left, Left(address));
@@ -159,10 +208,11 @@ public sealed class AddressTracesTests
     [Trait("Kind", "Property")]
     public void NoPieceOfAnAddressStaysUnseen()
     {
-        var sign = Gen.OneOf("!", "#", "$", "&", "'", "*", "/", "=", "?", "^", "`", "{", "|", "}", "~", "\u2019", "\u00B4", ".", "-", "_", "+", "%");
-        var join = Gen.OneOf(".", ".", ".", "-", "_", "__", "\u2013", "_.", "-_");
-        var local = Gen.Select(sign, sign, Gen.OneOf("", "", "!", "'")).Select((first, second, last) => $"zqx{first}zqw{second}zqk{last}");
-        var domain = Gen.Select(join, join, join).Select((first, second, third) => $"zqa{first}zqb{second}zqc{third}zqd.invalid");
+        var sign = Gen.OneOf("!", "#", "$", "&", "'", "*", "/", "=", "?", "^", "`", "{", "|", "}", "~", "\u2019", "\u00B4", "\u00B7", "\u2026", "\u201D", "\u2014", "\u0301", "\U0001F602", ".", "-", "_", "+", "%");
+        var join = Gen.OneOf(".", ".", ".", "-", "_", "__", "\u2013", "_.", "-_", "\u00B7", "\u093E", "\u3002", "\uFF61");
+        var name = Gen.OneOf("invalid", "invalid", "xn--zqe", "xn--90", "\u092D\u093E\u0930\u0924");
+        var local = Gen.Select(sign, sign, Gen.OneOf("", "", "!", "'", "\u00B7")).Select((first, second, last) => $"zqx{first}zqw{second}zqk{last}");
+        var domain = Gen.Select(join, join, join, name).Select((first, second, third, last) => $"zqa{first}zqb{second}zqc{third}zqd.{last}");
         var glued = Gen.OneOf("", "2", "2x", "-ok", "_ok", "14h30", ", ok");
 
         PropertyRunner.FromProcess().Check(Gen.Select(local, domain, glued), generated =>
@@ -170,7 +220,7 @@ public sealed class AddressTracesTests
             var address = $"{generated.Item1}@{generated.Item2}";
             var left = Left($"foi {address}{generated.Item3} ok");
 
-            Assert.True(left.Contains(address, StringComparison.Ordinal) ? Accused(left).Exists(found => found.Contains(address, StringComparison.Ordinal)) : !left.Contains("zq", StringComparison.Ordinal), left);
+            Assert.True(left.Contains(address, StringComparison.Ordinal) ? Accused(left).Exists(found => found.Contains(address, StringComparison.Ordinal)) : !Pieces.Any(piece => left.Contains(piece, StringComparison.Ordinal)), left);
         });
     }
 
@@ -254,6 +304,9 @@ public sealed class AddressTracesTests
         var left = Left(Assert.Single(texts, HoldsAt));
         Assert.Empty(Accused(left));
     }
+
+    /// <summary>What every label the property writes holds one of.</summary>
+    private static readonly string[] Pieces = ["zq", "invalid", "xn", "90", "\u092D", "\u0924"];
 
     private static bool HoldsAt(string text) => text.IndexOfAny(['@', '\uFF20', '\uFE6B']) >= 0;
 

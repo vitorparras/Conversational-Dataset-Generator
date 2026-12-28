@@ -36,27 +36,52 @@ A ordem entre passos importa e é declarada. Reordená-los é mudança de compor
 ## O endereço eletrônico que fica
 
 O endereço é achado pela forma: algo antes da arroba e, depois dela, um domínio com ponto, cujo
-final tem duas letras ou mais, com ou sem algarismos depois delas. As formas abaixo ficam no texto,
-e **a auditoria de resíduo não as acusa**, porque usa o mesmo detector: o endereço fica sem aviso. A
-exceção é quando outro passo tira a data ou o número colado, como em "zqx@exemplo.invalid7mar2024":
-aí ela acusa o endereço que ficou. A #1638 decide se a auditoria passa a acusar as outras.
+final tem duas letras ou mais, com ou sem algarismos depois delas. O passo só tira o que sabe onde
+termina, e as formas abaixo ficam no texto. **A auditoria de resíduo as acusa**, por uma regra só
+dela: algo, uma arroba e, antes de qualquer espaço, um ponto seguido de letra ou algarismo
+([0110](../decisoes/0110-auditoria-acusa-o-endereco-que-fica.md)):
 
-- a arroba ou o ponto por extenso, como em "zqx arroba exemplo ponto invalid", ou com espaço em
-  volta;
 - o final com letra, "º" ou "ª" depois do algarismo ou do traço, quando os dois não formam hora,
   preço ou medida que os detectores de data e de número leem, como em "zqx@exemplo.invalid2x",
   "zqx@exemplo.invalid2-zqx" e "zqx@exemplo.invalid7mar2024"; neste só a data sai. No domínio de
   três partes, como "zqx.exemplo.invalid2x", sai o que vem antes da última, e o texto fica
-  "[contato].invalid2x";
+  "[contato].invalid2x", sem endereço a acusar;
 - pela mesma razão, a unidade que eles não leem, como em "zqx@exemplo.invalid220V", e o número de
-  oito algarismos ou mais colado à unidade, somadas as duas pontas de uma faixa, como em
-  "zqx@exemplo.invalid12345678kg" e "zqx@exemplo.invalid98765-4321kg";
+  oito algarismos ou mais colado à unidade, somadas as duas pontas de uma faixa com o traço comum,
+  como em "zqx@exemplo.invalid12345678kg" e "zqx@exemplo.invalid98765-4321kg";
+- o domínio com "_", como em "zqx@exemplo_zqx.invalid", ou com traço que não seja o comum;
 - o domínio seguido de algarismo quando a primeira parte dele é só número, só "v" ou "v" e número,
   como em "zqx@1.0.rc1", que é como se escreve uma versão;
-- o domínio com dois pontos seguidos no meio, como em "zqx@exemplo..invalid", e o ponto em forma que
-  não seja a comum nem a de largura dupla (U+FF0E);
-- o domínio com "_" ou com traço que não seja o comum, e o endereço com outro sinal logo antes da
-  arroba, como em "zqx!@exemplo.invalid".
+- o domínio com dois pontos seguidos ou começado por ponto, como em "zqx@exemplo..invalid";
+- o endereço com outro sinal logo antes da arroba, como em "zqx!@exemplo.invalid";
+- o final que não começa por duas letras, como em "zqx@exemplo.c0m".
+
+Com data colada, só ela sai, e o endereço que fica também é acusado: "zqx!@exemplo.invalid7mar2024"
+fica "zqx!@exemplo.invalid[data]".
+
+**Estas passam sem aviso:**
+
+- a arroba ou o ponto por extenso ou trocado por outra escrita, como em "zqx arroba exemplo ponto
+  invalid" e "zqx(at)exemplo.invalid";
+- o endereço com espaço ou quebra de linha junto da arroba ou do ponto, ou no meio do domínio antes
+  do ponto, como em "zqx@exem plo.invalid";
+- o ponto em forma que não seja a comum nem a de largura dupla (U+FF0E), como o ideográfico em
+  "zqx@exemplo。invalid";
+- o domínio sem ponto, ou com sinal logo depois do único ponto, como em "zqx@exemplo.-invalid";
+- o pedaço de um endereço que o passo tira só em parte, porque o que sobra não tem arroba. Com outro
+  sinal no meio da parte antes da arroba, "zqx'zqw@exemplo.invalid" fica "zqx'[contato]". Com "_"
+  depois de um domínio já completo, "zqx@sub.exemplo_zqx.invalid" fica "[contato]_zqx.invalid".
+
+O contato acusado barra a produção inteira, e a conferência nomeia o item sem mostrar o trecho.
+Enquanto a produção não aceita liberar um trecho, a saída é relatar: o relato confirmado o troca por
+um marcador. **Texto comum com cara de endereço também é acusado**, como o preço "3@8.50", a versão
+"zqx@1.0.rc1", a sala "sala@bloco.b2" e "tod@s" colado a reticências. Em 106 textos comuns
+fabricados para provocar esse engano, a regra acusou 86: 46 de 64 num conjunto e 40 de 42 no outro.
+Não é frequência em conversa real.
+
+O nome do modelo de linguagem, "pt_core_news_md@3.8.0", tem essa forma. Ele só está no manifesto, o
+arquivo de descrição do conjunto, que ainda não é escrito nem auditado em produção; quem passar a
+auditá-lo leva a exceção que a 0110 descreve.
 
 O algarismo colado às letras do final faz parte do endereço, a não ser que comece uma data, uma
 hora, um preço, uma medida ou uma fração: "zqx@exemplo.invalid14:30" vira "[contato]14:30",
@@ -65,9 +90,11 @@ e "zqx@exemplo.invalid50 reais" vira "[contato]50 reais". Sem unidade conhecida 
 algarismo sai junto: "zqx@exemplo.invalid2 pessoas" vira "[contato] pessoas". Na faixa com o traço
 comum, os dois ficam: "zqx@exemplo.invalid14-16 pessoas" vira "[contato]14-16 pessoas". O número de
 oito algarismos ou mais sai junto também antes de unidade separada por espaço e antes de dois
-pontos, vírgula ou barra. A hora e a unidade que só o detector de data lê são achadas até 32
-caracteres depois do número, contados os invisíveis. O ponto seguido de letras continua o domínio, e
-o que vem antes delas sai junto: "zqx@exemplo.invalid14h30.zqx" vira "[contato]" e
+pontos, vírgula ou barra. Na faixa de oito ou mais com traço que não seja o comum, sai só a primeira
+ponta: "zqx@exemplo.invalid98765–4321kg" vira "[contato]–4321kg". A hora e a unidade que só o
+detector de data lê são achadas até 32 caracteres depois do número, contados os invisíveis. O ponto
+seguido de letras continua o domínio, e o que vem antes delas sai junto:
+"zqx@exemplo.invalid14h30.zqx" vira "[contato]" e
 "zqx@exemplo.invalid.custa5kg" vira "[contato]5kg". O algarismo depois de ponto ou traço fica:
 "zqx@exemplo.invalid.2 pessoas" vira "[contato].2 pessoas" e "zqx@exemplo.invalid-14h30" vira
 "[contato]-14h30". A data de algarismos colada, como em "zqx@exemplo.invalid12/03" e

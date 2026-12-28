@@ -73,7 +73,7 @@ public sealed class DatasetManifestTests
         Assert.Equal(
             """{"total":3,"conteudos_distintos":2,"por_forma":[{"forma":"conversation","itens":3}],"por_categoria":[{"categoria":"zqx-cat-a","itens":2},{"categoria":"zqx-cat-b","itens":2}],"soma_das_categorias_excede_o_total":true}""",
             manifest["itens"]!.ToJsonString());
-        Assert.Equal("""{"nucleo":"9.9.9","sanitizacao":["7"],"sanitizacao_do_conjunto_sintetico":"7","itens_de_outra_sanitizacao":0,"modelo":["zqx@1.0"],"itens_sem_modelo_declarado":1}""", manifest["versoes"]!.ToJsonString());
+        Assert.Equal("""{"nucleo":"9.9.9","sanitizacao":["7"],"sanitizacao_do_conjunto_sintetico":"7","itens_de_outra_sanitizacao":0,"modelo":["pt_core_news_md@3.8.0"],"itens_sem_modelo_declarado":1}""", manifest["versoes"]!.ToJsonString());
         Assert.Equal(
             """{"itens":{"minimo":3,"medido":3},"itens_por_categoria":{"minimo":1,"medido":2},"razao_entre_a_maior_e_a_menor":{"maximo":4,"medido":1}}""",
             manifest["suficiencia"]!.ToJsonString());

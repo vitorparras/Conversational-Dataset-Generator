@@ -310,22 +310,29 @@ public sealed class ResidueAuditTests
     public void MarkerWithMoreDigitsIsNoMarker() =>
         Assert.Equal(ResidueKind.Document, Assert.Single(Found("PESSOA_00000000001")).Kind);
 
-    /// <summary>The set as the core writes it, with codes, a seed and digests of the real length, has nothing that stops it, the measures of a campaign of three people included.</summary>
+    /// <summary>
+    /// The set as the core writes it, with codes, a seed and digests of the real length, has nothing that stops it but the model of the manifest, the measures of a campaign of three people included.
+    /// The manifest is not written nor audited in production yet, and the decision 0110 says what is to be excused when it is.
+    /// </summary>
     [Fact]
-    public void NothingTheExportWritesOfItsOwnBlocks()
+    public void OnlyTheModelOfTheManifestBlocksInWhatTheExportWritesOfItsOwn()
     {
         var codes = Enumerable.Range(0, 10).ToDictionary(at => CodeOf($"{at}"), _ => (IReadOnlyCollection<string>)[Name]);
 
         Assert.All([DatasetCase.Content, MeasuredCase.Content], content =>
         {
-            var files = DatasetWriter.Of(content);
-            DatasetFile[] written = [.. files, DatasetArchive.SumsOf(files), DatasetCase.ManifestOf(content)];
+            var declared = content with { LegalBasis = DatasetSheet.DefaultLegalBasis };
+            var files = DatasetWriter.Of(declared);
+            DatasetFile[] written = [.. files, DatasetArchive.SumsOf(files), DatasetCase.ManifestOf(declared)];
+            AuditedFile[] audited = [.. written.Select(file => File(file.Name, InRealForm(DatasetCase.TextOf(file))))];
 
-            var report = Report(Nothing with { Names = codes }, [.. written.Select(file => File(file.Name, InRealForm(DatasetCase.TextOf(file))))]);
+            var report = Report(Nothing with { Names = codes }, audited);
 
             Assert.All(["medidas.json", "ficha.md", "sanitizacao.jsonl"], name => Assert.Contains(written, file => file.Name == name));
             Assert.Empty(report.Unchecked);
-            Assert.DoesNotContain(report.Findings, finding => finding.Blocks);
+            var blocking = Assert.Single(report.Findings, finding => finding.Blocks);
+            Assert.Equal(("manifesto.json", ResidueKind.Contact), (blocking.File, blocking.Kind));
+            Assert.Equal(DatasetCase.Model, AuditedTexts.Of(audited.Single(file => file.Name == blocking.File))[blocking.Part].Text);
         });
     }
 

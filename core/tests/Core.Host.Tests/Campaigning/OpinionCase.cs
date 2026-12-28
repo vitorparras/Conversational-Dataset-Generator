@@ -45,7 +45,8 @@ internal static class OpinionCase
     /// <param name="items">Every item of the campaign.</param>
     /// <param name="measured">Whether its last measurement is of the readings as they are.</param>
     /// <param name="current">Whether the set is still the one the opinion is of.</param>
-    internal static OpinionView View(bool byTheEvaluation, IEnumerable<StandingItem> items, bool measured = true, bool current = true)
+    /// <param name="emptiedSince">How many items, decided by all, were emptied after the progress was last told, which still counts them.</param>
+    internal static OpinionView View(bool byTheEvaluation, IEnumerable<StandingItem> items, bool measured = true, bool current = true, int emptiedSince = 0)
     {
         List<StandingItem> all = [.. items];
         var withText = all.Where(item => !item.Emptied).ToList();
@@ -55,7 +56,7 @@ internal static class OpinionCase
         var text = CampaignOpinion.Judge(new CampaignStanding(Closed: true, all, measured)
         {
             Limit = Limit,
-            Told = new ToldCampaign(withText.Count - pending, waiting, twice, withText.Count),
+            Told = new ToldCampaign(withText.Count - pending + emptiedSince, waiting, twice + emptiedSince, withText.Count + emptiedSince),
             ReadTwice = twice,
             Others = [],
         });

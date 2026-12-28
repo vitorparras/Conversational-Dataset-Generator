@@ -114,6 +114,23 @@ public sealed class OpinionScreenRenderTests
         }
     }
 
+    [Theory]
+    [InlineData(true, false, "6")]
+    [InlineData(false, false, "6")]
+    [InlineData(true, true, ProgressScreen.Hidden)]
+    [InlineData(false, true, ProgressScreen.Hidden)]
+    public async Task ItemsEmptiedAfterTheLastProgressHideTheItemsAndAreNotTold(bool byTheEvaluation, bool diverged, string reason)
+    {
+        // The progress told 3 items more. With none settled, which no screen tells, the reason stays hidden too, or the sum would give the 3 back.
+        IEnumerable<StandingItem> withText = [.. diverged ? Items(1, 40, new StandingItem(0, 2, 2) { Diverged = true, Chosen = true, Decided = true }) : Settled(1, 40), .. Undecided(41, 6)];
+        var without = await PageAsync(View(byTheEvaluation, withText, emptiedSince: 3));
+        var with = await PageAsync(View(byTheEvaluation, [.. withText, .. Emptied(47, 3)], emptiedSince: 3));
+
+        Assert.Equal(ProgressScreen.Hidden, FactOf(with, "Itens"));
+        Assert.Equal([["Não decidível: Zqx falta contexto", reason]], RowsOf(with, Excluded));
+        Assert.Equal(without.DocumentElement.TextContent, with.DocumentElement.TextContent);
+    }
+
     [Fact]
     public async Task SmallReasonHidesAnotherWithIt()
     {

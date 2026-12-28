@@ -390,6 +390,25 @@ public sealed class ExportRunsTests
     }
 
     [DatabaseFact]
+    public async Task EventsOfTheRequestAndOfItsApprovalSayWhenEachWasMade()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var campaign = await ClosedCampaignAsync(world);
+        var second = new CampaignAct(1, await ReversalAsks.SecondCuratorAsync(world));
+        var before = await NowAsync(world);
+        var request = await AskOfAsync(world, campaign);
+        var asked = await NowAsync(world);
+        await CheckAsync(world, request);
+
+        Assert.Equal(CampaignOutcome.Done, (await world.ExportDecisions.ApproveAsync(second, request, Digest, Token)).Outcome);
+        var approved = await NowAsync(world);
+
+        var instants = (DateTime[])(await world.ScalarAsync(
+            "SELECT array_agg(occurred_at ORDER BY sequence) FROM public.custody_event WHERE item_kind = 'export_request' AND step IN ('export_requested', 'export_approved')"))!;
+        Assert.Collection(instants, at => Assert.InRange(at, before, asked), at => Assert.InRange(at, asked, approved));
+    }
+
+    [DatabaseFact]
     public async Task EventCarriesNoTextNorPerson()
     {
         await using var world = await ContentWorld.CreateAsync();

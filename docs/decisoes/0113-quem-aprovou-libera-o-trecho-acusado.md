@@ -24,6 +24,8 @@ número de protocolo, valor, exemplo inventado ou outro.**
   documento curto se descobre por tentativa.
 - **Achado fora do texto dos itens também se libera**, e a liberação vale para o mesmo texto
   repetido fora deles, no mesmo pedido. Dentro dos itens, vale só naquele lugar.
+- **Vale só para o tipo acusado.** O mesmo trecho visto como contato e como nome são dois achados, e
+  liberar um não libera o outro.
 - **Cada liberação fica na cadeia de custódia, com quem e quando**, o achado e o motivo, na mesma
   transação. Se a cadeia não grava, nada é liberado.
 - **Item esvaziado perde os achados dele.** O evento fica, e não diz a posição.

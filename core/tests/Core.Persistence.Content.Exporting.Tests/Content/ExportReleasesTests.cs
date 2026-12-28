@@ -27,14 +27,16 @@ public sealed class ExportReleasesTests
         await using var world = await ContentWorld.CreateAsync();
         var request = await ApprovedAsync(world);
         var approver = await world.PersonAsync("zqx-curator-2");
+        var third = await ReversalAsks.SecondCuratorAsync(world, "zqx-curator-3");
         var finding = Assert.Single(await BlockedAsync(world, request, Digest, Outside));
 
         var asker = await ReleaseAsync(world, Curator, request, finding);
+        var other = await ReleaseAsync(world, third, request, finding);
         var annotator = await ReleaseAsync(world, 1, request, finding);
         var before = (await world.AsSuperuserInDomainAsync(1, Released), await world.ScalarAsync(Told));
         var released = await ReleaseAsync(world, approver, request, finding);
 
-        Assert.Equal((CampaignOutcome.NotApprover, CampaignOutcome.NotCuration, CampaignOutcome.Done), (asker, annotator, released));
+        Assert.Equal((CampaignOutcome.NotApprover, CampaignOutcome.NotApprover, CampaignOutcome.NotCuration, CampaignOutcome.Done), (asker, other, annotator, released));
         Assert.Equal(("none", "none"), before);
         Assert.Equal($"{finding}:{approver}:amount", await world.AsSuperuserInDomainAsync(1, Released));
         Assert.Equal($"{approver}|export_request|{request}|achado={finding};motivo=amount", await world.ScalarAsync(Told));
@@ -142,6 +144,22 @@ public sealed class ExportReleasesTests
         Assert.Empty(await world.ExportRuns.ReleasedAsync(1, request, Digests.Content, Token));
         Assert.Empty(await world.ExportRuns.ReleasedAsync(1, request + 1000, Digest, Token));
         Assert.Empty(await world.ExportRuns.ReleasedAsync(2, request, Digest, Token));
+    }
+
+    [DatabaseFact]
+    public async Task TwoKindsOfTheSameStretchAreTwoFindingsAndEachIsReleasedByItself()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var request = await ApprovedAsync(world);
+        var approver = await world.PersonAsync("zqx-curator-2");
+        var contact = Outside with { Kind = ResidueKind.Contact };
+        var findings = await BlockedAsync(world, request, Digest, Outside, contact);
+        var ofTheContact = (long)(await world.AsSuperuserInDomainAsync(1, "SELECT id FROM content.export_finding WHERE kind = 'contact'"))!;
+
+        var released = await ReleaseAsync(world, approver, request, ofTheContact);
+
+        Assert.Equal((2, CampaignOutcome.Done), (findings.Length, released));
+        Assert.Equal([contact], await world.ExportRuns.ReleasedAsync(1, request, Digest, Token));
     }
 
     [DatabaseFact]

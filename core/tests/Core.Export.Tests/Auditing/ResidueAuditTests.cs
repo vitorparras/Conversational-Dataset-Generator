@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using Core.Boundary.Contracts;
@@ -110,7 +111,7 @@ public sealed class ResidueAuditTests
     {
         const string Text = "oi v. R uxo";
         var known = Nothing with { Names = new Dictionary<string, IReadOnlyCollection<string>> { [Item] = ["Vr Uxo"] } };
-        var release = new ReleasedStretch("itens.jsonl", 1, 3, 3, 11, ReleasedStretch.DigestOf("v. R uxo"));
+        var release = new ReleasedStretch("itens.jsonl", 1, 3, 3, 11, ResidueKind.MapName, ReleasedStretch.DigestOf("v. R uxo"));
 
         var before = Assert.Single(Found(Text, known));
         var after = Assert.Single(Found(Text, known with { Released = [release] }));
@@ -262,7 +263,7 @@ public sealed class ResidueAuditTests
     {
         var files = Items($"zqx {Document} {Name}", $"zqx {Document}");
         var before = Report(Named, files).Findings;
-        var release = new ReleasedStretch("itens.jsonl", 1, 3, 4, 18, ReleasedStretch.DigestOf(Document));
+        var release = new ReleasedStretch("itens.jsonl", 1, 3, 4, 18, ResidueKind.Document, ReleasedStretch.DigestOf(Document));
 
         var after = Report(Named with { Released = [release] }, files).Findings;
 
@@ -273,7 +274,7 @@ public sealed class ResidueAuditTests
     [Fact]
     public void ReleaseOfAnotherTextInTheSamePlaceDoesNotStand()
     {
-        var release = new ReleasedStretch("itens.jsonl", 1, 3, 4, 18, ReleasedStretch.DigestOf("000.000.000-02"));
+        var release = new ReleasedStretch("itens.jsonl", 1, 3, 4, 18, ResidueKind.Document, ReleasedStretch.DigestOf("000.000.000-02"));
 
         Assert.True(Assert.Single(Found($"zqx {Document}", Nothing with { Released = [release] })).Blocks);
     }
@@ -282,7 +283,7 @@ public sealed class ResidueAuditTests
     public void ReleaseDoesNotReachAnotherFile()
     {
         var files = new[] { "itens.jsonl", "fora.jsonl" }.Select(name => File(name, $$"""{"codigo":"{{Item}}","texto":"{{Document}}"}""")).ToArray();
-        var release = new ReleasedStretch("itens.jsonl", 1, 3, 0, 14, ReleasedStretch.DigestOf(Document));
+        var release = new ReleasedStretch("itens.jsonl", 1, 3, 0, 14, ResidueKind.Document, ReleasedStretch.DigestOf(Document));
 
         var report = Report(Named with { Released = [release] }, files);
 
@@ -294,7 +295,7 @@ public sealed class ResidueAuditTests
     public void ReleaseOutsideTheItemsReachesTheSameTextOutsideThemAndNeverInsideThem()
     {
         var files = new[] { "itens.jsonl", "fora.jsonl", "outro.jsonl" }.Select(name => File(name, $$"""{"codigo":"{{Item}}","texto":"{{Document}}"}""")).ToArray();
-        var release = new ReleasedStretch("fora.jsonl", 1, 3, 0, 14, ReleasedStretch.DigestOf(Document));
+        var release = new ReleasedStretch("fora.jsonl", 1, 3, 0, 14, ResidueKind.Document, ReleasedStretch.DigestOf(Document));
 
         var report = Report(Named with { Released = [release] }, files);
 
@@ -305,19 +306,53 @@ public sealed class ResidueAuditTests
     public void ReleaseOutsideTheItemsDoesNotReachAnotherTextOutsideThem()
     {
         var files = new[] { "fora.jsonl", "outro.jsonl" }.Zip([Document, "000.000.000-02"], (name, text) => File(name, $$"""{"codigo":"{{Item}}","texto":"{{text}}"}""")).ToArray();
-        var release = new ReleasedStretch("fora.jsonl", 1, 3, 0, 14, ReleasedStretch.DigestOf(Document));
+        var release = new ReleasedStretch("fora.jsonl", 1, 3, 0, 14, ResidueKind.Document, ReleasedStretch.DigestOf(Document));
 
         var report = Report(Named with { Released = [release] }, files);
 
         Assert.Equal([("fora.jsonl", false), ("outro.jsonl", true)], report.Findings.Select(finding => (finding.File, finding.Blocks)));
     }
 
+    /// <summary>In the very place, and outside the items also in another one.</summary>
+    [Theory]
+    [InlineData("itens.jsonl", 1)]
+    [InlineData("fora.jsonl", 1)]
+    [InlineData("fora.jsonl", 9)]
+    public void ReleaseOfOneKindLeavesTheOtherKindOfTheSameStretchBlocking(string name, int record)
+    {
+        const string Text = "zqx@exemplo.invalid";
+        var file = File(name, $$"""{"codigo":"{{Item}}","texto":"{{Text}}"}""");
+        var known = Nothing with { Names = new Dictionary<string, IReadOnlyCollection<string>> { [Item] = [Text] } };
+        var release = new ReleasedStretch(name, record, 3, 0, 19, ResidueKind.Contact, ReleasedStretch.DigestOf(Text));
+
+        var findings = Report(known with { Released = [release] }, file).Findings;
+
+        Assert.Equal([(ResidueKind.Contact, false), (ResidueKind.MapName, true)], findings.Select(finding => (finding.Kind, finding.Blocks)).Order());
+    }
+
     [Fact]
     public void ReleaseIsReadByCodePoints()
     {
-        var release = new ReleasedStretch("itens.jsonl", 1, 3, 2, 16, ReleasedStretch.DigestOf(Document));
+        var release = new ReleasedStretch("itens.jsonl", 1, 3, 2, 16, ResidueKind.Document, ReleasedStretch.DigestOf(Document));
 
         Assert.False(Assert.Single(Found($"\U0001F602 {Document}", Nothing with { Released = [release] })).Blocks);
+    }
+
+    /// <summary>The items leave by their codes, whatever the order they are given in, and the record of a text is the line its item is written in.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RecordLeadsToTheLineOfItsItem(bool isReversed)
+    {
+        var content = DatasetCase.Content with { Items = [.. isReversed ? DatasetCase.Content.Items.Reverse() : DatasetCase.Content.Items] };
+        var file = DatasetWriter.Of(content).Single(one => one.Name == DatasetWriter.ItemsName);
+        var codes = Encoding.UTF8.GetString(file.Content.Span).Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => JsonSerializer.Deserialize<JsonElement>(line).GetProperty("codigo").GetString()).ToList();
+
+        var texts = AuditedTexts.Of(new AuditedFile(file.Name, file.Content));
+
+        Assert.Equal(Enumerable.Range(1, codes.Count), texts.Select(text => text.Record).Distinct());
+        Assert.All(texts, text => Assert.Equal(codes[text.Record - 1], text.Code));
     }
 
     [Fact]
@@ -403,7 +438,7 @@ public sealed class ResidueAuditTests
     {
         var text = new AuditedText("itens.jsonl", 1, 3, Item, Name);
         var word = new ResidueWord(0, 6, Spaced: true, "zqxana");
-        var release = new ReleasedStretch("itens.jsonl", 1, 3, 0, 14, ReleasedStretch.DigestOf(Document));
+        var release = new ReleasedStretch("itens.jsonl", 1, 3, 0, 14, ResidueKind.Document, ReleasedStretch.DigestOf(Document));
         var printed = $"{text} {word} {release} {Named} {Assert.Single(Found(Name, Named))}";
 
         Assert.DoesNotContain("zqxana", printed, StringComparison.OrdinalIgnoreCase);

@@ -1,6 +1,7 @@
 using Core.Persistence.Content;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Tests.Fixtures;
+using Core.Persistence.Tests.Reversal;
 using Npgsql;
 using static Core.Persistence.Tests.Content.SeededExportRequests;
 using static Core.Persistence.Tests.Content.SeededExportRuns;
@@ -72,10 +73,12 @@ public sealed class ExportFindingTableTests
         await using var world = await ContentWorld.CreateAsync();
         _ = await BlockedAsync(world, await ApprovedAsync(world), Digest, Outside);
         var approver = await world.PersonAsync("zqx-curator-2");
+        var third = await ReversalAsks.SecondCuratorAsync(world, "zqx-curator-3");
 
         PostgresException[] refused =
         [
             await RefusedAsync(world, ContentActor.Person(Curator), Release, Curator),
+            await RefusedAsync(world, ContentActor.Person(third), Release, third),
             await RefusedAsync(world, ContentActor.Person(Curator), Release, approver),
             await RefusedAsync(world, Conductor, Release, approver),
         ];
@@ -99,6 +102,7 @@ public sealed class ExportFindingTableTests
             await RefusedAsync(world, actor, Release, approver),
             await RefusedAsync(world, actor, $"{Release}; {Event}", approver, away: 1),
             await RefusedAsync(world, actor, $"{Release}; {Event}", approver, motive: "other"),
+            await RefusedAsync(world, actor, $"{Release}; {Event.Replace("@person", "@person - 1", StringComparison.Ordinal)}", approver),
         ];
         _ = await WriteAsync(world, actor, $"{Release}; {Event}", approver);
 

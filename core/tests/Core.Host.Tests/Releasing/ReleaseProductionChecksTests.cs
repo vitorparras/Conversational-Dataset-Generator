@@ -89,11 +89,31 @@ public sealed class ReleaseProductionChecksTests
     }
 
     [Fact]
-    public void ProductionKeepsAtMostSoManyFindings()
+    public void ProductionKeepsAtMostSoManyFindingsAndTheNextOneBringsTheOthers()
     {
         DatasetFile[] files = [FileOf("itens.jsonl", [.. Enumerable.Repeat("000.000.000-01", 201)])];
 
-        Assert.Equal(200, ReleaseAudit.StoppingOf(files, ReleaseAudit.Of(files, NoNames, [])).Count);
+        var first = ReleaseAudit.StoppingOf(files, ReleaseAudit.Of(files, NoNames, []));
+        var next = ReleaseAudit.StoppingOf(files, ReleaseAudit.Of(files, NoNames, first));
+
+        Assert.Equal(200, first.Count);
+        Assert.Equal(201, Assert.Single(next).Record);
+    }
+
+    [Theory]
+    [InlineData("itens.jsonl")]
+    [InlineData("fora.jsonl")]
+    public void StretchThatIsAlsoANameOfTheMapIsReleasedOneKindAtATime(string name)
+    {
+        const string Contact = "zqx@exemplo.invalid";
+        DatasetFile[] files = [new(name, Encoding.UTF8.GetBytes($$"""{"codigo":"ZQX1","texto":"{{Contact}}"}"""))];
+        var names = new Dictionary<string, IReadOnlyCollection<string>> { ["ZQX1"] = [Contact] };
+
+        var stopping = ReleaseAudit.StoppingOf(files, ReleaseAudit.Of(files, names, []));
+        var left = ReleaseAudit.StoppingOf(files, ReleaseAudit.Of(files, names, [.. stopping.Where(found => found.Kind == ResidueKind.Contact)]));
+
+        Assert.Equal([ResidueKind.Contact, ResidueKind.MapName], stopping.Select(found => found.Kind).Order());
+        Assert.Equal(ResidueKind.MapName, Assert.Single(left).Kind);
     }
 
     [Fact]

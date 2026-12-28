@@ -145,10 +145,11 @@ O achado guarda arquivo, registro, posição e tipo, nunca o texto achado nem o 
 resumo dos arquivos inteiros em que foi visto. Quem aprovou o pedido libera um por vez, com motivo
 de lista fechada, e a produção seguinte daqueles mesmos arquivos deixa de parar nele
 ([0113](../decisoes/0113-quem-aprovou-libera-o-trecho-acusado.md)). No texto de um item, a liberação
-vale só naquele lugar; fora dos itens, para o mesmo texto onde ele se repete. O achado liberado
-continua listado no relatório. O banco e a produção já aceitam a liberação
+vale só naquele lugar; fora dos itens, para o mesmo texto onde ele se repete. O mesmo trecho acusado
+como dois tipos são dois achados, cada um liberado por si. O achado liberado continua listado no
+relatório. O banco e a produção já aceitam a liberação
 (`core/src/Core.Persistence/Content/Exporting/ExportReleases.cs`), mas **a tela de liberar ainda não
-existe**; até lá, a saída é relatar.
+existe**; até lá, o achado segue parando a produção.
 
 ## O artefato é autossuficiente
 

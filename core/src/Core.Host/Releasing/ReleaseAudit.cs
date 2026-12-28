@@ -21,7 +21,7 @@ internal static class ReleaseAudit
             [.. files.Select(Audited)],
             new AuditKnowledge(names, new Dictionary<string, IReadOnlyList<Occurrence>>(), released.Count == 0 ? [] : [.. released.Select(StretchesOf(files))]));
 
-    /// <summary>What stops the files, to be released one by one; outside the file of the items, once for each text, since one release is of every place it stands at.</summary>
+    /// <summary>What stops the files, to be released one by one; outside the file of the items, once for each kind and text, since one release is of every place it stands at.</summary>
     /// <param name="files">The files.</param>
     /// <param name="report">What the audit said of them.</param>
     internal static IReadOnlyList<FoundStretch> StoppingOf(IReadOnlyList<DatasetFile> files, ResidueReport report)
@@ -29,7 +29,7 @@ internal static class ReleaseAudit
         var stretchOf = StretchesOf(files);
         return [.. report.Findings.Where(finding => finding.Blocks)
             .Select(finding => new FoundStretch(finding.File, finding.Record, finding.Part, finding.Start, finding.End, finding.Kind) { Code = finding.Code })
-            .DistinctBy(found => found.File == DatasetWriter.ItemsName ? stretchOf(found) : new ReleasedStretch(string.Empty, 0, 0, 0, 0, stretchOf(found).Digest))
+            .DistinctBy(found => found.File == DatasetWriter.ItemsName ? stretchOf(found) : new ReleasedStretch(string.Empty, 0, 0, 0, 0, found.Kind, stretchOf(found).Digest))
             .Take(Kept)];
     }
 
@@ -40,7 +40,7 @@ internal static class ReleaseAudit
     {
         var texts = files.Select(Audited).SelectMany(AuditedTexts.Of).ToDictionary(text => (text.File, text.Record, text.Part), text => text.Text);
         return found => new ReleasedStretch(
-            found.File, found.Record, found.Part, found.Start, found.End,
+            found.File, found.Record, found.Part, found.Start, found.End, found.Kind,
             ReleasedStretch.DigestOf(string.Concat(new TextBoundaries().CodePoints(texts[(found.File, found.Record, found.Part)]).Skip(found.Start).Take(found.End - found.Start))));
     }
 }

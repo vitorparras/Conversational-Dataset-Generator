@@ -41,7 +41,7 @@ public sealed class ResidueAudit
 
         var everyone = new NameIndex(indexes.Keys.SelectMany(names => names).Select(forms.Words));
         var released = knowledge.Released.ToHashSet();
-        var elsewhere = knowledge.Released.Where(stretch => stretch.File != DatasetWriter.ItemsName).Select(stretch => stretch.Digest).ToHashSet(StringComparer.Ordinal);
+        var elsewhere = knowledge.Released.Where(stretch => stretch.File != DatasetWriter.ItemsName).Select(stretch => (stretch.Kind, stretch.Digest)).ToHashSet();
         var synthetic = DatasetSanitizationFile.Of().Content;
         List<AuditedText> texts =
         [
@@ -71,7 +71,7 @@ public sealed class ResidueAudit
             .Select(occurrence => new ResidueSpan(occurrence.Start, occurrence.End, ResidueKind.SuspectedName));
     }
 
-    private IEnumerable<ResidueFinding> Weighed(AuditedText text, IEnumerable<ResidueSpan> spans, HashSet<ReleasedStretch> released, HashSet<string> elsewhere)
+    private IEnumerable<ResidueFinding> Weighed(AuditedText text, IEnumerable<ResidueSpan> spans, HashSet<ReleasedStretch> released, HashSet<(ResidueKind Kind, string Digest)> elsewhere)
     {
         var points = released.Count == 0 ? [] : boundaries.CodePoints(text.Text);
         return spans.OrderBy(span => span.Start).Select(span => new ResidueFinding(
@@ -80,7 +80,7 @@ public sealed class ResidueAudit
         bool IsReleased(ResidueSpan span)
         {
             var digest = released.Count == 0 ? string.Empty : ReleasedStretch.DigestOf(string.Concat(points.Skip(span.Start).Take(span.End - span.Start)));
-            return released.Contains(new ReleasedStretch(text.File, text.Record, text.Part, span.Start, span.End, digest)) || (text.File != DatasetWriter.ItemsName && elsewhere.Contains(digest));
+            return released.Contains(new ReleasedStretch(text.File, text.Record, text.Part, span.Start, span.End, span.Kind, digest)) || (text.File != DatasetWriter.ItemsName && elsewhere.Contains((span.Kind, digest)));
         }
     }
 

@@ -17,14 +17,14 @@ public sealed class ReleaseProductionRenderTests
     [Theory]
     [InlineData(ExportRunCheck.Seal, "Selo", "a produção parou no selo. Peça à Administração técnica que confira o selo. Depois, quem fez o pedido pode produzir de novo.")]
     [InlineData(ExportRunCheck.Request, "Aprovação", "a produção parou ao conferir a aprovação, que agora vale. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")]
-    [InlineData(ExportRunCheck.Opinion, "Parecer", "esta conferência não pôde ser feita ou já não impede.")]
-    [InlineData(ExportRunCheck.Reports, "Relatos abertos", "esta conferência não pôde ser feita ou já não impede.")]
-    [InlineData(ExportRunCheck.Labels, "Categorias", "esta conferência não pôde ser feita ou já não impede.")]
-    [InlineData(ExportRunCheck.Condition, "Condição de uso", "esta conferência não pôde ser feita ou já não impede.")]
-    [InlineData(ExportRunCheck.Floors, "Mínimos", "esta conferência não pôde ser feita ou já não impede.")]
-    [InlineData(ExportRunCheck.Shift, "Datas deslocadas", "esta conferência não pôde ser feita ou já não impede.")]
+    [InlineData(ExportRunCheck.Opinion, "Parecer", "esta conferência não pôde ser feita ou já não impede. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")]
+    [InlineData(ExportRunCheck.Reports, "Relatos abertos", "esta conferência não pôde ser feita ou já não impede. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")]
+    [InlineData(ExportRunCheck.Labels, "Categorias", "esta conferência não pôde ser feita ou já não impede. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")]
+    [InlineData(ExportRunCheck.Condition, "Condição de uso", "esta conferência não pôde ser feita ou já não impede. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")]
+    [InlineData(ExportRunCheck.Floors, "Mínimos", "esta conferência não pôde ser feita ou já não impede. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")]
+    [InlineData(ExportRunCheck.Shift, "Datas deslocadas", "esta conferência não pôde ser feita ou já não impede. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")]
     [InlineData(ExportRunCheck.Residue, "Dado pessoal", "os itens não ficam guardados quando o servidor reinicia. Quem fez o pedido pode produzir de novo para ver quais são.")]
-    [InlineData(ExportRunCheck.Cases, "Frases de conferência", "esta conferência não pôde ser feita ou já não impede.")]
+    [InlineData(ExportRunCheck.Cases, "Frases de conferência", "esta conferência não pôde ser feita ou já não impede. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")]
     public async Task StopIsNamedAndExplainedEvenAfterTheServerStartedAgain(ExportRunCheck stop, string name, string reason)
     {
         var page = await PageAsync(Producing(StoppedAt(stop)));
@@ -114,6 +114,10 @@ public sealed class ReleaseProductionRenderTests
 
         Assert.Equal("Aprovado até 27/12/2026", ScreenPattern.Read((await PageAsync(given)).QuerySelector(".mark")!));
     }
+
+    [Fact]
+    public async Task ApprovalOfAProductionAlreadyMadeIsNotToldAsStopped() =>
+        Assert.Equal("Aprovado até 27/12/2026", ScreenPattern.Read((await PageAsync(Producing(MadeRun, now: View(Unmended)))).QuerySelector(".mark")!));
 
     [Theory]
     [InlineData(true)]

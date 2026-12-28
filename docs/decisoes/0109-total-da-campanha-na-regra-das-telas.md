@@ -53,9 +53,10 @@ Quem avalia ficava sabendo quantos itens estavam fora da medição, sem saber qu
 | Total da campanha no andamento | 0,2% | 0,4% | 0,6% | 0,8% |
 | Andamento inteiro | 0 | 0 | 0 | 0 |
 
-**O ataque com todas as telas** correu sete tipos de campanha, com e sem esvaziados, em duas
-sementes de 42.000 campanhas, 10.500 por limite. Somou até cinco números nas campanhas sem parecer
-nem esvaziado e até quatro nas outras, e refez com cinco tudo o que quatro acharam.
+**O ataque com todas as telas** correu sete tipos de campanha, com e sem esvaziados. Foram 10.500
+campanhas em cada uma de duas sementes, cada campanha nos quatro limites: 42.000 ataques por semente.
+Somou até cinco números nas campanhas sem parecer nem esvaziado e até quatro nas outras, e refez com
+cinco tudo o que quatro acharam.
 
 | O que o ataque achou | Semente 16361637 | Semente 20281228 |
 |---|---|---|
@@ -63,8 +64,9 @@ nem esvaziado e até quatro nas outras, e refez com cinco tudo o que quatro acha
 | Item lido e esvaziado antes do primeiro total | 8 (5 no limite 2, 3 no 3) | 2 (1 no 2, 1 no 3) |
 | Os mesmos poucos que uma tela já dizia | 1 (no limite 2) | 0 |
 
-Nos limites 5 e 10, nada foi achado. Com a regra anterior, 703 de 5.600 campanhas do mesmo ataque
-devolvem um grupo que nenhuma decisão aceita. As duas últimas linhas são resíduos que a 0098 aceita.
+Nos limites 5 e 10, nada foi achado. Com a regra anterior, 703 de 5.600 ataques iguais a
+estes devolvem um grupo que nenhuma decisão aceita. As duas últimas linhas são resíduos que a 0098
+aceita.
 
 O item lido e esvaziado antes do primeiro total que as telas mostram é o que a
 [0098](0098-item-esvaziado-e-proporcao-no-andamento.md) já aceita. **O corte é no primeiro total, e
@@ -72,16 +74,18 @@ não na primeira tela:** o parecer não diz o total. Um item esvaziado entre doi
 na concordância e já não está no primeiro total mostrado, então as contas não fecham para a regra,
 como no caso que a 0098 descreve.
 
-**No parecer**, nenhum número some em 12.800 pareceres sorteados. O sorteio quase não produz o caso:
-em 8 campanhas escritas à mão para ele, com limite 5, 5 escondem as divergências resolvidas e os
-itens do conjunto. Nessas 5, a regra anterior devolvia os poucos itens.
+**No parecer**, nenhum número some em 12.800 pareceres sorteados, 3.200 por limite. O sorteio quase
+não produz o caso. Em 8 campanhas escritas à mão para ele, com limite 5, 5 passam a esconder as
+divergências resolvidas e os itens do conjunto: nelas, a regra anterior devolvia os poucos itens. Nas
+outras 3, o parecer mostra o mesmo que antes, e uma delas já escondia os dois.
 
 ## Alternativas recusadas
 
 - **Aceitar e registrar a frequência.** Com limite 5, uma em cada seis campanhas devolvia um grupo
   pequeno, quase sempre com item vivo.
 - **Pesar o total e esconder o andamento inteiro quando ele não couber.** Some mais: 0,66%, 1,35%,
-  2,59% e 4,60% dos números, e o andamento inteiro em 9 a 19 campanhas por limite.
+  2,59% e 4,60% dos números, e o andamento inteiro em 9 a 19 das vezes em que ele é mostrado, por
+  limite.
 - **Manter o parecer como estava.** Nas 5 campanhas escritas à mão, ele devolveria os poucos itens.
 
 ## Consequências

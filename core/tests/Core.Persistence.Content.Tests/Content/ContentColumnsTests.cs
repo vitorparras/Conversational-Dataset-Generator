@@ -458,6 +458,18 @@ public sealed class ContentColumnsTests
                 new ClearColumn("export_decision", "decided_by", ClearKind.Identifier),
                 new ClearColumn("export_decision", "decided_at", ClearKind.Moment),
                 new ClearColumn("export_decision", "valid_until", ClearKind.Moment),
+                new ClearColumn("export_run", "id", ClearKind.Identifier),
+                new ClearColumn("export_run", "domain_id", ClearKind.Domain),
+                new ClearColumn("export_run", "request_id", ClearKind.Identifier),
+                new ClearColumn("export_run", "asked_by", ClearKind.Identifier),
+                new ClearColumn("export_run", "state", ClearKind.Motive),
+                new ClearColumn("export_run", "started_at", ClearKind.Moment),
+                new ClearColumn("export_run", "stopped_at", ClearKind.Epoch),
+                new ClearColumn("export_run", "content_digest", ClearKind.Motive),
+                new ClearColumn("export_run", "seal_sequence", ClearKind.Identifier),
+                new ClearColumn("export_run", "core_version", ClearKind.Motive),
+                new ClearColumn("export_run", "sanitization_version", ClearKind.Motive),
+                new ClearColumn("export_run", "ended_at", ClearKind.Moment),
             ],
             ContentColumns.Clear);
 

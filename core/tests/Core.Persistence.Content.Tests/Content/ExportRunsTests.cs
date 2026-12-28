@@ -1,0 +1,224 @@
+using Core.Persistence.Content;
+using Core.Persistence.Content.Campaigning;
+using Core.Persistence.Content.Exporting;
+using Core.Persistence.Custody;
+using Core.Persistence.Tests.Fixtures;
+using Core.Persistence.Tests.Reversal;
+using static Core.Persistence.Tests.Content.SeededExportRequests;
+using static Core.Persistence.Tests.Content.SeededExportRuns;
+
+namespace Core.Persistence.Tests.Content;
+
+/// <summary>Who asked for an export sends it to be produced while the approval holds, and the production closes once, with its event, only over a whole chain, a seal that reaches the approval and the set approved.</summary>
+[Trait("Category", "Database")]
+public sealed class ExportRunsTests
+{
+    private const string Another = "abcdef0123456789abcdef0123456789abcdef0123456789abcdef0123456789";
+
+    private const string Kept =
+        "SELECT coalesce((SELECT string_agg(state || coalesce(':' || stopped_at, ''), ',' ORDER BY id) FROM content.export_run), 'none') || '|' "
+        + "|| (SELECT count(*) FROM public.custody_event WHERE step IN ('export_produced', 'export_blocked'))";
+
+    private const string References = "SELECT string_agg(reference, ' ' ORDER BY sequence) FROM public.custody_event WHERE step IN ('export_produced', 'export_blocked')";
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [DatabaseFact]
+    public async Task OnlyWhoAskedSendsTheExportToBeProduced()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var request = await ApprovedAsync(world);
+        var approver = await world.PersonAsync("zqx-curator-2");
+
+        ExportRunAsk[] refused =
+        [
+            await world.ExportRuns.AskAsync(new CampaignAct(1, approver), request, Token),
+            await world.ExportRuns.AskAsync(new CampaignAct(1, 1), request, Token),
+            await world.ExportRuns.AskAsync(new CampaignAct(2, Curator), request, Token),
+            await world.ExportRuns.AskAsync(new CampaignAct(1, Curator), request + 1000, Token),
+        ];
+
+        Assert.All(refused, one => Assert.Equal(new ExportRunAsk(ExportRunAskOutcome.NotOfThisPerson), one));
+        Assert.Equal("none|0", await KeptAsync(world));
+    }
+
+    [DatabaseFact]
+    public async Task WhoAskedAndNoLongerCuratesDoesNotSendIt()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var request = await ApprovedAsync(world);
+        await SeededGrants.RevokeAsync(world.Database, Curator, "zqx-domain-a");
+
+        var asked = await world.ExportRuns.AskAsync(new CampaignAct(1, Curator), request, Token);
+
+        Assert.Equal((ExportRunAskOutcome.NotOfThisPerson, "none|0"), (asked.Outcome, await KeptAsync(world)));
+    }
+
+    [DatabaseFact]
+    public async Task WithoutAnApprovalThatHoldsNothingIsProduced()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var act = new CampaignAct(1, Curator);
+        var approved = await ApprovedAsync(world);
+        var campaign = (long)(await world.AsSuperuserInDomainAsync(1, "SELECT max(id) FROM content.campaign"))!;
+        var (waiting, refused) = (await AskOfAsync(world, campaign), await AskOfAsync(world, campaign));
+        _ = await world.ExportDecisions.RefuseAsync(new CampaignAct(1, await world.PersonAsync("zqx-curator-2")), refused, ExportRefusalReason.Other, Token);
+        await ExpireAsync(world);
+
+        var outcomes = new[]
+        {
+            (await world.ExportRuns.AskAsync(act, waiting, Token)).Outcome,
+            (await world.ExportRuns.AskAsync(act, refused, Token)).Outcome,
+            (await world.ExportRuns.AskAsync(act, approved, Token)).Outcome,
+        };
+
+        Assert.All(outcomes, one => Assert.Equal(ExportRunAskOutcome.NotApproved, one));
+        Assert.Equal("none|0", await KeptAsync(world));
+    }
+
+    [DatabaseFact]
+    public async Task TwoSentAtTheSameTimeAreOneProduction()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var request = await ApprovedAsync(world);
+        var act = new CampaignAct(1, Curator);
+
+        var both = await Task.WhenAll(world.ExportRuns.AskAsync(act, request, Token), world.ExportRuns.AskAsync(act, request, Token));
+
+        Assert.Equal((ExportRunAskOutcome.Asked, both[0], "queued|0"), (both[0].Outcome, both[1], await KeptAsync(world)));
+    }
+
+    [DatabaseFact]
+    public async Task ProductionOfADomainNeverShowsInAnother()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var request = await ApprovedAsync(world);
+        _ = await SealAsync(world, CustodyAuthor.System);
+        var run = await SendAsync(world, request);
+        const string Rows = "SELECT count(*) FROM content.export_run";
+
+        var elsewhere = await world.ExportRuns.ProduceAsync(2, run, Digests, Versions, Token);
+
+        Assert.Equal((ExportRunOutcome.NotOpen, "queued|0"), (elsewhere.Outcome, await KeptAsync(world)));
+        Assert.Equal(
+            (1L, 0L, 0L),
+            (await world.InDomainAsync(ContentActor.Person(Curator), 1, Rows), await world.InDomainAsync(ContentActor.Person(Curator), 2, Rows), await world.InDomainAsync(ContentActor.Person(1), 1, Rows)));
+    }
+
+    [DatabaseFact]
+    public async Task BrokenChainProducesNothing()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var request = await ApprovedAsync(world);
+        _ = await SealAsync(world, CustodyAuthor.System);
+        var run = await SendAsync(world, request);
+        await world.Database.ExecuteAsSuperuserAsync(
+            "ALTER TABLE public.custody_event DISABLE TRIGGER custody_event_never_changed; UPDATE public.custody_event SET occurred_at = occurred_at - interval '1 second' WHERE sequence = 1; "
+            + "ALTER TABLE public.custody_event ENABLE ALWAYS TRIGGER custody_event_never_changed");
+
+        var stopped = await world.ExportRuns.CheckAsync(1, run, Digest, Token);
+        var produced = await world.ExportRuns.ProduceAsync(1, run, Digests, Versions, Token);
+        var blocked = await world.ExportRuns.BlockAsync(1, run, ExportRunCheck.Request, Versions, Token);
+        var asked = await world.ExportRuns.AskAsync(new CampaignAct(1, Curator), request, Token);
+
+        Assert.Equal((ExportRunCheck.Chain, ExportRunAskOutcome.ChainBroken), (stopped, asked.Outcome));
+        Assert.All([produced, blocked], one => Assert.Equal((ExportRunOutcome.NotRecorded, CustodyOutcome.ChainBroken), (one.Outcome, one.Refusal?.Outcome)));
+        Assert.Equal("queued|0", await KeptAsync(world));
+    }
+
+    [DatabaseFact]
+    public async Task SealBeforeTheApprovalIsNotEnough()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        _ = await SealAsync(world, CustodyAuthor.System);
+        var run = await SendAsync(world, await ApprovedAsync(world));
+
+        var stopped = await world.ExportRuns.CheckAsync(1, run, Digest, Token);
+        var produced = await world.ExportRuns.ProduceAsync(1, run, Digests, Versions, Token);
+
+        Assert.Equal((ExportRunCheck.Seal, new ExportRunResult(ExportRunOutcome.Blocked) { StoppedAt = ExportRunCheck.Seal }), (stopped, produced));
+        Assert.Equal("blocked:2|1", await KeptAsync(world));
+        Assert.Equal($"producao={run};conferencia=2;nucleo=0.1.0;sanitizacao={Versions.Sanitization}", await world.ScalarAsync(References));
+    }
+
+    [DatabaseFact]
+    public async Task SetOtherThanTheOneApprovedStopsAtTheRequest()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var request = await ApprovedAsync(world);
+        var seal = await SealAsync(world, CustodyAuthor.System);
+        var run = await SendAsync(world, request);
+
+        var (same, other) = (await world.ExportRuns.CheckAsync(1, run, Digest, Token), await world.ExportRuns.CheckAsync(1, run, Another, Token));
+        var produced = await world.ExportRuns.ProduceAsync(1, run, Digests with { Selection = Another }, Versions, Token);
+
+        Assert.Equal((null, ExportRunCheck.Request, ExportRunOutcome.Blocked, ExportRunCheck.Request), (same, other, produced.Outcome, produced.StoppedAt));
+        Assert.Equal($"producao={run};conferencia=3;selo={seal};nucleo=0.1.0;sanitizacao={Versions.Sanitization}", await world.ScalarAsync(References));
+    }
+
+    [DatabaseFact]
+    public async Task ApprovalThatRunsOutDuringTheProductionStopsIt()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var request = await ApprovedAsync(world);
+        _ = await SealAsync(world, CustodyAuthor.System);
+        var run = await SendAsync(world, request);
+        await ExpireAsync(world);
+
+        var stopped = await world.ExportRuns.CheckAsync(1, run, Digest, Token);
+        var produced = await world.ExportRuns.ProduceAsync(1, run, Digests, Versions, Token);
+
+        Assert.Equal((ExportRunCheck.Request, ExportRunCheck.Request, "blocked:3|1"), (stopped, produced.StoppedAt, await KeptAsync(world)));
+    }
+
+    [DatabaseFact]
+    public async Task TwoRunsAreTwoEvents()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var request = await ApprovedAsync(world);
+        _ = await SealAsync(world, CustodyAuthor.System);
+
+        var first = await SendAsync(world, request);
+        var closed = await world.ExportRuns.ProduceAsync(1, first, Digests, Versions, Token);
+        var again = await world.ExportRuns.ProduceAsync(1, first, Digests, Versions, Token);
+        var second = await SendAsync(world, request);
+        var repeated = await world.ExportRuns.ProduceAsync(1, second, Digests, Versions, Token);
+
+        Assert.NotEqual(first, second);
+        Assert.Equal((ExportRunOutcome.Ready, ExportRunOutcome.NotOpen, ExportRunOutcome.Ready), (closed.Outcome, again.Outcome, repeated.Outcome));
+        Assert.Equal("ready,ready|2", await KeptAsync(world));
+    }
+
+    [DatabaseFact]
+    public async Task EventCarriesNoTextNorPerson()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var request = await ApprovedAsync(world);
+        var seal = await SealAsync(world, CustodyAuthor.System);
+        var run = await SendAsync(world, request);
+
+        _ = await world.ExportRuns.ProduceAsync(1, run, Digests, Versions, Token);
+
+        Assert.Equal($"producao={run};conteudo={Digests.Content};selo={seal};nucleo=0.1.0;sanitizacao={Versions.Sanitization}", await world.ScalarAsync(References));
+        Assert.Equal(
+            $"export_request/{request}/true",
+            await world.ScalarAsync("SELECT item_kind || '/' || item_id || '/' || (actor_system AND actor_person_id IS NULL) FROM public.custody_event WHERE step = 'export_produced'"));
+        Assert.Equal(0L, await world.ScalarAsync("SELECT count(*) FROM public.custody_event e WHERE to_jsonb(e)::text LIKE '%zqx-destino%' OR to_jsonb(e)::text LIKE '%zqx-contrato%'"));
+    }
+
+    [DatabaseFact]
+    public async Task ProductionWhoseEventIsRefusedAtTheCommitIsStillOpen()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var request = await ApprovedAsync(world);
+        _ = await SealAsync(world, CustodyAuthor.System);
+        var run = await SendAsync(world, request);
+        await ReversalReveals.RefuseAtTheCommitAsync(world, "export_produced", "40001");
+
+        var produced = await world.ExportRuns.ProduceAsync(1, run, Digests, Versions, Token);
+
+        Assert.Equal((ExportRunOutcome.NotRecorded, CustodyOutcome.Conflict, "queued|0"), (produced.Outcome, produced.Refusal?.Outcome, await KeptAsync(world)));
+    }
+
+    private static async Task<string> KeptAsync(ContentWorld world) => (string)(await world.AsSuperuserInDomainAsync(1, Kept))!;
+}

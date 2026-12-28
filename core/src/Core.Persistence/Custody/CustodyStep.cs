@@ -277,4 +277,10 @@ public enum CustodyStep
 
     /// <summary>Who receives an export and its contract were opened; the item is the request, and nothing says what they are.</summary>
     ExportRequestRead,
+
+    /// <summary>A production of an export ended with its content ready; the item is the request, and the reference the production, the digest of the content, the seal accepted and the versions.</summary>
+    ExportProduced,
+
+    /// <summary>A production of an export stopped at one of the checks; the item is the request, and the reference the production, the check, the seal accepted, when one was, and the versions.</summary>
+    ExportBlocked,
 }

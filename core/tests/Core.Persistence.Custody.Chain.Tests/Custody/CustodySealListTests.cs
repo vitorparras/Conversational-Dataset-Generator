@@ -56,12 +56,24 @@ public sealed class CustodySealListTests : IClassFixture<CustodyDatabase>
     [InlineData("NULL, true, 'item_text', 15004, 'seal_recorded', 'administrative_act', NULL, NULL", "custody_event_verification_shape")]
     [InlineData("NULL, true, 'custody_chain', 15005, 'seal_recorded', 'verification_passed', NULL, NULL", "custody_event_seal_shape")]
     [InlineData("NULL, true, 'custody_chain', 15006, 'seal_recorded', 'content_read', NULL, NULL", "custody_event_seal_shape")]
-    [InlineData("NULL, true, 'custody_chain', 15007, 'seal_recorded', 'administrative_act', NULL, 'zqx-1'", "custody_event_emptying_shape")]
-    public async Task TheSealHasTheShapeOfTheChainWithAnAdministrativeActAndNoReferenceAndNoOther(string values, string constraint)
+    [InlineData("NULL, true, 'custody_chain', 15007, 'seal_recorded', 'administrative_act', NULL, 'zqx-1'", "custody_event_seal_shape")]
+    public async Task TheSealHasTheShapeOfTheChainWithAnAdministrativeActAndNoReferenceButTheMarkOfTheOneSent(string values, string constraint)
     {
         var refused = await database.RefusedToOwnerAsync(Row(values));
 
         Assert.Equal((PostgresErrorCodes.CheckViolation, constraint), (refused.SqlState, refused.ConstraintName));
+    }
+
+    [DatabaseFact]
+    public async Task OnlyTheSystemMarksASealAsSent()
+    {
+        var person = await database.PersonAsync(active: true);
+
+        await database.RunAsOwnerAsync(Row("NULL, true, 'custody_chain', 15010, 'seal_recorded', 'administrative_act', NULL, 'sent'"));
+        var refused = await database.RefusedToOwnerAsync(Row($"{person}, false, 'custody_chain', 15011, 'seal_recorded', 'administrative_act', NULL, 'sent'"));
+
+        Assert.Equal((PostgresErrorCodes.CheckViolation, "custody_event_seal_shape"), (refused.SqlState, refused.ConstraintName));
+        Assert.Equal(1L, await database.CountAsOwnerAsync("SELECT count(*) FROM public.custody_event WHERE item_id IN (15010, 15011)"));
     }
 
     [DatabaseFact]

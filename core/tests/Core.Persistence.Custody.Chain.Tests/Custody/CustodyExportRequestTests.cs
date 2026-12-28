@@ -4,13 +4,15 @@ using Npgsql;
 
 namespace Core.Persistence.Tests.Custody;
 
-/// <summary>The chain takes the request of an export, the decision on it and the reading of who receives it, each by a person and in its own shape, and no other shape of them.</summary>
+/// <summary>The chain takes the request of an export, the decision on it and the reading of who receives it, each by a person, and the end of a production of it, by the system, each in its own shape, and no other shape of them.</summary>
 [Trait("Category", "Database")]
 public sealed class CustodyExportRequestTests : IClassFixture<CustodyDatabase>
 {
     private const string Insert = "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason, corrects, reference) VALUES (";
     private const string Digest = "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef";
     private const string Reference = "campanha=7;itens=12;fora=0;conjunto=" + Digest;
+
+    private const string Produced = "producao=9;conteudo=" + Digest + ";selo=4;nucleo=0.1.0;sanitizacao=" + Digest;
 
     private readonly CustodyDatabase database;
 
@@ -69,6 +71,36 @@ public sealed class CustodyExportRequestTests : IClassFixture<CustodyDatabase>
     public async Task ARequestByTheSystemIsRefused()
     {
         var refused = await database.RefusedToOwnerAsync(Row($"NULL, true, 'export_request', 5, 'export_requested', 'administrative_act', NULL, '{Reference}'"));
+
+        Assert.Equal((PostgresErrorCodes.CheckViolation, "custody_event_export_request_shape"), (refused.SqlState, refused.ConstraintName));
+    }
+
+    [DatabaseTheory]
+    [InlineData("export_produced", Produced)]
+    [InlineData("export_blocked", "producao=9;conferencia=2;nucleo=0.1.0;sanitizacao=" + Digest)]
+    [InlineData("export_blocked", "producao=9;conferencia=11;selo=4;nucleo=0.1.0;sanitizacao=" + Digest)]
+    public async Task TheEndOfAProductionIsTakenFromTheSystemAndNeverFromAPerson(string step, string reference)
+    {
+        var person = await database.PersonAsync(active: true);
+
+        await database.RunAsOwnerAsync(Row($"NULL, true, 'export_request', 5, '{step}', 'administrative_act', NULL, '{reference}'"));
+        var refused = await database.RefusedToOwnerAsync(Row($"{person}, false, 'export_request', 5, '{step}', 'administrative_act', NULL, '{reference}'"));
+
+        Assert.Equal((PostgresErrorCodes.CheckViolation, "custody_event_export_request_shape"), (refused.SqlState, refused.ConstraintName));
+    }
+
+    [DatabaseTheory]
+    [InlineData("'export_produced'", "producao=9;conteudo=" + Digest + ";selo=4;nucleo=0.1.0")]
+    [InlineData("'export_produced'", "producao=9;conteudo=" + Digest + ";nucleo=0.1.0;sanitizacao=" + Digest + "")]
+    [InlineData("'export_produced'", "producao=9;conferencia=2;nucleo=0.1.0;sanitizacao=" + Digest + "")]
+    [InlineData("'export_produced'", "" + Produced + ";recebe=zqx")]
+    [InlineData("'export_produced'", "producao=0;conteudo=" + Digest + ";selo=4;nucleo=0.1.0;sanitizacao=" + Digest + "")]
+    [InlineData("'export_blocked'", "producao=9;conferencia=1;nucleo=0.1.0;sanitizacao=" + Digest + "")]
+    [InlineData("'export_blocked'", "producao=9;conferencia=12;nucleo=0.1.0;sanitizacao=" + Digest + "")]
+    [InlineData("'export_blocked'", "" + Produced + "")]
+    public async Task TheEndOfAProductionWithAnotherShapeIsRefused(string step, string reference)
+    {
+        var refused = await database.RefusedToOwnerAsync(Row($"NULL, true, 'export_request', 5, {step}, 'administrative_act', NULL, '{reference}'"));
 
         Assert.Equal((PostgresErrorCodes.CheckViolation, "custody_event_export_request_shape"), (refused.SqlState, refused.ConstraintName));
     }

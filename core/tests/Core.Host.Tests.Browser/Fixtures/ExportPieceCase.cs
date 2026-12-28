@@ -3,6 +3,7 @@ using Core.Host.Endpoints;
 using Core.Host.Releasing;
 using Core.Host.Screens;
 using Core.Host.Tests.Releasing;
+using Core.Ingestion.Contracts.Residue;
 using Core.Persistence.Content.Exporting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -23,8 +24,11 @@ internal static class ExportPieceCase
     internal const string Approve = "confirmar-aprovacao";
     internal const string Refuse = "confirmar-recusa";
 
+    /// <summary>The release of one finding, sent without a reason.</summary>
+    internal const string Finding = "liberar-trecho";
+
     /// <summary>Every state of the screens, by the name of its address.</summary>
-    internal static IEnumerable<string> Slugs => [.. ReleaseCase.States.Keys, List, .. ReleaseCase.Decisions.Keys, Approve, Refuse, .. ReleaseCase.Productions.Keys];
+    internal static IEnumerable<string> Slugs => [.. ReleaseCase.States.Keys, List, .. ReleaseCase.Decisions.Keys, Approve, Refuse, Finding, .. ReleaseCase.Productions.Keys];
 
     internal static ScreenParts Parts() => new() { Screens = Map };
 
@@ -50,6 +54,7 @@ internal static class ExportPieceCase
 
         _ = routes.MapGet(AddressOf(Approve), (HttpContext context) => Confirmation(context, ReleaseCase.Stopped, ReleaseCase.Opened)).WithMetadata(ScreenAccess.Everyone);
         _ = routes.MapGet(AddressOf(Refuse), (HttpContext context) => Confirmation(context, ReleaseCase.Asked, parties: null)).WithMetadata(ScreenAccess.Everyone);
+        _ = routes.MapGet(AddressOf(Finding), Release).WithMetadata(ScreenAccess.Everyone);
         _ = routes.MapGet(ScreenPaths.ReleaseDecision, (HttpContext context) => Decision(context, ReleaseCase.Decisions[context.Request.Query.ContainsKey(ReleaseDecisionEndpoint.Decided) ? "aprovado" : "decidir"]))
             .WithMetadata(ScreenAccess.Everyone);
         _ = routes.MapGet(ScreenPaths.ReleaseApprove, (HttpContext context) => Confirmation(context, ReleaseCase.Asked, ReleaseCase.Opened)).WithMetadata(ScreenAccess.Everyone);
@@ -85,6 +90,18 @@ internal static class ExportPieceCase
             [nameof(ReleaseConfirmScreen.Request)] = request,
             [nameof(ReleaseConfirmScreen.Parties)] = parties,
             [nameof(ReleaseConfirmScreen.IsMissing)] = parties is null
+        });
+
+    private static IResult Release(HttpContext context) => ScreenResult.Of(
+        context,
+        typeof(ReleaseFindingScreen),
+        ReleaseFindingScreen.Title,
+        new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            [nameof(ReleaseFindingScreen.Request)] = ReleaseCase.Approved.Id,
+            [nameof(ReleaseFindingScreen.Finding)] = new KeptFinding(7, 1240, new FoundStretch("itens.jsonl", 1, 3, 4, 18, ResidueKind.Document) { Code = "ZQX1" }, false),
+            [nameof(ReleaseFindingScreen.Stretch)] = new ReleaseStretch("000.000.000-01"),
+            [nameof(ReleaseFindingScreen.IsMissing)] = true
         });
 
     // The person reads their own request and one of another, which waits for them.

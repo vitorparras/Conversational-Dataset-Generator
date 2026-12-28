@@ -89,6 +89,35 @@ public sealed class ReleaseProductionChecksTests
     }
 
     [Fact]
+    public void FilesWithNoTextButTheOneOfTheItemShowTheSameStretch()
+    {
+        var content = ReleaseContentTests.InParts("zqx 000.000.000-01");
+        var whole = DatasetWriter.Of(content);
+        var found = Assert.Single(ReleaseAudit.StoppingOf(whole, ReleaseAudit.Of(whole, NoNames, [])));
+
+        var closed = DatasetWriter.Of(content with { Items = [.. content.Items.Select(item => item.Code == found.Code ? item : item with { Text = string.Empty })] });
+
+        Assert.Equal(("itens.jsonl", "000.000.000-01"), (found.File, ReleaseAudit.StretchOf(closed, found)));
+        Assert.Equal(ReleaseAudit.StretchOf(whole, found), ReleaseAudit.StretchOf(closed, found));
+        Assert.Equal(OutsideOf(whole), OutsideOf(closed));
+    }
+
+    [Fact]
+    public void PlaceTheFilesDoNotHaveOrThatIsOfAnotherItemShowsNothing()
+    {
+        DatasetFile[] files = [FileOf("itens.jsonl", "000.000.000-01")];
+        var found = Assert.Single(ReleaseAudit.StoppingOf(files, ReleaseAudit.Of(files, NoNames, [])));
+
+        FoundStretch[] elsewhere =
+        [
+            found with { File = "fora.jsonl" }, found with { Record = 2 }, found with { Part = found.Part + 50 }, found with { Start = 900, End = 914 }, found with { Code = "ZQX404" }
+        ];
+
+        Assert.Equal("000.000.000-01", ReleaseAudit.StretchOf(files, found));
+        Assert.All(elsewhere, place => Assert.Null(ReleaseAudit.StretchOf(files, place)));
+    }
+
+    [Fact]
     public void ProductionKeepsAtMostSoManyFindingsAndTheNextOneBringsTheOthers()
     {
         DatasetFile[] files = [FileOf("itens.jsonl", [.. Enumerable.Repeat("000.000.000-01", 201)])];
@@ -127,5 +156,8 @@ public sealed class ReleaseProductionChecksTests
     }
 
     // Each text is a record of the file, in its first part.
+    private static IEnumerable<(string Name, string Bytes)> OutsideOf(IEnumerable<DatasetFile> files) =>
+        files.Where(file => file.Name != "itens.jsonl").Select(file => (file.Name, Convert.ToHexString(file.Content.Span)));
+
     private static DatasetFile FileOf(string name, params string[] texts) => new(name, Encoding.UTF8.GetBytes(string.Join('\n', texts.Select(text => $"\"{text}\""))));
 }

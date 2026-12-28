@@ -1,4 +1,5 @@
 using Core.Export;
+using Core.Export.Writing;
 using Core.Host.Releasing;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Campaigning;
@@ -31,10 +32,14 @@ internal sealed class ReleaseDesk
         domains = new DomainListing(source);
         registry = new PersonRegistry(source);
         Decisions = new ExportDecisions(source, time);
+        Releases = new ExportReleases(source, time);
     }
 
     /// <summary>What writes the decision on a request.</summary>
     internal ExportDecisions Decisions { get; }
+
+    /// <summary>What was found in the files of a request, and what releases it.</summary>
+    internal ExportReleases Releases { get; }
 
     /// <summary>The productions of the exports.</summary>
     internal required ExportRuns Runs { get; init; }
@@ -73,6 +78,44 @@ internal sealed class ReleaseDesk
 
         var content = CompositionRoot.ContentOf(reading, await RegisteredLabels.ReadAsync(source, cancellationToken).ConfigureAwait(false));
         return await CompositionRoot.ReleasePartiesOf(source, content).PartiesAsync(act, id, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// What is written where the finding is, by the files written again with no text but the one of its item, whose reading enters the chain in the name of the person before it opens; none when the
+    /// set is no longer the one asked for or a key cannot be read. Outside the items no text is needed.
+    /// </summary>
+    internal async Task<ReleaseStretch> StretchAsync(CampaignAct act, AskedExport asked, KeptFinding finding, CancellationToken cancellationToken)
+    {
+        if (await MeasuredAsync(act.DomainId, asked, cancellationToken).ConfigureAwait(false) is not { } view || !new ReleaseDecision(asked, view).Holds)
+        {
+            return new ReleaseStretch(null);
+        }
+
+        var ask = new ReleaseAsk(act.DomainId, asked.Campaign, new ExportRequest(asked.Condition, asked.LeavesOut), view.Selection) { KeepsTextsClosed = true };
+        if ((await selections.GatherAsync(ask, cancellationToken).ConfigureAwait(false)).Content is not { } content)
+        {
+            return new ReleaseStretch(null);
+        }
+
+        if (finding is { Item: { } item, Place.File: DatasetWriter.ItemsName })
+        {
+            using var reading = await startup.GetRequiredService<IMasterKeySource>().ReadAsync(cancellationToken).ConfigureAwait(false);
+            if (reading.Failure is not null)
+            {
+                return new ReleaseStretch(null);
+            }
+
+            var opener = CompositionRoot.ReadingOf(source, CompositionRoot.ContentOf(reading, await RegisteredLabels.ReadAsync(source, cancellationToken).ConfigureAwait(false)));
+            var opened = await opener.ReadAsync(new ContentRead(ContentActor.Person(act.PersonId), ContentColumns.PseudonymizedText, act.DomainId, item), cancellationToken).ConfigureAwait(false);
+            if (opened.Text is not { } text)
+            {
+                return new ReleaseStretch(null, opened.Outcome == ContentReadOutcome.NotRecorded);
+            }
+
+            content = content with { Items = [.. content.Items.Select(one => one.Code == finding.Place.Code ? one with { Text = text } : one)] };
+        }
+
+        return new ReleaseStretch(ReleaseAudit.StretchOf(DatasetWriter.Of(content), finding.Place));
     }
 
     /// <summary>The campaign of the domain that closed last, measured by what was asked; none when no campaign closed.</summary>

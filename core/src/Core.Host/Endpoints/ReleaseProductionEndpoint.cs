@@ -15,6 +15,7 @@ internal static class ReleaseProductionEndpoint
         var access = ScreenAccess.WithoutEntry(PersonFunctions.Curation);
         _ = endpoints.MapGet(ScreenPaths.ReleaseProduction, ShowAsync).WithMetadata(access);
         _ = endpoints.MapPost(ScreenPaths.ReleaseProduce, ProduceAsync).WithMetadata(access);
+        ReleaseFindingEndpoint.Map(endpoints);
     }
 
     private static Task<IResult> ShowAsync(HttpContext context, long id, [FromServices] ReleaseDesk? desk) =>

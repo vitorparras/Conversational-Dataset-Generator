@@ -31,7 +31,7 @@
     [Parameter, EditorRequired]
     public IReadOnlyList<ListedFinding> Findings { get; set; } = [];
 
-    private static string WordsOf(ResidueKind kind) => kind switch
+    internal static string WordsOf(ResidueKind kind) => kind switch
     {
         ResidueKind.Document => "forma de documento",
         ResidueKind.Contact => "forma de contato",

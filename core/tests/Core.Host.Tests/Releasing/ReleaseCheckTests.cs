@@ -82,6 +82,15 @@ public sealed class ReleaseCheckTests
         Assert.Null(ReleaseCheck.Of(new ReleaseGathering { Unread = "ZQX1", Reason = ContentReadOutcome.NotRecorded }));
     }
 
+    // The message of the database may carry a word of the material; its code never does.
+    [Fact]
+    public void FailureIsToldByItsTypeWithTheCodeOfTheDatabaseAndNeverItsMessage()
+    {
+        Assert.Equal("PostgresException 42P01", ReleaseCheckService.TypeOf(new PostgresException("zqx", "ERROR", "ERROR", "42P01")));
+        Assert.Equal("NpgsqlException", ReleaseCheckService.TypeOf(new NpgsqlException("zqx")));
+        Assert.Equal("InvalidOperationException", ReleaseCheckService.TypeOf(new InvalidOperationException("zqx")));
+    }
+
     [Fact]
     public void FailureOfTheDatabaseInsideAnotherMayPassAndADefectDoesNot()
     {

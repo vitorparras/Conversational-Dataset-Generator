@@ -129,6 +129,17 @@ public sealed class ReleaseCheckServiceTests
         Assert.Equal("Error: Conferência da exportação: os domínios não foram lidos, falha NpgsqlException; nova tentativa no ciclo seguinte", Assert.Single(lines));
     }
 
+    [DatabaseFact]
+    public async Task DomainsThatTheDatabaseRefusesToReadAreToldByItsCodeAndNotItsMessage()
+    {
+        await using var world = await ReleaseWorld.StartAsync();
+        await world.Inner.Submissions.Database.ExecuteAsSuperuserAsync("ALTER TABLE public.domain RENAME TO zqx_domain");
+
+        var lines = await RunUntilIdleAsync(world.Inner.Submissions.DataSource, world.Selections);
+
+        Assert.Equal("Error: Conferência da exportação: os domínios não foram lidos, falha PostgresException 42P01; nova tentativa no ciclo seguinte", Assert.Single(lines));
+    }
+
     [Fact]
     public async Task WithNoDatabaseTheWorkerDoesNothingAndEnds()
     {

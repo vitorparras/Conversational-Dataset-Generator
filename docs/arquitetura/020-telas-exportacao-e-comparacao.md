@@ -28,8 +28,9 @@ A comparação entre domínios é trabalho futuro ([0081](../decisoes/0081-um-do
   [005](../privacidade/005-verificacao-da-custodia.md) e [008](../privacidade/008-distribuicao.md)).
 - Só quem pediu manda produzir, com a aprovação no prazo e o mesmo conjunto; as outras pessoas da
   Curadoria acompanham. Produção que parou pode ser repetida, e confere tudo de novo.
-- A X3 se atualiza a cada cinco segundos, por até cinco minutos e só com a página visível, para não
-  manter a sessão aberta. O leitor de tela ouve só a frase do andamento.
+- A X3 se atualiza sozinha nos limites da
+  [0112](../decisoes/0112-pagina-que-se-atualiza-sozinha.md). O leitor de tela ouve só a frase do
+  andamento.
 - A cadeia que não confere aparece com o primeiro evento que não fecha, quando a última verificação
   o diz. Quando falta selo, a X3 pede à Administração técnica, que é quem o envia ou guarda.
 - A entrega registra a marca no manifesto ([0038](../decisoes/0038-marca-da-entrega-no-manifesto.md)).

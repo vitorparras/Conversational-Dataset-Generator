@@ -24,7 +24,7 @@ deliberada e justificada.
 | [0007](0007-garantia-de-qualidade.md) | A garantia de qualidade dos testes | Substituída por 0059 em onde a mutação roda sobre o módulo inteiro e por 0065 no bloqueio pela mutação |
 | [0008](0008-requisito-no-repositorio-tarefa-na-issue.md) | Requisito no repositório, tarefa na issue | Decisão vigente |
 | [0009](0009-licenca-do-software-e-dos-dados.md) | Licença do software e licença dos dados | Substituída por 0069 na versão da licença |
-| [0010](0010-tecnologia-da-interface.md) | A tecnologia da interface | Substituída por 0086 na lista do que a camada de cliente faz |
+| [0010](0010-tecnologia-da-interface.md) | A tecnologia da interface | Substituída por 0112 na lista do que a camada de cliente faz |
 | [0011](0011-protocolo-com-o-servico-de-linguagem.md) | O protocolo com o serviço de linguagem | Substituída por 0018 na resposta, por 0041 na distribuição e por 0043 na autenticação |
 | [0012](0012-pseudonimizacao-reversivel.md) | Pseudonimização reversível, não anonimização | Decisão vigente |
 | [0013](0013-chave-de-cifra-por-dominio.md) | Chave de cifra por domínio | Decisão vigente |
@@ -66,7 +66,7 @@ deliberada e justificada.
 | [0049](0049-chave-por-item-e-epoca.md) | Cada item tem a chave dele, e uma época a embrulha | Decisão vigente |
 | [0050](0050-banco-amarra-a-mudanca-do-conteudo-a-um-evento.md) | O banco amarra a mudança do conteúdo a um evento da cadeia | Decisão vigente |
 | [0051](0051-navegacao-gestao-e-relatorio.md) | Navegação, gestão e relatório: padrões comuns, acessibilidade e teste de navegador | Decisão vigente |
-| [0052](0052-montagem-das-telas.md) | Montagem das telas e base do sistema de design | Substituída por 0086 na lista do que a camada de cliente faz |
+| [0052](0052-montagem-das-telas.md) | Montagem das telas e base do sistema de design | Substituída por 0112 na lista do que a camada de cliente faz |
 | [0053](0053-configuracao-alterada-pela-tela.md) | Configuração alterada pela tela, com aprovação de outra pessoa | Decisão vigente |
 | [0054](0054-teto-por-fatia-e-migracao-por-data.md) | Teto do PR por fatia e migração nomeada por data e hora | Substituída por 0066 quanto a reprovar pelo teto |
 | [0055](0055-recusas-da-revisao-em-contrato-da-ingestao.md) | Recusas da revisão por amostra em `Core.Ingestion.Contracts` | Decisão vigente |
@@ -100,7 +100,7 @@ deliberada e justificada.
 | [0083](0083-principal-derivada-gravada-como-valor.md) | A principal derivada do empate é gravada como valor | Decisão vigente |
 | [0084](0084-o-que-a-camada-de-cliente-faz.md) | O que a camada de cliente faz, com o envio do rascunho | Substituída por 0086 |
 | [0085](0085-a-curadoria-decide-o-relato.md) | A Curadoria decide o relato de dado pessoal | Decisão vigente |
-| [0086](0086-cookie-do-ultimo-envio-do-rascunho.md) | O que a camada de cliente faz, com o cookie do último envio do rascunho | Substituída por 0087 quanto ao rascunho único da pessoa no item |
+| [0086](0086-cookie-do-ultimo-envio-do-rascunho.md) | O que a camada de cliente faz, com o cookie do último envio do rascunho | Substituída por 0087 quanto ao rascunho único da pessoa no item e por 0112 na lista do que a camada faz |
 | [0087](0087-rascunho-por-nivel.md) | O rascunho da anotação é um por pessoa, item e nível | Substituída por 0091 quanto ao que a tela diz do rascunho do outro nível |
 | [0088](0088-contagem-escondida-entre-leituras.md) | A contagem escondida segue escondida entre leituras em momentos diferentes | Substituída por 0093 entre medições seguidas da mesma campanha, por 0094 nas respostas do parecer, e por 0096 na medição final da campanha encerrada e em casos raros das telas somadas |
 | [0089](0089-primeira-dobra-em-formulario-longo.md) | Em formulário longo, a ação principal pode ficar depois da primeira dobra | Decisão vigente |
@@ -124,6 +124,7 @@ deliberada e justificada.
 | [0107](0107-partes-da-mutacao-de-core-ingestion.md) | A mutação de `Core.Ingestion` se reparte pelo tempo medido, em 21 partes | Decisão vigente |
 | [0108](0108-partes-da-mutacao-da-exportacao.md) | A mutação da exportação se reparte pelo tempo medido, em 16 partes | Decisão vigente |
 | [0111](0111-partes-da-mutacao-de-content.md) | A mutação de `Core.Persistence.Content` passa a 96 partes, com corte acima de 200 s | Decisão vigente |
+| [0112](0112-pagina-que-se-atualiza-sozinha.md) | O que a camada de cliente faz, com a página que se atualiza sozinha | Decisão vigente |
 
 ## Formato
 

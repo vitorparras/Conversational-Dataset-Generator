@@ -260,7 +260,7 @@ Anotação e arbitragem, onde uma pessoa passa horas. A tecnologia e o atalho de
 ## Observações
 
 - O atalho por categoria é a razão da camada de cliente, que não tem regra de decisão; a lista do
-  que ela faz está na [0086](../decisoes/0086-cookie-do-ultimo-envio-do-rascunho.md). É o que o teste de
+  que ela faz está na [0112](../decisoes/0112-pagina-que-se-atualiza-sozinha.md). É o que o teste de
   navegador (#590) protege.
 - A troca de região nunca recria o formulário em andamento, para consultar o manual sem perder o
   que não foi submetido (requisito 033).

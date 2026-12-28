@@ -102,8 +102,8 @@ internal sealed class ReleaseProduction
         }
 
         progress.Tell(run, new ReleaseProgressNote(ExportRunCheck.Residue));
-        var gathered = await selections.GatherAsync(
-            new ReleaseAsk(domainId, asked.Campaign, new ExportRequest(asked.Condition, asked.LeavesOut), view.Selection), cancellationToken).ConfigureAwait(false);
+        var request = new ExportRequest(asked.Condition, asked.LeavesOut);
+        var gathered = await selections.GatherAsync(new ReleaseAsk(domainId, asked.Campaign, request, view.Selection), cancellationToken).ConfigureAwait(false);
         if (gathered.Reason == ContentReadOutcome.NotRecorded)
         {
             return null;
@@ -125,24 +125,24 @@ internal sealed class ReleaseProduction
         {
             var blocking = report.Findings.Where(finding => finding.Blocks).Select(finding => new ExportFinding(finding.Code, finding.Kind));
             var listed = await ExportChecks.ListAsync(source, domainId, blocking, cancellationToken).ConfigureAwait(false);
-            var note = new ReleaseProgressNote(ExportRunCheck.Residue) { Findings = listed, Unchecked = report.Unchecked.Count, Unanswered = report.Unanswered };
+            var note = new ReleaseProgressNote(ExportRunCheck.Residue) { Findings = listed, Unchecked = report.Unchecked.Count, Unanswered = content.Items.Count };
             return await StopAsync(domainId, run, note, cancellationToken).ConfigureAwait(false);
         }
 
-        progress.Tell(run, new ReleaseProgressNote(ExportRunCheck.Cases) { Unanswered = report.Unanswered });
+        progress.Tell(run, new ReleaseProgressNote(ExportRunCheck.Cases) { Unanswered = content.Items.Count });
 
         // The texts were read in one moment: an item emptied after it is still in the files.
         var later = await selections.OfAsync(domainId, asked, cancellationToken).ConfigureAwait(false);
-        if (later is not { Selection: { Digest: { } digest, Refusals.Count: 0 } } || digest != asked.Digest)
+        if (later is not { Selection.Refusals.Count: 0 } || later.Selection.Digest != asked.Digest)
         {
             return await RefuseAsync(domainId, run, later, cancellationToken).ConfigureAwait(false);
         }
 
-        var digests = new ExportRunDigests(digest, DatasetArchive.DigestOf(DatasetArchive.SumsOf(files)));
+        var digests = new ExportRunDigests(facts => selections.DigestOf(facts, request), DatasetArchive.DigestOf(DatasetArchive.SumsOf(files)));
         var made = await runs.ProduceAsync(domainId, run.Id, digests, selections.Versions, cancellationToken).ConfigureAwait(false);
         if (made.StoppedAt is { } stop)
         {
-            progress.Tell(run, new ReleaseProgressNote(stop) { View = later });
+            progress.Tell(run, new ReleaseProgressNote(stop) { View = await selections.OfAsync(domainId, asked, cancellationToken).ConfigureAwait(false) });
         }
 
         return made;

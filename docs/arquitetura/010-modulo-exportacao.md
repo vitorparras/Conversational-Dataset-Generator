@@ -84,8 +84,9 @@ O selo é enviado na hora, antes das conferências. Se o envio falha, nada é pr
 exista um selo anterior aceito. Na situação `Manual` nada é enviado: vale o selo que uma pessoa
 confirmou depois da aprovação, e sem ele a produção para no selo.
 
-Depois da auditoria a seleção é refeita: item esvaziado enquanto os arquivos eram montados muda o
-conjunto, e a produção para no pedido. Fica guardado só o resumo do conteúdo, nunca o arquivo.
+Depois da auditoria a seleção é refeita, e mais uma vez na mesma transação que fecha a produção:
+item esvaziado enquanto os arquivos eram montados, ou no instante do fechamento, muda o conjunto, e
+a produção para no pedido. Fica guardado só o resumo do conteúdo, nunca o arquivo.
 
 Cadeia que não confere, chave mestra não lida e falha do banco podem passar: a produção segue aberta
 e é refeita do começo, com espera que dobra a cada tentativa, até uma hora. Servidor que reinicia

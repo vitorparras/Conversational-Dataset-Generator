@@ -18,7 +18,7 @@ public sealed record ReleaseProgressNote(ExportRunCheck At)
     /// <summary>How many records the names of their own conversation were not looked for in.</summary>
     public int Unchecked { get; init; }
 
-    /// <summary>How many texts the service of names did not answer for; none when the audit was not made.</summary>
+    /// <summary>In how many of the texts that leave the names were not looked for by the service; none when the audit was not made.</summary>
     public int? Unanswered { get; init; }
 
     /// <summary>Whether it waits to be made again from the start, since what kept it may pass.</summary>

@@ -1,6 +1,7 @@
 using Core.Ingestion.Contracts.Dating;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Campaigning;
+using Core.Persistence.Content.Emptying;
 using Core.Persistence.Content.Exporting;
 using Core.Persistence.Custody;
 using Core.Persistence.Tests.Fixtures;
@@ -193,10 +194,38 @@ public sealed class ExportRunsTests
         var run = await SendAsync(world, request);
 
         var (same, other) = (await world.ExportRuns.CheckAsync(1, run, Digest, Token), await world.ExportRuns.CheckAsync(1, run, Another, Token));
-        var produced = await world.ExportRuns.ProduceAsync(1, run, Digests with { Selection = Another }, Versions, Token);
+        var produced = await world.ExportRuns.ProduceAsync(1, run, Digests with { Selection = _ => Another }, Versions, Token);
 
         Assert.Equal((null, ExportRunCheck.Request, ExportRunOutcome.Blocked, ExportRunCheck.Request), (same, other?.StoppedAt, produced.Outcome, produced.StoppedAt));
         Assert.Equal($"producao={run};conferencia=3;selo={seal};nucleo=0.1.0;sanitizacao={Versions.Sanitization}", await world.ScalarAsync(References));
+    }
+
+    [DatabaseFact]
+    public async Task ItemEmptiedAsTheProductionClosesBlocksIt()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var item = await world.Writer.AddPseudonymizedItemAsync(1, PseudonymizedTexts.Holding(PseudonymizedTexts.Draw(1)), Token);
+        var request = await ApprovedAsync(world);
+        _ = await SealAsync(world, CustodyAuthor.System);
+        var run = await SendAsync(world, request);
+        var digests = Digests with { Selection = facts => Assert.Single(facts.Items).Standing.Emptied ? Another : Digest };
+        await world.Database.ExecuteAsSuperuserAsync(
+            "CREATE FUNCTION public.a_zqx_waits() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+            + "BEGIN PERFORM pg_advisory_xact_lock(4711); RETURN NEW; END $f$; "
+            + "CREATE TRIGGER a_zqx_waits BEFORE UPDATE ON content.export_run FOR EACH ROW EXECUTE FUNCTION public.a_zqx_waits()");
+        await using var holder = await Sql.OpenAsync(world.Database.OwnerConnectionString);
+        await using var held = await holder.BeginTransactionAsync(Token);
+        await using var hold = new NpgsqlCommand("SELECT pg_advisory_xact_lock(4711)", holder, held);
+        _ = await hold.ExecuteNonQueryAsync(Token);
+
+        var closing = world.ExportRuns.ProduceAsync(1, run, digests, Versions, Token);
+        await Contention.UntilSomeoneWaitsAsync(world, 1, closing);
+        var emptied = await world.Emptier.EmptyAsync(new ItemEmptying(ContentActor.Person(Curator), 1, item, EmptyingMotive.ContractRequirement, "PROT-2026/0042"), Token);
+        await held.CommitAsync(Token);
+        var produced = await closing;
+
+        Assert.Equal(
+            (EmptyingOutcome.Emptied, ExportRunOutcome.Blocked, ExportRunCheck.Request, "blocked:3|1"), (emptied.Outcome, produced.Outcome, produced.StoppedAt, await KeptAsync(world)));
     }
 
     [DatabaseFact]
@@ -319,5 +348,7 @@ public sealed class ExportRunsTests
 
     /// <summary>Takes the shift of the first domain away, as a restore of another copy would.</summary>
     private static Task LoseTheShiftAsync(ContentWorld world) =>
-        world.Database.ExecuteAsSuperuserAsync("SET session_replication_role = replica; DELETE FROM content.date_shift; RESET session_replication_role");
+        world.Database.ExecuteAsSuperuserAsync(
+            "ALTER TABLE content.date_shift DISABLE TRIGGER date_shift_is_never_removed; DELETE FROM content.date_shift; "
+            + "ALTER TABLE content.date_shift ENABLE ALWAYS TRIGGER date_shift_is_never_removed");
 }

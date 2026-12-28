@@ -13,8 +13,11 @@ public static partial class ContentQueries
     /// <summary>The oldest open production of the domain declared.</summary>
     internal const string ReadExportRunToMake = "SELECT id, request_id FROM content.export_run WHERE ended_at IS NULL ORDER BY id LIMIT 1";
 
-    /// <summary>Whether an export of the domain was ever produced.</summary>
-    internal const string ReadWhetherProduced = "SELECT EXISTS (SELECT FROM content.export_run WHERE domain_id = @domain AND content_digest IS NOT NULL)";
+    /// <summary>The campaign the production is of.</summary>
+    internal const string ReadExportRunCampaign = "SELECT r.campaign_id FROM content.export_run u JOIN content.export_request r ON r.id = u.request_id WHERE u.id = @id";
+
+    /// <summary>One row when an export of the domain was ever produced, and none when not.</summary>
+    internal const string ReadWhetherProduced = "SELECT true FROM content.export_run WHERE domain_id = @domain AND content_digest IS NOT NULL LIMIT 1";
 
     /// <summary>The first of the checks of the seal and of the request that stops an open production of the set given, by the clock of the database; 0 when neither does, and no row when it is not open.</summary>
     internal const string ReadExportRunStop =

@@ -88,7 +88,7 @@ public sealed class ExportRuns
         return ClosingAsync(
             domainId,
             run,
-            async scope => await StopOfAsync(scope, run, digests.Selection, cancellationToken).ConfigureAwait(false) is not (null or 0) and var stop ? (ExportRunCheck)stop : null,
+            async scope => await StopOfAsync(scope, run, await SelectionAsync(scope, run, digests, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false) is not (null or 0) and var stop ? (ExportRunCheck)stop : null,
             digests.Content,
             versions,
             cancellationToken);
@@ -216,6 +216,13 @@ public sealed class ExportRuns
             return new ExportRunResult(ExportRunOutcome.NotRecorded) { Refusal = CustodyRefusals.Conflict() };
         }
     }
+
+    // Read in the transaction that closes: an item emptied while it does meets it at the same link of the chain, and the set is read again.
+    private static async Task<string> SelectionAsync(CustodyScope scope, long run, ExportRunDigests digests, CancellationToken cancellationToken) =>
+        await ScalarAsync(scope, (ContentQueries.ReadExportRunCampaign, [new("id", NpgsqlDbType.Bigint, run)]), cancellationToken).ConfigureAwait(false) is long campaign
+        && await ExportReading.InScopeAsync(scope, campaign, cancellationToken).ConfigureAwait(false) is { } facts
+            ? digests.Selection(facts) ?? string.Empty
+            : string.Empty;
 
     // None when the production is not open, and 0 when nothing stops it.
     private static async Task<int?> StopOfAsync(CustodyScope scope, long run, string selection, CancellationToken cancellationToken)

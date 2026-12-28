@@ -74,6 +74,9 @@ internal sealed class ReleaseSelections
             : await RefusedAsync(ask, shift, cancellationToken).ConfigureAwait(false),
         cancellationToken);
 
+    /// <summary>The digest of what would leave by what is recorded, under a shift already read; none when something stops it.</summary>
+    internal string? DigestOf(ExportFacts facts, ExportRequest request) => SelectionOf(facts, ShiftStanding.Kept, request) is { Refusals.Count: 0 } selection ? selection.Digest : null;
+
     /// <summary>What the manifest says was asked, and of what wrote it.</summary>
     /// <param name="domain">The name of the domain.</param>
     /// <param name="request">What was asked.</param>

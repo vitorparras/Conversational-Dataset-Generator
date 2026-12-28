@@ -21,8 +21,8 @@ internal static class IdentifierWords
     /// <summary>The signs a local part holds besides letters and digits.</summary>
     private const string LocalSigns = "._%+-\uFF0E";
 
-    /// <summary>The other signs of ASCII the standard of the electronic address allows in a local part (RFC 5322, 3.2.3). Common text glues words with them too.</summary>
-    private const string InnerSigns = "!#$&'*/=?^`{|}~";
+    /// <summary>The signs that join two words of a local part, as addresses in use do. The others the standard allows (RFC 5322, 3.2.3) split it, because common text glues words, dates and names with them.</summary>
+    private const string InnerSigns = "&'\u2019\u00B4";
 
     /// <summary>What starts a label that writes in ASCII one of another script (RFC 5890, 2.3.2.1).</summary>
     private const string EncodedLabel = "xn--";
@@ -138,7 +138,7 @@ internal static class IdentifierWords
             {
                 start = back;
             }
-            else if (start < at && (InnerSigns.Contains(text[back], StringComparison.Ordinal) || IsForeignSign(text[back])))
+            else if (start < at && InnerSigns.Contains(text[back], StringComparison.Ordinal))
             {
                 afterSign = start;
             }
@@ -168,7 +168,7 @@ internal static class IdentifierWords
 
         var number = IdentifierPoints.VisibleText(text, open + 1, close);
         var isNumber = number.StartsWith(SixthVersion, StringComparison.OrdinalIgnoreCase)
-            || (number.Count(sign => sign == '.') == 3 && number.All(sign => sign == '.' || char.IsAsciiDigit(sign)));
+            || (number.Split('.') is { Length: 4 } parts && parts.All(part => part.Length > 0 && part.All(char.IsAsciiDigit)));
         return isNumber ? close + 1 : at;
     }
 
@@ -298,7 +298,7 @@ internal static class IdentifierWords
     private static bool IsLetter(string point) =>
         !IdentifierPoints.IsInvisible(point) && (char.IsLetter(point, 0) || CharUnicodeInfo.GetUnicodeCategory(point, 0) == UnicodeCategory.SpacingCombiningMark);
 
-    /// <summary>A visible sign outside ASCII, which the international address allows in a local part (RFC 6531, 3.3), and which some labels of a domain hold, as the middle dot.</summary>
+    /// <summary>A visible sign outside ASCII, which some labels of a domain hold, as the middle dot.</summary>
     private static bool IsForeignSign(string point) => !char.IsAscii(point[0]) && !char.IsWhiteSpace(point, 0) && !IdentifierPoints.IsInvisible(point) && !IsAt(point);
 
     private static bool IsLocal(string point) => IsAddressWord(point) || LocalSigns.Contains(point, StringComparison.Ordinal);

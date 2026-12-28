@@ -283,4 +283,7 @@ public enum CustodyStep
 
     /// <summary>A production of an export stopped at one of the checks; the item is the request, and the reference the production, the check, the seal accepted, when one was, and the versions.</summary>
     ExportBlocked,
+
+    /// <summary>What the audit found at one place of the files of an export was released by who approved it; the item is the request, and the reference the finding and the reason.</summary>
+    ExportReleased,
 }

@@ -207,6 +207,9 @@ public static class ContentColumns
     /// <summary>The table of the productions of the exports, one row for each time one was sent to be produced, all of it in clear.</summary>
     public static string ExportRun => "export_run";
 
+    /// <summary>The table of what the audit found in the files of the exports, one row for each place, all of it in clear.</summary>
+    public static string ExportFinding => "export_finding";
+
     /// <summary>Who receives what is exported, under the purpose of the raw text because every domain already has its label.</summary>
     public static ProtectedColumn ExportRecipient => new(ExportRequest, "recipient", LabelPurpose.RawText);
 
@@ -615,5 +618,19 @@ public static class ContentColumns
         new(ExportRun, "core_version", ClearKind.Motive),
         new(ExportRun, "sanitization_version", ClearKind.Motive),
         new(ExportRun, "ended_at", ClearKind.Moment),
+        new(ExportFinding, IdColumn, ClearKind.Identifier),
+        new(ExportFinding, DomainColumn, ClearKind.Domain),
+        new(ExportFinding, "request_id", ClearKind.Identifier),
+        new(ExportFinding, "files_digest", ClearKind.Motive),
+        new(ExportFinding, "item_id", ClearKind.Identifier),
+        new(ExportFinding, "file", ClearKind.Motive),
+        new(ExportFinding, "record", ClearKind.Epoch),
+        new(ExportFinding, "part", ClearKind.Epoch),
+        new(ExportFinding, "span_start", ClearKind.Epoch),
+        new(ExportFinding, "span_end", ClearKind.Epoch),
+        new(ExportFinding, "kind", ClearKind.Motive),
+        new(ExportFinding, "released_by", ClearKind.Identifier),
+        new(ExportFinding, "released_at", ClearKind.Moment),
+        new(ExportFinding, "reason", ClearKind.Motive),
     ];
 }

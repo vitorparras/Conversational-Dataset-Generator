@@ -108,6 +108,7 @@ public static class AuditMap
         [CustodyStep.ExportRefused] = "a recusa da exportação grava uma linha em tabela que o mapa não compara: a cadeia guarda o evento da decisão",
         [CustodyStep.ExportProduced] = "a produção pronta da exportação fecha uma linha em tabela que o mapa não compara: a cadeia guarda o evento da produção",
         [CustodyStep.ExportBlocked] = "a produção bloqueada da exportação fecha uma linha em tabela que o mapa não compara: a cadeia guarda o evento do bloqueio",
+        [CustodyStep.ExportReleased] = "a liberação de um trecho muda uma linha em tabela que o mapa não compara: a cadeia guarda o evento da liberação",
         [CustodyStep.ExportRequestRead] = "a leitura de quem recebe e do contrato é um SELECT em tabela que o mapa não compara: a cadeia guarda o evento da leitura",
         [CustodyStep.FreeTextConfirmed] = "a confirmação do texto acompanha a linha do verbete ou do critério, em tabela que o mapa não compara: a cadeia guarda o evento",
         [CustodyStep.MetricsRead] = "a leitura das contagens e das medições é um SELECT em tabelas de conteúdo, sem nenhum texto do acervo: a cadeia guarda o evento da leitura",

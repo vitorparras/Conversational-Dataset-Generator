@@ -1,15 +1,46 @@
 using Core.Boundary.Contracts;
+using Core.Boundary.Text;
 using Core.Export.Auditing;
 using Core.Export.Writing;
+using Core.Persistence.Content.Exporting;
 
 namespace Core.Host.Releasing;
 
 /// <summary>Looks for residue in the files of a set as they would leave.</summary>
 internal static class ReleaseAudit
 {
+    /// <summary>How many findings a production keeps: past them, the next one brings the others.</summary>
+    private const int Kept = 200;
+
     /// <summary>What the audit says of the files, without what only the language service would suspect, which stops nothing.</summary>
     /// <param name="files">The files, already written.</param>
     /// <param name="names">What the reversal maps say was in the texts, by the code of each item.</param>
-    internal static ResidueReport Of(IEnumerable<DatasetFile> files, IReadOnlyDictionary<string, IReadOnlyCollection<string>> names) => CompositionRoot.ResidueAuditOf().Find(
-        [.. files.Select(file => new AuditedFile(file.Name, file.Content))], new AuditKnowledge(names, new Dictionary<string, IReadOnlyList<Occurrence>>(), []));
+    /// <param name="released">Where somebody released what was found in these very files.</param>
+    internal static ResidueReport Of(IReadOnlyList<DatasetFile> files, IReadOnlyDictionary<string, IReadOnlyCollection<string>> names, IReadOnlyList<FoundStretch> released) =>
+        CompositionRoot.ResidueAuditOf().Find(
+            [.. files.Select(Audited)],
+            new AuditKnowledge(names, new Dictionary<string, IReadOnlyList<Occurrence>>(), released.Count == 0 ? [] : [.. released.Select(StretchesOf(files))]));
+
+    /// <summary>What stops the files, to be released one by one; outside the file of the items, once for each text, since one release is of every place it stands at.</summary>
+    /// <param name="files">The files.</param>
+    /// <param name="report">What the audit said of them.</param>
+    internal static IReadOnlyList<FoundStretch> StoppingOf(IReadOnlyList<DatasetFile> files, ResidueReport report)
+    {
+        var stretchOf = StretchesOf(files);
+        return [.. report.Findings.Where(finding => finding.Blocks)
+            .Select(finding => new FoundStretch(finding.File, finding.Record, finding.Part, finding.Start, finding.End, finding.Kind) { Code = finding.Code })
+            .DistinctBy(found => found.File == DatasetWriter.ItemsName ? stretchOf(found) : new ReleasedStretch(string.Empty, 0, 0, 0, 0, stretchOf(found).Digest))
+            .Take(Kept)];
+    }
+
+    private static AuditedFile Audited(DatasetFile file) => new(file.Name, file.Content);
+
+    // The digest of a stretch lives only here, in memory: kept, it would give a short number back by trial.
+    private static Func<FoundStretch, ReleasedStretch> StretchesOf(IReadOnlyList<DatasetFile> files)
+    {
+        var texts = files.Select(Audited).SelectMany(AuditedTexts.Of).ToDictionary(text => (text.File, text.Record, text.Part), text => text.Text);
+        return found => new ReleasedStretch(
+            found.File, found.Record, found.Part, found.Start, found.End,
+            ReleasedStretch.DigestOf(string.Concat(new TextBoundaries().CodePoints(texts[(found.File, found.Record, found.Part)]).Skip(found.Start).Take(found.End - found.Start))));
+    }
 }

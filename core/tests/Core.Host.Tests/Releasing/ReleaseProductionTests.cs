@@ -1,5 +1,6 @@
 using Core.Boundary.Http;
 using Core.Export;
+using Core.Export.Auditing;
 using Core.Export.Writing;
 using Core.Host.Releasing;
 using Core.Host.Tests.Submissions;
@@ -118,6 +119,48 @@ public sealed class ReleaseProductionTests
         await using var world = await ProductionWorld.SentAsync(Planted);
 
         _ = await world.MakeAsync();
+        _ = await world.SendAgainAsync();
+        _ = await world.MakeAsync();
+
+        Assert.Equal("blocked:10,blocked:10", await world.StatesAsync());
+    }
+
+    [DatabaseFact]
+    public async Task ResidueIsKeptByItsPlaceAndNeverByWhatIsWrittenThere()
+    {
+        await using var world = await ProductionWorld.SentAsync(Planted);
+
+        _ = await world.MakeAsync();
+
+        Assert.Equal("itens.jsonl:1:4:18:document:true", await world.Release.Inner.ScalarAsync(
+            "SELECT string_agg(concat_ws(':', file, record, span_start, span_end, kind, (item_id = (SELECT min(item_id) FROM content.campaign_item))::text), ',') FROM content.export_finding"));
+        Assert.Equal("0", await world.Release.Inner.ScalarAsync(
+            $"SELECT count(*)::text FROM (SELECT to_jsonb(f)::text AS said FROM content.export_finding f UNION ALL SELECT to_jsonb(e)::text FROM public.custody_event e) s WHERE said LIKE '%000.000%' OR said LIKE '%{ReleasedStretch.DigestOf("000.000.000-01")}%'"));
+    }
+
+    [DatabaseFact]
+    public async Task ReleasedResidueNoLongerStopsTheProduction()
+    {
+        await using var world = await ProductionWorld.SentAsync(Planted);
+        _ = await world.MakeAsync();
+        await world.ReleaseEveryFindingAsync();
+
+        _ = await world.SendAgainAsync();
+        var made = await world.MakeAsync();
+
+        Assert.Equal((true, "blocked:10,ready:made"), (made, await world.StatesAsync()));
+        Assert.All(world.Log.Lines, line => Assert.DoesNotContain("000.000", line, StringComparison.Ordinal));
+    }
+
+    [DatabaseFact]
+    public async Task ReleaseGivenForOtherFilesDoesNotStand()
+    {
+        await using var world = await ProductionWorld.SentAsync(Planted);
+        _ = await world.MakeAsync();
+        await world.ReleaseEveryFindingAsync();
+        await world.Release.Inner.Submissions.Database.ExecuteAsSuperuserAsync(
+            "ALTER TABLE content.export_finding DISABLE TRIGGER USER; UPDATE content.export_finding SET files_digest = repeat('a', 64); ALTER TABLE content.export_finding ENABLE ALWAYS TRIGGER export_finding_is_released_once");
+
         _ = await world.SendAgainAsync();
         _ = await world.MakeAsync();
 

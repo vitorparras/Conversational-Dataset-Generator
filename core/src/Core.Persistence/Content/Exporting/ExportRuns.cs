@@ -133,6 +133,48 @@ public sealed class ExportRuns
         return ClosingAsync(domainId, run, _ => Task.FromResult<ExportRunCheck?>(stoppedAt), content: null, versions, cancellationToken);
     }
 
+    /// <summary>Closes the production at the check of the residue, and keeps where it was found, to be released.</summary>
+    /// <param name="domainId">The domain.</param>
+    /// <param name="run">The production.</param>
+    /// <param name="files">The digest of the files as they would leave.</param>
+    /// <param name="found">What stops them.</param>
+    /// <param name="versions">What was making it.</param>
+    /// <param name="cancellationToken">Cancels the writing.</param>
+    public Task<ExportRunResult> BlockByResidueAsync(int domainId, long run, string files, IReadOnlyCollection<FoundStretch> found, ExportRunVersions versions, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(files);
+        ArgumentNullException.ThrowIfNull(found);
+        ArgumentNullException.ThrowIfNull(versions);
+        const NpgsqlDbType Texts = (NpgsqlDbType)((int)NpgsqlDbType.Array + (int)NpgsqlDbType.Text), Numbers = (NpgsqlDbType)((int)NpgsqlDbType.Array + (int)NpgsqlDbType.Integer);
+        Bound[] values =
+        [
+            new("domain", NpgsqlDbType.Integer, domainId), new("run", NpgsqlDbType.Bigint, run), new("digest", NpgsqlDbType.Text, files), new("files", Texts, found.Select(one => one.File).ToArray()),
+            new("records", Numbers, found.Select(one => one.Record).ToArray()), new("parts", Numbers, found.Select(one => one.Part).ToArray()),
+            new("starts", Numbers, found.Select(one => one.Start).ToArray()), new("ends", Numbers, found.Select(one => one.End).ToArray()),
+            new("kinds", Texts, found.Select(one => ExportChecks.Of(one.Kind)).ToArray()), new("codes", Texts, found.Select(one => one.Code).ToArray())
+        ];
+        return ClosingAsync(domainId, run, KeepAsync, content: null, versions, cancellationToken);
+
+        async Task<ExportRunCheck?> KeepAsync(CustodyScope scope)
+        {
+            _ = await ScalarAsync(scope, (ContentQueries.InsertExportFindings, values), cancellationToken).ConfigureAwait(false);
+            return ExportRunCheck.Residue;
+        }
+    }
+
+    /// <summary>What was released for the request in these very files.</summary>
+    /// <param name="domainId">The domain.</param>
+    /// <param name="requestId">The request.</param>
+    /// <param name="files">The digest of the files as they would leave.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public async Task<IReadOnlyList<FoundStretch>> ReleasedAsync(int domainId, long requestId, string files, CancellationToken cancellationToken) => await ReadAsync(
+        Conductor,
+        domainId,
+        ContentQueries.ReadReleasedExportFindings,
+        [new("request", NpgsqlDbType.Bigint, requestId), new("digest", NpgsqlDbType.Text, files)],
+        row => new FoundStretch(row.GetString(0), row.GetInt32(1), row.GetInt32(2), row.GetInt32(3), row.GetInt32(4), ExportChecks.KindOf(row.GetString(5))),
+        cancellationToken).ConfigureAwait(false);
+
     private static ExportRunResult StoppedBy(ExportRunCheck check) => new(ExportRunOutcome.Blocked) { StoppedAt = check };
 
     private static ContentActor Conductor => ContentActor.Of(SystemWork.Assignment);

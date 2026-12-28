@@ -1,3 +1,4 @@
+using Core.Ingestion.Contracts.Residue;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Exporting;
 using Core.Persistence.Custody;
@@ -16,6 +17,9 @@ internal static class SeededExportRuns
 
     /// <summary>What every production here makes: the set of the request, and a content of its own.</summary>
     public static readonly ExportRunDigests Digests = new(_ => Digest, "1123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+
+    /// <summary>A document found in no item.</summary>
+    public static readonly FoundStretch Outside = new("campanha.json", 1, 2, 4, 18, ResidueKind.Document);
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -66,5 +70,17 @@ internal static class SeededExportRuns
         var asked = await world.ExportRuns.AskAsync(new CampaignAct(1, Curator), request, Token);
         Assert.Equal(ExportRunAskOutcome.Asked, asked.Outcome);
         return asked.Run!.Value;
+    }
+
+    /// <summary>Sends the export to be produced, has it stopped by what is found in the files of the digest given, and answers every finding kept of the request.</summary>
+    /// <param name="world">The world.</param>
+    /// <param name="request">The request.</param>
+    /// <param name="files">The digest of the files.</param>
+    /// <param name="found">What is found.</param>
+    public static async Task<long[]> BlockedAsync(ContentWorld world, long request, string files, params FoundStretch[] found)
+    {
+        var blocked = await world.ExportRuns.BlockByResidueAsync(1, await SendAsync(world, request), files, found, Versions, Token);
+        Assert.Equal((ExportRunOutcome.Blocked, ExportRunCheck.Residue), (blocked.Outcome, blocked.StoppedAt));
+        return (long[])(await world.AsSuperuserInDomainAsync(1, "SELECT coalesce(array_agg(id ORDER BY id), '{}') FROM content.export_finding WHERE request_id = @request", ("request", request)))!;
     }
 }

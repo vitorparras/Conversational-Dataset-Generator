@@ -788,6 +788,13 @@ public sealed record CustodyEvent
             Reference = reference,
         };
 
+    /// <summary>The event of the release of a finding by the person who approved the export; the item is the request.</summary>
+    /// <param name="personId">Who released it.</param>
+    /// <param name="requestId">The request.</param>
+    /// <param name="reference">The finding and the reason, which the database compares at the commit.</param>
+    internal static CustodyEvent ExportReleased(long personId, long requestId, string reference) =>
+        new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.ExportRequest, requestId), CustodyStep.ExportReleased, CustodyReason.AdministrativeAct) { Reference = reference };
+
     private static CustodyEvent AboutCampaign(long personId, long campaignId, CustodyStep step) =>
         new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Campaign, campaignId), step, CustodyReason.AdministrativeAct);
 

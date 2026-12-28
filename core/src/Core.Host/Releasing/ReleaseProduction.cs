@@ -135,13 +135,14 @@ internal sealed class ReleaseProduction
         }
 
         var files = DatasetWriter.Of(content);
-        var report = ReleaseAudit.Of(files, gathered.Names);
+        var digest = DatasetArchive.DigestOf(DatasetArchive.SumsOf(files));
+        var report = ReleaseAudit.Of(files, gathered.Names, await runs.ReleasedAsync(domainId, run.Request, digest, cancellationToken).ConfigureAwait(false));
         if (report.Blocks)
         {
             var blocking = report.Findings.Where(finding => finding.Blocks).Select(finding => new ExportFinding(finding.Code, finding.Kind));
             var listed = await ExportChecks.ListAsync(source, domainId, blocking, cancellationToken).ConfigureAwait(false);
-            var note = new ReleaseProgressNote(ExportRunCheck.Residue) { Findings = listed, Unchecked = report.Unchecked.Count, Unanswered = content.Items.Count };
-            return await StopAsync(domainId, run, note, cancellationToken).ConfigureAwait(false);
+            progress.Tell(run, new ReleaseProgressNote(ExportRunCheck.Residue) { Findings = listed, Unchecked = report.Unchecked.Count, Unanswered = content.Items.Count });
+            return await runs.BlockByResidueAsync(domainId, run.Id, digest, ReleaseAudit.StoppingOf(files, report), selections.Versions, cancellationToken).ConfigureAwait(false);
         }
 
         progress.Tell(run, new ReleaseProgressNote(ExportRunCheck.Cases) { Unanswered = content.Items.Count });
@@ -153,7 +154,7 @@ internal sealed class ReleaseProduction
             return await RefuseAsync(domainId, run, later, cancellationToken).ConfigureAwait(false);
         }
 
-        var digests = new ExportRunDigests(facts => selections.DigestOf(facts, request), DatasetArchive.DigestOf(DatasetArchive.SumsOf(files)));
+        var digests = new ExportRunDigests(facts => selections.DigestOf(facts, request), digest);
         var made = await runs.ProduceAsync(domainId, run.Id, digests, selections.Versions, cancellationToken).ConfigureAwait(false);
         if (made.StoppedAt is { } stop)
         {

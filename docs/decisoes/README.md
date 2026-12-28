@@ -109,7 +109,7 @@ deliberada e justificada.
 | [0092](0092-parecer-para-duas-funcoes.md) | A Avaliação recebe o parecer em números, e a Curadoria, também os itens | Substituída por 0106 no número de esvaziados do parecer |
 | [0093](0093-medicoes-seguidas-podem-devolver-contagem.md) | Uma medição pode devolver, em poucos casos, o que a anterior escondeu | Substituída por 0096 na medição final da campanha encerrada |
 | [0094](0094-resposta-do-parecer-pode-devolver-contagem.md) | A resposta do parecer pode devolver, em poucos casos, uma contagem pequena | Substituída por 0096 em casos raros das telas somadas |
-| [0095](0095-argumento-fora-da-regua-e-partes-pelo-tempo.md) | A régua não roda o argumento de `ConfigureAwait` e reparte pelo tempo medido | Substituída por 0107 quanto às partes e ao corte de `Core.Ingestion` |
+| [0095](0095-argumento-fora-da-regua-e-partes-pelo-tempo.md) | A régua não roda o argumento de `ConfigureAwait` e reparte pelo tempo medido | Substituída por 0107 quanto às partes e ao corte de `Core.Ingestion` e por 0108 quanto aos de `Core.Persistence.Content.Exporting` |
 | [0096](0096-medicao-final-da-campanha-encerrada.md) | A medição final da campanha encerrada é aceita, e o alfa se esconde se ela mudou pouco | Substituída por 0098 quanto a quem valem as medidas das telas somadas e ao que mais elas devolvem |
 | [0097](0097-core-host-com-banco-em-perna-propria.md) | Os testes de `Core.Host` com banco rodam numa perna própria | Decisão vigente |
 | [0098](0098-item-esvaziado-e-proporcao-no-andamento.md) | As telas pesam o item esvaziado, e o andamento não diz a proporção declarada | Substituída por 0106 na frequência e no que ainda sobra com o item esvaziado |
@@ -122,6 +122,7 @@ deliberada e justificada.
 | [0105](0105-medidas-do-conjunto-exportado.md) | O conjunto publica toda medida que os arquivos dele sustentam | Decisão vigente |
 | [0106](0106-esvaziados-fora-do-parecer-e-do-andamento.md) | O número de itens esvaziados sai do parecer e, na #1629, do andamento | Decisão vigente |
 | [0107](0107-partes-da-mutacao-de-core-ingestion.md) | A mutação de `Core.Ingestion` se reparte pelo tempo medido, em 21 partes | Decisão vigente |
+| [0108](0108-partes-da-mutacao-da-exportacao.md) | A mutação da exportação se reparte pelo tempo medido, em 16 partes | Decisão vigente |
 | [0109](0109-total-da-campanha-na-regra-das-telas.md) | A regra das telas pesa o total da campanha contra a concordância | Decisão vigente |
 
 ## Formato

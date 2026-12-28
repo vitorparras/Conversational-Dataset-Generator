@@ -1,5 +1,6 @@
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Exporting;
+using Core.Persistence.Content.Reading;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Custody.Verification;
 using Npgsql;
@@ -100,6 +101,16 @@ public sealed class ExportArgumentGuardTests
         using var dataSource = Unreachable();
 
         Assert.Equal("check", (await Assert.ThrowsAsync<ArgumentNullException>(() => ExportChecks.CloseAsync(dataSource, 1, 1, null!, Token))).ParamName);
+    }
+
+    [Fact]
+    public async Task ContentIsGatheredOnlyWithWhoSaysWhatLeaves()
+    {
+        using var dataSource = Unreachable();
+        using var custody = SyntheticCustody.Holding(ContentWorld.Labels);
+        var reader = new ExportContentReader(dataSource, new ProtectedContentReader(dataSource, custody.Content, new CustodyChain(dataSource)));
+
+        Assert.Equal("choosing", (await Assert.ThrowsAsync<ArgumentNullException>(() => reader.GatherAsync(1, 1, null!, Token))).ParamName);
     }
 
     private static NpgsqlDataSource Unreachable() => NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");

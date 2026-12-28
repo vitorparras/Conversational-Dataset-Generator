@@ -21,6 +21,9 @@ public sealed class CampaignRuleTests
     };
 
     [Fact]
+    public void GroundWhoseItemsWereNotDigestedTellsNoDigest() => Assert.Empty(new CampaignGround(Ground.Setting, [], 0, AnotherOpen: false).ItemsDigest);
+
+    [Fact]
     public void WholeDeclarationHasNoDefect() => Assert.Empty(CampaignRule.DefectsOf(Whole, Ground));
 
     [Fact]

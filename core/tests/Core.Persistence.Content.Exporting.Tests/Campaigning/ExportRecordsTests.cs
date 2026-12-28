@@ -155,8 +155,9 @@ public sealed class ExportRecordsTests
         await ExportGathered.GiveTheTextAsync(ready.World);
         var (chosen, items) = await ready.World.MaterialAsync("conversation", 2, covered: false);
         var (other, _) = await ready.World.MaterialAsync("conversation", 1, covered: false);
+        var (another, _) = await ready.World.MaterialAsync("conversation", 1, covered: false);
         Assert.Equal(CampaignOutcome.Done, (await ready.OpenAsync(ready.Declared with { Form = "conversation" })).Outcome);
-        foreach (var batch in new[] { chosen, other })
+        foreach (var batch in new[] { chosen, other, another })
         {
             var recorded = await CampaignCase.RecordAsync(ready.World, SeededAnnotations.Row(1, ready.World.First, item: null) with { BatchId = batch });
             Assert.Equal(AnnotationOutcome.Recorded, recorded.Outcome);
@@ -168,7 +169,7 @@ public sealed class ExportRecordsTests
         var reading = Assert.Single(gathered.Readings);
         Assert.Equal((null, chosen, new GatheredScope(null, null, null, 1)), (reading.Item, reading.Batch, reading.Scope));
         Assert.Equal(new Dictionary<string, long> { [code] = chosen }, gathered.Batches);
-        Assert.Equal(1, gathered.WholeReadingsLeftOut);
+        Assert.Equal(2, gathered.WholeReadingsLeftOut);
     }
 
     private static async Task<MeasurementCase> CreateAsync()

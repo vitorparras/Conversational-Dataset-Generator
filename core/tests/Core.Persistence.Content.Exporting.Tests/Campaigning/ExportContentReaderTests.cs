@@ -259,9 +259,29 @@ public sealed class ExportContentReaderTests
         var campaign = (await ready.OpenAsync()).Id;
         await ReversalReveals.RefuseInTheChainAsync(ready.World.Content, MapStep);
 
+        var refused = await Assert.ThrowsAsync<CustodyChainBrokenException>(() => ExportGathered.AskAsync(ready.World, campaign));
+
+        Assert.Equal("A leitura dos mapas não entrou na cadeia de custódia; nenhum foi aberto.", refused.Message);
+        Assert.Equal(0L, await ReversalReveals.CountOfStepAsync(ready.World.Content, MapStep));
+    }
+
+    // The map with the header changed is refused before the chain is asked, so of the four only the other three are not recorded.
+    [DatabaseFact]
+    public async Task NothingLeavesWhenTheChainRefusesTheMapsAndOneOfThemWasAlreadyRefused()
+    {
+        await using var ready = await CreateAsync();
+        var campaign = (await ready.OpenAsync()).Id;
+        _ = await ready.World.Content.AsSuperuserAsync(
+            "ALTER TABLE content.reversal_map DISABLE TRIGGER ALL; UPDATE content.reversal_map SET entries = set_byte(entries, 0, get_byte(entries, 0) # 1) WHERE item_id = @broken; "
+            + "ALTER TABLE content.reversal_map ENABLE TRIGGER ALL",
+            ("broken", ready.Items[0]));
+        var whole = (await ExportGathered.ContentAsync(ready.World, campaign)).Names;
+        var recorded = await ReversalReveals.CountOfStepAsync(ready.World.Content, MapStep);
+        await ReversalReveals.RefuseInTheChainAsync(ready.World.Content, MapStep);
+
         _ = await Assert.ThrowsAsync<CustodyChainBrokenException>(() => ExportGathered.AskAsync(ready.World, campaign));
 
-        Assert.Equal(0L, await ReversalReveals.CountOfStepAsync(ready.World.Content, MapStep));
+        Assert.Equal((3, 3L, 3L), (whole.Count, recorded, await ReversalReveals.CountOfStepAsync(ready.World.Content, MapStep)));
     }
 
     // Another item in the material of the first one, out of the campaign, whose map holds another original.

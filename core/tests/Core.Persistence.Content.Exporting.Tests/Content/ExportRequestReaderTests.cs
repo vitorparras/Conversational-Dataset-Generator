@@ -37,6 +37,8 @@ public sealed class ExportRequestReaderTests
     {
         await using var world = await ContentWorld.CreateAsync();
         var request = await AskAsync(world, "zqx-quem-recebe", "zqx-referencia");
+        var campaign = (long)(await world.AsSuperuserInDomainAsync(1, "SELECT max(id) FROM content.campaign"))!;
+        _ = await AskOfAsync(world, campaign, "zqx-outro-destino", "zqx-outro-contrato");
 
         var parties = await world.ExportRequestReader.PartiesAsync(new CampaignAct(1, Curator), request, Token);
 
@@ -80,6 +82,21 @@ public sealed class ExportRequestReaderTests
         }
 
         Assert.Equal(0L, await world.ScalarAsync(Events));
+    }
+
+    [DatabaseFact]
+    public async Task ReasonOfARefusalOutOfTheListIsNotReadAsAnother()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var request = await AskAsync(world);
+        var act = new CampaignAct(1, await ReversalAsks.SecondCuratorAsync(world));
+        await CheckAsync(world, request);
+        Assert.Equal(CampaignOutcome.Done, (await world.ExportDecisions.RefuseAsync(act, request, ExportRefusalReason.Other, Token)).Outcome);
+        Assert.Equal(1, await world.AsSuperuserAsync(
+            "ALTER TABLE content.export_decision DROP CONSTRAINT export_decision_reason_listed; ALTER TABLE content.export_decision DISABLE TRIGGER USER; "
+            + "UPDATE content.export_decision SET reason = 'zqx'; ALTER TABLE content.export_decision ENABLE TRIGGER USER"));
+
+        _ = await Assert.ThrowsAsync<InvalidOperationException>(() => ExportListing.RequestAsync(world.DataSource, ContentActor.Person(Curator), 1, request, Token));
     }
 
     [DatabaseFact]

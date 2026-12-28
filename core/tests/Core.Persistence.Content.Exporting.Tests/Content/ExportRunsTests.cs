@@ -58,6 +58,18 @@ public sealed class ExportRunsTests
     }
 
     [DatabaseFact]
+    public async Task PrivilegeTheDatabaseLacksIsNotTakenForLeavingTheCuration()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var request = await ApprovedAsync(world);
+        await world.Database.RunAsOwnerAsync("REVOKE INSERT ON content.export_run FROM app");
+
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => world.ExportRuns.AskAsync(new CampaignAct(1, Curator), request, Token));
+
+        Assert.Equal((PostgresErrorCodes.InsufficientPrivilege, "none|0"), (refused.SqlState, await KeptAsync(world)));
+    }
+
+    [DatabaseFact]
     public async Task WithoutAnApprovalThatHoldsNothingIsProduced()
     {
         await using var world = await ContentWorld.CreateAsync();

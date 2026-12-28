@@ -81,6 +81,17 @@ public sealed class ExportArgumentGuardTests
     }
 
     [Fact]
+    public async Task ProductionStoppedAtACheckThatClosesNoneSaysSo()
+    {
+        using var dataSource = Unreachable();
+        var runs = new ExportRuns(dataSource, new CustodyVerifier(dataSource, TimeProvider.System), TimeProvider.System);
+
+        var refused = await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => runs.BlockAsync(1, 1, ExportRunCheck.Chain, SeededExportRuns.Versions, Token));
+
+        Assert.StartsWith("The check is not one that closes a production.", refused.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void DraftWrittenAsTextShowsNeitherTheRecipientNorTheContract() =>
         Assert.Equal(
             $"ExportRequestDraft {{ Campaign = 7, Digest = {SeededExportRequests.Digest} }}", SeededExportRequests.Draft(7, recipient: "zqx-quem-recebe", contract: "zqx-referencia").ToString());

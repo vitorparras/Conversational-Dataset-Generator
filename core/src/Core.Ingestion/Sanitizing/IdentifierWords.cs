@@ -13,7 +13,7 @@ internal static class IdentifierWords
     /// <summary>The most digits a date starts with, those of a year.</summary>
     private const int DateStart = 4;
 
-    // shortcut: how far a date glued to an address is read, so that a text of many addresses costs no more than its length; raise it when a corpus shows a date written with more invisible characters.
+    // shortcut: how far a date or a unit glued to an address is read, so that a text of many addresses costs no more than its length; raise it when a corpus shows one written with more invisible characters.
     private const int DateReach = 32;
 
     /// <summary>The signs a local part holds besides letters and digits.</summary>
@@ -97,7 +97,7 @@ internal static class IdentifierWords
 
     /// <summary>
     /// The electronic address around the at sign: a local part of letters of any script, digits and the usual signs, and a domain of two labels or more whose last one is
-    /// letters, or letters and then digits, the longest there is: what is glued to it stays. The at sign and the dot are also read in their other widths.
+    /// letters, or letters and then digits, the longest there is: what is glued to it stays, as the hour of "zqx@exemplo.invalid14h30". The at sign and the dot are also read in their other widths.
     /// </summary>
     private static IdentifierSpan? Address(string[] text, int at)
     {
@@ -134,13 +134,13 @@ internal static class IdentifierWords
         return end;
     }
 
-    /// <summary>Just past the last label, before the limit, whose letters may close a name, with the digits after them; the at sign when none does.</summary>
+    /// <summary>Just past the last label, before the limit, whose letters may close a name, with the digits after them unless these head a quantity; the at sign when none does.</summary>
     private static int NameEnd(string[] text, int at, int limit)
     {
         for (var (dot, end) = (LastDot(text, at, limit), limit); dot > at; (dot, end) = (LastDot(text, at, dot), dot))
         {
             var letters = Past(text, dot + 1, end, IsLetter);
-            if (text[dot..letters].Count(IsLetter) >= MinimumTopLevel && !text[letters..end].Any(IsLetter))
+            if (text[dot..letters].Count(IsLetter) >= MinimumTopLevel && (!text[letters..end].Any(IsLetter) || IsQuantity(text, letters)))
             {
                 return Closed(text, at, letters, limit);
             }
@@ -180,17 +180,32 @@ internal static class IdentifierWords
 
     /// <summary>
     /// The end of the digits given, or where, among the last of them, a date begins that goes on past it, as in "zqx@exemplo.invalid12/03", so that the date leaves whole; or their start, when
-    /// they are the head of an hour, a price or a fraction, as in "zqx@exemplo.invalid14:30".
+    /// they are the head of an hour, a price, a quantity or a fraction, as in "zqx@exemplo.invalid14:30".
     /// </summary>
     private static int BeforeDate(string[] text, int digits, int end) =>
         Enumerable.Range(digits, end - digits).Where(at => IdentifierPoints.IsDigit(text[at])).TakeLast(DateStart)
             .Where(at => WrittenDates.Find(text[at..Math.Min(text.Length, at + DateReach)]).Exists(date => date.Start == 0 && date.End > end - at))
-            .DefaultIfEmpty(GoesOn(text, end) ? digits : end).First();
+            .DefaultIfEmpty((IsKept(text, digits, end) && GoesOn(text, end)) || IsQuantity(text, digits) ? digits : end).First();
 
-    /// <summary>A sign of an hour, a price or a fraction, with a digit after it.</summary>
+    /// <summary>A sign of an hour, a price or a fraction, of any width, with a digit after it.</summary>
     private static bool GoesOn(string[] text, int at) =>
-        IdentifierPoints.Visible(text, at, 1) is var sign && sign < text.Length && text[sign] is ":" or "," or "/"
+        IdentifierPoints.Visible(text, at, 1) is var sign && sign < text.Length && WrittenDates.PlainOf(text[sign], notes: false) is ':' or ',' or '/'
             && IdentifierPoints.Visible(text, sign + 1, 1) is var next && next < text.Length && IdentifierPoints.IsDigit(text[next]);
+
+    /// <summary>A number or a range, after a dash or not, with the unit of an hour, a price or a measure after it, as in "14h30", "50 reais" and "14-16h".</summary>
+    private static bool IsQuantity(string[] text, int from)
+    {
+        var digits = Past(text, from, text.Length, point => point == "-");
+        var first = Past(text, digits, text.Length, IdentifierPoints.IsDigit);
+        var dash = IdentifierPoints.Visible(text, first, 1);
+        var last = dash < text.Length && IdentifierPoints.IsDash(text[dash]) ? Past(text, dash + 1, text.Length, IdentifierPoints.IsDigit) : first;
+        var end = last > dash + 1 ? last : first;
+        return IsKept(text, digits, end)
+            && (IdentifierNumbers.UnitAfter(text, end) || WrittenDates.UnitAfter(text[end..Math.Min(text.Length, end + DateReach)]));
+    }
+
+    /// <summary>Whether there are digits between the positions given, and fewer than the policy takes for an identifier, those of both ends of a range counted together.</summary>
+    private static bool IsKept(string[] text, int from, int to) => text[from..to].Count(IdentifierPoints.IsDigit) is > 0 and < IdentifierNumbers.IdentifierDigits;
 
     /// <summary>A dot whose next visible code point is another.</summary>
     private static bool IsEllipsis(string[] text, int at) =>

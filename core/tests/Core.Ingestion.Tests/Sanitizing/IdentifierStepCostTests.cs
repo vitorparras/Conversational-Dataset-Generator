@@ -83,6 +83,8 @@ public sealed class IdentifierStepCostTests
     [Theory]
     [InlineData("a@b.invalid12/03 ", "", 100)]
     [InlineData("a@b", ".invalid12", 1_000)]
+    [InlineData("a@b.invalid14h30 ", "", 100)]
+    [InlineData("a@b", ".invalid12x", 1_000)]
     [InlineData("a@b.invalid", ".12", 5_000)]
     [InlineData("a@b.invalid", "1", 20_000)]
     [InlineData("a@b.invalid1", "\u200B", 20_000)]

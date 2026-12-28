@@ -25,8 +25,9 @@ da área, ou que um inicializador estático chama (#857), é declarado pela assi
 (`tools/ci/mutation/mutation_cost.py`), porque nada no texto o diz; cada token dele pesa um
 mutante de suíte, e ele fica sozinho numa parte. O tempo de uma parte segue os mutantes de suíte.
 
-Os tokens não dizem quantos testes alcançam um método. Em quatro áreas, `Core.Ingestion`,
-`Core.Persistence.Content`, `Core.Persistence.Ingestion` e `Core.Persistence.People`, os membros
+Os tokens não dizem quantos testes alcançam um método. Em cinco áreas, `Core.Ingestion`,
+`Core.Persistence.Content`, `Core.Persistence.Content.Exporting`, `Core.Persistence.Ingestion` e
+`Core.Persistence.People`, os membros
 pesam pelo **tempo medido** dos seus mutantes: segundos por trecho da declaração, num arquivo
 `seconds_<área>.py` por área em `tools/ci/mutation/`, divididos pelo que um token pesa (0,6 s).
 Estão neles os que levaram 10 s ou mais. O outro membro da área, medido abaixo disso ou novo,

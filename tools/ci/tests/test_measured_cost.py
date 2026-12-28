@@ -71,6 +71,7 @@ class MeasuredWeightTests(unittest.TestCase):
             {
                 "Core.Ingestion",
                 "Core.Persistence.Content",
+                "Core.Persistence.Content.Exporting",
                 "Core.Persistence.Ingestion",
                 "Core.Persistence.People",
             },

@@ -86,7 +86,7 @@ public sealed class ReleaseProductionRenderTests
         Assert.Equal((11, true), (ScreenPattern.RowsOf(page).Length, ScreenPattern.RowsOf(page).All(row => row[1] == "Passou")));
         Assert.Contains("zqx-resumo", page.Body!.TextContent, StringComparison.Ordinal);
         Assert.Contains("cobre os eventos até o 57", page.Body.TextContent, StringComparison.Ordinal);
-        Assert.Contains("não foram procurados em 3 textos", page.Body.TextContent, StringComparison.Ordinal);
+        Assert.Contains("não foram procurados nos textos de 3 itens: o serviço", page.Body.TextContent, StringComparison.Ordinal);
         Assert.Null(page.GetElementById("produzir"));
     }
 

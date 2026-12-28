@@ -99,8 +99,8 @@ internal sealed class ReleaseProduction
                 return closed;
             case { StoppedAt: ExportRunCheck.Chain }:
                 return null;
-            case var _ when sending == SealSending.NotDelivered:
-                return await StopAsync(domainId, run, new ReleaseProgressNote(ExportRunCheck.Seal) { IsUnsealed = true }, cancellationToken).ConfigureAwait(false);
+            case var _ when sending is SealSending.NotDelivered or SealSending.Failed:
+                return await StopAsync(domainId, run, new ReleaseProgressNote(ExportRunCheck.Seal) { IsUnsealed = sending == SealSending.NotDelivered }, cancellationToken).ConfigureAwait(false);
             case { StoppedAt: { } stop }:
                 return await StopAsync(domainId, run, new ReleaseProgressNote(stop) { View = view }, cancellationToken).ConfigureAwait(false);
             default:

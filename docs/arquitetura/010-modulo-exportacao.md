@@ -90,14 +90,16 @@ item esvaziado enquanto os arquivos eram montados, ou no instante do fechamento,
 a produção para no pedido. Fica guardado só o resumo do conteúdo, nunca o arquivo.
 
 Falha do sistema não é reprovação. Cadeia que não confere, chave mestra não lida, rótulo da chave de
-um texto não carregado, selo que não pôde ser feito ou registrado e falha do banco, também ao gravar
-o evento, podem passar: a produção segue aberta e é refeita do começo, com espera que dobra a cada
-tentativa, até uma hora. No selo, ela só para quando o destino não o recebe ou quando falta um selo
-aceito depois da aprovação. Servidor que reinicia também refaz do começo. O detalhe da parada (itens
-achados, quantos registros ficaram sem conferir) fica só na memória do processo: a tela o mostra
-enquanto o servidor não reinicia, e depois diz só qual conferência parou. O serviço que reconhece
-nomes não é consultado na produção: conta-se em quantos textos os nomes não foram procurados, e isso
-não vale como conferido.
+um texto não carregado e falha passageira do banco, também ao fazer ou registrar o selo e ao gravar o
+evento, podem passar: a produção segue aberta e é refeita do começo, com espera que dobra a cada
+tentativa, até uma hora. No selo, ela para quando o destino não o recebe, quando falta um selo aceito
+depois da aprovação ou quando um defeito que não passa impede de fazê-lo ou registrá-lo. O rótulo não
+carregado da chave do deslocamento das datas ou do mapa de reversão ainda para a produção, nas
+conferências 9 e 10: o programa não o distingue de um valor que não abre. Servidor que reinicia
+também refaz do começo. O detalhe da parada (itens achados, quantos registros ficaram sem conferir)
+fica só na memória do processo: a tela o mostra enquanto o servidor não reinicia, e depois diz só qual
+conferência parou. O serviço que reconhece nomes não é consultado na produção: conta-se em quantos
+textos os nomes não foram procurados, e isso não vale como conferido.
 
 ## Nenhum texto bruto sai
 

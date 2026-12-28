@@ -225,10 +225,7 @@ public sealed class ReleaseProductionTests
     {
         await using var world = await ProductionWorld.SentAsync();
         var progress = new ReleaseProgress();
-        await world.Release.Inner.Submissions.Database.ExecuteAsSuperuserAsync(
-            "CREATE FUNCTION public.a_zqx_fails() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
-            + $"BEGIN RAISE EXCEPTION 'zqx' USING ERRCODE = '{sqlState}'; END $f$; "
-            + $"CREATE TRIGGER a_zqx_fails BEFORE INSERT ON public.custody_event FOR EACH ROW WHEN (NEW.step = '{step}') EXECUTE FUNCTION public.a_zqx_fails()");
+        await world.FailAtAsync(step, sqlState);
 
         _ = await Record.ExceptionAsync(() => world.MakeAsync(progress: progress));
         var (state, note) = (await world.StatesAsync(), await world.NoteAsync(progress));
@@ -238,6 +235,20 @@ public sealed class ReleaseProductionTests
         Assert.Equal(("queued", true), (state, note!.IsPutOff));
         Assert.Equal((true, "ready:made"), (made, await world.StatesAsync()));
         Assert.All(world.Log.Lines, line => Assert.DoesNotContain("zqx", line, StringComparison.Ordinal));
+    }
+
+    [DatabaseFact]
+    public async Task SealThatTheDatabaseRefusesForGoodEndsTheProductionAtTheSeal()
+    {
+        await using var world = await ProductionWorld.SentAsync();
+        var progress = new ReleaseProgress();
+        await world.FailAtAsync("seal_recorded", "42501");
+
+        var made = await world.MakeAsync(progress: progress);
+        var note = await world.NoteAsync(progress);
+
+        Assert.Equal((true, "blocked:2"), (made, await world.StatesAsync()));
+        Assert.Equal((ExportRunCheck.Seal, false, false), (note!.At, note.IsPutOff, note.IsUnsealed));
     }
 
     [DatabaseFact]

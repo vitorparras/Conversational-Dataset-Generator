@@ -128,6 +128,20 @@ public sealed class ReleaseProductionRouteTests
         Assert.All([page, sent], answer => Assert.Contains("a cadeia não confere a partir do evento 1.", answer.Page, StringComparison.Ordinal));
     }
 
+    [DatabaseFact]
+    public async Task KeyThatIsNotReadIsNotToldAsAChainThatDoesNotHold()
+    {
+        await using var world = await ProductionWorld.SentAsync();
+        world.Release.Key.IsLost = true;
+
+        _ = await world.MakeAsync(progress: world.Release.Progress);
+        world.Release.Key.IsLost = false;
+        var page = await PageAsync(world, world.Release.Inner.Curator);
+
+        Assert.Contains("ou a chave mestra não foi lida.", page.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain("a cadeia não confere", page.Page, StringComparison.Ordinal);
+    }
+
     private static string ProductionOf(long request) => ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduction, request);
 
     private static string SendingOf(long request) => ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduce, request);

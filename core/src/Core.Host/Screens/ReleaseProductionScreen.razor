@@ -42,7 +42,7 @@
             <Fact Term="Produzida em">@ReversalMark.DayOf(Run.EndedAt)</Fact>
             <Fact Term="Resumo do conteúdo"><code>@content</code></Fact>
             <Fact Term="Selo">cobre os eventos até o @seal.ToString(CultureInfo.InvariantCulture)</Fact>
-            <Fact Term="Nomes fora do mapa">não foram procurados@(Note?.Unanswered is { } texts ? $" em {CampaignFacts.Number(texts)} {(texts == 1 ? "texto" : "textos")}" : ""): o serviço que reconhece nomes não é consultado aqui</Fact>
+            <Fact Term="Nomes fora do mapa">não foram procurados@(Note?.Unanswered is { } texts ? $" nos textos de {CampaignFacts.ItemsOf(texts)}" : ""): o serviço que reconhece nomes não é consultado aqui</Fact>
         }
     </FactList>
     @if (Run is not null)

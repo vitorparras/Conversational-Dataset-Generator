@@ -38,11 +38,11 @@ não autoriza conclusão alguma: mede conformidade com a sugestão ou com o cole
 
 ## Resultado
 
-Código e verificação entregues em 2026-12-25, com a [régua pesada](https://github.com/vitorparras/Conversational-Dataset-Generator/actions/runs/51802710819)
+Fase concluída em 2026-12-27. Código e verificação entregues em 2026-12-25, com a [régua pesada](https://github.com/vitorparras/Conversational-Dataset-Generator/actions/runs/51802710819)
 verde na execução manual sobre o `5cca91df6`, o main final de código: 218 jobs aprovados, nenhum
 reprovado e 4 pulados, que não valem para execução manual. Os alertas do CodeQL, do Dependabot e do
-SonarCloud estão zerados nesse commit. A fase só será declarada concluída depois da
-[revisão de segurança](../operacao/063-revisao-de-seguranca-da-fase.md), ainda pendente.
+SonarCloud estão zerados nesse commit. A
+[revisão de segurança](../operacao/063-revisao-de-seguranca-da-fase.md) está feita.
 
 - Medição final da campanha encerrada (#1540): é sempre guardada, por menor que seja a diferença
   para a anterior, e o parecer pode ficar pronto. Se a base mudou menos que o limite, o alfa sai

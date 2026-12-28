@@ -67,7 +67,10 @@ fica "zqx!@exemplo.invalid[data]".
   do ponto, como em "zqx@exem plo.invalid";
 - o ponto em forma que não seja a comum nem a de largura dupla (U+FF0E), como o ideográfico em
   "zqx@exemplo。invalid";
-- o domínio sem ponto, ou com sinal logo depois do único ponto, como em "zqx@exemplo.-invalid".
+- o domínio sem ponto, ou com sinal logo depois do único ponto, como em "zqx@exemplo.-invalid";
+- o pedaço de um endereço que o passo tira só em parte, porque o que sobra não tem arroba. Com outro
+  sinal no meio da parte antes da arroba, "zqx'zqw@exemplo.invalid" fica "zqx'[contato]". Com "_"
+  depois de um domínio já completo, "zqx@sub.exemplo_zqx.invalid" fica "[contato]_zqx.invalid".
 
 O contato acusado barra a produção inteira, e a conferência nomeia o item sem mostrar o trecho.
 Enquanto a produção não aceita liberar um trecho, a saída é relatar: o relato confirmado o troca por

@@ -4,7 +4,7 @@ namespace Core.Ingestion.Sanitizing;
 
 /// <summary>
 /// Finds, for the audit alone, whatever looks like an electronic address: something, an at sign and, before any space, a dot followed by a letter or digit (decision 0110). It takes common text too,
-/// as "3@8.50": what it takes by mistake is undone by a person, and the address it would let go does not come back.
+/// as "3@8.50": what it takes by mistake only holds the production, and the address it would let go does not come back.
 /// </summary>
 internal static class AddressTraces
 {

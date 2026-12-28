@@ -92,7 +92,7 @@ partido por pontuação ou seguido de número. Nome de duas ou mais palavras, li
 ou outra pontuação, é achado também quando um espaço ou uma quebra de linha o parte em outro lugar;
 o de uma palavra só, partido assim, apenas adverte, porque pode ser coincidência. Parte de um nome,
 como só o primeiro, não é achada. A busca atravessa o fim da frase: "v. R uxo"
-bloqueia quando o mapa tem "vr uxo", e quem confere libera o trecho.
+bloqueia quando o mapa tem "vr uxo", mesmo que seja coincidência.
 
 Registro sem código responde pelos nomes de todas as conversas. O que tem código, mas para o qual
 não vieram os nomes da conversa, também responde por todas, é listado no relatório e bloqueia: a

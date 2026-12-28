@@ -79,6 +79,16 @@ public sealed class AddressTracesTests
         Assert.Empty(Accused(address));
     }
 
+    /// <summary>The step takes only a part of these addresses, and what stays holds no at sign for the audit to find (#1646).</summary>
+    [Theory]
+    [InlineData("zqx'zqw@exemplo.invalid", "zqx'[contato]")]
+    [InlineData("zqx@sub.exemplo_zqx.invalid", "[contato]_zqx.invalid")]
+    public void PieceOfAnAddressTheStepTakesInPartIsNotFound(string address, string left)
+    {
+        Assert.Equal(left, Left(address));
+        Assert.Empty(Accused(left));
+    }
+
     /// <summary>The one pass finds what the expression would, which is not used because it reads a run of at signs again from each.</summary>
     [Fact]
     [Trait("Kind", "Property")]

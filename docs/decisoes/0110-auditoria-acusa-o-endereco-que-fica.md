@@ -20,7 +20,7 @@ um ponto seguido de letra ou algarismo.** Valem a arroba e o ponto comuns e os d
 arroba pequena (U+FE6B) e o caractere invisível no meio. O achado é o trecho inteiro.
 
 O endereço que escapa sai no conjunto e não volta depois da entrega. O engano a mais segura a
-produção, e uma pessoa o desfaz. Entre os dois erros, vale o que tem volta.
+produção, e nada sai enquanto isso. Entre os dois erros, vale o que tem volta.
 
 A regra só acusa: não tira nada do texto, e o achado guarda a posição, nunca o trecho.
 

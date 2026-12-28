@@ -54,9 +54,9 @@ Quem avalia ficava sabendo quantos itens estavam fora da medição, sem saber qu
 | Andamento inteiro | 0 | 0 | 0 | 0 |
 
 **O ataque com todas as telas** correu sete tipos de campanha, com e sem esvaziados. Foram 10.500
-campanhas em cada uma de duas sementes, cada campanha nos quatro limites: 42.000 ataques por semente.
-Somou até cinco números nas campanhas sem parecer nem esvaziado e até quatro nas outras, e refez com
-cinco tudo o que quatro acharam.
+campanhas em cada uma de duas sementes, cada campanha nos quatro limites: 42.000 ataques por
+semente. Somou até cinco números nas campanhas sem parecer nem esvaziado e até quatro nas outras, e
+refez com cinco tudo o que quatro acharam.
 
 | O que o ataque achou | Semente 16361637 | Semente 20281228 |
 |---|---|---|
@@ -76,8 +76,8 @@ como no caso que a 0098 descreve.
 
 **No parecer**, nenhum número some em 12.800 pareceres sorteados, 3.200 por limite. O sorteio quase
 não produz o caso. Em 8 campanhas escritas à mão para ele, com limite 5, 5 passam a esconder as
-divergências resolvidas e os itens do conjunto: nelas, a regra anterior devolvia os poucos itens. Nas
-outras 3, o parecer mostra o mesmo que antes, e uma delas já escondia os dois.
+divergências resolvidas e os itens do conjunto: nelas, a regra anterior devolvia os poucos itens.
+Nas outras 3, o parecer mostra o mesmo que antes, e uma delas já escondia os dois.
 
 ## Alternativas recusadas
 

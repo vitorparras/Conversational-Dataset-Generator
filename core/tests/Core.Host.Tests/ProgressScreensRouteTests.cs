@@ -16,7 +16,7 @@ namespace Core.Host.Tests;
 
 /// <summary>
 /// The screen of the progress behind the real gates, over a database of its own with two domains and one item in the first: only the evaluation of the domain of work reaches it, it shows
-/// numbers alone, a count below the limit of the domain is said too small and takes the total with it, a change below the limit keeps the numbers published, each reading goes to the chain with the grant, and without a grant the answer is the
+/// numbers alone and never the items by condition, whatever batch the address names, each reading goes to the chain with the grant, and without a grant the answer is the
 /// one of an address that does not exist, whether the domain holds material or not.
 /// </summary>
 [Trait("Category", "Database")]
@@ -26,7 +26,6 @@ public sealed partial class ProgressScreensRouteTests
     private const string Missing = "/zqx-nao-existe-6230";
     private const string First = "zqx-domain-a";
     private const string Second = "zqx-domain-b";
-    private const string Hidden = "•••" + ProgressScreen.Hidden;
     private const int Limit = 5;
     private const string MetricsEvents = "SELECT count(*)::text FROM public.custody_event WHERE step = 'metrics_read'";
 
@@ -91,58 +90,30 @@ public sealed partial class ProgressScreensRouteTests
     }
 
     [DatabaseFact]
-    public async Task CountBelowTheLimitIsSaidTooSmall()
-    {
-        await using var world = await EmptyingWorld.CreateAsync();
-        var evaluator = await world.EvaluatorAsync("zqx-avaliadora", EmptyingWorld.FirstDomain);
-        await using var host = await StartAsync(world);
-
-        var page = await PageAsync(host, ScreenPaths.Progress, evaluator);
-
-        Assert.Equal(
-            [
-                ("Com texto", Hidden), ("Esvaziado", "0"), ("Com pedido de reversão", "0"), ("Total", Hidden),
-                ("Aberto", "0"), ("Aceito", "1"), ("Rejeitado", "0"), ("Total", "1"),
-            ],
-            CellsOf(page));
-        Assert.Contains("Contagens abaixo do limite deste domínio não aparecem", page, StringComparison.Ordinal);
-    }
-
-    [DatabaseFact]
-    public async Task ChangeBelowTheLimitDoesNotReachTheScreen()
+    public async Task ItemsByConditionAreNotToldWhateverBatchTheAddressNames()
     {
         await using var world = await EmptyingWorld.CreateAsync();
         await world.AddItemsAsync(Limit);
-        var evaluator = await world.EvaluatorAsync("zqx-avaliadora", EmptyingWorld.FirstDomain);
-        await using var host = await StartAsync(world);
-        var whole = await PageAsync(host, ScreenPaths.Progress, evaluator);
         Assert.Equal(EmptyingOutcome.Emptied, (await world.EmptyAsync(world.Curator, EmptyingMotive.ContractRequirement, "PROT-2026/0623")).Outcome);
-
-        var cut = await PageAsync(host, ScreenPaths.Progress, evaluator);
-
-        Assert.Equal([("Com texto", "6"), ("Esvaziado", "0"), ("Com pedido de reversão", "0"), ("Total", "6")], CellsOf(whole).Take(4));
-        Assert.Equal(CellsOf(whole).Take(4), CellsOf(cut).Take(4));
-        Assert.DoesNotContain(CellsOf(cut), cell => cell.Value == "5");
-    }
-
-    [DatabaseFact]
-    public async Task NoSliceGivesBackACountHiddenInAnother()
-    {
-        await using var world = await EmptyingWorld.CreateAsync();
-        await world.AddItemsAsync((2 * Limit) - 1);
-        var other = await world.AddBatchAsync();
-        await world.AddItemsAsync(2, other);
         var evaluator = await world.EvaluatorAsync("zqx-avaliadora", EmptyingWorld.FirstDomain);
         await using var host = await StartAsync(world);
 
-        var domain = await PageAsync(host, ScreenPaths.Progress, evaluator);
-        var first = await PageAsync(host, $"{ScreenPaths.Progress}?{ProgressScreen.BatchKey}=1", evaluator);
-        var second = await PageAsync(host, $"{ScreenPaths.Progress}?{ProgressScreen.BatchKey}={other}", evaluator);
+        var (status, domain) = await AnswerOfAsync(host, ScreenPaths.Progress, evaluator);
+        var page = WebUtility.HtmlDecode(System.Text.Encoding.UTF8.GetString(domain));
 
-        Assert.Equal([("Com texto", "10"), ("Esvaziado", "0"), ("Com pedido de reversão", "0"), ("Total", "10")], CellsOf(first));
-        Assert.Equal([("Com texto", Hidden), ("Esvaziado", "0"), ("Com pedido de reversão", "0"), ("Total", Hidden)], CellsOf(second));
-        Assert.Equal([("Com texto", Hidden), ("Esvaziado", "0"), ("Com pedido de reversão", "0"), ("Total", Hidden)], CellsOf(domain).Take(4));
-        Assert.Equal([("Aberto", "0"), ("Aceito", "2"), ("Rejeitado", "0"), ("Total", "2")], CellsOf(domain).Skip(4));
+        Assert.Equal(HttpStatusCode.OK, status);
+        Assert.Equal([("Aberto", "0"), ("Aceito", "1"), ("Rejeitado", "0"), ("Total", "1")], CellsOf(page));
+        Assert.All(["Itens por condição", "Com texto", "Esvaziado", "Com pedido de reversão"], said => Assert.DoesNotContain(said, page, StringComparison.OrdinalIgnoreCase));
+        Assert.Contains("Aviso:</span> Nenhuma campanha neste domínio. O número de lotes abaixo é do acervo.", page, StringComparison.Ordinal);
+
+        // A batch of the domain, one of another, one that does not exist and what names none: each answers the very page of the domain, and so tells of no batch.
+        foreach (var batch in new[] { "1", "2", "999", "zqx" })
+        {
+            var (ofTheBatch, body) = await AnswerOfAsync(host, $"{ScreenPaths.Progress}?lote={batch}", evaluator);
+
+            Assert.Equal(HttpStatusCode.OK, ofTheBatch);
+            Assert.Equal(WithoutAddress(domain), WithoutAddress(body));
+        }
     }
 
     [DatabaseFact]
@@ -155,45 +126,14 @@ public sealed partial class ProgressScreensRouteTests
         var before = (await world.StoredAsync("SELECT clock_timestamp()::text")).Single();
 
         _ = await PageAsync(host, ScreenPaths.Progress, evaluator);
-        _ = await PageAsync(host, $"{ScreenPaths.Progress}?{ProgressScreen.BatchKey}=1", evaluator);
+        _ = await PageAsync(host, $"{ScreenPaths.Progress}?lote=1", evaluator);
 
         Assert.Equal(
-            [$"{evaluator} domain 1 concessao/{grant} true", $"{evaluator} domain 1 concessao/{grant}/lote/1 true"],
+            Enumerable.Repeat($"{evaluator} domain 1 concessao/{grant} true", 2),
             await world.StoredAsync(
                 "SELECT actor_person_id || ' ' || item_kind || ' ' || item_id || ' ' || reference || ' ' || "
                 + $"(occurred_at BETWEEN '{before}'::timestamptz AND clock_timestamp()) FROM public.custody_event "
                 + "WHERE step = 'metrics_read' ORDER BY sequence"));
-    }
-
-    [DatabaseFact]
-    public async Task NoCampaignIsSaidUntilPhaseEight()
-    {
-        await using var world = await EmptyingWorld.CreateAsync();
-        var evaluator = await world.EvaluatorAsync("zqx-avaliadora", EmptyingWorld.FirstDomain);
-        await using var host = await StartAsync(world);
-
-        var page = await PageAsync(host, ScreenPaths.Progress, evaluator);
-
-        Assert.Contains("Aviso:</span> Nenhuma campanha neste domínio. Os números abaixo são do acervo.", page, StringComparison.Ordinal);
-    }
-
-    [DatabaseFact]
-    public async Task BatchInTheAddressNarrowsTheItemsAndOnlyABatchOfTheDomainAnswers()
-    {
-        await using var world = await EmptyingWorld.CreateAsync();
-        var evaluator = await world.EvaluatorAsync("zqx-avaliadora", EmptyingWorld.FirstDomain);
-        await using var host = await StartAsync(world);
-
-        var ofTheBatch = await PageAsync(host, $"{ScreenPaths.Progress}?{ProgressScreen.BatchKey}=1", evaluator);
-        var (otherDomain, otherDomainBody) = await AnswerOfAsync(host, $"{ScreenPaths.Progress}?{ProgressScreen.BatchKey}=2", evaluator);
-        var (none, noneBody) = await AnswerOfAsync(host, $"{ScreenPaths.Progress}?{ProgressScreen.BatchKey}=999", evaluator);
-        var (notABatch, _) = await AnswerOfAsync(host, $"{ScreenPaths.Progress}?{ProgressScreen.BatchKey}=zqx", evaluator);
-
-        Assert.Contains($"<h1>Andamento de {First}, lote 1</h1>", ofTheBatch, StringComparison.Ordinal);
-        Assert.Contains("Itens por condição no lote 1, só números", ofTheBatch, StringComparison.Ordinal);
-        Assert.Equal([("Com texto", Hidden), ("Esvaziado", "0"), ("Com pedido de reversão", "0"), ("Total", Hidden)], CellsOf(ofTheBatch));
-        Assert.Equal((HttpStatusCode.NotFound, HttpStatusCode.NotFound, HttpStatusCode.NotFound), (otherDomain, none, notABatch));
-        Assert.Equal(WithoutAddress(noneBody), WithoutAddress(otherDomainBody));
     }
 
     [DatabaseFact]

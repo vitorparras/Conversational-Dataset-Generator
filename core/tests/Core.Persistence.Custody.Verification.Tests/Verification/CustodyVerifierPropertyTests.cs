@@ -113,7 +113,7 @@ public sealed class CustodyVerifierPropertyTests : IClassFixture<CustodyDatabase
             var custodyEvent = planned.Shape switch
             {
                 // The reading of a person is of the domain of the grant, which the database requires of it; the reading of the counts names the domain itself.
-                1 when planned.ByPerson => CustodyEvent.MetricsRead(person, domain, grant, null),
+                1 when planned.ByPerson => CustodyEvent.MetricsRead(person, domain, grant),
                 1 => CustodyEvent.Of(author, new CustodyItem(CustodyItemKind.ItemText, planned.Item), CustodyStep.RawTextRead, CustodyReason.ContentRead),
                 2 when first is not null => CustodyEvent.Correction(author, new CustodyItem(CustodyItemKind.Person, planned.Item), first.Value),
                 _ => CustodyEvent.Of(author, new CustodyItem(CustodyItemKind.Person, planned.Item), CustodyStep.PersonCreated, CustodyReason.AdministrativeAct),

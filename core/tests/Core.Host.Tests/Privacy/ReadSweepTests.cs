@@ -162,7 +162,7 @@ public sealed partial class ReadSweepTests
         Assert.Empty(from answer in refused where answer.Reply.Status != HttpStatusCode.NotFound select $"{answer.Name}: {(int)answer.Reply.Status} {answer.Reply.Location}");
         Assert.Empty(Leaks(refused));
         Assert.Equal(HttpStatusCode.OK, progress.Status);
-        Assert.Contains("Itens por condição, só números", progress.Page, StringComparison.Ordinal);
+        Assert.Contains("Lotes por estado, só números", progress.Page, StringComparison.Ordinal);
         Assert.Empty(Leaks([("GET /andamento (page)", progress)]));
         Assert.Equal(0, ReadSweepWorld.Marker().Count(progress.Page));
     }

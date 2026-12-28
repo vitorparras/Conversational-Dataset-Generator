@@ -48,11 +48,10 @@ public sealed class OtherDomainRouteTests
     {
         await using var world = await DivergedAsync();
         await using var host = await StartAsync(world);
-        var (campaign, batch, divergence) = (await NumberAsync(world, "campaign"), await NumberAsync(world, "ingestion_batch"), await NumberAsync(world, "divergence"));
+        var (campaign, divergence) = (await NumberAsync(world, "campaign"), await NumberAsync(world, "divergence"));
         (string Function, Func<long, string> At, long Id)[] addresses =
         [
             (ProgressScreen.Evaluation, ScreenPaths.MeasurementOf, campaign),
-            (ProgressScreen.Evaluation, id => string.Create(CultureInfo.InvariantCulture, $"{ScreenPaths.Progress}?{ProgressScreen.BatchKey}={id}"), batch),
             (PersonFunctions.Arbitration, ScreenPaths.DivergenceOf, divergence),
         ];
 

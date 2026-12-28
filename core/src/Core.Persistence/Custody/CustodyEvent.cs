@@ -511,20 +511,18 @@ public sealed record CustodyEvent
             : throw new ArgumentException("A route is refused because it is not reached or because it declares no access.", nameof(reason));
     }
 
-    /// <summary>The event of a reading of the counts of a domain, by the person who read, about the domain: the reference is the grant it happened under and, for one batch, the batch.</summary>
+    /// <summary>The event of a reading of the counts of a domain, by the person who read, about the domain: the reference is the grant it happened under.</summary>
     /// <param name="personId">The person who read.</param>
     /// <param name="domainId">The domain whose counts were read.</param>
     /// <param name="grantId">The grant of the person in the domain, in force when the counts were read.</param>
-    /// <param name="batchId">The batch the counts were cut to; none for the whole domain.</param>
-    internal static CustodyEvent MetricsRead(long personId, int domainId, long grantId, long? batchId)
+    internal static CustodyEvent MetricsRead(long personId, int domainId, long grantId)
     {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(personId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(domainId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(grantId);
-        var slice = batchId is { } batch ? string.Create(CultureInfo.InvariantCulture, $"/lote/{batch}") : string.Empty;
         return new CustodyEvent(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Domain, domainId), CustodyStep.MetricsRead, CustodyReason.CountsRead)
         {
-            Reference = string.Create(CultureInfo.InvariantCulture, $"concessao/{grantId}{slice}"),
+            Reference = string.Create(CultureInfo.InvariantCulture, $"concessao/{grantId}"),
         };
     }
 
@@ -535,7 +533,7 @@ public sealed record CustodyEvent
     /// <param name="campaignId">The campaign.</param>
     internal static CustodyEvent MeasurementsRead(long personId, int domainId, long grantId, long campaignId)
     {
-        var read = MetricsRead(personId, domainId, grantId, batchId: null);
+        var read = MetricsRead(personId, domainId, grantId);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(campaignId);
         return read with { Reference = string.Create(CultureInfo.InvariantCulture, $"{read.Reference}/campanha/{campaignId}") };
     }

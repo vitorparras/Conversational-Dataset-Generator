@@ -6,7 +6,7 @@ namespace Core.Tests.Properties.Measuring;
 /// <summary>A number a screen tells: at which moment, which items it counts, how many there are, and whether it is of the agreement or the total of the campaign.</summary>
 internal sealed record ToldNumber(string Name, double Moment, Func<Standing, bool> Counts, long Told, bool Weighed)
 {
-    /// <summary>The name of the items emptied, were the opinion to tell them.</summary>
+    /// <summary>The name of the items emptied, were a screen to tell them.</summary>
     internal const string Emptied = "opinion emptied";
 
     /// <summary>Whether what it gives back together with others of these is no longer looked for.</summary>

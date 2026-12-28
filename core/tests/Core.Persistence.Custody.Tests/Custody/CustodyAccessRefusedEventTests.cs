@@ -47,16 +47,12 @@ public sealed class CustodyAccessRefusedEventTests
     [Fact]
     public void ReadingOfTheCountsOfTheWholeDomainNamesTheGrantAlone()
     {
-        var read = CustodyEvent.MetricsRead(7, 2, 5, batchId: null);
+        var read = CustodyEvent.MetricsRead(7, 2, 5);
 
         Assert.Equal(
             (CustodyAuthor.Person(7), new CustodyItem(CustodyItemKind.Domain, 2), CustodyStep.MetricsRead, CustodyReason.CountsRead, "concessao/5"),
             (read.Author, read.Item, read.Step, read.Reason, read.Reference));
     }
-
-    [Fact]
-    public void ReadingOfTheCountsOfOneBatchNamesTheGrantAndTheBatch() =>
-        Assert.Equal("concessao/5/lote/3", CustodyEvent.MetricsRead(7, 2, 5, 3).Reference);
 
     [Fact]
     public void ReadingOfTheMeasurementsOfACampaignNamesTheGrantAndTheCampaign()
@@ -74,7 +70,7 @@ public sealed class CustodyAccessRefusedEventTests
     [InlineData(7, 0, 0, "domainId")]
     [InlineData(7, 2, 0, "grantId")]
     public void ReadingOfTheCountsIsRefusedByTheFirstNumberThatIsNotPositive(long personId, int domainId, long grantId, string parameter) =>
-        Assert.Equal(parameter, Assert.Throws<ArgumentOutOfRangeException>(() => CustodyEvent.MetricsRead(personId, domainId, grantId, null)).ParamName);
+        Assert.Equal(parameter, Assert.Throws<ArgumentOutOfRangeException>(() => CustodyEvent.MetricsRead(personId, domainId, grantId)).ParamName);
 
     [Fact]
     public void ReadingUnderAGrantNamesTheGrantAsTheReference()

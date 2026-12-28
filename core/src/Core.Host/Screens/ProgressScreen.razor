@@ -2,7 +2,7 @@
 @using Core.Ingestion.Measuring
 @using Core.Persistence.Ingestion
 
-<h1>@Heading</h1>
+<h1>@Title de @Domain</h1>
 @if (Status is { } status)
 {
     <p class="status">@status</p>
@@ -17,34 +17,22 @@
         </tbody>
     </DataTable>
 }
-else if (Batch is null)
+else
 {
-    <Notice>Nenhuma campanha neste domínio. Os números abaixo são do acervo.</Notice>
+    <Notice>Nenhuma campanha neste domínio. O número de lotes abaixo é do acervo.</Notice>
 }
-<DataTable Id="itens-por-condicao" Caption="@ItemsCaption" Headers="ItemColumns">
+<DataTable Id="lotes-por-estado" Caption="Lotes por estado, só números" Headers="BatchColumns">
     <tbody role="rowgroup">
-        @for (var index = 0; index < ConditionNames.Length; index++)
+        @for (var index = 0; index < StateNames.Length; index++)
         {
-            <CountRow Columns="ItemColumns" Name="@ConditionNames[index]" Count="Items.Parts[index]" />
+            <CountRow Columns="BatchColumns" Name="@StateNames[index]" Count="Batches.Parts[index]" />
         }
-        <CountRow Columns="ItemColumns" Name="Total" Count="Items.Total" />
+        <CountRow Columns="BatchColumns" Name="Total" Count="Batches.Total" />
     </tbody>
 </DataTable>
-@if (Batches is { } batches)
-{
-    <DataTable Id="lotes-por-estado" Caption="Lotes por estado, só números" Headers="BatchColumns">
-        <tbody role="rowgroup">
-            @for (var index = 0; index < StateNames.Length; index++)
-            {
-                <CountRow Columns="BatchColumns" Name="@StateNames[index]" Count="batches.Parts[index]" />
-            }
-            <CountRow Columns="BatchColumns" Name="Total" Count="batches.Total" />
-        </tbody>
-    </DataTable>
-}
 <details class="more">
     <summary>Por que um número pode faltar</summary>
-    <p>Contagens abaixo do limite deste domínio não aparecem, para que ninguém reconheça um item pelo número. Quando uma parte não aparece, o total também não, e uma condição pequena em algum lote some também do domínio, para não deixar descobrir a parte pela conta. Como o total é conhecido, quando um número some, some outro com ele, e o aviso é o mesmo nos dois, para não dizer qual é o pequeno. Um número da campanha some também quando, somado ou subtraído com os da consulta anterior ou com os da concordância, daria a conta de poucos itens. Cada consulta fica registrada.</p>
+    <p>Contagens abaixo do limite deste domínio não aparecem, para que ninguém reconheça um item pelo número. Como o total é conhecido, quando um número some, some outro com ele, e o aviso é o mesmo nos dois, para não dizer qual é o pequeno. Um número some também quando, somado ou subtraído com os da consulta anterior ou com os da concordância, daria a conta de poucos itens. Cada consulta fica registrada.</p>
 </details>
 <details class="more">
     <summary>Por que a data não é a de hoje</summary>
@@ -58,21 +46,13 @@ else if (Batch is null)
     /// <summary>The function that reaches the page, in the domain of work.</summary>
     internal const string Evaluation = "Avaliação";
 
-    /// <summary>The key of the batch in the address, which keeps it so that going back and sharing work.</summary>
-    internal const string BatchKey = "lote";
-
     /// <summary>What a count hidden shows in its place, the same for the small one and for the one hidden along: with the total known, telling them apart would give the small one back.</summary>
     internal const string Hidden = "Escondido para não revelar poucos itens";
-
-    /// <summary>The conditions of an item, in the order of the rows.</summary>
-    internal static readonly CollectionCondition[] Conditions = [CollectionCondition.Held, CollectionCondition.Emptied, CollectionCondition.Reversal];
 
     /// <summary>The states of a batch, in the order of the rows.</summary>
     internal static readonly BatchState[] States = [BatchState.Open, BatchState.Accepted, BatchState.Rejected];
 
-    private static readonly string[] ConditionNames = ["Com texto", "Esvaziado", "Com pedido de reversão"];
     private static readonly string[] StateNames = ["Aberto", "Aceito", "Rejeitado"];
-    private static readonly string[] ItemColumns = ["Condição", "Itens"];
     private static readonly string[] BatchColumns = ["Estado", "Lotes"];
     private static readonly string[] CampaignColumns = ["O quê", "Itens"];
 
@@ -80,62 +60,26 @@ else if (Batch is null)
     [Parameter, EditorRequired]
     public string Domain { get; set; } = "";
 
-    /// <summary>The batch the counts are of; none for the domain whole.</summary>
-    [Parameter]
-    public long? Batch { get; set; }
-
-    /// <summary>The items by condition, in the order of <see cref="Conditions"/>, cut by the limit of the domain.</summary>
+    /// <summary>The batches by state, in the order of <see cref="States"/>, never cut, since a batch points at no item.</summary>
     [Parameter, EditorRequired]
-    public SlicedCounts Items { get; set; } = new([], null);
+    public SlicedCounts Batches { get; set; } = new([], null);
 
-    /// <summary>The batches by state, in the order of <see cref="States"/>, never cut, since a batch points at no item; none when the counts are of one batch.</summary>
-    [Parameter]
-    public SlicedCounts? Batches { get; set; }
-
-    /// <summary>When the latest of the counts by condition was published; none when nothing was counted.</summary>
-    [Parameter]
-    public DateTimeOffset? PublishedAt { get; set; }
-
-    /// <summary>When the oldest of them was, since each batch publishes its own.</summary>
-    [Parameter]
-    public DateTimeOffset? PublishedSince { get; set; }
-
-    /// <summary>The campaign open in the domain or, with none open, the last one closed, cut; none with no campaign, or for one batch.</summary>
+    /// <summary>The campaign open in the domain or, with none open, the last one closed, cut; none with no campaign.</summary>
     [Parameter]
     public CampaignView? Campaign { get; set; }
-
-    private string? BatchNumber => Batch?.ToString(CultureInfo.InvariantCulture);
-
-    private string Heading => BatchNumber is { } number ? $"{Title} de {Domain}, lote {number}" : $"{Title} de {Domain}";
-
-    private string ItemsCaption => BatchNumber is { } number ? $"Itens por condição no lote {number}, só números" : "Itens por condição, só números";
 
     private string? Status
     {
         get
         {
-            var ofItems = PublishedAt is { } at ? DaysOf(PublishedSince ?? at, at) : null;
-            var ofCampaign = Campaign?.PublishedAt is { } day ? ReversalMark.DayOf(day) : null;
-            var apart = ofItems is not null && ofCampaign is not null && ofItems != ofCampaign;
-            List<string> said = [];
-            if ((ofItems ?? ofCampaign) is { } days)
+            if (Campaign is not { } campaign)
             {
-                said.Add(apart ? $"Itens por condição: números de {days}" : $"Números de {days}");
+                return null;
             }
 
-            if (Campaign is { } campaign)
-            {
-                said.Add($"campanha {campaign.Number} {(campaign.Open ? "aberta" : "encerrada")}{(apart ? $": números de {ofCampaign}" : "")}");
-            }
-
-            return said.Count > 0 ? string.Join(" · ", said) : null;
+            var dated = campaign.PublishedAt is { } at ? $"Números de {ReversalMark.DayOf(at)} · " : "";
+            return $"{dated}campanha {campaign.Number} {(campaign.Open ? "aberta" : "encerrada")}";
         }
-    }
-
-    private static string DaysOf(DateTimeOffset since, DateTimeOffset at)
-    {
-        var (first, last) = (ReversalMark.DayOf(since), ReversalMark.DayOf(at));
-        return first == last ? last : $"{first} a {last}";
     }
 
     // The share goes with the total it is of; a share hidden keeps it, and no percent. The share declared is never told here: with it the counts say how many wait for a first reading.

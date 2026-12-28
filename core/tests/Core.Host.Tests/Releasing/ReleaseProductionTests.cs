@@ -157,9 +157,7 @@ public sealed class ReleaseProductionTests
     public async Task ReportOpenedAfterTheApprovalStopsAtTheReports()
     {
         await using var world = await ProductionWorld.SentAsync();
-        await world.Release.Inner.Submissions.Database.ExecuteAsSuperuserAsync(
-            "ALTER TABLE content.personal_data_report DISABLE TRIGGER ALL; INSERT INTO content.personal_data_report (domain_id, item_id, span_start, span_end, span_unit, clearance, motive, reported_by) "
-            + $"SELECT domain_id, item_id, 0, 3, 'code-point', id, 'name', {world.Release.Inner.Curator} FROM content.item_cleared WHERE item_id = (SELECT min(item_id) FROM content.campaign_item)");
+        await world.Release.ReportOneAsync();
 
         var made = await world.MakeAsync();
 

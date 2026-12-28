@@ -122,6 +122,11 @@ internal sealed class ReleaseWorld : IAsyncDisposable
         Assert.Equal(EmptyingOutcome.Emptied, emptied.Outcome);
     }
 
+    /// <summary>Opens a report of personal data on the first item of the first campaign.</summary>
+    internal Task ReportOneAsync() => Inner.Submissions.Database.ExecuteAsSuperuserAsync(
+        "ALTER TABLE content.personal_data_report DISABLE TRIGGER ALL; INSERT INTO content.personal_data_report (domain_id, item_id, span_start, span_end, span_unit, clearance, motive, reported_by) "
+        + $"SELECT domain_id, item_id, 0, 3, 'code-point', id, 'name', {Inner.Curator} FROM content.item_cleared WHERE item_id = (SELECT min(item_id) FROM content.campaign_item)");
+
     internal async Task<Reply> AnswerAsync(HttpMethod method, string route, long person, IEnumerable<KeyValuePair<string, string>>? form = null)
     {
         using var request = new HttpRequestMessage(method, new Uri(route, UriKind.Relative)) { Content = form is null ? null : new FormUrlEncodedContent(form) };

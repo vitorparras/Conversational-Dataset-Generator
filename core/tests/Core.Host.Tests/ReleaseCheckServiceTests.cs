@@ -167,7 +167,8 @@ public sealed class ReleaseCheckServiceTests
     private static ReleaseSelections KeylessOver(NpgsqlDataSource source) => new(
         source,
         new DomainShifts(source, new FailingKeySource(MasterKeyFailureKind.Absent)),
-        new ReleaseTerms(TestConditions.Known.Names, _ => new ExportFloors(2, 1, 5), "zqx-base", "0.0.0"));
+        new ReleaseTerms(TestConditions.Known.Names, _ => new ExportFloors(2, 1, 5), "zqx-base", "0.0.0"),
+        CompositionRoot.StepsOf());
 
     /// <summary>Runs the worker until it waits, which is when no domain had a request to check, and stops it: what it logged.</summary>
     private static async Task<IReadOnlyList<string>> RunUntilIdleAsync(NpgsqlDataSource source, ReleaseSelections selections)

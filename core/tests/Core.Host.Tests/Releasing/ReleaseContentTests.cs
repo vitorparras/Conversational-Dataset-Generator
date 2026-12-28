@@ -4,7 +4,11 @@ using Core.Export;
 using Core.Export.Writing;
 using Core.Host.Releasing;
 using Core.Host.Tests.Submissions;
+using Core.Ingestion.Sanitizing;
 using Core.Persistence.Content.Exporting;
+using Core.Platform.Keys;
+using Core.Platform.Versions;
+using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 
 namespace Core.Host.Tests.Releasing;
@@ -127,13 +131,14 @@ public sealed class ReleaseContentTests
         using var source = NpgsqlDataSource.Create("Host=zqx-nenhum");
         var request = new ExportRequest("restrita", LeavesOut: true);
         var terms = new ReleaseTerms(["restrita", "aberta"], domain => new ExportFloors(domain.Length, 5, 60), "zqx-base", "9.9.9");
+        var steps = new SanitizationSteps([new ConversationRerun.ForgetStep("zqx_etapa", [])]);
 
-        var cut = new ReleaseSelections(source, new DomainShifts(source, new LabelledKeySource("zqx-rotulo")), terms).CutOf("zqx-dominio-1", request, "zqx-selo");
+        var cut = SelectionsOver(source, terms, steps).CutOf("zqx-dominio-1", request, "zqx-selo");
 
         var expected = new DatasetCut
         {
             CoreVersion = "9.9.9",
-            SanitizationVersion = CompositionRoot.StepsOf().Version,
+            SanitizationVersion = steps.Version,
             Request = request,
             Conditions = terms.Conditions,
             Floors = new ExportFloors("zqx-dominio-1".Length, 5, 60),
@@ -141,6 +146,33 @@ public sealed class ReleaseContentTests
         };
         Assert.Equal(expected, cut);
     }
+
+    [Fact]
+    public void RootGivesTheSelectionsTheStepsOfTheSanitizer()
+    {
+        using var source = NpgsqlDataSource.Create("Host=zqx-nenhum");
+        using var startup = new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(new LabelledKeySource("zqx-rotulo")).BuildServiceProvider();
+        var services = new ServiceCollection().AddSingleton(startup)
+            .AddSingleton(new VersionReport(new BuildInfo(VersionValue.Present("9.9.9"), VersionValue.Present("aec931b7"), WorkingTree.Clean)));
+        CompositionRoot.AddReleasing(services, new Dictionary<string, string> { [AdmissionConfiguration.ConditionsPath] = "restrita" });
+        using var provider = services.BuildServiceProvider();
+
+        var cut = provider.GetRequiredService<ReleaseSelections>().CutOf("zqx-dominio-1", new ExportRequest("restrita", LeavesOut: false), "zqx-selo");
+
+        Assert.Equal(CompositionRoot.StepsOf().Version, cut.SanitizationVersion);
+    }
+
+    [Fact]
+    public void SelectionsWithoutAStepAreRefused()
+    {
+        using var source = NpgsqlDataSource.Create("Host=zqx-nenhum");
+        var terms = new ReleaseTerms(["restrita"], _ => new ExportFloors(1, 0, 100), "zqx-base", "9.9.9");
+
+        Assert.Equal("steps", Assert.Throws<ArgumentException>(() => SelectionsOver(source, terms, new SanitizationSteps([]))).ParamName);
+    }
+
+    private static ReleaseSelections SelectionsOver(NpgsqlDataSource source, ReleaseTerms terms, SanitizationSteps steps) =>
+        new(source, new DomainShifts(source, new LabelledKeySource("zqx-rotulo")), terms, steps);
 
     /// <summary>A document of two parts read whole, which the writer takes, with the text given in the first.</summary>
     internal static DatasetContent InParts(string text)

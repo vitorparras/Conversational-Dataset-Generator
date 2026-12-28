@@ -203,6 +203,7 @@ public sealed class WrittenDateLimitTests
     [InlineData("zqx@exemplo.invalid2 pessoas ok", "[contato] pessoas ok")]
     [InlineData("zqx@exemplo.invalid220V e zqx@exemplo.invalid12345678kg ok", "zqx@exemplo.invalid220V e zqx@exemplo.invalid12345678kg ok")]
     [InlineData("zqx@exemplo.invalid98765-4321kg, zqx@exemplo.invalid1234-5678kg, zqx@exemplo.invalid14-h e zqx@exemplo.invalid14--16h ok", "zqx@exemplo.invalid98765-4321kg, zqx@exemplo.invalid1234-5678kg, zqx@exemplo.invalid14-h e zqx@exemplo.invalid14--16h ok")]
+    [InlineData("zqx@exemplo.invalid98765\u20134321kg e zqx@exemplo.invalid12345678/4321kg ok", "[contato]\u20134321kg e [contato]/4321kg ok")]
     [InlineData("zqx@exemplo.invalid11987654321:5zqx, zqx@exemplo.invalid11987654321/zqx e zqx@exemplo.invalid14-16 pessoas ok", "[contato]:5zqx, [contato]/zqx e [contato]14-16 pessoas ok")]
     [InlineData("zqx@exemplo.invalid11987654321,5zqx, zqx@exemplo.invalid11987654321\uFF0C5zqx e zqx@exemplo.invalid1234567,5zqx ok", "[contato],5zqx, [contato]\uFF0C5zqx e [contato]1234567,5zqx ok")]
     [InlineData("zqx@1.0.rc1h, zqx@v2.0.rc1 mil, zqx@14h30, zqx@exemplo.i14h30 e zqx@exemplo.invalid2mais ok", "zqx@1.0.rc1h, zqx@v2.0.rc1 mil, zqx@14h30, zqx@exemplo.i14h30 e zqx@exemplo.invalid2mais ok")]

@@ -5,7 +5,7 @@ using Core.Ingestion.Pseudonymizing;
 
 namespace Core.Ingestion.Sanitizing;
 
-/// <summary>Reads what the sanitization should have removed, by its own detectors, over a text in which the markers and the digests the core writes are blanked first.</summary>
+/// <summary>Reads what the sanitization should have removed, by its own detectors and by the look of an address, over a text in which the markers and the digests the core writes are blanked first.</summary>
 public sealed class ResidueForms : IResidueForms
 {
     private const string Blank = "\uFFFD";
@@ -43,7 +43,7 @@ public sealed class ResidueForms : IResidueForms
             }
         }
 
-        return [.. found.Concat(DateTraces.Find(points)).OrderBy(span => span.Start)];
+        return [.. found.Concat(AddressTraces.Find(points)).Concat(DateTraces.Find(points)).OrderBy(span => span.Start)];
     }
 
     /// <inheritdoc />

@@ -102,11 +102,14 @@ conversa.
 
 Palavra que o serviço de linguagem toma por nome, data que escapou, feriado e ano solto só advertem:
 aviso que bloqueia por dúvida ensina a ignorá-lo. Os detectores são os da sanitização, alcançados
-por um contrato da ingestão, mais as formas de data que ela deixa passar por escolha; o que nenhum
-dos dois reconhece passa pelas duas camadas.
+por um contrato da ingestão, mais as formas de data que ela deixa passar por escolha e a regra que
+acusa o que tem cara de endereço eletrônico
+([0110](../decisoes/0110-auditoria-acusa-o-endereco-que-fica.md)); o que nenhum deles reconhece passa
+pelas duas camadas.
 
 O achado guarda arquivo, registro e posição, nunca o texto achado. Liberar vale para o trecho exato,
-naquele lugar e com aquele conteúdo, e o achado liberado continua listado.
+naquele lugar e com aquele conteúdo, e o achado liberado continua listado. A
+produção ainda não recebe liberação alguma; até lá, a saída é relatar.
 
 ## O artefato é autossuficiente
 

@@ -9,4 +9,11 @@
   <ItemGroup>
     <PackageReference Include="CsCheck" />
   </ItemGroup>
+
+  <ItemGroup>
+    <None Include="..\fixtures\audit\*.json" Link="audit\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\fixtures\free-text\*.json" Link="bases\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\..\docs\pesquisa\corpus\conversa-*.json" Link="bases\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\..\language-service\tools\coreference\fixtures\*.json" Link="bases\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

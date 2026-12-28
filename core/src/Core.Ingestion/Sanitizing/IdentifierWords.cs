@@ -46,7 +46,7 @@ internal static class IdentifierWords
                 yield return new IdentifierSpan(at, end, SanitizationMarker.Document);
             }
 
-            if (text[at] is "@" or "\uFF20" or "\uFE6B" && Address(text, at) is { } address)
+            if (IsAt(text[at]) && Address(text, at) is { } address)
             {
                 yield return address;
             }
@@ -220,5 +220,7 @@ internal static class IdentifierWords
 
     private static bool IsDomain(string point) => IsAddressWord(point) || IsDot(point) || point == "-";
 
-    private static bool IsDot(string point) => point is "." or "\uFF0E";
+    internal static bool IsDot(string point) => point is "." or "\uFF0E";
+
+    internal static bool IsAt(string point) => point is "@" or "\uFF20" or "\uFE6B";
 }

@@ -7,8 +7,14 @@ public static partial class ContentQueries
     internal const string InsertExportRun =
         "INSERT INTO content.export_run (domain_id, request_id, asked_by) VALUES (@domain, @request, @person) ON CONFLICT (request_id) WHERE ended_at IS NULL DO NOTHING RETURNING id";
 
-    /// <summary>The last production of the request.</summary>
-    internal const string ReadLastExportRun = "SELECT id FROM content.export_run WHERE request_id = @request ORDER BY id DESC LIMIT 1";
+    /// <summary>The production of the request that is still open.</summary>
+    internal const string ReadOpenExportRun = "SELECT id FROM content.export_run WHERE request_id = @request AND ended_at IS NULL";
+
+    /// <summary>The oldest open production of the domain declared.</summary>
+    internal const string ReadExportRunToMake = "SELECT id, request_id FROM content.export_run WHERE ended_at IS NULL ORDER BY id LIMIT 1";
+
+    /// <summary>Whether an export of the domain was ever produced.</summary>
+    internal const string ReadWhetherProduced = "SELECT EXISTS (SELECT FROM content.export_run WHERE domain_id = @domain AND content_digest IS NOT NULL)";
 
     /// <summary>The first of the checks of the seal and of the request that stops an open production of the set given, by the clock of the database; 0 when neither does, and no row when it is not open.</summary>
     internal const string ReadExportRunStop =

@@ -25,6 +25,9 @@ public static partial class ContentQueries
         "UPDATE content.export_request SET check_outcome = @outcome, check_findings = (SELECT pg_catalog.string_agg(COALESCE(t.id::text, '') || ':' || f.kind, ',' ORDER BY f.place) "
         + "FROM unnest(@codes::text[], @kinds::text[]) WITH ORDINALITY AS f (code, kind, place) LEFT JOIN content.item_text t ON t.code = f.code) WHERE id = @id AND check_outcome IS NULL";
 
+    /// <summary>The number of the item of each code. Read by the system.</summary>
+    internal const string ReadItemsByCode = "SELECT code, id FROM content.item_text WHERE code = ANY(@codes::text[])";
+
     /// <summary>Every request of the domain declared, as it is stored, for the copy.</summary>
     internal const string ReadCopyExportRequest = "SELECT pg_catalog.to_jsonb(t)::text FROM content.export_request t ORDER BY id";
 

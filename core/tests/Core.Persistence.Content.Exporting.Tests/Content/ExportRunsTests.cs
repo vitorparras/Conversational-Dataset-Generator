@@ -1,9 +1,11 @@
+using Core.Ingestion.Contracts.Dating;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Exporting;
 using Core.Persistence.Custody;
 using Core.Persistence.Tests.Fixtures;
 using Core.Persistence.Tests.Reversal;
+using Npgsql;
 using static Core.Persistence.Tests.Content.SeededExportRequests;
 using static Core.Persistence.Tests.Content.SeededExportRuns;
 
@@ -89,6 +91,47 @@ public sealed class ExportRunsTests
     }
 
     [DatabaseFact]
+    public async Task ProductionThatClosesWhileItIsSentAgainIsNotAnsweredAsOpen()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var request = await ApprovedAsync(world);
+        var first = await SendAsync(world, request);
+        await world.Database.ExecuteAsSuperuserAsync(
+            "CREATE FUNCTION public.zqx_waits() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+            + "BEGIN PERFORM pg_advisory_xact_lock(4711); RETURN NULL; END $f$; "
+            + "CREATE TRIGGER zqx_waits AFTER INSERT ON content.export_run FOR EACH STATEMENT EXECUTE FUNCTION public.zqx_waits()");
+        await using var holder = await Sql.OpenAsync(world.Database.OwnerConnectionString);
+        await using var held = await holder.BeginTransactionAsync(Token);
+        await using var hold = new NpgsqlCommand("SELECT pg_advisory_xact_lock(4711)", holder, held);
+        _ = await hold.ExecuteNonQueryAsync(Token);
+
+        var sending = world.ExportRuns.AskAsync(new CampaignAct(1, Curator), request, Token);
+        await Contention.UntilSomeoneWaitsAsync(world, 1, sending);
+        _ = await world.ExportRuns.BlockAsync(1, first, ExportRunCheck.Seal, Versions, Token);
+        await held.CommitAsync(Token);
+        var second = await sending;
+
+        Assert.NotEqual(first, second.Run);
+        Assert.Equal((ExportRunAskOutcome.Asked, "blocked:2,queued|1"), (second.Outcome, await KeptAsync(world)));
+    }
+
+    [DatabaseFact]
+    public async Task ProductionThatIsNotOpenIsNeverSaidToGoOn()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var request = await ApprovedAsync(world);
+        _ = await SealAsync(world, CustodyAuthor.System);
+        var run = await SendAsync(world, request);
+
+        var elsewhere = await world.ExportRuns.CheckAsync(2, run, Digest, Token);
+        var open = await world.ExportRuns.CheckAsync(1, run, Digest, Token);
+        _ = await world.ExportRuns.ProduceAsync(1, run, Digests, Versions, Token);
+        var closed = await world.ExportRuns.CheckAsync(1, run, Digest, Token);
+
+        Assert.Equal((ExportRunOutcome.NotOpen, null, ExportRunOutcome.NotOpen), (elsewhere?.Outcome, open, closed?.Outcome));
+    }
+
+    [DatabaseFact]
     public async Task ProductionOfADomainNeverShowsInAnother()
     {
         await using var world = await ContentWorld.CreateAsync();
@@ -121,7 +164,7 @@ public sealed class ExportRunsTests
         var blocked = await world.ExportRuns.BlockAsync(1, run, ExportRunCheck.Request, Versions, Token);
         var asked = await world.ExportRuns.AskAsync(new CampaignAct(1, Curator), request, Token);
 
-        Assert.Equal((ExportRunCheck.Chain, ExportRunAskOutcome.ChainBroken), (stopped, asked.Outcome));
+        Assert.Equal((ExportRunCheck.Chain, ExportRunAskOutcome.ChainBroken), (stopped?.StoppedAt, asked.Outcome));
         Assert.All([produced, blocked], one => Assert.Equal((ExportRunOutcome.NotRecorded, CustodyOutcome.ChainBroken), (one.Outcome, one.Refusal?.Outcome)));
         Assert.Equal("queued|0", await KeptAsync(world));
     }
@@ -136,7 +179,7 @@ public sealed class ExportRunsTests
         var stopped = await world.ExportRuns.CheckAsync(1, run, Digest, Token);
         var produced = await world.ExportRuns.ProduceAsync(1, run, Digests, Versions, Token);
 
-        Assert.Equal((ExportRunCheck.Seal, new ExportRunResult(ExportRunOutcome.Blocked) { StoppedAt = ExportRunCheck.Seal }), (stopped, produced));
+        Assert.Equal((ExportRunCheck.Seal, new ExportRunResult(ExportRunOutcome.Blocked) { StoppedAt = ExportRunCheck.Seal }), (stopped?.StoppedAt, produced));
         Assert.Equal("blocked:2|1", await KeptAsync(world));
         Assert.Equal($"producao={run};conferencia=2;nucleo=0.1.0;sanitizacao={Versions.Sanitization}", await world.ScalarAsync(References));
     }
@@ -152,7 +195,7 @@ public sealed class ExportRunsTests
         var (same, other) = (await world.ExportRuns.CheckAsync(1, run, Digest, Token), await world.ExportRuns.CheckAsync(1, run, Another, Token));
         var produced = await world.ExportRuns.ProduceAsync(1, run, Digests with { Selection = Another }, Versions, Token);
 
-        Assert.Equal((null, ExportRunCheck.Request, ExportRunOutcome.Blocked, ExportRunCheck.Request), (same, other, produced.Outcome, produced.StoppedAt));
+        Assert.Equal((null, ExportRunCheck.Request, ExportRunOutcome.Blocked, ExportRunCheck.Request), (same, other?.StoppedAt, produced.Outcome, produced.StoppedAt));
         Assert.Equal($"producao={run};conferencia=3;selo={seal};nucleo=0.1.0;sanitizacao={Versions.Sanitization}", await world.ScalarAsync(References));
     }
 
@@ -168,7 +211,7 @@ public sealed class ExportRunsTests
         var stopped = await world.ExportRuns.CheckAsync(1, run, Digest, Token);
         var produced = await world.ExportRuns.ProduceAsync(1, run, Digests, Versions, Token);
 
-        Assert.Equal((ExportRunCheck.Request, ExportRunCheck.Request, "blocked:3|1"), (stopped, produced.StoppedAt, await KeptAsync(world)));
+        Assert.Equal((ExportRunCheck.Request, ExportRunCheck.Request, "blocked:3|1"), (stopped?.StoppedAt, produced.StoppedAt, await KeptAsync(world)));
     }
 
     [DatabaseFact]
@@ -184,6 +227,43 @@ public sealed class ExportRunsTests
         var produced = await world.ExportRuns.ProduceAsync(1, run, Digests, Versions, Token);
 
         Assert.Equal((new ExportRunResult(ExportRunOutcome.Blocked) { StoppedAt = ExportRunCheck.Request }, "blocked:3|1"), (produced, await KeptAsync(world)));
+    }
+
+    [DatabaseFact]
+    public async Task OldestOpenProductionOfTheDomainIsTheNextToBeMade()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var first = await ApprovedAsync(world);
+        var run = await SendAsync(world, first);
+
+        var next = await world.ExportRuns.NextAsync(1, Token);
+        var elsewhere = await world.ExportRuns.NextAsync(2, Token);
+        _ = await world.ExportRuns.BlockAsync(1, run, ExportRunCheck.Residue, Versions, Token);
+        var again = await SendAsync(world, first);
+        var later = await world.ExportRuns.NextAsync(1, Token);
+        _ = await world.ExportRuns.BlockAsync(1, again, ExportRunCheck.Residue, Versions, Token);
+
+        Assert.Equal((new OpenExportRun(run, first), null, new OpenExportRun(again, first)), (next, elsewhere, later));
+        Assert.Null(await world.ExportRuns.NextAsync(1, Token));
+    }
+
+    [DatabaseFact]
+    public async Task ProducedDomainNeverGetsASecondShift()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        _ = await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.Taxonomy), 1, Token);
+        var request = await ApprovedAsync(world);
+        _ = await SealAsync(world, CustodyAuthor.System);
+        _ = await world.ExportRuns.BlockAsync(1, await SendAsync(world, request), ExportRunCheck.Residue, Versions, Token);
+        await LoseTheShiftAsync(world);
+        var drawnAgain = await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.Taxonomy), 1, Token);
+        _ = await world.ExportRuns.ProduceAsync(1, await SendAsync(world, request), Digests, Versions, Token);
+        await LoseTheShiftAsync(world);
+
+        var after = await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.Taxonomy), 1, Token);
+
+        Assert.Equal((DateShiftOutcome.Kept, DateShiftOutcome.Lost, null), (drawnAgain.Outcome, after.Outcome, after.Shift));
+        Assert.Equal(0L, await world.AsSuperuserInDomainAsync(1, "SELECT count(*) FROM content.date_shift"));
     }
 
     [DatabaseFact]
@@ -236,4 +316,8 @@ public sealed class ExportRunsTests
     }
 
     private static async Task<string> KeptAsync(ContentWorld world) => (string)(await world.AsSuperuserInDomainAsync(1, Kept))!;
+
+    /// <summary>Takes the shift of the first domain away, as a restore of another copy would.</summary>
+    private static Task LoseTheShiftAsync(ContentWorld world) =>
+        world.Database.ExecuteAsSuperuserAsync("SET session_replication_role = replica; DELETE FROM content.date_shift; RESET session_replication_role");
 }

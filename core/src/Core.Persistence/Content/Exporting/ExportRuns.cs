@@ -43,23 +43,35 @@ public sealed class ExportRuns
         return AskingAsync(act, requestId, cancellationToken);
     }
 
-    /// <summary>The first of the checks of the chain, of the seal and of the request that stops an open production; none when it may go on. The chain is verified again, and the verdict recorded.</summary>
+    /// <summary>The oldest production of the domain still to be made; none when every one has ended.</summary>
+    /// <param name="domainId">The domain.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public async Task<OpenExportRun?> NextAsync(int domainId, CancellationToken cancellationToken) =>
+        (await ReadAsync(Conductor, domainId, ContentQueries.ReadExportRunToMake, [], row => new OpenExportRun(row.GetInt64(0), row.GetInt64(1)), cancellationToken).ConfigureAwait(false))
+            .SingleOrDefault();
+
+    /// <summary>What keeps an open production from going on: the first of the checks of the chain, of the seal and of the request that stops it, or that it is not open; none when it may go on. Nothing closes here. The chain is verified again, and the verdict recorded.</summary>
     /// <param name="domainId">The domain.</param>
     /// <param name="run">The production.</param>
     /// <param name="selection">The digest of the set as it is now.</param>
     /// <param name="cancellationToken">Cancels the checks.</param>
-    public async Task<ExportRunCheck?> CheckAsync(int domainId, long run, string selection, CancellationToken cancellationToken)
+    public async Task<ExportRunResult?> CheckAsync(int domainId, long run, string selection, CancellationToken cancellationToken)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(selection);
         if (await verifier.VerifyAsync(cancellationToken).ConfigureAwait(false) is not { Passed: true, Blocked: false })
         {
-            return ExportRunCheck.Chain;
+            return StoppedBy(ExportRunCheck.Chain);
         }
 
         var transaction = await ContentTransaction.BeginAsync(dataSource, Conductor, domainId, cancellationToken).ConfigureAwait(false);
         await using (transaction.ConfigureAwait(false))
         {
-            return await StopOfAsync(transaction.AsCustodyScope(), run, selection, cancellationToken).ConfigureAwait(false);
+            return await StopOfAsync(transaction.AsCustodyScope(), run, selection, cancellationToken).ConfigureAwait(false) switch
+            {
+                null => new ExportRunResult(ExportRunOutcome.NotOpen),
+                0 => null,
+                { } stop => StoppedBy((ExportRunCheck)stop)
+            };
         }
     }
 
@@ -73,7 +85,13 @@ public sealed class ExportRuns
     {
         ArgumentNullException.ThrowIfNull(digests);
         ArgumentNullException.ThrowIfNull(versions);
-        return ClosingAsync(domainId, run, scope => StopOfAsync(scope, run, digests.Selection, cancellationToken), digests.Content, versions, cancellationToken);
+        return ClosingAsync(
+            domainId,
+            run,
+            async scope => await StopOfAsync(scope, run, digests.Selection, cancellationToken).ConfigureAwait(false) is not (null or 0) and var stop ? (ExportRunCheck)stop : null,
+            digests.Content,
+            versions,
+            cancellationToken);
     }
 
     /// <summary>Closes the production at the check that stopped it; the one of the chain closes nothing.</summary>
@@ -93,7 +111,12 @@ public sealed class ExportRuns
         return ClosingAsync(domainId, run, _ => Task.FromResult<ExportRunCheck?>(stoppedAt), content: null, versions, cancellationToken);
     }
 
+    private static ExportRunResult StoppedBy(ExportRunCheck check) => new(ExportRunOutcome.Blocked) { StoppedAt = check };
+
     private static ContentActor Conductor => ContentActor.Of(SystemWork.Assignment);
+
+    private Task<List<T>> ReadAsync<T>(ContentActor actor, int domainId, string text, Bound[] values, Func<NpgsqlDataReader, T> row, CancellationToken cancellationToken) =>
+        ExportListing.InDomainAsync(dataSource, actor, domainId, scope => RowsAsync(scope, text, values, row, cancellationToken), cancellationToken);
 
     private async Task<ExportRunAsk> AskingAsync(CampaignAct act, long requestId, CancellationToken cancellationToken)
     {
@@ -104,10 +127,17 @@ public sealed class ExportRuns
             await using (transaction.ConfigureAwait(false))
             {
                 var scope = transaction.AsCustodyScope();
-                var run = await ScalarAsync(scope, (ContentQueries.InsertExportRun, values), cancellationToken).ConfigureAwait(false)
-                    ?? await ScalarAsync(scope, (ContentQueries.ReadLastExportRun, values), cancellationToken).ConfigureAwait(false);
+                object? run;
+                do
+                {
+                    // One that kept this from being sent may close before it is read: then it is sent again.
+                    run = await ScalarAsync(scope, (ContentQueries.InsertExportRun, values), cancellationToken).ConfigureAwait(false)
+                        ?? await ScalarAsync(scope, (ContentQueries.ReadOpenExportRun, values), cancellationToken).ConfigureAwait(false);
+                }
+                while (run is null);
+
                 await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
-                return new ExportRunAsk(ExportRunAskOutcome.Asked, (long)run!);
+                return new ExportRunAsk(ExportRunAskOutcome.Asked, (long)run);
             }
         }
         catch (PostgresException refused) when (refused.SqlState == CustodyStatements.ChainBrokenSqlState)
@@ -187,9 +217,10 @@ public sealed class ExportRuns
         }
     }
 
-    private static async Task<ExportRunCheck?> StopOfAsync(CustodyScope scope, long run, string selection, CancellationToken cancellationToken)
+    // None when the production is not open, and 0 when nothing stops it.
+    private static async Task<int?> StopOfAsync(CustodyScope scope, long run, string selection, CancellationToken cancellationToken)
     {
         Bound[] values = [new("id", NpgsqlDbType.Bigint, run), new("selection", NpgsqlDbType.Text, selection)];
-        return await ScalarAsync(scope, (ContentQueries.ReadExportRunStop, values), cancellationToken).ConfigureAwait(false) is int and not 0 and var stop ? (ExportRunCheck)stop : null;
+        return (int?)await ScalarAsync(scope, (ContentQueries.ReadExportRunStop, values), cancellationToken).ConfigureAwait(false);
     }
 }

@@ -74,7 +74,7 @@ public sealed class ResidueAudit
     {
         var points = released.Count == 0 ? [] : boundaries.CodePoints(text.Text);
         return spans.OrderBy(span => span.Start).Select(span => new ResidueFinding(
-            text.File, text.Record, text.Part, text.Code, span.Start, span.End, span.Kind, span.Kind is ResidueKind.Document or ResidueKind.Contact or ResidueKind.MapName && !IsReleased(span)));
+            text.File, text.Record, text.Part, text.Code, span.Start, span.End, span.Kind, BlockingResidue.Kinds.Contains(span.Kind) && !IsReleased(span)));
 
         bool IsReleased(ResidueSpan span) => released.Count > 0
             && released.Contains(new ReleasedStretch(

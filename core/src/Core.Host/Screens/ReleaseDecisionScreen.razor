@@ -28,16 +28,7 @@ else
     <FactList>
         @if (!IsToDecide)
         {
-            <Fact Term="Situação">
-                @if (IsApproved && !Decision.Holds)
-                {
-                    <StateMark Kind="StateMark.Tone.Waiting">@(Decision.IsChanged ? "Aprovação sem validade" : "Aprovado, mas impedido agora")</StateMark>
-                }
-                else
-                {
-                    <ReleaseStandingMark Request="Request" />
-                }
-            </Fact>
+            <Fact Term="Situação"><ReleaseStandingMark Request="Request" Measured="Decision" /></Fact>
         }
         @if (Parties is { Outcome: ContentReadOutcome.Read } parties)
         {

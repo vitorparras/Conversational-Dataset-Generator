@@ -35,7 +35,7 @@
         }
     }
     <FactList>
-        <Fact Term="Situação"><ReleaseStandingMark Request="Request" /></Fact>
+        <Fact Term="Situação"><ReleaseStandingMark Request="Request" Measured="@(IsOpen || Run?.Content is not null ? null : Decision)" /></Fact>
         <Fact Term="Saem">@CampaignFacts.ItemsOf(Request.Totals.Items)</Fact>
         @if (Run is { Content: { } content, Seal: { } seal })
         {
@@ -110,16 +110,19 @@
 
     private string ReasonOf(ExportRunCheck stop) => stop switch
     {
-        ExportRunCheck.Seal when Note is { IsUnsealed: true } => "o selo não chegou ao destino configurado, e sem ele nada é produzido. Peça à Administração técnica.",
-        ExportRunCheck.Seal when Note?.View is not null => "falta guardar um selo depois da aprovação. Peça à Administração técnica.",
-        ExportRunCheck.Seal when Note is null => $"a produção parou no selo. Peça à Administração técnica que confira o selo. {(IsStanding ? "Depois, quem fez o pedido pode produzir de novo." : "A aprovação não vale agora: veja no pedido o que fazer.")}",
+        ExportRunCheck.Seal when Note is { IsUnsealed: true } => "o selo não chegou ao destino configurado, e sem ele nada é produzido. Peça à Administração técnica." + Next(),
+        ExportRunCheck.Seal when Note?.View is not null => "falta guardar um selo depois da aprovação. Peça à Administração técnica." + Next(),
+        ExportRunCheck.Seal when Note is null => "a produção parou no selo. Peça à Administração técnica que confira o selo." + Next(" Depois, quem fez o pedido pode produzir de novo."),
         ExportRunCheck.Request when AtTheStop.IsChanged => "o conjunto mudou depois da aprovação. Faça outro pedido.",
         ExportRunCheck.Request when Request.Standing != ExportRequestStanding.Approved => "a aprovação não vale mais. Faça outro pedido.",
         ExportRunCheck.Request when Note is null => $"a produção parou ao conferir a aprovação, que {(IsStanding ? "agora vale. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica." : "não vale agora: veja no pedido o que fazer.")}",
-        ExportRunCheck.Residue when Note is { Findings.Count: > 0 } => "há dado pessoal no que sairia. Corrija os itens e faça outro pedido.",
-        ExportRunCheck.Residue when Note is { Unchecked: > 0 } => "há registros que não puderam ser conferidos contra os nomes da própria conversa. Fale com a Administração técnica.",
-        ExportRunCheck.Residue when Note is null => "a busca por dado pessoal parou a produção. Os itens não ficam guardados quando o servidor reinicia: produza de novo para ver quais são.",
-        > ExportRunCheck.Request when AtTheStop.Now?.Selection.Refusals.Count > 0 => "algo impede a saída. Nada foi produzido.",
-        _ => "esta conferência não pôde ser feita ou já não impede. Produza de novo; se repetir, fale com a Administração técnica."
+        ExportRunCheck.Residue when Note is { Findings.Count: > 0 } => "há dado pessoal no que sairia. Corrija os itens e faça outro pedido." + Next(),
+        ExportRunCheck.Residue when Note is { Unchecked: > 0 } => "há registros que não puderam ser conferidos contra os nomes da própria conversa. Fale com a Administração técnica." + Next(),
+        ExportRunCheck.Residue when Note is null => "a busca por dado pessoal parou a produção, e os itens não ficam guardados quando o servidor reinicia." + Next(" Quem fez o pedido pode produzir de novo para ver quais são."),
+        > ExportRunCheck.Request when AtTheStop.Now?.Selection.Refusals.Count > 0 => "algo impede a saída. Nada foi produzido." + Next(),
+        _ => "esta conferência não pôde ser feita ou já não impede." + Next(" Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")
     };
+
+    // Producing again is only told while the approval holds: without it there is no button, and the database refuses.
+    private string Next(string whileItHolds = "") => IsStanding ? whileItHolds : " A aprovação não vale agora: veja no pedido o que fazer.";
 }

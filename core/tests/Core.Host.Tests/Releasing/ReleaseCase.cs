@@ -109,6 +109,7 @@ internal static class ReleaseCase
         ["parou-selo"] = Producing(StoppedAt(ExportRunCheck.Seal), new ReleaseProgressNote(ExportRunCheck.Seal) { IsUnsealed = true }),
         ["parou-selo-reinicio"] = Producing(StoppedAt(ExportRunCheck.Seal)),
         ["parou-aprovacao-reinicio"] = Producing(StoppedAt(ExportRunCheck.Request), now: View(Unmended)),
+        ["parou-dado-pessoal-reinicio"] = Producing(StoppedAt(ExportRunCheck.Residue), now: View(Unmended)),
         ["parou-mudou"] = Producing(StoppedAt(ExportRunCheck.Request), new ReleaseProgressNote(ExportRunCheck.Request) { View = View(Emptied) }, View(Emptied)),
         ["parou-recorte"] = Producing(StoppedAt(ExportRunCheck.Reports), new ReleaseProgressNote(ExportRunCheck.Reports) { View = View(Standing with { OpenReports = 2, Shift = ShiftStanding.NotDrawn }) }),
         ["parou-dado-pessoal"] = Producing(

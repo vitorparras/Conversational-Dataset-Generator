@@ -214,6 +214,7 @@ public sealed class ExportScreenTests(BrowserFixture browser, ExportHostFixture 
     [InlineData("aprovado-nao-medido", "fale com a Administração técnica")]
     [InlineData("parou-selo-reinicio", "Peça à Administração técnica que confira o selo.")]
     [InlineData("parou-aprovacao-reinicio", "veja no pedido o que fazer")]
+    [InlineData("parou-dado-pessoal-reinicio", "veja no pedido o que fazer")]
     public async Task WhatToDoAboutAnApprovalThatIsStoppedIsAnnouncedOnce(string slug, string told)
     {
         await using var tab = await ScreenSession.SignedInAsync(browser, fixture.Host, fixture.Host.Curator);

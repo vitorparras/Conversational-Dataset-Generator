@@ -191,6 +191,7 @@ public sealed class AddressTracesTests
     [InlineData("zqx@exemplo.zqx&zqx.invalid", "[contato]&zqx.invalid")]
     [InlineData("zqx@exemplo.zqx..zqx.invalid", "[contato]..zqx.invalid")]
     [InlineData("zqx@exemplo.zqx.c0m", "[contato].c0m")]
+    [InlineData("zqx@exemplo.zqx.c", "[contato].c")]
     [InlineData("zqx@zqw@exemplo.invalid", "zqx@[contato]")]
     [InlineData("@zqw'zqx@exemplo.invalid", "@zqw'[contato]")]
     [InlineData("\"zqx\"@[192.168.100.200]", "\"zqx\"@[[documento]]")]

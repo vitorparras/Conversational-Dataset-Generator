@@ -66,12 +66,14 @@ elemento, e por isso a soma continua sendo a da área; se isso mudar na versão 
 
 ## O corte dentro do membro longo
 
-O membro que leva mais de 300 s não deixa folga na parte e se corta por dentro
-(`tools/ci/mutation/mutation_inside.py`). Na tabela, a entrada dele traz os segundos do resto e os
-de cada pedaço, e o corte dá tantos pedaços quantos a entrada tem, de tamanho parecido em tokens.
+O membro que leva mais de 300 s não deixa folga na parte e se corta por dentro; em
+`Core.Persistence.Content`, o que leva mais de 200 s
+([0111](../decisoes/0111-partes-da-mutacao-de-content.md)). Quem corta é
+`tools/ci/mutation/mutation_inside.py`. Na tabela, a entrada do membro traz os segundos do resto e
+os de cada pedaço, e o corte dá tantos pedaços quantos a entrada tem, de tamanho parecido em tokens.
 O número de pedaços é o menor que deixa cada um com 200 s ou menos ou, se nenhum até 12 deixa, o que
-torna o mais pesado mais leve. O teste da tabela reprova o membro acima de 300 s sem pedaços e o
-cortado abaixo disso. Só se corta o membro que está na tabela.
+torna o mais pesado mais leve. O teste da tabela reprova o membro acima do limite da sua área sem
+pedaços e o cortado abaixo dele. Só se corta o membro que está na tabela.
 
 O corte pode cair em qualquer ponto entre dois tokens, porque o nó que o atravessa não se perde. A
 parte do membro recebe a faixa dele inteira e, como excluídos, os pedaços que estão em outras

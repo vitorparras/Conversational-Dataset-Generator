@@ -2,8 +2,9 @@
 
 > Decisão vigente. 2026-12-23. Exceção à régua congelada da [0065](0065-portao-rapido-e-regua-noturna.md).
 > Substituída pela [0107](0107-partes-da-mutacao-de-core-ingestion.md) quanto às partes e ao corte de
-> `Core.Ingestion`, e pela [0108](0108-partes-da-mutacao-da-exportacao.md) quanto aos de
-> `Core.Persistence.Content.Exporting`.
+> `Core.Ingestion`, pela [0108](0108-partes-da-mutacao-da-exportacao.md) quanto aos de
+> `Core.Persistence.Content.Exporting` e pela [0111](0111-partes-da-mutacao-de-content.md) quanto aos
+> de `Core.Persistence.Content`.
 
 ## Contexto
 

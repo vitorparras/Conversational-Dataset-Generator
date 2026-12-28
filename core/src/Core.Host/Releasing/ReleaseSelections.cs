@@ -1,5 +1,6 @@
 using Core.Export;
 using Core.Export.Writing;
+using Core.Ingestion.Sanitizing;
 using Core.Persistence.Content.Exporting;
 using Npgsql;
 
@@ -11,16 +12,25 @@ internal sealed class ReleaseSelections
     private readonly NpgsqlDataSource source;
     private readonly DomainShifts shifts;
     private readonly ReleaseTerms terms;
+    private readonly SanitizationSteps steps;
 
     /// <summary>Keeps what the selection is made with.</summary>
     /// <param name="source">The source with the credential of the application.</param>
     /// <param name="shifts">How the shift of the dates of a domain stands.</param>
     /// <param name="terms">What the installation declares.</param>
-    internal ReleaseSelections(NpgsqlDataSource source, DomainShifts shifts, ReleaseTerms terms)
+    /// <param name="steps">The steps of the sanitization, each of which needs a case in the synthetic set.</param>
+    /// <exception cref="ArgumentException">There is no step, which would leave nothing to hold the synthetic set against.</exception>
+    internal ReleaseSelections(NpgsqlDataSource source, DomainShifts shifts, ReleaseTerms terms, SanitizationSteps steps)
     {
+        if (steps.Order.Count == 0)
+        {
+            throw new ArgumentException("There is no step of the sanitization.", nameof(steps));
+        }
+
         this.source = source;
         this.shifts = shifts;
         this.terms = terms;
+        this.steps = steps;
     }
 
     /// <summary>Whether the installation knows the condition.</summary>
@@ -62,7 +72,7 @@ internal sealed class ReleaseSelections
     internal DatasetCut CutOf(string domain, ExportRequest request, string sealWords) => new()
     {
         CoreVersion = terms.CoreVersion,
-        SanitizationVersion = CompositionRoot.StepsOf().Version,
+        SanitizationVersion = steps.Version,
         Request = request,
         Conditions = terms.Conditions,
         Floors = terms.Floors(domain),
@@ -75,5 +85,5 @@ internal sealed class ReleaseSelections
             : new ReleaseGathering();
 
     private ExportSelection SelectionOf(ExportFacts facts, ShiftStanding shift, ExportRequest request) => ExportRule.Of(
-        ReleaseStanding.Of(facts, shift, CompositionRoot.StepsOf().Order.Select(step => step.Name)), request, terms.Conditions, terms.Floors(facts.Domain));
+        ReleaseStanding.Of(facts, shift, steps.Order.Select(step => step.Name)), request, terms.Conditions, terms.Floors(facts.Domain));
 }

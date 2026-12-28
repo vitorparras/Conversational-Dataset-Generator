@@ -127,6 +127,22 @@ public sealed class DatasetMeasuresTests
     }
 
     [Fact]
+    public void SecondPassOfAFirstReadingThatWasNotIndependentIsNotCompared()
+    {
+        DatasetReading[] readings =
+        [
+            Reading("ZQM1", A, "zqx-a"), Reading("ZQM2", B, "zqx-a"), Reading("ZQM2", A, "zqx-b") with { IsIndependent = false },
+            Again("ZQM1", A, "zqx-a"), Again("ZQM2", A, "zqx-a"),
+        ];
+        var content = MeasuredCase.Of(readings, [], []) with { Resolutions = [] };
+
+        var own = Measure(content, "consigo_total", "sem_repetidas", A);
+
+        Assert.Equal((1m, 1), ((decimal)own["valor"]!, (int)own["denominador"]!));
+        Assert.Equal("""{"conteudo_repetido":0,"sem_a_primeira_leitura":1,"sem_decisao":0,"principal_escolhido_contra_empate":0}""", own["fora"]!.ToJsonString());
+    }
+
+    [Fact]
     public void PersonWhoOnlyReadARepeatedItemAgainIsStillSaid()
     {
         var content = MeasuredCase.Of([Reading("ZQM1", A, "zqx-a"), Reading("ZQM2", B, "zqx-a"), Again("ZQM1", A, "zqx-a")], new() { ["ZQM1"] = 1 }, []) with { Resolutions = [] };

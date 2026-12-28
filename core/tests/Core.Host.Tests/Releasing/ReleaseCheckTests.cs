@@ -89,6 +89,7 @@ public sealed class ReleaseCheckTests
         Assert.Equal("PostgresException 42P01", ReleaseCheckService.TypeOf(new PostgresException("zqx", "ERROR", "ERROR", "42P01")));
         Assert.Equal("NpgsqlException", ReleaseCheckService.TypeOf(new NpgsqlException("zqx")));
         Assert.Equal("InvalidOperationException", ReleaseCheckService.TypeOf(new InvalidOperationException("zqx")));
+        Assert.Equal("FormatException 42P01", ReleaseCheckService.TypeOf(new FormatException("zqx", new PostgresException("zqx", "ERROR", "ERROR", "42P01"))));
     }
 
     [Fact]

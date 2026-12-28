@@ -30,10 +30,22 @@ internal static class SeededExportRuns
         return request;
     }
 
-    /// <summary>Makes the approval of every request run out now.</summary>
+    /// <summary>Makes the approval of every request run out, now or after the seconds given.</summary>
     /// <param name="world">The world.</param>
-    public static Task ExpireAsync(ContentWorld world) =>
-        world.AsSuperuserInDomainAsync(1, "ALTER TABLE content.export_decision DISABLE TRIGGER USER; UPDATE content.export_decision SET valid_until = clock_timestamp()");
+    /// <param name="seconds">How long it still holds.</param>
+    public static Task ExpireAsync(ContentWorld world, int seconds = 0) =>
+        world.AsSuperuserInDomainAsync(
+            1,
+            "ALTER TABLE content.export_decision DISABLE TRIGGER USER; "
+            + $"UPDATE content.export_decision SET valid_until = clock_timestamp() + make_interval(secs => {seconds}) WHERE outcome = 'approved'");
+
+    /// <summary>Makes every change of a production wait, before the guards of the table, until the approvals have run out.</summary>
+    /// <param name="world">The world.</param>
+    public static Task CloseOnlyAfterTheApprovalAsync(ContentWorld world) =>
+        world.Database.ExecuteAsSuperuserAsync(
+            "CREATE FUNCTION public.a_zqx_waits() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+            + "BEGIN PERFORM pg_sleep_until(max(valid_until) + interval '1 millisecond') FROM content.export_decision; RETURN NEW; END $f$; "
+            + "CREATE TRIGGER a_zqx_waits BEFORE UPDATE ON content.export_run FOR EACH ROW EXECUTE FUNCTION public.a_zqx_waits()");
 
     /// <summary>Seals the chain as it stands and records that the seal left the control of the database, and answers the last event it counts.</summary>
     /// <param name="world">The world.</param>

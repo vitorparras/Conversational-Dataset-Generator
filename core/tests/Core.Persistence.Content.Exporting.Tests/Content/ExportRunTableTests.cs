@@ -23,6 +23,12 @@ public sealed class ExportRunTableTests
         Close + "; INSERT INTO public.custody_event (actor_system, item_kind, item_id, step, reason, reference) "
         + "SELECT true, 'export_request', @about, @step, 'administrative_act', replace(public.export_run_reference(r), @told, @said) FROM content.export_run r";
 
+    // What the closing would say, recorded before it.
+    private const string EventAlone =
+        "INSERT INTO public.custody_event (actor_system, item_kind, item_id, step, reason, reference) "
+        + "SELECT true, 'export_request', @about, @step, 'administrative_act', public.export_run_reference(jsonb_populate_record(r, jsonb_build_object('state', @state, "
+        + "'content_digest', @content, 'core_version', @core, 'sanitization_version', @sanitization, 'seal_sequence', public.export_accepted_seal(@about)))) FROM content.export_run r";
+
     private static readonly ContentActor Conductor = ContentActor.Of(SystemWork.Assignment);
 
     [DatabaseFact]
@@ -144,6 +150,20 @@ public sealed class ExportRunTableTests
             var refused = await RefusedAsync(world, Conductor, statement, written);
             Assert.Equal((CustodyStatements.WithoutEventSqlState, Table), (refused.SqlState, TableOf(refused)));
         }
+    }
+
+    [DatabaseFact]
+    public async Task EventRecordedBeforeTheClosingDoesNotCloseTheProduction()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var row = await SealedAsync(world);
+        _ = await WriteAsync(world, Conductor, EventAlone, row);
+
+        var refused = await RefusedAsync(world, Conductor, Close, row);
+        _ = await WriteAsync(world, Conductor, WithEvent, row);
+
+        Assert.Equal((CustodyStatements.WithoutEventSqlState, Table), (refused.SqlState, TableOf(refused)));
+        Assert.Equal("2/1", await world.ScalarAsync("SELECT count(*) || '/' || count(DISTINCT reference) FROM public.custody_event WHERE step = 'export_produced'"));
     }
 
     [DatabaseFact]

@@ -27,8 +27,9 @@ public sealed class ExportRunStepTests
         + "(2, false, 'export_request', 9, 'export_approved', 'administrative_act', 'campanha=5;itens=1;fora=0;conjunto=' || repeat('a', 64) || ';pediu=1;ate=20270103T120000Z'); "
         + "INSERT INTO public.custody_event (actor_system, item_kind, item_id, step, reason) VALUES (true, 'custody_chain', 2, 'seal_recorded', 'administrative_act')";
 
+    // The migration verifies the chain and records the verdict after the three events of before.
     private const string Everything =
-        "SELECT (SELECT string_agg(to_jsonb(e)::text, E'\\n' ORDER BY sequence) FROM public.custody_event e) || (SELECT string_agg(to_jsonb(r)::text, E'\\n') FROM content.export_request r) "
+        "SELECT (SELECT string_agg(to_jsonb(e)::text, E'\\n' ORDER BY sequence) FROM public.custody_event e WHERE sequence <= 3) || (SELECT string_agg(to_jsonb(r)::text, E'\\n') FROM content.export_request r) "
         + "|| (SELECT string_agg(to_jsonb(d)::text, E'\\n') FROM content.export_decision d)";
 
     private static MigrationStep Adding => EmbeddedMigrations.Load().Single(step => step.Name == Step);

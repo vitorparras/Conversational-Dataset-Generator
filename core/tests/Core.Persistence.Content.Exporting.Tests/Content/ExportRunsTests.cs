@@ -172,6 +172,21 @@ public sealed class ExportRunsTests
     }
 
     [DatabaseFact]
+    public async Task ApprovalThatRunsOutBetweenTheCheckAndTheClosingBlocksIt()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var request = await ApprovedAsync(world);
+        _ = await SealAsync(world, CustodyAuthor.System);
+        var run = await SendAsync(world, request);
+        await CloseOnlyAfterTheApprovalAsync(world);
+        await ExpireAsync(world, seconds: 3);
+
+        var produced = await world.ExportRuns.ProduceAsync(1, run, Digests, Versions, Token);
+
+        Assert.Equal((new ExportRunResult(ExportRunOutcome.Blocked) { StoppedAt = ExportRunCheck.Request }, "blocked:3|1"), (produced, await KeptAsync(world)));
+    }
+
+    [DatabaseFact]
     public async Task TwoRunsAreTwoEvents()
     {
         await using var world = await ContentWorld.CreateAsync();

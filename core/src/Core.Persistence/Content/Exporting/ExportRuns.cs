@@ -2,6 +2,7 @@ using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Core.Persistence.Custody.Verification;
+using Core.Persistence.Domains;
 using Npgsql;
 using NpgsqlTypes;
 using static Core.Persistence.Content.Rerun.RerunRows;
@@ -121,6 +122,25 @@ public sealed class ExportRuns
         {
             return new ExportRunAsk(ExportRunAskOutcome.NotApproved);
         }
+        catch (PostgresException refused) when (refused.SqlState == PostgresErrorCodes.InsufficientPrivilege)
+        {
+            // With no grant left the row policy refuses first, by the code a missing privilege also has: only the function, read again, tells them apart.
+            if (await StillCuratesAsync(act, cancellationToken).ConfigureAwait(false))
+            {
+                throw;
+            }
+
+            return new ExportRunAsk(ExportRunAskOutcome.NotOfThisPerson);
+        }
+    }
+
+    private async Task<bool> StillCuratesAsync(CampaignAct act, CancellationToken cancellationToken)
+    {
+        var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            return await DomainFunction.IsCurationAsync(transaction.AsCustodyScope(), act.PersonId, act.DomainId, cancellationToken).ConfigureAwait(false);
+        }
     }
 
     private Task<ExportRunResult> ClosingAsync(
@@ -159,6 +179,11 @@ public sealed class ExportRuns
         catch (PostgresException refused) when (refused.SqlState == CustodyStatements.ChainBrokenSqlState)
         {
             return new ExportRunResult(ExportRunOutcome.NotRecorded) { Refusal = CustodyRefusals.ChainBroken() };
+        }
+        catch (PostgresException refused) when (refused.ConstraintName == "export_run_approved")
+        {
+            // The approval ran out between the check and the closing: run again, and the check stops it.
+            return new ExportRunResult(ExportRunOutcome.NotRecorded) { Refusal = CustodyRefusals.Conflict() };
         }
     }
 

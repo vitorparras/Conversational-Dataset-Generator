@@ -179,6 +179,9 @@ com o limiar, na [0060](../decisoes/0060-correferencia-na-resposta-da-fronteira.
 | O arquivo devolve a data verdadeira, a origem, a ordem de entrada ou quem anotou | Só saem os instantes das mensagens, deslocados; o item sai pelo código sorteado, na ordem dele, e a pessoa pelo código da campanha | `OnlyMessagesCarryAMoment`; `ArchiveCarriesNoMoment`; `NothingTellsTheOrigin`; `OrderOfTheFileIsNotTheOrderOfEntry`; `NoPersonIsNamed` |
 | O domínio exporta sem deslocamento guardado, ou outro é sorteado sobre o que não abre, e duas entregas mostram a diferença | Só a partida sorteia, uma vez por domínio, e nunca sobre o que não abre; a exportação só lê, e recusa dizendo se falta sortear, se não abre ou se a chave não foi lida | `MissingShiftRefusesInsteadOfDrawing`; `ReadingNeverDrawsAndTellsNoneFromKeptAndFromLost`; `ShiftThatDoesNotOpenIsToldLostAndNothingIsDrawnOverIt`; `TwoStartsAtOnceKeepOneShift` |
 | O sistema sorteia o deslocamento e nada registra, ou o registro mostra o valor | O sorteio que grava deixa um evento do sistema na cadeia, na mesma transação, com o domínio e sem o valor; sem o evento, a linha não fica | `DrawLeavesOneEventWithNothingOfTheShiftAndTheNextStartLeavesNoOther`; `ShiftWhoseEventTheChainRefusesIsNotKept`; `BrokenChainKeepsNeitherTheShiftNorItsEvent` |
+| Produz quem não pediu, sem aprovação que valha, ou a produção de um domínio aparece em outro | O banco só aceita a produção de quem fez o pedido, com a aprovação no prazo, e a política de linha a prende ao domínio | `OnlyWhoAskedSendsTheExportToBeProduced`; `DatabaseTakesTheProductionOnlyWhileTheApprovalHolds`; `ProductionOfADomainNeverShowsInAnother` |
+| Produz com um selo anterior à aprovação, ou com um que nunca saiu do alcance do banco | O selo vale pela sequência dos eventos que conta, e só o enviado pelo sistema ou confirmado por uma pessoa; o da cópia e o sem marca não valem | `SealIsComparedByTheSequenceOfTheApprovalAndNeverByTheMoment`; `SealOfTheCopyIsNotAcceptedUntilItIsSent`; `RequestDecisionAndSealOfBeforeStayAsTheyWereAndTheSealIsNotAccepted` |
+| A produção termina e a cadeia não diz, ou alguém a reescreve depois | O fim só fica com o evento dele na mesma transação, só o sistema o grava, uma vez, e a linha não muda nem se apaga | `ProductionClosedWithoutItsEventOrWithAnotherIsRefused`; `EventRecordedBeforeTheClosingDoesNotCloseTheProduction`; `PersonDoesNotCloseAProduction`; `ProductionThatClosedNeverChangesAndNoneGoes` |
 | O arquivo muda depois de entregue sem que se note | O resumo do conjunto muda com um caractere de qualquer arquivo do conteúdo, e o manifesto diz o que ele não cobre | `OneCharacterChangesTheDigest`; `ManifestSaysWhatTheDigestCovers` |
 
 ## O que este modelo não cobre
@@ -196,6 +199,10 @@ com o limiar, na [0060](../decisoes/0060-correferencia-na-resposta-da-fronteira.
   unidade é da fase de exportação.
 - **Ator declarado pela aplicação.** O banco confere a concessão da pessoa que a aplicação declara
   como ator da transação; quem é a pessoa, prova a sessão na aplicação, não o banco.
+- **Selo marcado como enviado.** O banco guarda a marca, mas não confere o envio: quem tem a
+  credencial da aplicação grava, em nome do sistema, um selo que não saiu, e a produção o aceita. No
+  programa, só `SealSendingService` grava a marca, depois da entrega, e a pessoa é recusada
+  (`OnlyTheSystemMarksASealAsSent`).
 - **Separação da custódia.** A declaração dos guardiões torna visível que a chave e a credencial
   do banco estão com pessoas diferentes, mas não a impõe: quem tem a chave decifra fora da
   aplicação.

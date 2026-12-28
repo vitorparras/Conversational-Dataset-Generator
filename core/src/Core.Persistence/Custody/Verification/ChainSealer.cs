@@ -12,7 +12,9 @@ public sealed class ChainSealer
 {
     private const string ReadTip = "SELECT sequence, digest FROM public.custody_event ORDER BY sequence DESC LIMIT 1";
     private const string ReadDigestAt = "SELECT digest FROM public.custody_event WHERE sequence = @sequence";
-    private const string ReadRecordOf = "SELECT min(sequence) FROM public.custody_event WHERE step = 'seal_recorded' AND item_id = @sequence";
+    // A record of the same seal made before it left, as the copy of the data makes, is not the record that it did.
+    private const string ReadRecordOf =
+        "SELECT min(sequence) FROM public.custody_event WHERE step = 'seal_recorded' AND item_id = @sequence AND (actor_person_id IS NOT NULL OR reference = 'sent')";
 
     private static readonly RetryPlan Retries = RetryPlan.OfTheChain();
     private readonly NpgsqlDataSource dataSource;
@@ -44,7 +46,7 @@ public sealed class ChainSealer
     /// <summary>
     /// Records a seal that was made before, and sent out: the event points at that seal, whatever the chain grew by since, and only if the digest of the event sealed is the one the seal carries.
     /// A seal the chain does not have, or of another origin, is refused in the answer, as <see cref="CustodyOutcome.SealNotOfTheChain" />, and nothing is written; a seal already recorded
-    /// answers with that record, and nothing is written again (#1049).
+    /// as taken out answers with that record, and nothing is written again (#1049).
     /// </summary>
     /// <param name="seal">The seal that was made and sent.</param>
     /// <param name="author">The system, or the active person who confirmed the record.</param>
@@ -97,7 +99,7 @@ public sealed class ChainSealer
                     {
                         _ = command.Parameters.AddWithValue("sequence", NpgsqlDbType.Bigint, seal.Events);
                         earlier = await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
-                        return earlier is long ? null : CustodyEvent.SealRecorded(author, seal.Events);
+                        return earlier is long ? null : CustodyEvent.SealTakenOut(author, seal.Events);
                     }
                 },
                 cancellationToken),

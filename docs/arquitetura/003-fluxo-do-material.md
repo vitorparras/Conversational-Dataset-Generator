@@ -1,13 +1,13 @@
 # 003 — O fluxo do material
 
-> Descrição. 2026-12-26.
+> Descrição. 2026-12-27.
 > Estado no código: a ingestão, a sanitização e a pseudonimização estão em
 > `core/src/Core.Ingestion/` e a reversão, em `core/src/Core.Persistence/Content/Reversal/`;
 > a anotação está em `core/src/Core.Annotation/` e `core/src/Core.Host/Marking/`, e a
 > validação, em `core/src/Core.Agreement/` e `core/src/Core.Persistence/Content/Measuring/`. Da
 > [exportação](../roadmap/009-exportacao.md) existem só a seleção do que sairia, a escrita dos arquivos
-> e a regra da auditoria de resíduo, em `core/src/Core.Export/`, e a guarda do pedido e da decisão
-> sobre ele, em `core/src/Core.Persistence/Content/Exporting/`.
+> e a regra da auditoria de resíduo, em `core/src/Core.Export/`, e a guarda do pedido, da decisão
+> sobre ele e da produção, em `core/src/Core.Persistence/Content/Exporting/`.
 
 Do arquivo bruto ao dataset exportado há oito etapas. Cada uma tem um antes e um depois
 verificáveis, e nenhuma delas descarta o que a anterior produziu.

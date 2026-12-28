@@ -1,0 +1,195 @@
+using Core.Persistence.Content.Campaigning;
+using Core.Persistence.Custody;
+using Core.Persistence.Custody.Chain;
+using Core.Persistence.Custody.Verification;
+using Core.Persistence.Domains;
+using Npgsql;
+using NpgsqlTypes;
+using static Core.Persistence.Content.Rerun.RerunRows;
+
+namespace Core.Persistence.Content.Exporting;
+
+/// <summary>
+/// The productions of the exports: who asked for an export sends it to be produced while its approval holds, and the system closes the production once, ready or stopped at a check,
+/// with the event in the same transaction. While the chain is broken a production neither starts nor closes.
+/// </summary>
+public sealed class ExportRuns
+{
+    private readonly NpgsqlDataSource dataSource;
+    private readonly CustodyVerifier verifier;
+    private readonly RetryPlan plan;
+
+    /// <summary>The productions over the database.</summary>
+    /// <param name="dataSource">The source of the connections, with the application's credential.</param>
+    /// <param name="verifier">What verifies the chain before a production.</param>
+    /// <param name="time">The clock on which a write that conflicted pauses before it runs again.</param>
+    public ExportRuns(NpgsqlDataSource dataSource, CustodyVerifier verifier, TimeProvider time)
+    {
+        ArgumentNullException.ThrowIfNull(dataSource);
+        ArgumentNullException.ThrowIfNull(verifier);
+        ArgumentNullException.ThrowIfNull(time);
+        this.dataSource = dataSource;
+        this.verifier = verifier;
+        plan = RetryPlan.OfTheChain(time);
+    }
+
+    /// <summary>Sends the export to be produced, or answers the production of the same request that is still open, or says why not.</summary>
+    /// <param name="act">Who sends it, and in which domain.</param>
+    /// <param name="requestId">The request.</param>
+    /// <param name="cancellationToken">Cancels the writing.</param>
+    public Task<ExportRunAsk> AskAsync(CampaignAct act, long requestId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(act);
+        return AskingAsync(act, requestId, cancellationToken);
+    }
+
+    /// <summary>The first of the checks of the chain, of the seal and of the request that stops an open production; none when it may go on. The chain is verified again, and the verdict recorded.</summary>
+    /// <param name="domainId">The domain.</param>
+    /// <param name="run">The production.</param>
+    /// <param name="selection">The digest of the set as it is now.</param>
+    /// <param name="cancellationToken">Cancels the checks.</param>
+    public async Task<ExportRunCheck?> CheckAsync(int domainId, long run, string selection, CancellationToken cancellationToken)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(selection);
+        if (await verifier.VerifyAsync(cancellationToken).ConfigureAwait(false) is not { Passed: true, Blocked: false })
+        {
+            return ExportRunCheck.Chain;
+        }
+
+        var transaction = await ContentTransaction.BeginAsync(dataSource, Conductor, domainId, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            return await StopOfAsync(transaction.AsCustodyScope(), run, selection, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    /// <summary>Closes the production with its content ready, or stopped if the seal or the request no longer holds for the set as it closes.</summary>
+    /// <param name="domainId">The domain.</param>
+    /// <param name="run">The production.</param>
+    /// <param name="digests">What was made.</param>
+    /// <param name="versions">What made it.</param>
+    /// <param name="cancellationToken">Cancels the writing.</param>
+    public Task<ExportRunResult> ProduceAsync(int domainId, long run, ExportRunDigests digests, ExportRunVersions versions, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(digests);
+        ArgumentNullException.ThrowIfNull(versions);
+        return ClosingAsync(domainId, run, scope => StopOfAsync(scope, run, digests.Selection, cancellationToken), digests.Content, versions, cancellationToken);
+    }
+
+    /// <summary>Closes the production at the check that stopped it; the one of the chain closes nothing.</summary>
+    /// <param name="domainId">The domain.</param>
+    /// <param name="run">The production.</param>
+    /// <param name="stoppedAt">The check.</param>
+    /// <param name="versions">What was making it.</param>
+    /// <param name="cancellationToken">Cancels the writing.</param>
+    public Task<ExportRunResult> BlockAsync(int domainId, long run, ExportRunCheck stoppedAt, ExportRunVersions versions, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(versions);
+        if (stoppedAt <= ExportRunCheck.Chain)
+        {
+            throw new ArgumentOutOfRangeException(nameof(stoppedAt), stoppedAt, "The check is not one that closes a production.");
+        }
+
+        return ClosingAsync(domainId, run, _ => Task.FromResult<ExportRunCheck?>(stoppedAt), content: null, versions, cancellationToken);
+    }
+
+    private static ContentActor Conductor => ContentActor.Of(SystemWork.Assignment);
+
+    private async Task<ExportRunAsk> AskingAsync(CampaignAct act, long requestId, CancellationToken cancellationToken)
+    {
+        Bound[] values = [new("domain", NpgsqlDbType.Integer, act.DomainId), new("request", NpgsqlDbType.Bigint, requestId), new("person", NpgsqlDbType.Bigint, act.PersonId)];
+        try
+        {
+            var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
+            await using (transaction.ConfigureAwait(false))
+            {
+                var scope = transaction.AsCustodyScope();
+                var run = await ScalarAsync(scope, (ContentQueries.InsertExportRun, values), cancellationToken).ConfigureAwait(false)
+                    ?? await ScalarAsync(scope, (ContentQueries.ReadLastExportRun, values), cancellationToken).ConfigureAwait(false);
+                await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
+                return new ExportRunAsk(ExportRunAskOutcome.Asked, (long)run!);
+            }
+        }
+        catch (PostgresException refused) when (refused.SqlState == CustodyStatements.ChainBrokenSqlState)
+        {
+            return new ExportRunAsk(ExportRunAskOutcome.ChainBroken);
+        }
+        catch (PostgresException refused) when (refused.ConstraintName == "export_run_by_who_asked")
+        {
+            return new ExportRunAsk(ExportRunAskOutcome.NotOfThisPerson);
+        }
+        catch (PostgresException refused) when (refused.ConstraintName == "export_run_approved")
+        {
+            return new ExportRunAsk(ExportRunAskOutcome.NotApproved);
+        }
+        catch (PostgresException refused) when (refused.SqlState == PostgresErrorCodes.InsufficientPrivilege)
+        {
+            // With no grant left the row policy refuses first, by the code a missing privilege also has: only the function, read again, tells them apart.
+            if (await StillCuratesAsync(act, cancellationToken).ConfigureAwait(false))
+            {
+                throw;
+            }
+
+            return new ExportRunAsk(ExportRunAskOutcome.NotOfThisPerson);
+        }
+    }
+
+    private async Task<bool> StillCuratesAsync(CampaignAct act, CancellationToken cancellationToken)
+    {
+        var transaction = await ContentTransaction.BeginAsync(dataSource, ContentActor.Person(act.PersonId), act.DomainId, cancellationToken).ConfigureAwait(false);
+        await using (transaction.ConfigureAwait(false))
+        {
+            return await DomainFunction.IsCurationAsync(transaction.AsCustodyScope(), act.PersonId, act.DomainId, cancellationToken).ConfigureAwait(false);
+        }
+    }
+
+    private Task<ExportRunResult> ClosingAsync(
+        int domainId, long run, Func<CustodyScope, Task<ExportRunCheck?>> stopOf, string? content, ExportRunVersions versions, CancellationToken cancellationToken) =>
+        ConflictRetry.RunAsync(() => OnceAsync(domainId, run, stopOf, content, versions, cancellationToken), result => result.Refusal?.Outcome == CustodyOutcome.Conflict, plan, cancellationToken);
+
+    private async Task<ExportRunResult> OnceAsync(
+        int domainId, long run, Func<CustodyScope, Task<ExportRunCheck?>> stopOf, string? content, ExportRunVersions versions, CancellationToken cancellationToken)
+    {
+        ExportRunCheck? stopped = null;
+        try
+        {
+            var recorded = await CustodyTransaction.AppendAfterAsync(
+                dataSource,
+                async scope =>
+                {
+                    await ContentTransaction.DeclareInScopeAsync(scope, Conductor, domainId, cancellationToken).ConfigureAwait(false);
+                    stopped = await stopOf(scope).ConfigureAwait(false);
+                    Bound[] values =
+                    [
+                        new("id", NpgsqlDbType.Bigint, run), new("stopped", NpgsqlDbType.Integer, (int?)stopped), new("content", NpgsqlDbType.Text, content),
+                        new("core", NpgsqlDbType.Text, versions.Core), new("sanitization", NpgsqlDbType.Text, versions.Sanitization)
+                    ];
+                    var closed = await RowsAsync(
+                        scope, ContentQueries.CloseExportRun, values, row => CustodyEvent.ExportRunEnded(row.GetInt64(0), stopped is null, row.GetString(1)), cancellationToken).ConfigureAwait(false);
+                    return closed.SingleOrDefault();
+                },
+                cancellationToken).ConfigureAwait(false);
+            return recorded switch
+            {
+                null => new ExportRunResult(ExportRunOutcome.NotOpen),
+                { Outcome: CustodyOutcome.Appended } => new ExportRunResult(stopped is null ? ExportRunOutcome.Ready : ExportRunOutcome.Blocked) { StoppedAt = stopped },
+                _ => new ExportRunResult(ExportRunOutcome.NotRecorded) { Refusal = recorded },
+            };
+        }
+        catch (PostgresException refused) when (refused.SqlState == CustodyStatements.ChainBrokenSqlState)
+        {
+            return new ExportRunResult(ExportRunOutcome.NotRecorded) { Refusal = CustodyRefusals.ChainBroken() };
+        }
+        catch (PostgresException refused) when (refused.ConstraintName == "export_run_approved")
+        {
+            // The approval ran out between the check and the closing: run again, and the check stops it.
+            return new ExportRunResult(ExportRunOutcome.NotRecorded) { Refusal = CustodyRefusals.Conflict() };
+        }
+    }
+
+    private static async Task<ExportRunCheck?> StopOfAsync(CustodyScope scope, long run, string selection, CancellationToken cancellationToken)
+    {
+        Bound[] values = [new("id", NpgsqlDbType.Bigint, run), new("selection", NpgsqlDbType.Text, selection)];
+        return await ScalarAsync(scope, (ContentQueries.ReadExportRunStop, values), cancellationToken).ConfigureAwait(false) is int and not 0 and var stop ? (ExportRunCheck)stop : null;
+    }
+}

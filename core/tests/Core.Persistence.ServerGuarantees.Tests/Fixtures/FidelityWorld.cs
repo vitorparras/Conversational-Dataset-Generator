@@ -7,6 +7,7 @@ using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Custody.Chain;
+using Core.Persistence.Custody.Verification;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Migrations;
 using Core.Persistence.People;
@@ -71,6 +72,9 @@ internal sealed class FidelityWorld : IAsyncDisposable
 
     /// <summary>The decisions on the requests to export.</summary>
     public ExportDecisions ExportDecisions => new(DataSource, TimeProvider.System);
+
+    /// <summary>The productions of the exports, over the chain of the world.</summary>
+    public ExportRuns ExportRuns => new(DataSource, new CustodyVerifier(DataSource, TimeProvider.System), TimeProvider.System);
 
     /// <param name="seeded">Whether the two domains and the two people are put in; a database that never held anything is the one a restore loads into.</param>
     public static async Task<FidelityWorld> CreateAsync(bool seeded = true)

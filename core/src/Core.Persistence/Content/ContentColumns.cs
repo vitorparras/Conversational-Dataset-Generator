@@ -204,6 +204,9 @@ public static class ContentColumns
     /// <summary>The table of the decisions on the requests to export, one row for each request decided, all of it in clear.</summary>
     public static string ExportDecision => "export_decision";
 
+    /// <summary>The table of the productions of the exports, one row for each time one was sent to be produced, all of it in clear.</summary>
+    public static string ExportRun => "export_run";
+
     /// <summary>Who receives what is exported, under the purpose of the raw text because every domain already has its label.</summary>
     public static ProtectedColumn ExportRecipient => new(ExportRequest, "recipient", LabelPurpose.RawText);
 
@@ -600,5 +603,17 @@ public static class ContentColumns
         new(ExportDecision, "decided_by", ClearKind.Identifier),
         new(ExportDecision, "decided_at", ClearKind.Moment),
         new(ExportDecision, "valid_until", ClearKind.Moment),
+        new(ExportRun, IdColumn, ClearKind.Identifier),
+        new(ExportRun, DomainColumn, ClearKind.Domain),
+        new(ExportRun, "request_id", ClearKind.Identifier),
+        new(ExportRun, "asked_by", ClearKind.Identifier),
+        new(ExportRun, "state", ClearKind.Motive),
+        new(ExportRun, "started_at", ClearKind.Moment),
+        new(ExportRun, "stopped_at", ClearKind.Epoch),
+        new(ExportRun, "content_digest", ClearKind.Motive),
+        new(ExportRun, "seal_sequence", ClearKind.Identifier),
+        new(ExportRun, "core_version", ClearKind.Motive),
+        new(ExportRun, "sanitization_version", ClearKind.Motive),
+        new(ExportRun, "ended_at", ClearKind.Moment),
     ];
 }

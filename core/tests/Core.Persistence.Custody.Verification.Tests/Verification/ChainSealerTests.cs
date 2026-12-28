@@ -131,6 +131,22 @@ public sealed class ChainSealerTests
         Assert.Equal(Convert.ToHexStringLower(events.Single(row => row.Sequence == 3).Digest), recording.Seal.Digest);
     }
 
+    // The record of a seal that did not leave, as the copy makes, does not stand for the one that it did.
+    [DatabaseFact]
+    public async Task SealRecordedBeforeItLeftIsRecordedAgainOnceItIsSentAndOnlyOnce()
+    {
+        await using var database = new CustodyDatabase();
+        await AppendEventsAsync(database, 3);
+        var sealer = await SealerAsync(database);
+        var made = (await sealer.RecordAsync(CustodyAuthor.System, TestContext.Current.CancellationToken)).Seal!;
+
+        var sent = await sealer.RecordAsync(made, CustodyAuthor.System, TestContext.Current.CancellationToken);
+        var again = await sealer.RecordAsync(made, CustodyAuthor.System, TestContext.Current.CancellationToken);
+
+        Assert.Equal((5L, 5L, 5), (sent.Recorded.Sequence, again.Recorded.Sequence, (await database.EventsAsync()).Count));
+        Assert.Equal("||||sent", await database.TextAsOwnerAsync("SELECT string_agg(coalesce(reference, ''), '|' ORDER BY sequence) FROM public.custody_event"));
+    }
+
     [DatabaseFact]
     public async Task MakingTheSealRecordsNothing()
     {

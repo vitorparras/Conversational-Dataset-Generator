@@ -53,7 +53,7 @@ public sealed class RestoredClearanceTests
         var result = await new RestoreLoader(app, new GuaranteeVerifier(app), TimeProvider.System).LoadAsync(RestoreCopy.Open(copied.Folder), tip, Token);
 
         Assert.Equal(RestoreOutcome.CopyRefused, result.Outcome);
-        Assert.Contains("48 das 49 tabelas", result.Detail, StringComparison.Ordinal);
+        Assert.Contains("49 das 50 tabelas", result.Detail, StringComparison.Ordinal);
         Assert.Equal(["none"], await database.FirstColumnAsOwnerAsync("SELECT coalesce(max(state), 'none') FROM public.restore_window"));
     }
 

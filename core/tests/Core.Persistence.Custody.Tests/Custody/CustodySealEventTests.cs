@@ -16,6 +16,15 @@ public sealed class CustodySealEventTests
     }
 
     [Fact]
+    public void SealTakenOutIsMarkedOnlyWhenTheSystemSentIt()
+    {
+        var (sent, kept) = (CustodyEvent.SealTakenOut(CustodyAuthor.System, 42), CustodyEvent.SealTakenOut(CustodyAuthor.Person(5), 42));
+
+        Assert.Equal((CustodyEvent.SealRecorded(CustodyAuthor.System, 42).Item, "sent"), (sent.Item, sent.Reference));
+        Assert.Equal((CustodyAuthor.Person(5), null), (kept.Author, kept.Reference));
+    }
+
+    [Fact]
     public void ThePersonWhoConfirmedTheRecordIsTheAuthor() =>
         Assert.Equal(CustodyAuthor.Person(5), CustodyEvent.SealRecorded(CustodyAuthor.Person(5), 1).Author);
 

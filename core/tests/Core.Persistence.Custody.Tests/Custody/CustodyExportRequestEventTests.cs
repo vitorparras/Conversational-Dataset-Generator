@@ -26,4 +26,16 @@ public sealed class CustodyExportRequestEventTests
             (CustodyAuthor.Person(4), new CustodyItem(CustodyItemKind.ExportRequest, 5), step, CustodyReason.AdministrativeAct, "campanha=7;pediu=3"),
             (decided.Author, decided.Item, decided.Step, decided.Reason, decided.Reference));
     }
+
+    [Theory]
+    [InlineData(true, CustodyStep.ExportProduced)]
+    [InlineData(false, CustodyStep.ExportBlocked)]
+    public void EndOfAProductionIsOfTheSystemAboutTheRequestWithTheReferenceGiven(bool produced, CustodyStep step)
+    {
+        var ended = CustodyEvent.ExportRunEnded(5, produced, "producao=9");
+
+        Assert.Equal(
+            (CustodyAuthor.System, new CustodyItem(CustodyItemKind.ExportRequest, 5), step, CustodyReason.AdministrativeAct, "producao=9"),
+            (ended.Author, ended.Item, ended.Step, ended.Reason, ended.Reference));
+    }
 }

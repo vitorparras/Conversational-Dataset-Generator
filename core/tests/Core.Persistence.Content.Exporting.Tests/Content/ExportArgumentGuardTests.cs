@@ -1,11 +1,12 @@
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Exporting;
 using Core.Persistence.Custody.Chain;
+using Core.Persistence.Custody.Verification;
 using Npgsql;
 
 namespace Core.Persistence.Tests.Content;
 
-/// <summary>What is missing or out of its bound on the way into a request to export, its decision, its check and its list is refused by name, before any connection opens.</summary>
+/// <summary>What is missing or out of its bound on the way into a request to export, its decision, its check, its production and its list is refused by name, before any connection opens.</summary>
 public sealed class ExportArgumentGuardTests
 {
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -53,6 +54,28 @@ public sealed class ExportArgumentGuardTests
                 Assert.Throws<ArgumentNullException>(() => new ExportRequestReader(dataSource, null!, chain)).ParamName,
                 Assert.Throws<ArgumentNullException>(() => new ExportRequestReader(dataSource, custody.Content, null!)).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => new ExportRequestReader(dataSource, custody.Content, chain).PartiesAsync(null!, 1, Token))).ParamName,
+            ]);
+    }
+
+    [Fact]
+    public async Task ProductionIsSentAndClosedOnlyWithEverythingItNeeds()
+    {
+        using var dataSource = Unreachable();
+        var verifier = new CustodyVerifier(dataSource, TimeProvider.System);
+        var runs = new ExportRuns(dataSource, verifier, TimeProvider.System);
+
+        Assert.Equal(
+            ["dataSource", "verifier", "time", "act", "selection", "digests", "versions", "versions", "stoppedAt"],
+            [
+                Assert.Throws<ArgumentNullException>(() => new ExportRuns(null!, verifier, TimeProvider.System)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new ExportRuns(dataSource, null!, TimeProvider.System)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new ExportRuns(dataSource, verifier, null!)).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => runs.AskAsync(null!, 1, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentException>(() => runs.CheckAsync(1, 1, " ", Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => runs.ProduceAsync(1, 1, null!, SeededExportRuns.Versions, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => runs.ProduceAsync(1, 1, SeededExportRuns.Digests, null!, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => runs.BlockAsync(1, 1, ExportRunCheck.Seal, null!, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => runs.BlockAsync(1, 1, ExportRunCheck.Chain, SeededExportRuns.Versions, Token))).ParamName,
             ]);
     }
 

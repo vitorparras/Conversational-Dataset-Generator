@@ -14,7 +14,11 @@
 > segunda e a aprovação do que a conferência não liberou, e a cadeia de custódia leva as duas
 > pessoas; abrir quem recebe e o contrato também entra na cadeia, sem o valor. A decisão é tomada em
 > `/exportacoes/{id}/aprovacao`, que refaz a seleção e só deixa aprovar o conjunto que foi pedido.
-> Entregar não existe. Ver a [exportação](../roadmap/009-exportacao.md).
+> A produção fica em `content.export_run`, com o fim dela na cadeia, na mesma transação. As três
+> primeiras conferências estão em `ExportRuns`: a cadeia fecha, há um selo aceito, e o pedido segue
+> aprovado e com o mesmo conjunto. O selo aceito conta eventos até o da aprovação ou depois, pela
+> sequência e nunca pelo instante, e saiu do alcance do banco: o sistema o enviou, ou uma pessoa
+> confirmou que o guardou. Nenhuma tela manda produzir ainda, e entregar não existe. Ver a [exportação](../roadmap/009-exportacao.md).
 
 A exportação é a única porta de saída, e o que ela produz não volta: ninguém corrige um dataset que
 já está em outra máquina. É o que torna este o módulo mais conservador do pipeline.

@@ -97,7 +97,7 @@ public sealed class CustodyDomainLabelListTests : IClassFixture<CustodyDatabase>
     {
         var refused = await database.RefusedToOwnerAsync(Row("NULL, true, 'custody_chain', 16017, 'seal_recorded', 'administrative_act', NULL, 'v2'"));
 
-        Assert.Equal((PostgresErrorCodes.CheckViolation, "custody_event_emptying_shape"), (refused.SqlState, refused.ConstraintName));
+        Assert.Equal((PostgresErrorCodes.CheckViolation, "custody_event_seal_shape"), (refused.SqlState, refused.ConstraintName));
     }
 
     private static string Row(string values) => Insert + values + ")";

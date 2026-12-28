@@ -215,6 +215,15 @@ public sealed record CustodyEvent
         return new CustodyEvent(author, new CustodyItem(CustodyItemKind.CustodyChain, sealedSequence), CustodyStep.SealRecorded, CustodyReason.AdministrativeAct);
     }
 
+    /// <summary>As <see cref="SealRecorded" />, for a seal that already left the control of the database: the one the system sent out carries the mark of it, and the one a person kept needs none.</summary>
+    /// <param name="author">The system, which sent the seal, or the person who confirmed keeping it.</param>
+    /// <param name="sealedSequence">The sequence of the last event the seal covers.</param>
+    internal static CustodyEvent SealTakenOut(CustodyAuthor author, long sealedSequence)
+    {
+        var recorded = SealRecorded(author, sealedSequence);
+        return author == CustodyAuthor.System ? WithReference(recorded, "sent") : recorded;
+    }
+
     /// <summary>An attempt to sign in that was accepted: the person is the author and the item is the attempt.</summary>
     public static CustodyEvent SignInAccepted(long personId, long attemptId)
     {
@@ -767,6 +776,16 @@ public sealed record CustodyEvent
             new CustodyItem(CustodyItemKind.ExportRequest, requestId),
             approved ? CustodyStep.ExportApproved : CustodyStep.ExportRefused,
             CustodyReason.AdministrativeAct)
+        {
+            Reference = reference,
+        };
+
+    /// <summary>The event of the end of a production of an export, by the system; the item is the request.</summary>
+    /// <param name="requestId">The request.</param>
+    /// <param name="produced">Whether the content is ready, and the production did not stop at a check.</param>
+    /// <param name="reference">What the database says of the production it closed, which it compares at the commit.</param>
+    internal static CustodyEvent ExportRunEnded(long requestId, bool produced, string reference) =>
+        new(CustodyAuthor.System, new CustodyItem(CustodyItemKind.ExportRequest, requestId), produced ? CustodyStep.ExportProduced : CustodyStep.ExportBlocked, CustodyReason.AdministrativeAct)
         {
             Reference = reference,
         };

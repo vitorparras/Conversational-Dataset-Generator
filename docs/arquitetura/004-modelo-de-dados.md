@@ -1,10 +1,11 @@
 # 004 — O modelo de dados
 
-> Descrição. 2026-10-04.
+> Descrição. 2026-12-27.
 > Estado no código: o esquema em `core/src/Core.Persistence/Migrations/Sql` guarda o domínio, a
 > pessoa e a concessão por domínio, o evento de custódia, o lote, o item com o texto e o mapa de
 > reversão, a anotação de um item, de um trecho ou de uma conversa, a divergência e a resolução e a
-> medição de uma campanha; exportação ainda não existe. Ver o [roadmap](../roadmap/README.md).
+> medição de uma campanha, e o pedido de exportação, a decisão e a produção; entregar ainda não
+> existe. Ver o [roadmap](../roadmap/README.md).
 
 As entidades do sistema e o que as liga, em nível conceitual — sem tabela nem coluna.
 
@@ -81,6 +82,11 @@ recusado, com o motivo da recusa, quem decidiu e quando. Só se aprova pedido j�
 que mudou ou não pôde ser conferido; recusar cabe sempre. A aprovação vale 7 dias pelo relógio do
 banco e só para o conjunto do pedido. Não muda nem se apaga; recusado ou vencido, faz-se outro
 pedido.
+
+A **produção** é de um pedido, mandada por quem o fez enquanto a aprovação vale. Só há uma aberta
+por pedido, e o mesmo pedido pode ter várias, uma depois da outra. O sistema a conduz e a fecha uma
+vez: pronta, com o resumo do conteúdo e o selo aceito, ou bloqueada, com a conferência que a parou.
+As versões do núcleo e da sanitização ficam nas duas. Fechada, não muda nem se apaga.
 
 A **atribuição** liga uma pessoa a um item que ela anota numa campanha: se é a primeira leitura ou a
 segunda, de quando o item volta a ela, a posição na ordem dela, a semente do sorteio, o da abertura

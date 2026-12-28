@@ -1,6 +1,6 @@
 # 030 — O selo na instalação com selo manual
 
-> Operacional. 2026-11-04.
+> Operacional. 2026-12-27.
 
 Na instalação que declarou o selo `Manual`, ninguém envia o selo por ela: quem opera o guarda fora
 do alcance da base. A verificação que o usa está em [007](007-verificacao-da-custodia.md). Quem
@@ -14,6 +14,8 @@ técnica); não há rota de programa para emitir nem para confirmar o selo:
   em nome da pessoa da sessão, só se a cadeia tiver aquele evento com o resumo que o selo traz. Selo
   alterado, de uma sequência que a cadeia não tem ou texto que não é selo volta com o motivo ao lado
   do campo, o que foi digitado fica no campo e nada é gravado. Corpo acima de 1 KiB recebe 413.
+  Produzir uma exportação pede um selo confirmado que conte até o evento da aprovação dela; o de
+  antes não serve, e basta confirmar um novo.
 - Fora da situação `Manual`, a tela diz que o núcleo envia o selo sozinho e não oferece a ação: um
   selo gravado à mão diria que o destino guarda o que não guarda. Quem não é da Administração
   técnica recebe a mesma 404 de um endereço que não existe.

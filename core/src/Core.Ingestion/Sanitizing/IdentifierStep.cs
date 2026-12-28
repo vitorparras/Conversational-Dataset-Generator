@@ -10,7 +10,7 @@ namespace Core.Ingestion.Sanitizing;
 /// </summary>
 public sealed class IdentifierStep : ISanitizationStep
 {
-    private const int CurrentVersion = 3;
+    private const int CurrentVersion = 4;
 
     private readonly ITextBoundaries boundaries;
 

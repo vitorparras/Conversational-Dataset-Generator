@@ -200,6 +200,10 @@ internal static class WrittenDates
         return noted ? date.Length - year.Length + 4 : date.Length;
     }
 
+    /// <summary>Whether the text starts with what makes the number before it an hour, a price or a quantity.</summary>
+    internal static bool UnitAfter(string[] text) =>
+        Regex.IsMatch(string.Concat(text.Where(point => !IdentifierPoints.IsInvisible(point)).Select(point => PlainOf(point, notes: false))), $@"\A{Unit}", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
     /// <summary>The letter or digit plainly written, also of a script no date is written in.</summary>
     internal static string LetterOf(string point) => PlainOf(point, notes: false) is var plain and not Other ? plain.ToString() : point;
 

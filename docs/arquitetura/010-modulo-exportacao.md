@@ -96,11 +96,12 @@ tentativa, até uma hora. No selo, ela para quando o destino não o recebe, quan
 aceito depois da aprovação ou quando um defeito que não passa impede de fazê-lo ou registrá-lo. O
 rótulo não carregado da chave do deslocamento das datas ou do mapa de reversão ainda para a
 produção, nas conferências 9 e 10: o programa não o distingue de um valor que não abre. Servidor que
-reinicia também refaz do começo. O detalhe da parada (itens achados, se algum registro ficou sem
-conferir) fica só na memória do processo: a tela o mostra enquanto o servidor não reinicia, sem
-dizer quantos registros foram, e depois diz só qual conferência parou. O serviço que reconhece nomes
-não é consultado na produção: conta-se em quantos textos os nomes não foram procurados, e isso não
-vale como conferido.
+reinicia também refaz do começo. O detalhe da parada que a tela mostra (itens achados, se algum
+registro ficou sem conferir) fica só na memória do processo: ela o diz enquanto o servidor não
+reinicia, sem dizer quantos registros foram, e depois diz só qual conferência parou. Onde estão os
+achados fica em `content.export_finding`, até 200 por produção. O serviço que reconhece nomes não é
+consultado na produção: conta-se em quantos textos os nomes não foram procurados, e isso não vale
+como conferido.
 
 ## Nenhum texto bruto sai
 
@@ -140,9 +141,14 @@ acusa o que tem cara de endereço eletrônico
 ([0110](../decisoes/0110-auditoria-acusa-o-endereco-que-fica.md)); o que nenhum deles reconhece passa
 pelas duas camadas.
 
-O achado guarda arquivo, registro e posição, nunca o texto achado. Liberar vale para o trecho exato,
-naquele lugar e com aquele conteúdo, e o achado liberado continua listado. A
-produção ainda não recebe liberação alguma; até lá, a saída é relatar.
+O achado guarda arquivo, registro, posição e tipo, nunca o texto achado nem o resumo dele, e o
+resumo dos arquivos inteiros em que foi visto. Quem aprovou o pedido libera um por vez, com motivo
+de lista fechada, e a produção seguinte daqueles mesmos arquivos deixa de parar nele
+([0113](../decisoes/0113-quem-aprovou-libera-o-trecho-acusado.md)). No texto de um item, a liberação
+vale só naquele lugar; fora dos itens, para o mesmo texto onde ele se repete. O achado liberado
+continua listado no relatório. O banco e a produção já aceitam a liberação
+(`core/src/Core.Persistence/Content/Exporting/ExportReleases.cs`), mas **a tela de liberar ainda não
+existe**; até lá, a saída é relatar.
 
 ## O artefato é autossuficiente
 

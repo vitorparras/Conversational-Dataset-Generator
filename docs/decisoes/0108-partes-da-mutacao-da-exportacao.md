@@ -24,20 +24,23 @@ Não mudam os 20 minutos por parte, os 20 % de sobreviventes, os mutantes nem o 
 
 Medido na execução 52200262878:
 
-| Parte | Preparo | Mutantes rodados | Tempo dos mutantes | Desfecho |
+| Parte | Preparo | Mutantes iniciados | Tempo dos mutantes | Desfecho |
 |---|---|---|---|---|
 | 1 | 6,2 min | 51 de 53 | 823 s | Passou dos 20 min |
 | 2 | Sem registro | 69 de 69 | Sem registro | 14,0 min no total |
 | 3 | 6,4 min | 43 de 53 | 798 s | Passou dos 20 min |
 
-Dos 163 mutantes rodados, 8 sobreviveram: 1 na parte 1, 5 na parte 2 e 2 na parte 3. Um deles, o da
-recusa da coleta sem quem escolhe o que sai, morre com o teste que acompanha esta decisão; os outros
-7 seguem na conta.
+Dos 163 mutantes iniciados, 161 tiveram resultado e 2, o último da parte 1 e o da parte 3, foram
+cortados pelo teto. Dos 161, 8 sobreviveram: 1 na parte 1, 5 na parte 2 e 2 na parte 3. Um deles, o
+da recusa da coleta sem quem escolhe o que sai, morre com o teste que acompanha esta decisão; os
+outros 7 seguem na conta.
 
 Previsto, com o tempo dos mutantes que faltaram e dos da parte 2 estimado pelos testes que os
-alcançam, e o de `ExportRuns`, que entrou depois da execução, pelos tokens. A máquina mais lenta
-leva 1,34 vez o tempo da mediana, como na [0107](0107-partes-da-mutacao-de-core-ingestion.md). A
-pior parte, em minutos:
+alcançam, e o de `ExportRuns`, que entrou depois da execução, pelos tokens. A conta supõe 7,4
+minutos de preparo na máquina mediana, 8,8 com a área 50 % maior, e soma 12 % ao tempo de cada
+mutante, medido ou estimado pelos testes, para a troca entre um e outro; os de `ExportRuns` não
+levam esse acréscimo. A máquina mais lenta leva 1,34 vez o tempo da mediana, como na
+[0107](0107-partes-da-mutacao-de-core-ingestion.md). A pior parte, em minutos:
 
 | Partes | Mediana | Mais lenta | Mediana, com a área 50 % maior | Mais lenta, com a área 50 % maior |
 |---|---|---|---|---|

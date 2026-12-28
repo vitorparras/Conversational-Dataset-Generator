@@ -174,7 +174,7 @@ public sealed class AddressTracesTests
     {
         JsonValueKind.Array => element.EnumerateArray().SelectMany(Texts),
         JsonValueKind.Object => element.EnumerateObject().SelectMany(property =>
-            property.Name is "texto" or "text" or "sentence" && property.Value.ValueKind == JsonValueKind.String ? [property.Value.GetString()!] : Texts(property.Value)),
+            property.Name is "texto" or "text" or "sentence" && property.Value.ValueKind == JsonValueKind.String ? Enumerable.Repeat(property.Value.GetString()!, 1) : Texts(property.Value)),
         _ => [],
     };
 

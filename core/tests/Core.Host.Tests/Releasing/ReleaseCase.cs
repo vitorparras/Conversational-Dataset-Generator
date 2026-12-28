@@ -76,6 +76,9 @@ internal static class ReleaseCase
         Items = [.. Standing.Items.Select((item, at) => at == 0 ? item with { LeftOut = ExportItem.Emptied, IsEmptied = true } : item)]
     };
 
+    /// <summary>What the request asked for, with each thing that asking again does not mend.</summary>
+    internal static readonly ExportStanding Unmended = Standing with { Opinion = OpinionStanding.Outdated, OpenReports = 2, HeldTexts = 3 };
+
     /// <summary>The page of a request in each state, as whoever did not ask for it reads it, but for the ones that say so.</summary>
     internal static IReadOnlyDictionary<string, IDictionary<string, object?>> Decisions { get; } = new Dictionary<string, IDictionary<string, object?>>(StringComparer.Ordinal)
     {
@@ -85,10 +88,14 @@ internal static class ReleaseCase
         ["decidir-mudou"] = Deciding(new ReleaseDecision(Asked, View(Emptied)), Opened),
         ["decidir-impedida"] = Deciding(new ReleaseDecision(Asked, View(Waiting)), Opened),
         ["decidir-sem-registro"] = Deciding(new ReleaseDecision(Asked, View(Standing)), new ExportParties(ContentReadOutcome.NotRecorded)),
+        ["decidir-conferencia-mudou"] = Deciding(new ReleaseDecision(Asked with { Check = ExportCheckOutcome.Changed }, View(Unmended)), Opened),
         ["proprio"] = Deciding(new ReleaseDecision(Asked, null), isOwn: true),
         ["proprio-recusado"] = Deciding(new ReleaseDecision(Refused, null), isOwn: true),
         ["aprovado"] = Deciding(new ReleaseDecision(Approved, View(Standing)), isJustDecided: true),
         ["aprovado-mudou"] = Deciding(new ReleaseDecision(Approved, View(Emptied)), isOwn: true),
+        ["aprovado-impedido"] = Deciding(new ReleaseDecision(Approved, View(Unmended)), isOwn: true),
+        ["aprovado-sem-saida"] = Deciding(new ReleaseDecision(Approved, Superseded(Unmended)), isOwn: true),
+        ["aprovado-nao-medido"] = Deciding(new ReleaseDecision(Approved, null), isOwn: true),
         ["vencido"] = Deciding(new ReleaseDecision(Approved with { Standing = ExportRequestStanding.Expired }, null))
     };
 
@@ -100,6 +107,8 @@ internal static class ReleaseCase
         ["produzindo-espera"] = Producing(OpenRun, new ReleaseProgressNote(ExportRunCheck.Seal) { IsPutOff = true }),
         ["cadeia-quebrada"] = Producing(OpenRun, new ReleaseProgressNote(ExportRunCheck.Chain) { IsPutOff = true }, brokenAt: 41),
         ["parou-selo"] = Producing(StoppedAt(ExportRunCheck.Seal), new ReleaseProgressNote(ExportRunCheck.Seal) { IsUnsealed = true }),
+        ["parou-selo-reinicio"] = Producing(StoppedAt(ExportRunCheck.Seal)),
+        ["parou-aprovacao-reinicio"] = Producing(StoppedAt(ExportRunCheck.Request), now: View(Unmended)),
         ["parou-mudou"] = Producing(StoppedAt(ExportRunCheck.Request), new ReleaseProgressNote(ExportRunCheck.Request) { View = View(Emptied) }, View(Emptied)),
         ["parou-recorte"] = Producing(StoppedAt(ExportRunCheck.Reports), new ReleaseProgressNote(ExportRunCheck.Reports) { View = View(Standing with { OpenReports = 2, Shift = ShiftStanding.NotDrawn }) }),
         ["parou-dado-pessoal"] = Producing(
@@ -141,6 +150,9 @@ internal static class ReleaseCase
             OpinionAt = Day
         };
 
+    /// <summary>The same of a campaign that is no longer the last, which no opinion is given on anymore.</summary>
+    internal static ReleaseView Superseded(ExportStanding standing) => View(standing) with { Campaign = Campaign with { IsLast = false } };
+
     /// <summary>What the page of a request takes.</summary>
     internal static Dictionary<string, object?> Deciding(ReleaseDecision decision, ExportParties? parties = null, bool isOwn = false, bool isJustDecided = false) => new()
     {
@@ -165,12 +177,13 @@ internal static class ReleaseCase
         [nameof(ReleaseProductionScreen.BrokenAt)] = brokenAt
     };
 
-    /// <summary>What the list takes, read by a person who asked for none, with nothing to decide when none is given.</summary>
-    internal static Dictionary<string, object?> Listing(ExportPage found, ExportPage? toDecide = null, long person = 9) => new()
+    /// <summary>What the list takes, read by a person who asked for none, with nothing to decide when none is given and every request measured now as the view given.</summary>
+    internal static Dictionary<string, object?> Listing(ExportPage found, ExportPage? toDecide = null, long person = 9, ReleaseView? now = null) => new()
     {
         [nameof(ReleaseListScreen.Found)] = found,
         [nameof(ReleaseListScreen.ToDecide)] = toDecide ?? new ExportPage([], 0),
-        [nameof(ReleaseListScreen.Actor)] = person
+        [nameof(ReleaseListScreen.Actor)] = person,
+        [nameof(ReleaseListScreen.Now)] = found.Requests.Concat(toDecide?.Requests ?? []).DistinctBy(request => request.Id).ToDictionary(request => request.Id, _ => now)
     };
 
     private static ExportItem Item(int number, string category, string condition) =>

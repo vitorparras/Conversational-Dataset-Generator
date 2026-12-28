@@ -160,6 +160,21 @@ public sealed class ExportRouteTests
         AssertUntold(world);
     }
 
+    [DatabaseFact]
+    public async Task ListTellsWhatStopsARequestThatChangedAndWhereItIsMended()
+    {
+        await using var world = await ReleaseWorld.StartAsync();
+        ReleaseWorld.AssertStatus(HttpStatusCode.SeeOther, await world.AnswerAsync(HttpMethod.Post, ScreenPaths.ReleaseNew, world.Inner.Curator, await FormAsync(world)));
+        await world.EmptyOneAsync();
+        _ = await ReleaseCheckServiceTests.RunUntilIdleAsync(world.Inner.Submissions.DataSource, world.Selections);
+
+        var listed = await world.AnswerAsync(HttpMethod.Get, ScreenPaths.Releases, world.Inner.Curator);
+
+        Assert.Contains("O conjunto mudou", listed.Page, StringComparison.Ordinal);
+        Assert.Contains("O parecer ficou desatualizado.", listed.Page, StringComparison.Ordinal);
+        AssertUntold(world, listed.Page);
+    }
+
     /// <summary>What a person types to ask for the last campaign whole.</summary>
     internal static async Task<Dictionary<string, string>> FormAsync(ReleaseWorld world, string recipient = ReleaseCase.Recipient) => new()
     {

@@ -165,7 +165,7 @@ public sealed class ExportCampaignTests
 
         var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => ExportGathered.AskAsync(ready.World, campaign));
 
-        Assert.DoesNotContain("zqx", refused.Message, StringComparison.Ordinal);
+        Assert.Equal("The motive of a resolution is not one of the list.", refused.Message);
     }
 
     private static async Task PlantAsync(MeasurementCase ready, string values) => Assert.Equal(1, await ready.World.Content.AsSuperuserAsync(

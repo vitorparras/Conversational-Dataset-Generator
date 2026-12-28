@@ -267,6 +267,32 @@ public sealed class ReadinessOpinionsTests
         Assert.EndsWith(string.Create(CultureInfo.InvariantCulture, $"|{ready.World.Curator}"), Assert.Single(await ready.ReadingsAsync()), StringComparison.Ordinal);
     }
 
+    // The first campaign of the case gives every item to two people, and the second only half of them.
+    [DatabaseFact]
+    public async Task OnlyACampaignThatGivesEveryItemToTwoPeopleIsJudgedAsOne()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var judged = new List<bool>();
+        var opinions = new ReadinessOpinions(
+            ready.World.Content.DataSource,
+            TimeProvider.System,
+            standing =>
+            {
+                judged.Add(standing.EveryoneTwice);
+                return CampaignOpinion.Judge(standing);
+            },
+            CampaignReadingsMeasure.Measure,
+            ToldMeasurement.Telling);
+
+        foreach (var everyone in new[] { true, false })
+        {
+            judged.Clear();
+            Assert.Equal(OpinionOutcome.Done, await opinions.IssueAsync(new CampaignAct(1, ready.Evaluator), (await ready.OpenAsync()).Id, 1, Token));
+            Assert.NotEmpty(judged);
+            Assert.All(judged, one => Assert.Equal(everyone, one));
+        }
+    }
+
     [DatabaseFact]
     public async Task DomainWithoutACampaignHasNoOpinion()
     {

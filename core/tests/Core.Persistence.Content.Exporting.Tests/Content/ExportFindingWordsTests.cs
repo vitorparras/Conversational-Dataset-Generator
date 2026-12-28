@@ -31,4 +31,8 @@ public sealed class ExportFindingWordsTests
     [InlineData("suspected_name")]
     public void WordOfNoKindIsRefused(string word) =>
         Assert.Throws<InvalidOperationException>(() => ExportChecks.FindingsOf($"7:{word}", []));
+
+    [Fact]
+    public void WordOfNoOutcomeIsRefused() =>
+        Assert.Throws<InvalidOperationException>(() => ExportChecks.OutcomeOf("zqx"));
 }

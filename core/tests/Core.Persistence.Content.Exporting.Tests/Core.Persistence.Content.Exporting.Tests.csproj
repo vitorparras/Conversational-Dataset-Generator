@@ -1,0 +1,44 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Core.Persistence.Tests</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Core.Agreement\Core.Agreement.csproj" />
+    <ProjectReference Include="..\..\src\Core.Annotation\Core.Annotation.csproj" />
+    <ProjectReference Include="..\..\src\Core.Export\Core.Export.csproj" />
+    <ProjectReference Include="..\..\src\Core.Ingestion\Core.Ingestion.csproj" />
+    <ProjectReference Include="..\..\src\Core.Persistence\Core.Persistence.csproj" />
+    <ProjectReference Include="..\Core.Tests.Support\Core.Tests.Support.csproj" />
+    <ProjectReference Include="..\Core.Tests.Database\Core.Tests.Database.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Npgsql" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+    <PackageReference Include="Testcontainers" />
+  </ItemGroup>
+
+  <!-- The warm-up is an assembly fixture, which each test assembly must declare for itself; the one source is the module's own project. -->
+  <ItemGroup>
+    <Compile Include="..\Core.Persistence.Tests\Fixtures\DatabaseWarmup.cs" Link="Fixtures\DatabaseWarmup.cs" />
+    <Compile Include="..\..\src\Core.Host\Campaigning\CampaignDraws.cs" Link="Campaigning\CampaignDraws.cs" />
+    <Compile Include="..\..\src\Core.Host\Campaigning\CampaignOpinion.cs" Link="Campaigning\CampaignOpinion.cs" />
+    <Compile Include="..\..\src\Core.Host\Campaigning\CampaignReadingsMeasure.cs" Link="Campaigning\CampaignReadingsMeasure.cs" />
+    <Compile Include="..\..\src\Core.Host\Campaigning\ToldMeasurement.cs" Link="Campaigning\ToldMeasurement.cs" />
+    <Compile Include="..\..\src\Core.Host\Releasing\ReleaseAsk.cs" Link="Campaigning\ReleaseAsk.cs" />
+    <Compile Include="..\..\src\Core.Host\Releasing\ReleaseContent.cs" Link="Campaigning\ReleaseContent.cs" />
+    <Compile Include="..\..\src\Core.Host\Releasing\ReleaseGathering.cs" Link="Campaigning\ReleaseGathering.cs" />
+    <Compile Include="..\..\src\Core.Host\Releasing\ReleaseStanding.cs" Link="Campaigning\ReleaseStanding.cs" />
+  </ItemGroup>
+
+  <!-- The worlds and the doubles the test projects of the content share live in the base project, and only there. -->
+  <ItemGroup>
+    <Compile Include="..\Core.Persistence.Content.Tests\**\*.cs"
+             Exclude="..\Core.Persistence.Content.Tests\bin\**;..\Core.Persistence.Content.Tests\obj\**;..\Core.Persistence.Content.Tests\**\*Tests.cs;..\Core.Persistence.Content.Tests\Campaigning\**"
+             LinkBase="Shared" />
+    <Compile Include="..\Core.Persistence.Content.Tests\Campaigning\CampaignCase.cs" Link="Shared\Campaigning\CampaignCase.cs" />
+    <Compile Include="..\Core.Persistence.Content.Tests\Campaigning\MeasurementCase.cs" Link="Shared\Campaigning\MeasurementCase.cs" />
+    <Compile Include="..\Core.Persistence.Content.Tests\Campaigning\RedistributionCase.cs" Link="Shared\Campaigning\RedistributionCase.cs" />
+  </ItemGroup>
+</Project>

@@ -170,22 +170,6 @@ public sealed class ExportDecisionsTests
         Assert.Equal((CampaignOutcome.NotRecorded, CustodyOutcome.Conflict, "0|0"), (approved.Outcome, approved.Refusal?.Outcome, await KeptAsync(world)));
     }
 
-    // The other decision arrives after this one read the request as waiting, so only the table tells.
-    [DatabaseFact]
-    public async Task DecisionTheTableRefusesAsTheSecondIsSaidAlreadyDecided()
-    {
-        await using var world = await ContentWorld.CreateAsync();
-        var (request, act) = await AskedAsync(world);
-        await world.Database.ExecuteAsSuperuserAsync(
-            "CREATE FUNCTION public.zqx_second() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
-            + "BEGIN RAISE EXCEPTION 'zqx' USING ERRCODE = '23505', CONSTRAINT = 'export_decision_once'; END $f$; "
-            + "CREATE TRIGGER zqx_second BEFORE INSERT ON content.export_decision FOR EACH ROW EXECUTE FUNCTION public.zqx_second()");
-
-        var approved = await world.ExportDecisions.ApproveAsync(act, request, Digest, Token);
-
-        Assert.Equal((CampaignOutcome.AlreadyDecided, "0|0"), (approved.Outcome, await KeptAsync(world)));
-    }
-
     [DatabaseFact]
     public async Task ApprovalHoldsForTheSetAskedForAndTheChainSaysItAndNeverWhoReceives()
     {

@@ -21,6 +21,9 @@ internal static class DatasetCase
     internal const long SharedContent = 920077;
     internal const int Days = -4321;
 
+    /// <summary>The model the service runs, by its real name: the dots of its version are what the audit reads.</summary>
+    internal const string Model = "pt_core_news_md@3.8.0";
+
     internal static readonly DateTimeOffset Start = new(2031, 3, 4, 8, 0, 0, TimeSpan.Zero);
 
     internal static readonly DatasetReading Reading = new() { Item = "ZQX9", Person = PersonA, Categories = ["zqx-cat-b", "zqx-cat-a"], Principal = "zqx-cat-b", IsPrincipalDerived = false, AxisValues = ["zqx-eixo/alto"] };
@@ -152,7 +155,7 @@ internal static class DatasetCase
         Form = "conversation",
         Text = $"TEXTO_{code}: é\n\"fim\"",
         SanitizationVersion = "7",
-        ModelVersion = "zqx@1.0",
+        ModelVersion = Model,
     };
 
     private static DatasetDrawnItem Drawn(string code) => new(code, [], IsRepeated: false);

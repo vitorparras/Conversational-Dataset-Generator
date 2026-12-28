@@ -121,7 +121,7 @@ partido por pontuação ou seguido de número. Nome de duas ou mais palavras, li
 ou outra pontuação, é achado também quando um espaço ou uma quebra de linha o parte em outro lugar;
 o de uma palavra só, partido assim, apenas adverte, porque pode ser coincidência. Parte de um nome,
 como só o primeiro, não é achada. A busca atravessa o fim da frase: "v. R uxo"
-bloqueia quando o mapa tem "vr uxo", e quem confere libera o trecho.
+bloqueia quando o mapa tem "vr uxo", mesmo que seja coincidência.
 
 Registro sem código responde pelos nomes de todas as conversas. O que tem código, mas para o qual
 não vieram os nomes da conversa, também responde por todas, é listado no relatório e bloqueia: a
@@ -131,11 +131,14 @@ conversa.
 
 Palavra que o serviço de linguagem toma por nome, data que escapou, feriado e ano solto só advertem:
 aviso que bloqueia por dúvida ensina a ignorá-lo. Os detectores são os da sanitização, alcançados
-por um contrato da ingestão, mais as formas de data que ela deixa passar por escolha; o que nenhum
-dos dois reconhece passa pelas duas camadas.
+por um contrato da ingestão, mais as formas de data que ela deixa passar por escolha e a regra que
+acusa o que tem cara de endereço eletrônico
+([0110](../decisoes/0110-auditoria-acusa-o-endereco-que-fica.md)); o que nenhum deles reconhece passa
+pelas duas camadas.
 
 O achado guarda arquivo, registro e posição, nunca o texto achado. Liberar vale para o trecho exato,
-naquele lugar e com aquele conteúdo, e o achado liberado continua listado.
+naquele lugar e com aquele conteúdo, e o achado liberado continua listado. A
+produção ainda não recebe liberação alguma; até lá, a saída é relatar.
 
 ## O artefato é autossuficiente
 

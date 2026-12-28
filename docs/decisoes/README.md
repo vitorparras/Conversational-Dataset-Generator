@@ -123,6 +123,7 @@ deliberada e justificada.
 | [0106](0106-esvaziados-fora-do-parecer-e-do-andamento.md) | O número de itens esvaziados sai do parecer e, na #1629, do andamento | Decisão vigente |
 | [0107](0107-partes-da-mutacao-de-core-ingestion.md) | A mutação de `Core.Ingestion` se reparte pelo tempo medido, em 21 partes | Decisão vigente |
 | [0108](0108-partes-da-mutacao-da-exportacao.md) | A mutação da exportação se reparte pelo tempo medido, em 16 partes | Decisão vigente |
+| [0110](0110-auditoria-acusa-o-endereco-que-fica.md) | A auditoria acusa tudo o que tem cara de endereço eletrônico | Decisão vigente |
 | [0111](0111-partes-da-mutacao-de-content.md) | A mutação de `Core.Persistence.Content` passa a 96 partes, com corte acima de 200 s | Decisão vigente |
 
 ## Formato

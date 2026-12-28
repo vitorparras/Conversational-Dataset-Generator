@@ -38,8 +38,8 @@ internal static class ScreensRead
         var first = numbers.Where(number => number.Screen is not Visited.Agreement).Select(number => number.Moment).DefaultIfEmpty(double.NegativeInfinity).Min();
         DrawnItem[] seen = [.. campaign.Items.Where(item => item.At(first) is not { Gone: true, Stage: > 0 })];
 
-        // The rule run again without them tells whether they are the cause.
-        return kind is PassedOver.None && seen.Length < campaign.Items.Count && !leaks(campaign with { Items = seen }) ? PassedOver.EmptiedUnseen : kind;
+        // The rule run again without them tells whether they are the cause. Whoever reads how many were emptied knows of them.
+        return kind is PassedOver.None && !found.Any(one => one.Terms.Any(term => term.Number.Name is ToldNumber.Emptied)) && seen.Length < campaign.Items.Count && !leaks(campaign with { Items = seen }) ? PassedOver.EmptiedUnseen : kind;
     }
 
     private static PassedOver KindOfWhole(IReadOnlyList<GivenBack> found, IReadOnlyList<ToldNumber> numbers, DrawnCampaign campaign, Func<IReadOnlyList<ToldNumber>, IReadOnlyList<GivenBack>> attack)

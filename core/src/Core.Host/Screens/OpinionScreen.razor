@@ -133,7 +133,7 @@ else
 
     // The share is of the items with their text, as the progress tells it, and only when every number it is made of is told.
     private static string ShareOf(ReadinessCounts counts, ShownReadiness shown) =>
-        counts.ReadTwice is { } twice && shown is { Items: { } items, ExcludedInAll: { } excluded } && items + excluded - counts.Excluded.GetValueOrDefault(ReadinessItem.Emptied) is > 0 and var all
+        counts.ReadTwice is { } twice && shown is { Items: { } items, ExcludedInAll: { } excluded } && items + excluded is > 0 and var all
             ? $" ({Math.Round(100m * twice / all, MidpointRounding.AwayFromZero).ToString("0", CultureInfo.InvariantCulture)}%)"
             : "";
 
@@ -147,7 +147,6 @@ else
 
     private string ReasonOf(string code) => code switch
     {
-        ReadinessItem.Emptied => "Esvaziado",
         ReadinessItem.Neither => "Não decidível: nenhuma das duas serve",
         ReadinessItem.Several => "Não decidível: motivos diferentes",
         ReadinessCounts.Unstated => "Sem motivo registrado",

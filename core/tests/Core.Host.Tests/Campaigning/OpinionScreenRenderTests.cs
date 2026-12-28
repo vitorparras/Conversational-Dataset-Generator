@@ -75,17 +75,17 @@ public sealed class OpinionScreenRenderTests
     {
         IEnumerable<StandingItem> items =
         [
-            .. Settled(1, 40), .. Undecided(41, 6), .. Emptied(47, 5), .. Items(52, 7, new StandingItem(0, 2, 2) { Diverged = true, Chosen = false }),
+            .. Settled(1, 40), .. Undecided(41, 6), .. Emptied(47, 5), .. NeitherFits(52, 7),
             .. Items(59, 8, new StandingItem(0, 2, 2) { Reasons = [Context, "zqx-outro"] }), .. Items(67, 9, new StandingItem(0, 2, 2)),
         ];
         var page = await PageAsync(View(byTheEvaluation: true, items));
 
         Assert.Equal(
             [
-                ["Esvaziado", "5"], ["Não decidível: Zqx falta contexto", "6"], ["Não decidível: motivos diferentes", "8"], ["Não decidível: nenhuma das duas serve", "7"], ["Sem motivo registrado", "9"],
+                ["Não decidível: Zqx falta contexto", "6"], ["Não decidível: motivos diferentes", "8"], ["Não decidível: nenhuma das duas serve", "7"], ["Sem motivo registrado", "9"],
             ],
             RowsOf(page, Excluded).OrderBy(row => row[0], StringComparer.Ordinal));
-        Assert.Contains(["Excluídos contados por motivo", "Não", "35"], RowsOf(page, Checks));
+        Assert.Contains(["Excluídos contados por motivo", "Não", "30"], RowsOf(page, Checks));
     }
 
     [Fact]
@@ -96,10 +96,45 @@ public sealed class OpinionScreenRenderTests
         Assert.Equal(["Item 47", "Sem motivo registrado"], Assert.Single(RowsOf(page, Preventing)));
     }
 
+    [Theory]
+    [InlineData(true, 3)]
+    [InlineData(true, 20)]
+    [InlineData(false, 3)]
+    [InlineData(false, 20)]
+    public async Task EmptiedItemsChangeNothingTheOpinionTells(bool byTheEvaluation, int emptied)
+    {
+        IEnumerable<StandingItem> ready = [.. Settled(1, 40), .. Undecided(41, 6)];
+
+        foreach (var items in new[] { ready, [.. ready, .. Open(47, 6)] })
+        {
+            var without = await PageAsync(View(byTheEvaluation, items));
+            var with = await PageAsync(View(byTheEvaluation, [.. items, .. Emptied(60, emptied)]));
+
+            Assert.Equal(without.DocumentElement.TextContent, with.DocumentElement.TextContent);
+        }
+    }
+
+    [Theory]
+    [InlineData(true, false, "6")]
+    [InlineData(false, false, "6")]
+    [InlineData(true, true, ProgressScreen.Hidden)]
+    [InlineData(false, true, ProgressScreen.Hidden)]
+    public async Task ItemsEmptiedAfterTheLastProgressHideTheItemsAndAreNotTold(bool byTheEvaluation, bool diverged, string reason)
+    {
+        // The progress told 3 items more. With none settled, which no screen tells, the reason stays hidden too, or the sum would give the 3 back.
+        IEnumerable<StandingItem> withText = [.. diverged ? Items(1, 40, new StandingItem(0, 2, 2) { Diverged = true, Chosen = true, Decided = true }) : Settled(1, 40), .. Undecided(41, 6)];
+        var without = await PageAsync(View(byTheEvaluation, withText, emptiedSince: 3));
+        var with = await PageAsync(View(byTheEvaluation, [.. withText, .. Emptied(47, 3)], emptiedSince: 3));
+
+        Assert.Equal(ProgressScreen.Hidden, FactOf(with, "Itens"));
+        Assert.Equal([["Não decidível: Zqx falta contexto", reason]], RowsOf(with, Excluded));
+        Assert.Equal(without.DocumentElement.TextContent, with.DocumentElement.TextContent);
+    }
+
     [Fact]
     public async Task SmallReasonHidesAnotherWithIt()
     {
-        var page = await PageAsync(View(byTheEvaluation: true, [.. Settled(1, 40), .. Undecided(41, 3), .. Emptied(44, 6)]));
+        var page = await PageAsync(View(byTheEvaluation: true, [.. Settled(1, 40), .. Undecided(41, 3), .. NeitherFits(44, 6)]));
 
         Assert.Equal([ProgressScreen.Hidden, ProgressScreen.Hidden], RowsOf(page, Excluded).Select(row => row[1]));
         Assert.Equal(ProgressScreen.Hidden, FactOf(page, "Itens"));
@@ -110,7 +145,7 @@ public sealed class OpinionScreenRenderTests
     public async Task HiddenNumberIsTheSameMarkInEveryPartOfTheOpinion()
     {
         var notReady = await PageAsync(View(byTheEvaluation: true, [.. Settled(1, 40), .. Open(41, 6), .. Unread(47, 7), new StandingItem(54, 2, 1)]));
-        var ready = await PageAsync(View(byTheEvaluation: true, [.. Settled(1, 40), .. Undecided(41, 3), .. Emptied(44, 6)]));
+        var ready = await PageAsync(View(byTheEvaluation: true, [.. Settled(1, 40), .. Undecided(41, 3), .. NeitherFits(44, 6)]));
 
         Assert.Equal(2, TableOf(notReady, Checks)!.QuerySelectorAll("td .mark--hidden").Length);
         Assert.Equal(2, TableOf(ready, Excluded)!.QuerySelectorAll("td .mark--hidden").Length);

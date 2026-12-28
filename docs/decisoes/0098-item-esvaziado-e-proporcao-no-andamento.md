@@ -1,7 +1,9 @@
 # 0098 — As telas pesam o item esvaziado, e o andamento não diz a proporção declarada
 
-> Decisão vigente. 2026-12-24. Substitui a 0096 só quanto à seção "O que as telas somadas ainda
-> devolvem": a quem valem as medidas dela e o que mais ainda sobra.
+> Decisão substituída por [0106](0106-esvaziados-fora-do-parecer-e-do-andamento.md) quanto à
+> frequência e ao que ainda sobra com o item esvaziado. 2026-12-24. Substitui a 0096 só quanto à
+> seção "O que as telas somadas ainda devolvem": a quem valem as medidas dela e o que mais ainda
+> sobra.
 
 ## Contexto
 

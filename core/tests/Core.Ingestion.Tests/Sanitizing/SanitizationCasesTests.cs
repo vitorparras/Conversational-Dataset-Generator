@@ -56,7 +56,7 @@ public sealed class SanitizationCasesTests
     public void StepWithoutACaseStopsTheExport() =>
         Assert.Equal(["zqx_nova", "zqx_outra"], SanitizationCases.StepsWithoutACase([Steps[0], "zqx_nova", .. Steps[1..], "zqx_outra"]));
 
-    /// <summary>Nothing of the set is of anyone: a document has the wrong check digits, a telephone the area code 00 and an address the reserved domain, also with a digit after it. The name of a person is seen only by reading the cases.</summary>
+    /// <summary>Nothing of the set is of anyone: a document has the wrong check digits, a telephone the area code 00 and an address the reserved domain, also with a digit after it, while the name of a person is seen only by reading the cases.</summary>
     [Fact]
     public void NoCaseHoldsAnythingThatCouldBeOfSomeone()
     {

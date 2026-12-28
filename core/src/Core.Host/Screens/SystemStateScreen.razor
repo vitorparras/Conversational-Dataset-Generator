@@ -18,9 +18,9 @@
 <Region Id="@NowId" Focus="@($"#{RefreshId}")">
     <section aria-labelledby="agora-titulo">
         <h2 id="agora-titulo">Situação agora</h2>
-        @if (Status.LanguageService == ServiceState.Unavailable && Ended is { BackAt: null })
+        @if (Exhausted)
         {
-            <Notice Kind="Notice.Tone.Error">O serviço de linguagem não voltou em @ServiceRestarter.Attempts tentativas. Reinicie o núcleo.</Notice>
+            <Notice Kind="Notice.Tone.Error" SaidElsewhere="true">@NotBack</Notice>
         }
         <FactList>
             <Fact Term="Vivo">@Mark(StateMark.Tone.Good, "Sim: o sistema responde")</Fact>
@@ -55,7 +55,7 @@
         <div class="actions"><Button Id="@RefreshId" Href="@ScreenPaths.State" Swap="@NowId" Kind="Button.Look.Secondary">Atualizar</Button></div>
     </section>
 </Region>
-<p id="@LiveId" class="visually-hidden" role="status" data-live>Serviço de linguagem: @(Service.Text).</p>
+<p id="@LiveId" class="visually-hidden" role="status" data-live>Serviço de linguagem: @(Service.Text).@(Exhausted ? $" {NotBack}" : null)</p>
 <section aria-labelledby="conferencias-titulo">
     <h2 id="conferencias-titulo">Conferências ao iniciar</h2>
     <p>@(Status.Checks.Count - Failed) de @Status.Checks.Count passaram, em <Moment At="Status.CheckedAt" />.</p>
@@ -98,7 +98,7 @@
 
     internal const string RefreshId = "estado-atualizar";
 
-    /// <summary>The state of the service again, outside the region, so that a screen reader says it when a refresh changes it.</summary>
+    /// <summary>The state of the service, and what to do when it did not come back, again outside the region, so that a screen reader says it when a refresh changes it.</summary>
     internal const string LiveId = "estado-servico";
 
     private static readonly string[] Columns = { "Conferência", "Resultado", "O que concluiu", "Onde se confere" };
@@ -124,6 +124,10 @@
     private StatusResponse Status => (StatusResponse)State;
 
     private LastRestart? Ended => (LastRestart?)LastRestart;
+
+    private bool Exhausted => Status.LanguageService == ServiceState.Unavailable && Ended is { BackAt: null };
+
+    private static string NotBack => $"O serviço de linguagem não voltou em {ServiceRestarter.Attempts} tentativas. Reinicie o núcleo.";
 
     private const string FirstFailedId = "conferencia-que-falhou";
 

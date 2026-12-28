@@ -58,7 +58,11 @@ public sealed class SystemStateScreenTextTests
     {
         var page = await ScreenPattern.DocumentAsync(typeof(SystemStateScreen), Given(ServiceState.Unavailable, null, new LastRestart(At, BackAt: null, 3)));
 
-        Assert.EndsWith("O serviço de linguagem não voltou em 3 tentativas. Reinicie o núcleo.", page.QuerySelector("[role=alert] p")!.TextContent, StringComparison.Ordinal);
+        const string Told = "O serviço de linguagem não voltou em 3 tentativas. Reinicie o núcleo.";
+        var region = page.QuerySelector($"#{SystemStateScreen.NowId}")!;
+        Assert.EndsWith(Told, region.QuerySelector(".notice--error p")!.TextContent, StringComparison.Ordinal);
+        Assert.Empty(region.QuerySelectorAll("[role=alert], [role=status], [aria-live], [data-live]"));
+        Assert.EndsWith(Told, page.QuerySelector($"#{SystemStateScreen.LiveId}[data-live][role=status]")!.TextContent, StringComparison.Ordinal);
         Assert.DoesNotContain(Happened, page.Body!.TextContent, StringComparison.Ordinal);
     }
 

@@ -64,10 +64,12 @@ internal sealed class ReleaseWorld : IAsyncDisposable
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    internal static async Task<ReleaseWorld> StartAsync()
+    /// <summary>Starts the world.</summary>
+    /// <param name="first">What the first item says.</param>
+    internal static async Task<ReleaseWorld> StartAsync(string first = "zqx um")
     {
         var inner = await ReversalScreensWorld.StartAsync();
-        List<KeyValuePair<string, string>> declared = [.. (await CampaignReady.OfAsync(inner)).Select(field => field.Key switch
+        List<KeyValuePair<string, string>> declared = [.. (await CampaignReady.OfAsync(inner, first)).Select(field => field.Key switch
         {
             CampaignTyped.PairField => new(field.Key, "100"),
             CampaignTyped.RepeatField => new(field.Key, "0"),

@@ -58,30 +58,7 @@ public sealed class ReleaseCheckServiceTests
     {
         await using var world = await ReleaseWorld.StartAsync();
         await AskAsync(world);
-        var address = HostProcess.FreeAddress();
-        using var custody = new CustodyFiles();
-        var domain = SubmissionWorld.NameOf(SubmissionWorld.Domain);
-        var installed = world.Inner.Submissions.Installed(address, custody);
-        var asked = installed with
-        {
-            Arguments =
-            [
-                .. installed.Arguments.Where(argument => !argument.StartsWith("--MasterKey:LabelsFile=", StringComparison.Ordinal)),
-                $"--MasterKey:LabelsFile={custody.WriteText("labels-of-the-shift", string.Concat(ReleaseWorld.Labels.Select(label => label + "\n")))}",
-                $"--{ReleaseConfiguration.MinimumItemsPath}={domain}=2",
-                $"--{ReleaseConfiguration.MinimumOfEachPath}={domain}=1",
-                $"--{ReleaseConfiguration.LargestRatioPath}={domain}=5",
-            ],
-        };
-
-        using (await HostProcess.StartAsync(asked, address, HostProcess.StartupTimeout, Token))
-        {
-            var until = DateTimeOffset.UtcNow + Patience;
-            while (await world.Inner.ScalarAsync(Results) == "1:none" && DateTimeOffset.UtcNow < until)
-            {
-                await Task.Delay(TimeSpan.FromMilliseconds(200), Token);
-            }
-        }
+        await RunInstalledWhileAsync(world, Results, "1:none");
 
         Assert.Equal("1:clear", await world.Inner.ScalarAsync(Results));
     }
@@ -164,19 +141,48 @@ public sealed class ReleaseCheckServiceTests
         Assert.True(worker.ExecuteTask.IsCompletedSuccessfully);
     }
 
+    /// <summary>The host as it is installed over the world, with what an export needs declared and the seal kept by a person, running until the query answers something else.</summary>
+    internal static async Task RunInstalledWhileAsync(ReleaseWorld world, string query, string answer)
+    {
+        var address = HostProcess.FreeAddress();
+        using var custody = new CustodyFiles();
+        var domain = SubmissionWorld.NameOf(SubmissionWorld.Domain);
+        var installed = world.Inner.Submissions.Installed(address, custody);
+        var asked = installed with
+        {
+            Arguments =
+            [
+                .. installed.Arguments.Where(argument => !argument.StartsWith("--MasterKey:LabelsFile=", StringComparison.Ordinal)),
+                $"--MasterKey:LabelsFile={custody.WriteText("labels-of-the-shift", string.Concat(ReleaseWorld.Labels.Select(label => label + "\n")))}",
+                $"--{ReleaseConfiguration.MinimumItemsPath}={domain}=2",
+                $"--{ReleaseConfiguration.MinimumOfEachPath}={domain}=1",
+                $"--{ReleaseConfiguration.LargestRatioPath}={domain}=5",
+            ],
+        };
+
+        using (await HostProcess.StartAsync(asked, address, HostProcess.StartupTimeout, Token))
+        {
+            var until = DateTimeOffset.UtcNow + Patience;
+            while (await world.Inner.ScalarAsync(query) == answer && DateTimeOffset.UtcNow < until)
+            {
+                await Task.Delay(TimeSpan.FromMilliseconds(200), Token);
+            }
+        }
+    }
+
     private static ReleaseSelections KeylessOver(NpgsqlDataSource source) => new(
         source,
         new DomainShifts(source, new FailingKeySource(MasterKeyFailureKind.Absent)),
         new ReleaseTerms(TestConditions.Known.Names, _ => new ExportFloors(2, 1, 5), "zqx-base", "0.0.0"),
         CompositionRoot.StepsOf());
 
-    /// <summary>Runs the worker until it waits, which is when no domain had a request to check, and stops it: what it logged.</summary>
-    private static async Task<IReadOnlyList<string>> RunUntilIdleAsync(NpgsqlDataSource source, ReleaseSelections selections)
+    /// <summary>Runs the worker until it waits, which is when no domain had a request for it, and stops it: what it logged.</summary>
+    internal static async Task<IReadOnlyList<string>> RunUntilIdleAsync(NpgsqlDataSource source, ReleaseSelections selections, ReleaseProduction? production = null)
     {
         using var log = new RecordedLog();
         using var loggers = new LoggerFactory([log]);
         var clock = new ManualClock();
-        using var worker = new ReleaseCheckService(new ReleaseCheckService.Parts(source, selections), clock, loggers);
+        using var worker = new ReleaseCheckService(new ReleaseCheckService.Parts(source, selections) { Production = production }, clock, loggers);
         await worker.StartAsync(Token);
         await IdleAsync(clock);
         await worker.StopAsync(Token);

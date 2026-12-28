@@ -14,7 +14,7 @@ internal static class ReleaseWords
             "O deslocamento das datas deste domínio ainda não foi sorteado, e quem o sorteia é a partida do servidor. Reinicie o servidor e peça de novo. "
             + "Se a recusa voltar, o log da partida diz o que faltou.",
         ExportRefusalKind.ShiftLost =>
-            "O deslocamento das datas deste domínio está guardado, mas não abre, e nenhum outro entra no lugar dele. "
+            "O deslocamento das datas deste domínio falta ou não abre, e nenhum outro entra no lugar dele. "
             + "Confira se os arquivos de rótulos e de épocas da chave são os desta instalação.",
         ExportRefusalKind.ShiftUnread => "A chave mestra não foi lida, e sem ela o deslocamento das datas não abre. Confira o arquivo da chave e peça de novo.",
         ExportRefusalKind.StepWithoutACase =>

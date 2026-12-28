@@ -122,6 +122,7 @@ deliberada e justificada.
 | [0105](0105-medidas-do-conjunto-exportado.md) | O conjunto publica toda medida que os arquivos dele sustentam | Decisão vigente |
 | [0106](0106-esvaziados-fora-do-parecer-e-do-andamento.md) | O número de itens esvaziados sai do parecer e, na #1629, do andamento | Decisão vigente |
 | [0107](0107-partes-da-mutacao-de-core-ingestion.md) | A mutação de `Core.Ingestion` se reparte pelo tempo medido, em 21 partes | Decisão vigente |
+| [0109](0109-total-da-campanha-na-regra-das-telas.md) | A regra das telas pesa o total da campanha contra a concordância | Decisão vigente |
 
 ## Formato
 

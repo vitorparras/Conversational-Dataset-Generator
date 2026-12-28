@@ -121,6 +121,21 @@ public sealed partial class ProgressScreenTests
         Assert.DoesNotContain(" de 3", page, StringComparison.Ordinal);
     }
 
+    // Of 100, the agreement's 60 measured and 37 of one reading leave 3 nobody read: only the total and those 3 hide.
+    [Fact]
+    public async Task TotalTheAgreementWouldTakeAFewFromHidesAndTheOthersShow()
+    {
+        var counts = new ToldCampaign(97, 0, 60, 100);
+        var campaign = CampaignOf(counts, new CampaignScreen(counts, new MeasuredCounts(60, 20, 37, 0, 0, EveryReplicated: false)));
+
+        var page = await RenderAsync(Batches, campaign);
+
+        Assert.Equal<long?>([97, 0, null], campaign.Advance.Parts);
+        Assert.Null(campaign.Items);
+        Assert.Matches("""Com mais de uma leitura</th>\s*<td data-header="Itens" role="cell">60</td>""", page);
+        Assert.DoesNotContain("100", page, StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task CampaignIsCutWithItsTotalKnown()
     {

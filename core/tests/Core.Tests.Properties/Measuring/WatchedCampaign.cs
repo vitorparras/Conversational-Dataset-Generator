@@ -49,7 +49,7 @@ internal sealed class WatchedCampaign(DrawnCampaign campaign, int limit)
             ("read twice", CampaignNumbers.Twice, item => !item.Gone && item.Twice, told.Twice),
             ("rest", CampaignNumbers.Rest, item => !item.Gone && !item.Decided && !item.Waiting, told.Rest),
             ("items", CampaignNumbers.Items, item => !item.Gone, told.Items),
-        }.Where(one => told.Told.HasFlag(one.Number)).Select(one => new ToldNumber(one.Name, moment, one.Counts, one.Told, one.Number is CampaignNumbers.Items));
+        }.Where(one => told.Told.HasFlag(one.Number)).Select(one => new ToldNumber(one.Name, moment, one.Counts, one.Told, Weighed: false));
     }
 
     private static IEnumerable<ToldNumber> Numbers(double moment, MeasuredCounts measured) =>

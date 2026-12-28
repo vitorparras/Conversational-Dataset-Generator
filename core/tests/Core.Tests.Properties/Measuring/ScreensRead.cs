@@ -35,7 +35,8 @@ internal static class ScreensRead
         IReadOnlyList<GivenBack> found, IReadOnlyList<ToldNumber> numbers, DrawnCampaign campaign, Func<IReadOnlyList<ToldNumber>, IReadOnlyList<GivenBack>> attack, Func<DrawnCampaign, bool> leaks)
     {
         var kind = KindOfWhole(found, numbers, campaign, attack);
-        var first = numbers.Where(number => number.Screen is not Visited.Agreement).Select(number => number.Moment).DefaultIfEmpty(double.NegativeInfinity).Min();
+        // The first total told: an opinion tells none, so it does not say that an item emptied before it is gone. With no total told, the first screen but the agreement.
+        var first = numbers.Where(number => number.Screen is not Visited.Agreement).OrderByDescending(number => number.IsTotal).ThenBy(number => number.Moment).Select(number => number.Moment).DefaultIfEmpty(double.NegativeInfinity).First();
         DrawnItem[] seen = [.. campaign.Items.Where(item => item.At(first) is not { Gone: true, Stage: > 0 })];
 
         // The rule run again without them tells whether they are the cause. Whoever reads how many were emptied knows of them.

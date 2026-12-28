@@ -28,7 +28,7 @@ public sealed class SmallGroups
     public int Limit { get; }
 
     /// <summary>
-    /// Whether a screen, put together with the others, gives back the count of a small group. What the agreement and the total of the campaign give back by themselves is weighed elsewhere, and what the
+    /// Whether a screen, put together with the others, gives back the count of a small group. What the agreement gives back by itself is weighed when a measurement is kept, and what the
     /// others already give back no longer depends on the screen: neither is of it.
     /// </summary>
     /// <param name="others">What each screen before it told; the ones of each kind in the order they came.</param>
@@ -66,7 +66,7 @@ public sealed class SmallGroups
 
     private bool GivenBackBy(CampaignScreen[] screens, int[] moments, CampaignScreen last, int[] fewer)
     {
-        var numbers = screens.SelectMany((screen, at) => screen.Numbers().Select(number => (Moment: moments[at], number.Counts, number.Told, number.Weighed, Before: !ReferenceEquals(screen, last)))).ToArray();
+        var numbers = screens.SelectMany((screen, at) => screen.Numbers().Select(number => (Moment: moments[at], number.Counts, number.Told, IsMeasured: screen.Measured is not null, Before: !ReferenceEquals(screen, last)))).ToArray();
         var key = string.Join(',', fewer.Prepend(screens.Length));
         if (!paths.TryGetValue(key, out var every))
         {
@@ -92,7 +92,7 @@ public sealed class SmallGroups
         }
 
         // The same group only: one already given back that takes in ways the other screens leave open is another, even of the same count.
-        int[][] given = [.. Weigh([.. rows.Where((_, row) => numbers[row].Weighed)]).Groups, .. before.Groups];
+        int[][] given = [.. Weigh([.. rows.Where((_, row) => numbers[row].IsMeasured)]).Groups, .. before.Groups];
         var known = given.Select(group => string.Join(',', group.Intersect(all.Open))).ToHashSet();
 
         // Of the few divergences the agreement gives back, that none was resolved is news: it says how many are open.

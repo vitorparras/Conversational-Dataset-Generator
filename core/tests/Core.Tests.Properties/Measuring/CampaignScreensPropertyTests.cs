@@ -470,6 +470,27 @@ public sealed class CampaignScreensPropertyTests
         Assert.Empty(KindsOf(campaign, limit: 5));
     }
 
+    // Decision 0106. Of 101 items 98 were measured and then 5 emptied: 96 with their text and 5 without it, less the 98, are the 3 out of the measurement.
+    [Fact]
+    public void WhoReadsTheItemsByConditionFindsASmallGroupThatTheProgressDoesNotTell()
+    {
+        const int Few = 3;
+        var campaign = WrittenCampaign.Read(double.PositiveInfinity, "Agreement@1 Progress@2", "93x20:22 5x20:2c 3x20:00");
+        var gone = campaign.At(After).Count(item => item.Gone);
+        ToldNumber[] conditions =
+        [
+            new("progress held", After, item => !item.Gone, campaign.Items.Count - gone, Weighed: false),
+            new(ToldNumber.Emptied, After, item => item.Gone, gone, Weighed: false),
+        ];
+        var told = new WatchedCampaign(campaign, limit: 5).Visits().Last();
+
+        Assert.True(
+            ScreensAttack.Of([.. told, .. conditions], campaign.EveryoneTwice, 5, Terms).Any(one => one.Told == Few && one.IsTrueOf(campaign)),
+            string.Join(", ", told.Select(number => $"{number.Told} {number.Name} at {number.Moment}")));
+        Assert.DoesNotContain(told, number => conditions.Any(condition => condition.Name == number.Name));
+        Assert.Empty(KindsOf(campaign, limit: 5));
+    }
+
     /// <summary>The numbers the rule leaves told, with the limit 3, in the campaigns of the two tests that tell one more.</summary>
     private static bool LeftToldWithTheLimitThree(ToldNumber number) =>
         number.Name is not ("read twice" or "undecided" or "repeated" or "opinion missing" or "opinion reason 1" or "opinion reason 2");

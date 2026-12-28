@@ -1,14 +1,14 @@
 namespace Core.Persistence.Content;
 
-/// <summary>The statements of the progress: the counts last published, of each batch and of each campaign, and how far the campaign went.</summary>
+/// <summary>The statements of the progress: the counts each campaign last published, and how far the campaign went.</summary>
 public static partial class ContentQueries
 {
-    /// <summary>The counts last published of each batch and of each campaign of the domain declared, with the moment; a row names a batch or a campaign, never both.</summary>
-    internal const string ReadPublishedCounts = "SELECT batch_id, campaign_id, parts, published_at, told FROM content.published_count";
+    /// <summary>The counts last published of each campaign of the domain declared, with the moment; the rows of a batch, kept from before, are never read (0106).</summary>
+    internal const string ReadPublishedCounts = "SELECT campaign_id, parts, published_at, told FROM content.published_count WHERE campaign_id IS NOT NULL";
 
-    /// <summary>Publishes the counts of a batch or of a campaign in place of the last ones; the moment is the database's.</summary>
+    /// <summary>Publishes the counts of a campaign in place of the last ones; the moment is the database's.</summary>
     internal const string InsertPublishedCount =
-        "INSERT INTO content.published_count (domain_id, batch_id, campaign_id, parts, told) VALUES (@domain, @batch, @campaign, @parts, @told) "
+        "INSERT INTO content.published_count (domain_id, campaign_id, parts, told) VALUES (@domain, @campaign, @parts, @told) "
         + "ON CONFLICT (batch_id, campaign_id) DO UPDATE SET parts = EXCLUDED.parts, told = EXCLUDED.told RETURNING published_at";
 
     /// <summary>

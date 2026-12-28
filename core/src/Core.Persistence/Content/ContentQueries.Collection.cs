@@ -45,12 +45,9 @@ public static partial class ContentQueries
         "SELECT d.id FROM public.declared_domain() AS d (id) WHERE d.id IS NOT NULL "
         + "AND (public.declared_person() IS NULL OR public.function_in(public.declared_person(), d.id) = @curation)";
 
-    /// <summary>How many of <see cref="ReadAcceptedItems"/> of each batch hold each condition, as the list of the stock names it.</summary>
-    internal const string ReadConditionCounts = "SELECT c.batch_id, c.condition, count(*) FROM (" + ReadAcceptedItems + ") c GROUP BY 1, 2";
-
     /// <summary>Who submitted the accepted batches of the domain declared, each once, as the filter of the list offers them.</summary>
     internal const string ReadCollectionSubmitters = "SELECT DISTINCT opened_by FROM content.ingestion_batch WHERE state = 'accepted' ORDER BY 1";
 
-    /// <summary>How many batches of the domain declared hold each state; only the batch given, when one is, and no row when the domain has no such batch.</summary>
-    internal const string ReadBatchStateCounts = "SELECT state, count(*) FROM content.ingestion_batch WHERE (@batch::bigint IS NULL OR id = @batch) GROUP BY state";
+    /// <summary>How many batches of the domain declared hold each state.</summary>
+    internal const string ReadBatchStateCounts = "SELECT state, count(*) FROM content.ingestion_batch GROUP BY state";
 }

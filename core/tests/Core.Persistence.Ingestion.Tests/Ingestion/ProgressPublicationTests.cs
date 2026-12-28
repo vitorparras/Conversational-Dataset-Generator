@@ -9,15 +9,15 @@ using Core.Persistence.Tests.Fixtures;
 namespace Core.Persistence.Tests.Ingestion;
 
 /// <summary>
-/// The counts the progress gives are the ones last published (0088): the first reading of a batch publishes, a change of a part by less than the limit keeps the published ones and one of the limit publishes anew, and the
-/// domain is the sum of what its batches published, not of what the reading counted, dated from the oldest to the newest of them. The campaign follows the same rule, counted whole for whoever
-/// reads, and a chain already broken publishes nothing.
+/// The counts the progress gives of the campaign are the ones last published (0088), counted whole for whoever reads: the first reading publishes, a change of a part by less than the limit
+/// keeps the published ones and one of the limit publishes anew. What was kept of a batch up to decision 0106 is not read, and a chain already broken publishes nothing.
 /// </summary>
 [Trait("Category", "Database")]
 public sealed class ProgressPublicationTests
 {
     private const int Limit = 5;
-    private const string PublishedParts = "SELECT parts::text FROM content.published_count WHERE batch_id = @batch";
+    private const string PublishedOfTheBatches = "SELECT string_agg(parts::text, ' ') FROM content.published_count WHERE batch_id IS NOT NULL";
+    private const string KeepOfTheBatch = "INSERT INTO content.published_count (domain_id, batch_id, parts) VALUES (@domain, @batch, '{41,42,43}')";
     private const string PublishedOfTheCampaign = "SELECT parts::text FROM content.published_count WHERE campaign_id IS NOT NULL";
     private const string ToldOfTheCampaign = "SELECT coalesce(told::text, '') FROM content.published_count WHERE campaign_id IS NOT NULL";
 
@@ -28,88 +28,22 @@ public sealed class ProgressPublicationTests
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [DatabaseFact]
-    public async Task FirstReadingPublishes()
+    public async Task CountsKeptOfABatchAreNeitherReadNorReplaced()
     {
         await using var world = await IngestionWorld.CreateAsync();
         var batch = await AcceptedBatchAsync(world, 2);
+        await SeededAssignments.EveryoneAsync(world.Database, IngestionWorld.Domain);
         var reader = await world.PersonAsync("zqx-active");
+        _ = await world.AsSuperuserAsync(KeepOfTheBatch, ("domain", IngestionWorld.Domain), ("batch", batch));
+        Assert.Equal("{41,42,43}", await world.AsSuperuserAsync(PublishedOfTheBatches));
 
-        var read = await new ProgressCounts(world.DataSource).ReadAsync(reader, IngestionWorld.Domain, null, Limit, Token);
+        var read = await new ProgressCounts(world.DataSource).ReadAsync(reader, IngestionWorld.Domain, Limit, Token);
 
-        Assert.Equal(new Dictionary<CollectionCondition, long> { [CollectionCondition.Held] = 2 }, read.Conditions);
-        Assert.Equal("{2,0,0}", await world.AsSuperuserAsync(PublishedParts, ("batch", batch)));
-        Assert.NotNull(read.PublishedAt);
-    }
-
-    [DatabaseFact]
-    public async Task SmallChangeKeepsThePublishedCount()
-    {
-        await using var world = await IngestionWorld.CreateAsync();
-        var batch = await AcceptedBatchAsync(world, 6);
-        var reader = await world.PersonAsync("zqx-active");
-        var counts = new ProgressCounts(world.DataSource);
-        var first = await counts.ReadAsync(reader, IngestionWorld.Domain, batch, Limit, Token);
-        await EmptyItemsAsync(world, batch, 1);
-
-        var second = await counts.ReadAsync(reader, IngestionWorld.Domain, batch, Limit, Token);
-
-        // One item emptied moves one from held to emptied: less than the limit, so the reading gives the counts of before and their date.
-        Assert.Equal(new Dictionary<CollectionCondition, long> { [CollectionCondition.Held] = 6 }, second.Conditions);
-        Assert.Equal(first.PublishedAt, second.PublishedAt);
-        Assert.Equal("{6,0,0}", await world.AsSuperuserAsync(PublishedParts, ("batch", batch)));
-    }
-
-    [DatabaseFact]
-    public async Task ChangeOfTheLimitPublishesAnew()
-    {
-        await using var world = await IngestionWorld.CreateAsync();
-        var batch = await AcceptedBatchAsync(world, 6);
-        var reader = await world.PersonAsync("zqx-active");
-        var counts = new ProgressCounts(world.DataSource);
-        var first = await counts.ReadAsync(reader, IngestionWorld.Domain, batch, Limit, Token);
-        await EmptyItemsAsync(world, batch, Limit);
-
-        var second = await counts.ReadAsync(reader, IngestionWorld.Domain, batch, Limit, Token);
-
-        // Five emptied move five from held to emptied: each part changed by the limit, so the reading publishes the new counts, with a date after the first.
-        Assert.Equal(new Dictionary<CollectionCondition, long> { [CollectionCondition.Held] = 1, [CollectionCondition.Emptied] = Limit }, second.Conditions);
-        Assert.True(second.PublishedAt > first.PublishedAt);
-        Assert.Equal("{1,5,0}", await world.AsSuperuserAsync(PublishedParts, ("batch", batch)));
-    }
-
-    [DatabaseFact]
-    public async Task DomainIsTheSumOfThePublishedBatches()
-    {
-        await using var world = await IngestionWorld.CreateAsync();
-        var first = await AcceptedBatchAsync(world, 6);
-        var second = await AcceptedBatchAsync(world, 7);
-        var reader = await world.PersonAsync("zqx-active");
-        var counts = new ProgressCounts(world.DataSource);
-        _ = await counts.ReadAsync(reader, IngestionWorld.Domain, null, Limit, Token);
-        await EmptyItemsAsync(world, first, 1);
-
-        var read = await counts.ReadAsync(reader, IngestionWorld.Domain, null, Limit, Token);
-
-        Assert.Equal(new Dictionary<CollectionCondition, long> { [CollectionCondition.Held] = 13 }, read.Conditions);
-        Assert.Equal([(first, 6L), (second, 7L)], read.ConditionsByBatch.OrderBy(batch => batch.Key).Select(batch => (batch.Key, Assert.Single(batch.Value).Value)));
-    }
-
-    [DatabaseTheory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task DomainIsDatedFromTheOldestToTheNewestPublicationOfItsBatches(bool lastBatchFirst)
-    {
-        await using var world = await IngestionWorld.CreateAsync();
-        long[] batches = [await AcceptedBatchAsync(world, 1), await AcceptedBatchAsync(world, 2)];
-        var reader = await world.PersonAsync("zqx-active");
-        var counts = new ProgressCounts(world.DataSource);
-        var older = await counts.ReadAsync(reader, IngestionWorld.Domain, batches[lastBatchFirst ? 1 : 0], Limit, Token);
-        var newer = await counts.ReadAsync(reader, IngestionWorld.Domain, batches[lastBatchFirst ? 0 : 1], Limit, Token);
-
-        var read = await counts.ReadAsync(reader, IngestionWorld.Domain, null, Limit, Token);
-
-        Assert.True(newer.PublishedAt > older.PublishedAt);
-        Assert.Equal((older.PublishedAt, newer.PublishedAt), (read.PublishedSince, read.PublishedAt));
+        // Up to decision 0106 each batch published its items by condition: what is kept of that no reading brings.
+        Assert.Equal((ProgressOutcome.Read, 1, true, new ToldCampaign(0, 0, 0, 2)), StateOf(read));
+        Assert.Equal([KeyValuePair.Create(BatchState.Accepted, 1L)], read.Batches);
+        Assert.Equal("{41,42,43}", await world.AsSuperuserAsync(PublishedOfTheBatches));
+        Assert.Equal("{0,0,2,0,2,2}", await world.AsSuperuserAsync(PublishedOfTheCampaign));
     }
 
     [DatabaseFact]
@@ -123,8 +57,8 @@ public sealed class ProgressPublicationTests
         var reader = await world.PersonAsync("zqx-curator");
         var counts = new ProgressCounts(world.DataSource);
 
-        var first = await counts.ReadAsync(reader, IngestionWorld.Domain, null, Limit, Token);
-        var second = await counts.ReadAsync(reader, IngestionWorld.Domain, null, Limit, Token);
+        var first = await counts.ReadAsync(reader, IngestionWorld.Domain, Limit, Token);
+        var second = await counts.ReadAsync(reader, IngestionWorld.Domain, Limit, Token);
 
         // Of the two items the one who annotates read one, which nobody else is to read: one decided, none waiting, none read twice, and one left.
         Assert.Equal((ProgressOutcome.Read, 1, true, new ToldCampaign(1, 0, 0, 2)), StateOf(first));
@@ -140,12 +74,12 @@ public sealed class ProgressPublicationTests
         await SeededAssignments.EveryoneAsync(world.Database, IngestionWorld.Domain);
         var reader = await world.PersonAsync("zqx-active");
         var counts = new ProgressCounts(world.DataSource);
-        var first = await counts.ReadAsync(reader, IngestionWorld.Domain, null, Limit, Token);
+        var first = await counts.ReadAsync(reader, IngestionWorld.Domain, Limit, Token);
         var told = (string)(await world.AsSuperuserAsync(ToldOfTheCampaign))!;
         await EmptyItemsAsync(world, batch, Limit);
         await SeededCampaigns.CloseAsync(world.Database.AppConnectionString, IngestionWorld.Domain);
 
-        var second = await counts.ReadAsync(reader, IngestionWorld.Domain, null, Limit, Token);
+        var second = await counts.ReadAsync(reader, IngestionWorld.Domain, Limit, Token);
 
         Assert.Equal((ProgressOutcome.Read, 1, true, new ToldCampaign(0, 0, 0, 6)), StateOf(first));
         Assert.Equal((ProgressOutcome.Read, 1, false, new ToldCampaign(0, 0, 0, 1)), StateOf(second));
@@ -165,12 +99,12 @@ public sealed class ProgressPublicationTests
         await SeededAssignments.EveryoneAsync(world.Database, IngestionWorld.Domain);
         var reader = await world.PersonAsync("zqx-active");
         var counts = new ProgressCounts(world.DataSource);
-        var first = await counts.ReadAsync(reader, IngestionWorld.Domain, null, Limit, Token);
+        var first = await counts.ReadAsync(reader, IngestionWorld.Domain, Limit, Token);
         var told = await world.AsSuperuserAsync(ToldOfTheCampaign);
         _ = await world.AsSuperuserAsync(between);
         await EmptyItemsAsync(world, batch, 1);
 
-        var second = await counts.ReadAsync(reader, IngestionWorld.Domain, null, Limit, Token);
+        var second = await counts.ReadAsync(reader, IngestionWorld.Domain, Limit, Token);
 
         // Five are left, one less than published: a publication of before the told ones were kept says them of the six it counted.
         Assert.Equal(first.Campaign, second.Campaign);
@@ -200,13 +134,14 @@ public sealed class ProgressPublicationTests
     {
         await using var world = await IngestionWorld.CreateAsync();
         _ = await AcceptedBatchAsync(world, 1);
+        await SeededAssignments.EveryoneAsync(world.Database, IngestionWorld.Domain);
         var reader = await world.PersonAsync("zqx-active");
         _ = await world.AsSuperuserAsync(ChangeTheFirstEvent);
         Assert.Equal(1, (await new CustodyVerifier(world.DataSource, TimeProvider.System).VerifyAsync(Token)).FirstInconsistent?.Sequence);
 
-        var read = await new ProgressCounts(world.DataSource).ReadAsync(reader, IngestionWorld.Domain, null, Limit, Token);
+        var read = await new ProgressCounts(world.DataSource).ReadAsync(reader, IngestionWorld.Domain, Limit, Token);
 
-        Assert.Equal((ProgressOutcome.NotRecorded, 0, null), (read.Outcome, read.Conditions.Count, read.PublishedAt));
+        Assert.Equal((ProgressOutcome.NotRecorded, 0, null), (read.Outcome, read.Batches.Count, read.Campaign));
         Assert.Equal(0L, await world.AsSuperuserAsync("SELECT count(*) FROM content.published_count"));
     }
 

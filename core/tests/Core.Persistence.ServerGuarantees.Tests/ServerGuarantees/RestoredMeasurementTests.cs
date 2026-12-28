@@ -42,7 +42,7 @@ public sealed class RestoredMeasurementTests
 
         if (opened)
         {
-            Assert.Equal(ProgressOutcome.Read, (await new ProgressCounts(world.DataSource).ReadAsync(evaluator, 1, null, 1, token)).Outcome);
+            Assert.Equal(ProgressOutcome.Read, (await new ProgressCounts(world.DataSource).ReadAsync(evaluator, 1, 1, token)).Outcome);
         }
 
         var measurements = new Measurements(world.DataSource, TimeProvider.System, _ => new MeasuredCampaign("""{"all":[]}""", 6, new string('a', 64), [0]), (_, _, _, _) => []);

@@ -19,11 +19,11 @@ public sealed class CampaignToldTests
         await using var ready = await MeasurementCase.CreateAsync();
         _ = await ready.OpenAsync();
         var counts = new ProgressCounts(ready.World.Content.DataSource);
-        _ = await counts.ReadAsync(ready.Evaluator, 1, null, 1, Token);
+        _ = await counts.ReadAsync(ready.Evaluator, 1, 1, Token);
         var first = await ToldAsync(ready);
         await ready.AgreeAsync(0, 1);
 
-        _ = await counts.ReadAsync(ready.Evaluator, 1, null, 1, Token);
+        _ = await counts.ReadAsync(ready.Evaluator, 1, 1, Token);
 
         // Four items, none read, then two read by both: with the limit of one nothing hides.
         Assert.Equal("{0,0,0,4,31,0,0,0}", first);
@@ -36,11 +36,11 @@ public sealed class CampaignToldTests
         await using var ready = await MeasurementCase.CreateAsync();
         _ = await ready.OpenAsync();
         var counts = new ProgressCounts(ready.World.Content.DataSource);
-        var first = await counts.ReadAsync(ready.Evaluator, 1, null, 1, Token);
+        var first = await counts.ReadAsync(ready.Evaluator, 1, 1, Token);
         _ = await ready.World.Content.AsSuperuserAsync("UPDATE content.published_count SET told = NULL WHERE campaign_id IS NOT NULL");
         Assert.Empty(await ToldAsync(ready));
 
-        var second = await counts.ReadAsync(ready.Evaluator, 1, null, 1, Token);
+        var second = await counts.ReadAsync(ready.Evaluator, 1, 1, Token);
 
         Assert.Equal("{0,0,0,4,31,0,0,0}", await ToldAsync(ready));
         Assert.Equal(first.Campaign, second.Campaign);
@@ -52,7 +52,7 @@ public sealed class CampaignToldTests
         await using var ready = await MeasurementCase.CreateAsync();
         var campaign = await ready.OpenAsync();
         await ready.AgreeAsync(0, 1);
-        _ = await new ProgressCounts(ready.World.Content.DataSource).ReadAsync(ready.Evaluator, 1, null, 1, Token);
+        _ = await new ProgressCounts(ready.World.Content.DataSource).ReadAsync(ready.Evaluator, 1, 1, Token);
         _ = await ready.ReadAsync(2, ready.World.First);
         _ = await ready.ReadAsync(2, ready.World.Second, MeasurementCase.CategoryB);
 

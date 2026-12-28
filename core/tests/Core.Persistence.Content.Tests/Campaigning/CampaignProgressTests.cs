@@ -38,10 +38,10 @@ public sealed class CampaignProgressTests
         var opened = await ready.OpenedAsync();
         var reader = await ready.World.Content.PersonAsync("zqx-active");
         var counts = new ProgressCounts(ready.World.Content.DataSource);
-        var first = await counts.ReadAsync(reader, 1, null, Limit, Token);
+        var first = await counts.ReadAsync(reader, 1, Limit, Token);
         Assert.Equal(AnnotationOutcome.Recorded, await CampaignCase.AnnotateAsync(ready.World, ready.Comments[0], ready.World.First));
 
-        var second = await counts.ReadAsync(reader, 1, null, Limit, Token);
+        var second = await counts.ReadAsync(reader, 1, Limit, Token);
 
         // Two comments, none read yet: nothing decided, nothing waiting, none read twice; one reading after moves one item to waiting, less than the limit.
         Assert.Equal((opened.Number, true, new ToldCampaign(0, 0, 0, 2)), StateOf(first));
@@ -56,10 +56,10 @@ public sealed class CampaignProgressTests
         var opened = await ready.OpenedAsync();
         var reader = await ready.World.Content.PersonAsync("zqx-active");
         var counts = new ProgressCounts(ready.World.Content.DataSource);
-        var first = await counts.ReadAsync(reader, 1, null, 1, Token);
+        var first = await counts.ReadAsync(reader, 1, 1, Token);
         Assert.Equal(AnnotationOutcome.Recorded, await CampaignCase.AnnotateAsync(ready.World, ready.Comments[0], ready.World.First));
 
-        var second = await counts.ReadAsync(reader, 1, null, 1, Token);
+        var second = await counts.ReadAsync(reader, 1, 1, Token);
 
         // With the limit of one, the reading that moves one item to waiting changes each part that changed by the limit: the campaign publishes anew, at a later moment.
         Assert.Equal((opened.Number, true, new ToldCampaign(0, 1, 0, 2)), StateOf(second));
@@ -78,14 +78,14 @@ public sealed class CampaignProgressTests
             weighed.Add(kept);
             return [];
         });
-        _ = await counts.ReadAsync(ready.Evaluator, 1, null, 1, Token);
+        _ = await counts.ReadAsync(ready.Evaluator, 1, 1, Token);
         _ = await ready.World.Content.AsSuperuserAsync(Replicate, ("first", ready.Items[0]), ("item", ready.Items[1]));
         await ready.AgreeAsync(0, 1);
         Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id));
         await ready.AgreeAsync(2, 3);
         Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id, everyReplicated: true));
 
-        _ = await counts.ReadAsync(ready.Evaluator, 1, null, 1, Token);
+        _ = await counts.ReadAsync(ready.Evaluator, 1, 1, Token);
 
         // None before the first; then the two, the last first, each with where the campaign was, whichever way it counted.
         Assert.Equal(2, weighed.Count);
@@ -103,13 +103,13 @@ public sealed class CampaignProgressTests
         var campaign = await ready.OpenAsync();
         var counts = new ProgressCounts(ready.World.Content.DataSource);
         await ready.AgreeAsync(0, 1);
-        var told = await counts.ReadAsync(ready.Evaluator, 1, null, MeasurementCase.Limit, Token);
+        var told = await counts.ReadAsync(ready.Evaluator, 1, MeasurementCase.Limit, Token);
         await ready.AgreeAsync(2);
         Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id));
         Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id, everyReplicated: true));
 
         var kept = await ready.KeptAsync(campaign.Id);
-        var after = await counts.ReadAsync(ready.Evaluator, 1, null, MeasurementCase.Limit, Token);
+        var after = await counts.ReadAsync(ready.Evaluator, 1, MeasurementCase.Limit, Token);
 
         // Two of the four told, then three measured: one away, so both measurements hide the undecided and the repeated, and with them how many the one is. The progress goes on telling the two, since what it tells changes only when it publishes anew.
         Assert.Equal(2, ShownTwice(told));
@@ -129,7 +129,7 @@ public sealed class CampaignProgressTests
         if (opened)
         {
             // Three of the four: the one left is too few to tell, so the count hides.
-            var hidden = await new ProgressCounts(ready.World.Content.DataSource).ReadAsync(ready.Evaluator, 1, null, MeasurementCase.Limit, Token);
+            var hidden = await new ProgressCounts(ready.World.Content.DataSource).ReadAsync(ready.Evaluator, 1, MeasurementCase.Limit, Token);
             Assert.Null(ShownTwice(hidden));
         }
 
@@ -148,7 +148,7 @@ public sealed class CampaignProgressTests
         var counts = new ProgressCounts(ready.World.Content.DataSource);
         await ready.AgreeAsync(0, 1);
         var unopened = await ready.SeriesAsync(campaign.Id, ready.Evaluator);
-        _ = await counts.ReadAsync(ready.Evaluator, 1, null, MeasurementCase.Limit, Token);
+        _ = await counts.ReadAsync(ready.Evaluator, 1, MeasurementCase.Limit, Token);
         var told = await ready.SeriesAsync(campaign.Id, ready.Evaluator);
         await ready.AgreeAsync(2);
         var later = await ready.SeriesAsync(campaign.Id, ready.Evaluator);
@@ -165,7 +165,7 @@ public sealed class CampaignProgressTests
         await using var ready = await MeasurementCase.CreateAsync();
         var campaign = await ready.OpenAsync();
         await ready.AgreeAsync(0, 1, 2);
-        var hidden = await new ProgressCounts(ready.World.Content.DataSource).ReadAsync(ready.Evaluator, 1, null, MeasurementCase.Limit, Token);
+        var hidden = await new ProgressCounts(ready.World.Content.DataSource).ReadAsync(ready.Evaluator, 1, MeasurementCase.Limit, Token);
 
         // Three of the four: the one left is too few to tell, here as in the progress.
         Assert.Null(ShownTwice(hidden));
@@ -179,12 +179,12 @@ public sealed class CampaignProgressTests
         _ = await ready.OpenedAsync();
         var reader = await ready.World.Content.PersonAsync("zqx-active");
         var counts = new ProgressCounts(ready.World.Content.DataSource);
-        var first = await counts.ReadAsync(reader, 1, null, Limit, Token);
+        var first = await counts.ReadAsync(reader, 1, Limit, Token);
         var emptied = await ready.World.Content.Emptier.EmptyAsync(
             new ItemEmptying(ContentActor.Person(ready.World.Curator), 1, ready.Comments[0], EmptyingMotive.ContractRequirement, "PROT-2026/0042"), Token);
         Assert.Equal(EmptyingOutcome.Emptied, emptied.Outcome);
 
-        var second = await counts.ReadAsync(reader, 1, null, Limit, Token);
+        var second = await counts.ReadAsync(reader, 1, Limit, Token);
 
         // The item emptied leaves the campaign, one less than the limit: the total of before stays, with its date, so that it never tells the one emptied.
         Assert.Equal(2, second.Campaign!.Counts.Items);

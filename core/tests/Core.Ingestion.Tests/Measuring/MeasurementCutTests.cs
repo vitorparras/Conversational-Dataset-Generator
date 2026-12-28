@@ -16,6 +16,21 @@ public sealed class MeasurementCutTests
         Assert.Null(MeasurementCut.Of(new CampaignScreen(now, new MeasuredCounts(57, 20, 0, null, null, EveryReplicated: true)), [new CampaignScreen(now)], Groups));
     }
 
+    // With the limit of two, the total the progress told less the measured: one left out hides the measurement whole, two or none hide nothing.
+    [Theory]
+    [InlineData(4, 3, null)]
+    [InlineData(5, 3, 3L)]
+    [InlineData(4, 4, 4L)]
+    public void TotalToldHidesTheMeasurementOnlyWhereItLeavesAFewOut(int items, int measured, long? told)
+    {
+        var now = new ToldCampaign(measured, 0, measured, items);
+        var measurement = new CampaignScreen(now, new MeasuredCounts(measured, 0, 0, 0, 0, EveryReplicated: false));
+
+        var kept = MeasurementCut.Of(measurement, [new CampaignScreen(now with { Told = CampaignNumbers.Items })], new SmallGroups(everyoneTwice: true, 2));
+
+        Assert.Equal(told, kept?.Items);
+    }
+
     [Fact]
     public void CountsNotGivenAreRefused()
     {

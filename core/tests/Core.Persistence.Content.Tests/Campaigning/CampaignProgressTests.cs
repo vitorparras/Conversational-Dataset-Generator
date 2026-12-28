@@ -99,7 +99,7 @@ public sealed class CampaignProgressTests
     [DatabaseFact]
     public async Task MeasurementAfterTheProgressKeepsWhatItToldAndHidesTheOnesLeftOut()
     {
-        await using var ready = await MeasurementCase.CreateAsync();
+        await using var ready = await MeasurementCase.CreateAsync(items: 5);
         var campaign = await ready.OpenAsync();
         var counts = new ProgressCounts(ready.World.Content.DataSource);
         await ready.AgreeAsync(0, 1);
@@ -111,7 +111,7 @@ public sealed class CampaignProgressTests
         var kept = await ready.KeptAsync(campaign.Id);
         var after = await counts.ReadAsync(ready.Evaluator, 1, MeasurementCase.Limit, Token);
 
-        // Two of the four told, then three measured: one away, so both measurements hide the undecided and the repeated, and with them how many the one is. The progress goes on telling the two, since what it tells changes only when it publishes anew.
+        // Two of the five told, then three measured: one away, so both measurements hide the undecided and the repeated, and with them how many the one is. The two never read reach the limit, so the total told hides nothing. The progress goes on telling the two, since what it tells changes only when it publishes anew.
         Assert.Equal(2, ShownTwice(told));
         Assert.Equal([2, 2], kept.Select(one => one.ReadTwice));
         Assert.All(ToldMeasurement.Of(kept, MeasurementCase.Limit), one => Assert.Equal((3, null, null), (one.Shown?.Total.Items, one.Shown?.Undecided.Items, one.Shown?.Replicated.Items)));
@@ -136,8 +136,30 @@ public sealed class CampaignProgressTests
         Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id));
 
         var kept = Assert.Single(await ready.KeptAsync(campaign.Id));
+        var told = Assert.Single(ToldMeasurement.Of([kept], MeasurementCase.Limit));
         Assert.Null(kept.ReadTwice);
-        Assert.Equal(3, ToldMeasurement.Of([kept], MeasurementCase.Limit)[0].Shown?.Total.Items);
+
+        // The progress went on telling the total: the four less the three measured are the one left, so the measurement hides whole. Unopened, it told nothing to take the three from.
+        Assert.Equal(opened ? (null, Concealment.Together) : (3, Concealment.None), (told.Shown?.Total.Items, told.Withheld));
+    }
+
+    [DatabaseFact]
+    public async Task MeasurementOfEveryItemHidesNothingBesideTheCountTheProgressHid()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = await ready.OpenAsync();
+        await ready.AgreeAsync(0, 1, 2);
+        var hidden = await new ProgressCounts(ready.World.Content.DataSource).ReadAsync(ready.Evaluator, 1, MeasurementCase.Limit, Token);
+        await ready.AgreeAsync(3);
+        Assert.Equal(MeasurementOutcome.Kept, await ready.MeasureAsync(campaign.Id));
+
+        var kept = Assert.Single(await ready.KeptAsync(campaign.Id));
+        var shown = Assert.Single(ToldMeasurement.Of([kept], MeasurementCase.Limit)).Shown;
+
+        // The three the progress hid are one away from the four measured, and hide nothing, since nobody was told them; the total it told is the four measured.
+        Assert.Null(ShownTwice(hidden));
+        Assert.Null(kept.ReadTwice);
+        Assert.Equal((4, 0, 0), (shown?.Total.Items, shown?.Undecided.Items, shown?.Replicated.Items));
     }
 
     [DatabaseFact]

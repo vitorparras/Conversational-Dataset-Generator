@@ -28,6 +28,11 @@ O andamento tenta primeiro as combinações com o total. Se todas devolvem um gr
 mesmas sem ele. O parecer também pode esconder as divergências resolvidas e os itens do conjunto,
 quando eles devolveriam esse grupo. As respostas dele seguem aparecendo.
 
+**Quem publica por último é quem se esconde, e isso vale para a concordância.** Se o andamento já
+disse o total, a medição feita depois some inteira quando deixaria poucos itens de fora.
+Com limite 2, 4 itens no andamento e 3 medidos deixam 1 de fora, e a medição não aparece. Com 5
+itens, ficam 2 de fora, e ela aparece.
+
 ## O que foi medido
 
 Campanhas sorteadas de 40 a 400 itens. **Não é dado real.** Antes desta decisão, em 2.400 campanhas
@@ -52,6 +57,9 @@ Quem avalia ficava sabendo quantos itens estavam fora da medição, sem saber qu
 | "De uma leitura só" | 3,9% | 7,8% | 15,1% | 26,5% |
 | Total da campanha no andamento | 0,2% | 0,4% | 0,6% | 0,8% |
 | Andamento inteiro | 0 | 0 | 0 | 0 |
+
+Toda medição que sumiu foi feita depois de outra tela publicar. Campanha com menos de 40 itens não
+entrou na medida.
 
 **O ataque com todas as telas** correu sete tipos de campanha, com e sem esvaziados. Foram 10.500
 campanhas em cada uma de duas sementes, cada campanha nos quatro limites: 42.000 ataques por

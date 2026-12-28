@@ -40,6 +40,22 @@ public sealed class ReleaseProductionChecksTests
         Assert.Null(ReleaseProductionChecks.First([]));
     }
 
+    [Theory]
+    [InlineData(ExportRunCheck.Opinion, ExportRunCheck.Labels, false, nameof(ReleaseCheckStanding.Passed))]
+    [InlineData(ExportRunCheck.Labels, ExportRunCheck.Labels, false, nameof(ReleaseCheckStanding.Current))]
+    [InlineData(ExportRunCheck.Condition, ExportRunCheck.Labels, false, nameof(ReleaseCheckStanding.NotMade))]
+    [InlineData(ExportRunCheck.Labels, ExportRunCheck.Labels, true, nameof(ReleaseCheckStanding.Failed))]
+    [InlineData(ExportRunCheck.Condition, ExportRunCheck.Labels, true, nameof(ReleaseCheckStanding.NotMade))]
+    [InlineData(ExportRunCheck.Shift, ExportRunCheck.Labels, true, nameof(ReleaseCheckStanding.Failed))]
+    [InlineData(ExportRunCheck.Shift, ExportRunCheck.Labels, false, nameof(ReleaseCheckStanding.NotMade))]
+    [InlineData(ExportRunCheck.Shift, ExportRunCheck.Request, true, nameof(ReleaseCheckStanding.NotMade))]
+    [InlineData(ExportRunCheck.Shift, ExportRunCheck.Cases, true, nameof(ReleaseCheckStanding.Failed))]
+    [InlineData(ExportRunCheck.Floors, ExportRunCheck.Cases, true, nameof(ReleaseCheckStanding.Passed))]
+    [InlineData(ExportRunCheck.Residue, ExportRunCheck.Cases, true, nameof(ReleaseCheckStanding.NotMade))]
+    [InlineData(ExportRunCheck.Residue, ExportRunCheck.Cases, false, nameof(ReleaseCheckStanding.Passed))]
+    public void CheckIsToldByWhereTheProductionIsAndByWhatRefusedTheSet(ExportRunCheck check, ExportRunCheck at, bool isEnded, string standing) =>
+        Assert.Equal(standing, ReleaseProductionChecks.StandingOf(check, at, isEnded, [new(ExportRefusalKind.ShiftLost)]).ToString());
+
     [Fact]
     public void RecordWhoseNamesAreNotKnownProducesNothing()
     {

@@ -67,18 +67,7 @@ else
     @if (Decision.IsChanged)
     {
         <Notice Kind="Notice.Tone.Error">o conjunto mudou depois @(IsApproved ? "da aprovação. Faça outro pedido." : "do pedido.")@(Decision.Totals == Request.Totals ? " Os totais são os mesmos; o conteúdo mudou." : "")</Notice>
-        <DataTable Id="mudou" Caption="O que mudou" Headers="Columns">
-            <tbody role="rowgroup">
-                @foreach (var (name, before, now) in Changes)
-                {
-                    <tr role="row">
-                        <th data-header="@Columns[0]" scope="row" role="rowheader" class="data-table__plain">@name</th>
-                        <td data-header="@Columns[1]" role="cell">@CampaignFacts.Number(before)</td>
-                        <td data-header="@Columns[2]" role="cell">@CampaignFacts.Number(now)</td>
-                    </tr>
-                }
-            </tbody>
-        </DataTable>
+        <ReleaseChanges Asked="Request.Totals" Now="Decision.Totals!" />
     }
     else if (Decision.Now is { } view)
     {
@@ -110,12 +99,14 @@ else
     {
         <Button Id="pedir" Href="@ScreenPaths.ReleaseNew" Kind="Button.Look.Secondary">Faça outro pedido</Button>
     }
+    @if (Request.Standing is ExportRequestStanding.Approved or ExportRequestStanding.Expired)
+    {
+        <Button Id="producao" Href="@ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduction, Request.Id)" Kind="@(IsOwn && IsApproved && Decision.Holds ? Button.Look.Primary : Button.Look.Secondary)">Produção</Button>
+    }
     <Button Href="@ScreenPaths.Releases" Kind="Button.Look.Quiet">Voltar</Button>
 </div>
 
 @code {
-    private static readonly string[] Columns = ["Contagem", "No pedido", "Agora"];
-
     /// <summary>The request, held against what it would take now when it waits for the person or was approved.</summary>
     [Parameter, EditorRequired]
     public ReleaseDecision Decision { get; set; } = null!;
@@ -141,14 +132,6 @@ else
     private bool IsApproved => Request.Standing == ExportRequestStanding.Approved;
 
     private bool IsToDecide => !IsOwn && Request.Standing == ExportRequestStanding.Waiting;
-
-    // Only the totals: by reason or by category, two readings would give back what a person answered.
-    private IEnumerable<(string Name, long Before, long Now)> Changes =>
-    [
-        ("Saem", Request.Totals.Items, Decision.Totals!.Items),
-        ("Ficam fora", Request.Totals.LeftOut, Decision.Totals.LeftOut),
-        ("Sem conteúdo disponível", Request.Totals.Emptied, Decision.Totals.Emptied)
-    ];
 
     /// <summary>The condition of use, and whether the most restricted material stays out.</summary>
     internal static string ConditionOf(AskedExport request) => request.LeavesOut ? $"{request.Condition}; o material mais restrito fica fora" : request.Condition;

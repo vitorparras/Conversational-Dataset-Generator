@@ -119,6 +119,12 @@ internal sealed class ProductionWorld : IAsyncDisposable
         }
     }
 
+    /// <summary>Has the database refuse, with the state given, every event of the step given.</summary>
+    internal Task FailAtAsync(string step, string sqlState) => Release.Inner.Submissions.Database.ExecuteAsSuperuserAsync(
+        "CREATE FUNCTION public.a_zqx_fails() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+        + $"BEGIN RAISE EXCEPTION 'zqx' USING ERRCODE = '{sqlState}'; END $f$; "
+        + $"CREATE TRIGGER a_zqx_fails BEFORE INSERT ON public.custody_event FOR EACH ROW WHEN (NEW.step = '{step}') EXECUTE FUNCTION public.a_zqx_fails()");
+
     public async ValueTask DisposeAsync()
     {
         loggers.Dispose();

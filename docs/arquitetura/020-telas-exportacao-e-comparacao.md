@@ -3,8 +3,8 @@
 > Descrição. 2026-12-27.
 > Estado no código: a X1 é `/exportacoes/nova` e a X2 é `/exportacoes/{id}/aprovacao`, com uma
 > confirmação para aprovar e outra para recusar. `/exportacoes` lista primeiro o que a pessoa pode
-> decidir e depois todos os pedidos, com a situação e o resultado da conferência. As outras não
-> existem. As rotas estão em `core/src/Core.Host/Endpoints/`.
+> decidir e depois todos os pedidos, com a situação e o resultado da conferência. A X3 é
+> `/exportacoes/{id}`. As outras não existem. As rotas estão em `core/src/Core.Host/Endpoints/`.
 
 Exportação é ato de duas pessoas distintas (requisito 030) e sai sem identidade (requisito 015).
 A comparação entre domínios é trabalho futuro ([0081](../decisoes/0081-um-dominio-por-agora.md)).
@@ -26,6 +26,13 @@ A comparação entre domínios é trabalho futuro ([0081](../decisoes/0081-um-do
   alguém respondeu de um item.
 - A X3 mostra o motivo do bloqueio; o bloqueio é regra da custódia (privacidade
   [005](../privacidade/005-verificacao-da-custodia.md) e [008](../privacidade/008-distribuicao.md)).
+- Só quem pediu manda produzir, com a aprovação no prazo e o mesmo conjunto; as outras pessoas da
+  Curadoria acompanham. Produção que parou pode ser repetida, e confere tudo de novo.
+- A X3 se atualiza sozinha nos limites da
+  [0112](../decisoes/0112-pagina-que-se-atualiza-sozinha.md). O leitor de tela ouve só a frase do
+  andamento.
+- A cadeia que não confere aparece com o primeiro evento que não fecha, quando a última verificação
+  o diz. Quando falta selo, a X3 pede à Administração técnica, que é quem o envia ou guarda.
 - A entrega registra a marca no manifesto ([0038](../decisoes/0038-marca-da-entrega-no-manifesto.md)).
 - O que ficou retido por esvaziamento aparece no histórico, sem o texto.
 - A exportação desloca datas ([0020](../decisoes/0020-exportacao-desloca-datas.md)) e a X1 mostra

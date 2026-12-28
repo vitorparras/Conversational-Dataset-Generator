@@ -57,6 +57,7 @@ internal static class ReadInventory
         ["/concordancia/{id:long}"] = "The same, of the campaign asked for.",
         ["/parecer"] = "The last opinion on the set of the campaign: its answers and counts, with the numbers of the items only to the curation, never a name nor a word of the material.",
         ["/exportacoes"] = "The requests to export of the domain: number, count of items, day and what was decided, never who receives them nor a word of the material.",
+        ["/exportacoes/{id:long}"] = "The last production of an export: its checks, the digest of the content and what stopped it, by counts and by the number of the item, never who receives it nor a word of the material.",
         ["/exportacoes/{id:long}/aprovacao"] = "A request to export, with its totals then and now; who receives it is opened to who decides on it, and the opening is recorded first.",
         ["/exportacoes/{id:long}/aprovar"] = "The confirmation of the approval, with who receives it opened again, and the opening is recorded first.",
         ["/exportacoes/{id:long}/recusar"] = "The reasons to refuse a request, without who receives it.",

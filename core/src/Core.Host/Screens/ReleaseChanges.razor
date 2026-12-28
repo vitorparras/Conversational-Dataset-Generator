@@ -1,0 +1,34 @@
+@using Core.Persistence.Content.Exporting
+
+<DataTable Id="mudou" Caption="O que mudou" Headers="Columns">
+    <tbody role="rowgroup">
+        @foreach (var (name, before, now) in Changes)
+        {
+            <tr role="row">
+                <th data-header="@Columns[0]" scope="row" role="rowheader" class="data-table__plain">@name</th>
+                <td data-header="@Columns[1]" role="cell">@CampaignFacts.Number(before)</td>
+                <td data-header="@Columns[2]" role="cell">@CampaignFacts.Number(now)</td>
+            </tr>
+        }
+    </tbody>
+</DataTable>
+
+@code {
+    private static readonly string[] Columns = ["Contagem", "No pedido", "Agora"];
+
+    /// <summary>What the request counted when it was made.</summary>
+    [Parameter, EditorRequired]
+    public ExportTotals Asked { get; set; } = null!;
+
+    /// <summary>What it would count now.</summary>
+    [Parameter, EditorRequired]
+    public ExportTotals Now { get; set; } = null!;
+
+    // Only the totals: by reason or by category, two readings would give back what a person answered.
+    private IEnumerable<(string Name, long Before, long Now)> Changes =>
+    [
+        ("Saem", Asked.Items, Now.Items),
+        ("Ficam fora", Asked.LeftOut, Now.LeftOut),
+        ("Sem conteúdo disponível", Asked.Emptied, Now.Emptied)
+    ];
+}

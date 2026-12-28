@@ -195,7 +195,7 @@ public sealed class SealSendingServiceTests
         await using var refused = new Run(new Fakes { Outcome = CustodyOutcome.SealNotOfTheChain });
 
         Assert.Equal((SealSending.Recorded, SealSending.NotDelivered), (await run.SendNowAsync(token), await lost.SendNowAsync(token)));
-        Assert.Equal((SealSending.Interrupted, SealSending.Interrupted), (await thrown.SendNowAsync(token), await refused.SendNowAsync(token)));
+        Assert.Equal((SealSending.Failed, SealSending.Failed), (await thrown.SendNowAsync(token), await refused.SendNowAsync(token)));
         Assert.Equal((1, 1), (arrived.Sent.Count, arrived.Recorded.Count));
     }
 
@@ -203,12 +203,13 @@ public sealed class SealSendingServiceTests
     public async Task SealThatIsNotMadeOrRecordedNowIsNotOneTheDestinationRefused()
     {
         var token = TestContext.Current.CancellationToken;
-        var unmade = new Fakes { Unmade = new InvalidOperationException("zqx") };
+        var unmade = new Fakes { Unmade = new InvalidOperationException("zqx", new IOException()) };
         await using var keyless = new Run(unmade);
         await using var unreachable = new Run(new Fakes { Unmade = new NpgsqlException() });
         await using var contended = new Run(new Fakes { Outcome = CustodyOutcome.Conflict });
+        await using var broken = new Run(new Fakes { Outcome = CustodyOutcome.ChainBroken });
 
-        SealSending?[] ended = [await keyless.SendNowAsync(token), await unreachable.SendNowAsync(token), await contended.SendNowAsync(token)];
+        SealSending?[] ended = [await keyless.SendNowAsync(token), await unreachable.SendNowAsync(token), await contended.SendNowAsync(token), await broken.SendNowAsync(token)];
 
         Assert.All(ended, one => Assert.Equal(SealSending.Interrupted, one));
         Assert.Empty(unmade.Sent);

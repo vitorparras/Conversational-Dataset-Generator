@@ -86,6 +86,7 @@ public sealed class ReleaseCheckTests
     public void FailureOfTheDatabaseInsideAnotherMayPassAndADefectDoesNot()
     {
         Assert.True(ReleaseCheckService.MayPass(new InvalidOperationException("zqx", new NpgsqlException())));
+        Assert.True(ReleaseCheckService.MayPass(new InvalidOperationException("zqx", new IOException())));
         Assert.False(ReleaseCheckService.MayPass(new InvalidOperationException("zqx")));
     }
 

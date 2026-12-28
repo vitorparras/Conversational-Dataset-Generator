@@ -1,5 +1,3 @@
-@using Core.Host.Endpoints
-@using Core.Ingestion.Contracts.Residue
 @using Core.Persistence.Content.Exporting
 
 @switch (Request.Check)
@@ -21,29 +19,7 @@
         break;
     default:
         <StateMark Kind="StateMark.Tone.Bad">A produção vai barrar</StateMark>
-        <ul>
-            @foreach (var finding in Request.Findings.Take(ExportChecks.Shown).DistinctBy(finding => (finding.Item, Kind: finding.IsEmptied ? (ResidueKind?)null : finding.Kind)))
-            {
-                <li>
-                    @if (finding.IsEmptied)
-                    {
-                        @:Item que saiu do acervo depois da conferência
-                    }
-                    else if (finding.Item is { } item)
-                    {
-                        <a href="@ScreenPaths.CollectionItemOf(item)">Item @item</a>@($", {WordsOf(finding.Kind)}")
-                    }
-                    else
-                    {
-                        @:Fora dos itens, @WordsOf(finding.Kind)
-                    }
-                </li>
-            }
-        </ul>
-        @if (Request.Findings.Count > ExportChecks.Shown)
-        {
-            <p>Há mais além destes.</p>
-        }
+        <ReleaseFindings Findings="Request.Findings" />
         <p>@(Deciding ? "Se for aprovado, a produção vai parar nesses itens." : "Corrija os itens e peça de novo: este pedido não muda.")</p>
         break;
 }
@@ -56,11 +32,4 @@
     /// <summary>Whether who reads decides on the request, instead of asking again.</summary>
     [Parameter]
     public bool Deciding { get; set; }
-
-    private static string WordsOf(ResidueKind kind) => kind switch
-    {
-        ResidueKind.Document => "forma de documento",
-        ResidueKind.Contact => "forma de contato",
-        _ => "nome que a pseudonimização trocou"
-    };
 }

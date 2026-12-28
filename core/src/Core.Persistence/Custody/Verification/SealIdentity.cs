@@ -54,7 +54,7 @@ public sealed class SealIdentity
     {
         using var reading = await source.ReadAsync(cancellationToken).ConfigureAwait(false);
         return reading.Key is null
-            ? throw new InvalidOperationException("The master key that signs the seal cannot be read now.")
+            ? throw new InvalidOperationException("The master key that signs the seal cannot be read now.", new IOException())
             : derivationOf(reading).Digest(Purpose, SealText.Claim(seal, installation));
     }
 }

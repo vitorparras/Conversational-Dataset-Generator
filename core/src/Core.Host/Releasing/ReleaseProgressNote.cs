@@ -9,7 +9,7 @@ public sealed record ReleaseProgressNote(ExportRunCheck At)
     /// <summary>The production.</summary>
     public long Run { get; init; }
 
-    /// <summary>What would leave as it was measured, with everything that stops it; none when it could not be measured.</summary>
+    /// <summary>What would leave as it was measured, with everything that stops it; none when a failure stopped the production, or when it could not be measured.</summary>
     public ReleaseView? View { get; init; }
 
     /// <summary>What the audit stopped the files for, by the number of the item.</summary>

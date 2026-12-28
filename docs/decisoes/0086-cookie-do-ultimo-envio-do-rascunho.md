@@ -1,7 +1,8 @@
 # 0086 — O que a camada de cliente faz, com o cookie do último envio do rascunho
 
 > Decisão substituída por [0087](0087-rascunho-por-nivel.md) quanto ao rascunho único da pessoa no
-> item. 2026-12-17. Substitui a 0084.
+> item, e por [0112](0112-pagina-que-se-atualiza-sozinha.md) quanto à lista do que a camada faz.
+> 2026-12-17. Substitui a 0084.
 
 ## Contexto
 

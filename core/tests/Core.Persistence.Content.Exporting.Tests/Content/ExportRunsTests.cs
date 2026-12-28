@@ -24,6 +24,15 @@ public sealed class ExportRunsTests
 
     private const string References = "SELECT string_agg(reference, ' ' ORDER BY sequence) FROM public.custody_event WHERE step IN ('export_produced', 'export_blocked')";
 
+    // Starts from the event of each production and reaches the others by the number of the request alone.
+    private const string Linked =
+        "SELECT string_agg(concat_ws('|', split_part(made.reference, ';', 1), split_part(made.reference, ';', 2), asked.reference, 'por=' || asked.actor_person_id, "
+        + "substring(decided.reference FROM 'pediu=[0-9]+'), 'aprovou=' || decided.actor_person_id), ' ' ORDER BY made.sequence) "
+        + "FROM public.custody_event made "
+        + "JOIN public.custody_event asked ON asked.item_kind = made.item_kind AND asked.item_id = made.item_id AND asked.step = 'export_requested' "
+        + "JOIN public.custody_event decided ON decided.item_kind = made.item_kind AND decided.item_id = made.item_id AND decided.step = 'export_approved' "
+        + "WHERE made.step = 'export_produced'";
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [DatabaseFact]
@@ -159,6 +168,32 @@ public sealed class ExportRunsTests
         Assert.Equal(
             (1L, 0L, 0L),
             (await world.InDomainAsync(ContentActor.Person(Curator), 1, Rows), await world.InDomainAsync(ContentActor.Person(Curator), 2, Rows), await world.InDomainAsync(ContentActor.Person(1), 1, Rows)));
+    }
+
+    [DatabaseFact]
+    public async Task LastProductionIsReadAsItEndedByWhoCuratesTheDomainAlone()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var request = await ApprovedAsync(world);
+        var act = new CampaignAct(1, Curator);
+        var none = await world.ExportRuns.LastAsync(act, request, Token);
+        var stopped = await SendAsync(world, request);
+        var open = await world.ExportRuns.LastAsync(act, request, Token);
+        _ = await world.ExportRuns.BlockAsync(1, stopped, ExportRunCheck.Seal, Versions, Token);
+        var blocked = await world.ExportRuns.LastAsync(act, request, Token);
+        var seal = await SealAsync(world, CustodyAuthor.System);
+        var made = await SendAsync(world, request);
+        _ = await world.ExportRuns.ProduceAsync(1, made, Digests, Versions, Token);
+
+        var ready = await world.ExportRuns.LastAsync(act, request, Token);
+
+        Assert.Null(none);
+        Assert.Equal(new ExportRunStanding(stopped, null, null, null, null), open);
+        Assert.Equal((stopped, true, ExportRunCheck.Seal, null), (blocked!.Id, blocked.EndedAt is not null, blocked.StoppedAt, blocked.Content));
+        Assert.Equal((made, true, null, Digests.Content, seal), (ready!.Id, ready.EndedAt is not null, ready.StoppedAt, ready.Content, ready.Seal));
+        Assert.Null(await world.ExportRuns.LastAsync(act with { DomainId = 2 }, request, Token));
+        Assert.Null(await world.ExportRuns.LastAsync(act with { PersonId = 1 }, request, Token));
+        Assert.Null(await world.ExportRuns.LastAsync(act, request + 1, Token));
     }
 
     [DatabaseFact]
@@ -326,6 +361,35 @@ public sealed class ExportRunsTests
     }
 
     [DatabaseFact]
+    public async Task EventOfAProductionLeadsToWhoAskedToTheSetAndToWhoApproved()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var request = await ApprovedAsync(world);
+        var second = await world.PersonAsync("zqx-curator-2");
+        var campaign = (long)(await world.AsSuperuserInDomainAsync(1, "SELECT max(id) FROM content.campaign"))!;
+        var other = await ApprovedTheOtherWayAsync(world, campaign, second);
+        _ = await SealAsync(world, CustodyAuthor.System);
+
+        var first = await ProducedAsync(world, Curator, request, Digests);
+        var between = await ProducedAsync(world, second, other, new ExportRunDigests(_ => Another, Digest));
+        var again = await ProducedAsync(world, Curator, request, Digests with { Content = Another });
+
+        var (ofTheRequest, ofTheOther) = ($"campanha={campaign};itens=12;fora=5;conjunto={Digest}", $"campanha={campaign};itens=12;fora=4;conjunto={Another}");
+        Assert.NotEqual(Curator, second);
+        Assert.Equal(
+            $"producao={first.Run}|conteudo={Digests.Content}|{ofTheRequest}|por={Curator}|pediu={Curator}|aprovou={second} "
+            + $"producao={between.Run}|conteudo={Digest}|{ofTheOther}|por={second}|pediu={second}|aprovou={Curator} "
+            + $"producao={again.Run}|conteudo={Another}|{ofTheRequest}|por={Curator}|pediu={Curator}|aprovou={second}",
+            await world.ScalarAsync(Linked));
+        var instants = (DateTime[])(await world.ScalarAsync("SELECT array_agg(occurred_at ORDER BY sequence) FROM public.custody_event WHERE step = 'export_produced'"))!;
+        Assert.Collection(
+            instants,
+            at => Assert.InRange(at, first.Before, first.After),
+            at => Assert.InRange(at, between.Before, between.After),
+            at => Assert.InRange(at, again.Before, again.After));
+    }
+
+    [DatabaseFact]
     public async Task EventCarriesNoTextNorPerson()
     {
         await using var world = await ContentWorld.CreateAsync();
@@ -357,6 +421,29 @@ public sealed class ExportRunsTests
     }
 
     private static async Task<string> KeptAsync(ContentWorld world) => (string)(await world.AsSuperuserInDomainAsync(1, Kept))!;
+
+    /// <summary>Asks for another set of the campaign by the person given, has the first curator approve it, and answers the request.</summary>
+    private static async Task<long> ApprovedTheOtherWayAsync(ContentWorld world, long campaign, long person)
+    {
+        var draft = Draft(campaign);
+        var another = draft with { Digest = Another, Counts = draft.Counts with { LeftOut = new Dictionary<string, int> { ["zqx-restrito"] = 4 } } };
+        Assert.Equal(CampaignOutcome.Done, (await world.ExportRequests.AskAsync(new CampaignAct(1, person), another, Token)).Outcome);
+        var request = (long)(await world.AsSuperuserInDomainAsync(1, "SELECT max(id) FROM content.export_request"))!;
+        await CheckAsync(world, request);
+        Assert.Equal(CampaignOutcome.Done, (await world.ExportDecisions.ApproveAsync(new CampaignAct(1, Curator), request, Another, Token)).Outcome);
+        return request;
+    }
+
+    /// <summary>Sends the export and produces it, and answers the production with the clock of the database before and after it.</summary>
+    private static async Task<(long Run, DateTime Before, DateTime After)> ProducedAsync(ContentWorld world, long person, long request, ExportRunDigests digests)
+    {
+        var run = (await world.ExportRuns.AskAsync(new CampaignAct(1, person), request, Token)).Run!.Value;
+        var before = await NowAsync(world);
+        Assert.Equal(ExportRunOutcome.Ready, (await world.ExportRuns.ProduceAsync(1, run, digests, Versions, Token)).Outcome);
+        return (run, before, await NowAsync(world));
+    }
+
+    private static async Task<DateTime> NowAsync(ContentWorld world) => (DateTime)(await world.ScalarAsync("SELECT clock_timestamp()"))!;
 
     /// <summary>Takes the shift of the first domain away, as a restore of another copy would.</summary>
     private static Task LoseTheShiftAsync(ContentWorld world) =>

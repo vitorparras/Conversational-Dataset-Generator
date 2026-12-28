@@ -11,6 +11,7 @@ public sealed class ExportRouteWithoutDatabaseTests
     [Theory]
     [InlineData(ScreenPaths.Releases)]
     [InlineData(ScreenPaths.ReleaseNew)]
+    [InlineData("/exportacoes/1")]
     [InlineData("/exportacoes/1/aprovacao")]
     [InlineData("/exportacoes/1/aprovar")]
     [InlineData("/exportacoes/1/recusar")]

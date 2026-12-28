@@ -146,7 +146,7 @@ internal sealed class ReleaseCheckService : BackgroundService
 
     // What the database, the disk or the chain failed at may pass; anything else is of the request itself.
     internal static bool MayPass(Exception failure) => failure
-        is NpgsqlException or InvalidOperationException { InnerException: NpgsqlException }
+        is NpgsqlException or InvalidOperationException { InnerException: NpgsqlException or IOException }
         or CustodyChainBrokenException or OperationCanceledException or IOException or TimeoutException;
 
     /// <summary>What the worker works with: the database and what gathers the set of a request.</summary>

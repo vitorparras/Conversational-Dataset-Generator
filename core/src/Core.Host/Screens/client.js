@@ -1,4 +1,4 @@
-// The client layer of the screens (decision 0086): swaps a region the markup declares, moves the focus after it,
+// The client layer of the screens (decision 0112): swaps a region the markup declares, moves the focus after it,
 // fires a shortcut the markup declares and sends the draft of a form where the markup says. It decides nothing: every rule of the system answers on the server.
 (function () {
     "use strict";
@@ -32,6 +32,7 @@
     }
 
     document.addEventListener("DOMContentLoaded", measureHeader);
+    document.addEventListener("DOMContentLoaded", function () { follow(60); });
     document.addEventListener("DOMContentLoaded", function () { takeToggle(true); });
     window.addEventListener("resize", measureHeader);
 
@@ -95,6 +96,39 @@
         focusIn(region);
         sayInPlace(received);
         return true;
+    }
+
+    // Takes what changed and leaves the focus and the history alone. It asks only while it is seen, and 60 times, so that a page left open does not keep the session alive.
+    function follow(left) {
+        if (!left || !document.querySelector("[data-follow]")) {
+            return;
+        }
+        setTimeout(function () {
+            if (document.hidden) {
+                follow(left);
+                return;
+            }
+            fetch(location.href, { credentials: "same-origin", headers: { Accept: "text/html" } }).then(function (response) {
+                return response.status < 500 ? response.text() : Promise.reject(new Error("The server failed."));
+            }).then(function (html) {
+                var received = new DOMParser().parseFromString(html, "text/html");
+                var region = document.querySelector("[data-follow]");
+                var now = region && received.getElementById(region.id);
+                if (now) {
+                    if (now.outerHTML !== region.outerHTML) {
+                        var focused = region.contains(document.activeElement) && document.activeElement.id;
+                        region.replaceWith(document.adoptNode(now));
+                        var again = focused && document.getElementById(focused);
+                        if (again) {
+                            again.focus();
+                        }
+                    }
+                    sayInPlace(received);
+                } else if (region) {
+                    location.reload();
+                }
+            }).finally(function () { follow(left - 1); }).catch(function () { /* The next turn asks again. */ });
+        }, 5000);
     }
 
     // The server always answers the whole page; an answer without the region is shown whole, frame and all; a redirect is followed by a plain load of where it points.

@@ -71,6 +71,10 @@ internal static class ScreenPaths
     internal const string ReleaseDecision = "/exportacoes/{id:long}/aprovacao";
     internal const string ReleaseApprove = "/exportacoes/{id:long}/aprovar";
     internal const string ReleaseRefuse = "/exportacoes/{id:long}/recusar";
+
+    /// <summary>The production of an export as it stands, and the address that sends it to be produced.</summary>
+    internal const string ReleaseProduction = "/exportacoes/{id:long}";
+    internal const string ReleaseProduce = "/exportacoes/{id:long}/produzir";
     internal const string Codebook = "/taxonomia";
     internal const string CollectionItem = "/acervo/itens/{id:long}";
     internal const string Reports = "/relatos";

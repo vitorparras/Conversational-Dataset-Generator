@@ -1,7 +1,10 @@
 using Core.Boundary.Http;
+using Core.Export;
+using Core.Export.Writing;
 using Core.Host.Releasing;
 using Core.Host.Tests.Submissions;
 using Core.Ingestion.Contracts.Residue;
+using Core.Persistence.Content;
 using Core.Persistence.Content.Exporting;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Verification;
@@ -37,6 +40,21 @@ public sealed class ReleaseProductionTests
         Assert.Equal((true, null, "ready:made", 1), (made, none, await world.StatesAsync(), world.Sent.Count));
         Assert.Equal(3, (await world.NoteAsync(progress))!.Unanswered);
         Assert.All(world.Log.Lines, line => Assert.DoesNotContain("zqx", line, StringComparison.Ordinal));
+    }
+
+    [DatabaseFact]
+    public async Task DigestOfTheFilesIsTheOneTheChainKeeps()
+    {
+        await using var world = await ProductionWorld.SentAsync();
+        _ = await world.MakeAsync();
+        var selections = world.Release.Selections;
+        var asked = await ExportListing.RequestAsync(world.Release.Inner.Submissions.DataSource, ContentActor.Of(SystemWork.Assignment), SubmissionWorld.Domain, world.Request, Token);
+        var view = await selections.OfAsync(SubmissionWorld.Domain, asked!, Token);
+
+        var gathered = await selections.GatherAsync(new ReleaseAsk(SubmissionWorld.Domain, asked!.Campaign, new ExportRequest(asked.Condition, asked.LeavesOut), view!.Selection), Token);
+        var kept = await world.Release.Inner.ScalarAsync("SELECT substring(reference from 'conteudo=([0-9a-f]{64})') FROM public.custody_event WHERE step = 'export_produced'");
+
+        Assert.Equal(DatasetArchive.DigestOf(DatasetArchive.SumsOf(DatasetWriter.Of(gathered.Content!))), kept);
     }
 
     [DatabaseFact]
@@ -225,10 +243,7 @@ public sealed class ReleaseProductionTests
     {
         await using var world = await ProductionWorld.SentAsync();
         var progress = new ReleaseProgress();
-        await world.Release.Inner.Submissions.Database.ExecuteAsSuperuserAsync(
-            "CREATE FUNCTION public.a_zqx_fails() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
-            + $"BEGIN RAISE EXCEPTION 'zqx' USING ERRCODE = '{sqlState}'; END $f$; "
-            + $"CREATE TRIGGER a_zqx_fails BEFORE INSERT ON public.custody_event FOR EACH ROW WHEN (NEW.step = '{step}') EXECUTE FUNCTION public.a_zqx_fails()");
+        await world.FailAtAsync(step, sqlState);
 
         _ = await Record.ExceptionAsync(() => world.MakeAsync(progress: progress));
         var (state, note) = (await world.StatesAsync(), await world.NoteAsync(progress));
@@ -238,6 +253,20 @@ public sealed class ReleaseProductionTests
         Assert.Equal(("queued", true), (state, note!.IsPutOff));
         Assert.Equal((true, "ready:made"), (made, await world.StatesAsync()));
         Assert.All(world.Log.Lines, line => Assert.DoesNotContain("zqx", line, StringComparison.Ordinal));
+    }
+
+    [DatabaseFact]
+    public async Task SealThatTheDatabaseRefusesForGoodEndsTheProductionAtTheSeal()
+    {
+        await using var world = await ProductionWorld.SentAsync();
+        var progress = new ReleaseProgress();
+        await world.FailAtAsync("seal_recorded", "42501");
+
+        var made = await world.MakeAsync(progress: progress);
+        var note = await world.NoteAsync(progress);
+
+        Assert.Equal((true, "blocked:2"), (made, await world.StatesAsync()));
+        Assert.Equal((ExportRunCheck.Seal, false, false), (note!.At, note.IsPutOff, note.IsUnsealed));
     }
 
     [DatabaseFact]

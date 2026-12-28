@@ -116,7 +116,7 @@ internal sealed class SealSendingService : BackgroundService
         catch (Exception failure) when (ServingFailure.CanReport(failure) && !cancellationToken.IsCancellationRequested)
         {
             logger.SealSendingFailed(failure.GetType().Name);
-            return SealSending.Interrupted;
+            return ReleaseCheckService.MayPass(failure) ? SealSending.Interrupted : SealSending.Failed;
         }
     }
 
@@ -125,7 +125,7 @@ internal sealed class SealSendingService : BackgroundService
         if (recording.Seal is null)
         {
             logger.SealSentButNotRecorded(made.Events, recording.Recorded.Outcome);
-            return SealSending.Interrupted;
+            return recording.Recorded.Outcome is CustodyOutcome.Conflict or CustodyOutcome.ChainBroken ? SealSending.Interrupted : SealSending.Failed;
         }
 
         logger.SealSentAndRecorded(made.Events, recording.Recorded.Sequence);

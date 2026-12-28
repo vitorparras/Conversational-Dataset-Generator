@@ -1,0 +1,40 @@
+@using Core.Host.Endpoints
+@using Core.Ingestion.Contracts.Residue
+@using Core.Persistence.Content.Exporting
+
+<ul>
+    @foreach (var finding in Findings.Take(ExportChecks.Shown).DistinctBy(finding => (finding.Item, Kind: finding.IsEmptied ? (ResidueKind?)null : finding.Kind)))
+    {
+        <li>
+            @if (finding.IsEmptied)
+            {
+                @:Item que saiu do acervo depois da conferência
+            }
+            else if (finding.Item is { } item)
+            {
+                <a href="@ScreenPaths.CollectionItemOf(item)">Item @item</a>@($", {WordsOf(finding.Kind)}")
+            }
+            else
+            {
+                @:Fora dos itens, @WordsOf(finding.Kind)
+            }
+        </li>
+    }
+</ul>
+@if (Findings.Count > ExportChecks.Shown)
+{
+    <p>Há mais além destes.</p>
+}
+
+@code {
+    /// <summary>What stops the files, by the item, always without the text that was found.</summary>
+    [Parameter, EditorRequired]
+    public IReadOnlyList<ListedFinding> Findings { get; set; } = [];
+
+    private static string WordsOf(ResidueKind kind) => kind switch
+    {
+        ResidueKind.Document => "forma de documento",
+        ResidueKind.Contact => "forma de contato",
+        _ => "nome que a pseudonimização trocou"
+    };
+}

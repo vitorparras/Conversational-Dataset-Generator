@@ -11,4 +11,7 @@ internal enum SealSending
 
     /// <summary>It could not be made or recorded now, which says nothing of the destination and may pass.</summary>
     Interrupted,
+
+    /// <summary>It could not be made or recorded, for a reason that trying again does not mend.</summary>
+    Failed,
 }

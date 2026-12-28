@@ -8,16 +8,10 @@ public static partial class ContentQueries
         "INSERT INTO content.export_request (domain_id, campaign_id, condition, leaves_out, selection_digest, counts, recipient, contract, dek_epoch, dek_wrapped, requested_by) "
         + "VALUES (@domain, @campaign, @condition, @leaves_out, @digest, @counts, @recipient, @contract, @epoch, @wrapped, @person) RETURNING id";
 
-    /// <summary>The campaign of the domain declared that closed last, its number in it and whether no other opened after it. Read by the system.</summary>
+    /// <summary>The campaign of the domain declared that closed last, or the one given when it is closed, its number in it and whether no other opened after it. Read by the system.</summary>
     internal const string ReadLastClosedCampaign =
         "SELECT c.id, (SELECT pg_catalog.count(*) FROM content.campaign o WHERE o.id <= c.id)::integer, c.taxonomy_version, c.closed_at, "
-        + "NOT EXISTS (SELECT 1 FROM content.campaign o WHERE o.id > c.id) FROM content.campaign c WHERE c.closed_at IS NOT NULL ORDER BY c.id DESC LIMIT 1";
-
-    /// <summary>A page of the requests of the domain declared, the newest first, with nothing that is sealed: with each, its check and which of the items it names were emptied since.</summary>
-    internal const string ReadExportRequests =
-        "SELECT r.id, (r.counts::jsonb ->> 'items')::integer, r.requested_at, r.check_outcome, r.check_findings, "
-        + "ARRAY(SELECT t.id FROM content.item_text t WHERE t.emptied_at IS NOT NULL AND t.id IN (SELECT NULLIF(pg_catalog.split_part(f.found, ':', 1), '')::bigint "
-        + "FROM pg_catalog.unnest(pg_catalog.string_to_array(r.check_findings, ',')) AS f (found))) FROM content.export_request r ORDER BY r.id DESC LIMIT @size OFFSET @skip";
+        + "NOT EXISTS (SELECT 1 FROM content.campaign o WHERE o.id > c.id) FROM content.campaign c WHERE c.closed_at IS NOT NULL AND (@id::bigint IS NULL OR c.id = @id) ORDER BY c.id DESC LIMIT 1";
 
     /// <summary>How many requests the domain declared has; no row when it has none, as with no domain declared.</summary>
     internal const string ReadExportRequestTotal = "SELECT pg_catalog.count(*) FROM content.export_request HAVING pg_catalog.count(*) > 0";

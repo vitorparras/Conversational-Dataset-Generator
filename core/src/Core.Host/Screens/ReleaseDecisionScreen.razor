@@ -1,0 +1,158 @@
+@using System.Globalization
+@using Core.Export
+@using Core.Host.Endpoints
+@using Core.Host.Releasing
+@using Core.Persistence.Content.Exporting
+@using Core.Persistence.Content.Reading
+
+<h1>@TitleOf(Request, IsToDecide)</h1>
+@if (IsOwn && Request.Standing == ExportRequestStanding.Waiting)
+{
+    <p>Você fez este pedido. Outra pessoa da Curadoria aprova.</p>
+}
+else
+{
+    <p class="status">Pedido por @Requester em @ReversalMark.DayOf(Request.RequestedAt)</p>
+    @if (IsJustDecided && Request.Standing is (ExportRequestStanding.Approved or ExportRequestStanding.Refused))
+    {
+        <Notice Kind="Notice.Tone.Success">@(Request.Standing == ExportRequestStanding.Approved ? "a aprovação foi gravada e cai antes do prazo se o conjunto mudar." : "a recusa foi gravada. Quem pediu vê o motivo.")</Notice>
+    }
+    @if (Parties?.Outcome == ContentReadOutcome.NotRecorded)
+    {
+        <Notice Kind="Notice.Tone.Error">a cadeia de custódia não aceitou o registro, e nada foi aberto nem decidido; tente de novo em instantes.</Notice>
+    }
+    else if (Parties is { Outcome: not ContentReadOutcome.Read })
+    {
+        <Notice Kind="Notice.Tone.Error">quem recebe e o contrato não puderam ser abertos, e o pedido não pode ser aprovado assim; fale com a Administração técnica.</Notice>
+    }
+    <FactList>
+        @if (!IsToDecide)
+        {
+            <Fact Term="Situação">
+                @if (IsApproved && !Decision.Holds)
+                {
+                    <StateMark Kind="StateMark.Tone.Waiting">@(Decision.IsChanged ? "Aprovação sem validade" : "Aprovado, mas impedido agora")</StateMark>
+                }
+                else
+                {
+                    <ReleaseStandingMark Request="Request" />
+                }
+            </Fact>
+        }
+        @if (Parties is { Outcome: ContentReadOutcome.Read } parties)
+        {
+            <Fact Term="Quem recebe">@parties.Recipient</Fact>
+            <Fact Term="Contrato">@parties.Contract</Fact>
+        }
+        @if (!Decision.IsChanged)
+        {
+            <Fact Term="Saem">@CampaignFacts.ItemsOf(Request.Totals.Items)</Fact>
+            <Fact Term="Ficam fora">@CampaignFacts.ItemsOf(Request.Totals.LeftOut)</Fact>
+            @if (Request.Totals.Emptied > 0)
+            {
+                <Fact Term="Sem conteúdo disponível">@CampaignFacts.ItemsOf(Request.Totals.Emptied)</Fact>
+            }
+        }
+        <Fact Term="Condição de uso">@ConditionOf(Request)</Fact>
+        @if (IsToDecide)
+        {
+            @if (Decision.Holds)
+            {
+                <Fact Term="Parecer">Pronto, @ReversalMark.DayOf(Decision.Now!.OpinionAt)</Fact>
+                <Fact Term="Datas">deslocadas em dias inteiros</Fact>
+            }
+            <Fact Term="Conferência"><ReleaseCheckNote Request="Request" Deciding="true" /></Fact>
+        }
+    </FactList>
+    @if (Decision.IsChanged)
+    {
+        <Notice Kind="Notice.Tone.Error">o conjunto mudou depois @(IsApproved ? "da aprovação. Faça outro pedido." : "do pedido.")@(Decision.Totals == Request.Totals ? " Os totais são os mesmos; o conteúdo mudou." : "")</Notice>
+        <DataTable Id="mudou" Caption="O que mudou" Headers="Columns">
+            <tbody role="rowgroup">
+                @foreach (var (name, before, now) in Changes)
+                {
+                    <tr role="row">
+                        <th data-header="@Columns[0]" scope="row" role="rowheader" class="data-table__plain">@name</th>
+                        <td data-header="@Columns[1]" role="cell">@CampaignFacts.Number(before)</td>
+                        <td data-header="@Columns[2]" role="cell">@CampaignFacts.Number(now)</td>
+                    </tr>
+                }
+            </tbody>
+        </DataTable>
+    }
+    else if (Decision.Now is { } view)
+    {
+        <ReleaseObstacleTable View="view" />
+        @if (IsToDecide && Decision.IsTheSame)
+        {
+            <ReleaseFloors View="view" />
+        }
+    }
+    else if (IsToDecide || IsApproved)
+    {
+        <Notice Kind="Notice.Tone.Error">o conjunto não pôde ser selecionado de novo como foi pedido; fale com a Administração técnica.</Notice>
+    }
+    @if (IsToDecide && !Decision.CanBeApproved)
+    {
+        <p>Este pedido não pode ser aprovado agora@(Request.Check is null ? ": a conferência ainda não terminou." : ".")</p>
+    }
+}
+<div class="actions">
+    @if (IsToDecide)
+    {
+        @if (Decision.CanBeApproved && Parties is { Outcome: ContentReadOutcome.Read })
+        {
+            <Button Id="aprovar" Href="@ScreenPaths.ReleaseOf(ScreenPaths.ReleaseApprove, Request.Id)" Kind="Button.Look.Primary">Aprovar</Button>
+        }
+        <Button Id="recusar" Href="@ScreenPaths.ReleaseOf(ScreenPaths.ReleaseRefuse, Request.Id)" Kind="Button.Look.Secondary">Recusar</Button>
+    }
+    else if (Decision.IsChanged || Request.Standing is ExportRequestStanding.Expired or ExportRequestStanding.Refused)
+    {
+        <Button Id="pedir" Href="@ScreenPaths.ReleaseNew" Kind="Button.Look.Secondary">Faça outro pedido</Button>
+    }
+    <Button Href="@ScreenPaths.Releases" Kind="Button.Look.Quiet">Voltar</Button>
+</div>
+
+@code {
+    private static readonly string[] Columns = ["Contagem", "No pedido", "Agora"];
+
+    /// <summary>The request, held against what it would take now when it waits for the person or was approved.</summary>
+    [Parameter, EditorRequired]
+    public ReleaseDecision Decision { get; set; } = null!;
+
+    /// <summary>Who receives it, or why that was not opened; none to whoever does not decide on it.</summary>
+    [Parameter]
+    public ExportParties? Parties { get; set; }
+
+    /// <summary>The name of whoever asked.</summary>
+    [Parameter, EditorRequired]
+    public string Requester { get; set; } = "";
+
+    /// <summary>Whether whoever reads is whoever asked.</summary>
+    [Parameter]
+    public bool IsOwn { get; set; }
+
+    /// <summary>Whether the person just decided on it.</summary>
+    [Parameter]
+    public bool IsJustDecided { get; set; }
+
+    private AskedExport Request => Decision.Request;
+
+    private bool IsApproved => Request.Standing == ExportRequestStanding.Approved;
+
+    private bool IsToDecide => !IsOwn && Request.Standing == ExportRequestStanding.Waiting;
+
+    // Only the totals: by reason or by category, two readings would give back what a person answered.
+    private IEnumerable<(string Name, long Before, long Now)> Changes =>
+    [
+        ("Saem", Request.Totals.Items, Decision.Totals!.Items),
+        ("Ficam fora", Request.Totals.LeftOut, Decision.Totals.LeftOut),
+        ("Sem conteúdo disponível", Request.Totals.Emptied, Decision.Totals.Emptied)
+    ];
+
+    /// <summary>The condition of use, and whether the most restricted material stays out.</summary>
+    internal static string ConditionOf(AskedExport request) => request.LeavesOut ? $"{request.Condition}; o material mais restrito fica fora" : request.Condition;
+
+    internal static string TitleOf(AskedExport request, bool isToDecide) =>
+        string.Create(CultureInfo.InvariantCulture, $"{(isToDecide ? "Aprovar o pedido" : "Pedido de exportação")} {request.Id}");
+}

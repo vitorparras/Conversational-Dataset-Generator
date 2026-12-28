@@ -3,11 +3,19 @@ namespace Core.Persistence.Content;
 /// <summary>The statements of the decision on a request to export, and of the request as it stands for who decides and for who produces.</summary>
 public static partial class ContentQueries
 {
-    /// <summary>A request of the domain declared with how its check ended and what was decided on it, and whether an approval still holds by the clock of the database. Nothing sealed is read.</summary>
-    internal const string ReadExportRequest =
-        "SELECT r.id, r.campaign_id, r.condition, r.leaves_out, r.selection_digest, r.counts, r.requested_by, r.requested_at, d.reason, d.valid_until, "
-        + "coalesce(d.valid_until > pg_catalog.clock_timestamp(), false), d.id IS NOT NULL, r.check_outcome "
-        + "FROM content.export_request r LEFT JOIN content.export_decision d ON d.request_id = r.id WHERE r.id = @id";
+    /// <summary>A request of the domain declared as it stands.</summary>
+    internal const string ReadExportRequest = ReadEveryExportRequest + " WHERE r.id = @id";
+
+    /// <summary>A page of the requests of the domain declared, the newest first.</summary>
+    internal const string ReadExportRequests = ReadEveryExportRequest + " ORDER BY r.id DESC LIMIT @size OFFSET @skip";
+
+    /// <summary>The requests of the domain declared that nobody decided and that the person did not make, the oldest first.</summary>
+    internal const string ReadExportRequestsToDecide = ReadEveryExportRequest + " WHERE d.id IS NULL AND r.requested_by <> @person ORDER BY r.id LIMIT @size";
+
+    /// <summary>How many requests of the domain declared wait for the decision of the person; no row when none does.</summary>
+    internal const string ReadExportRequestsToDecideTotal =
+        "SELECT pg_catalog.count(*) FROM content.export_request r WHERE r.requested_by <> @person "
+        + "AND NOT EXISTS (SELECT 1 FROM content.export_decision d WHERE d.request_id = r.id) HAVING pg_catalog.count(*) > 0";
 
     /// <summary>Who receives the export and the contract, sealed, with the key of the row.</summary>
     internal const string ReadExportParties = "SELECT recipient, contract, dek_epoch, dek_wrapped FROM content.export_request WHERE id = @id";
@@ -19,4 +27,12 @@ public static partial class ContentQueries
 
     /// <summary>Every decision of the domain declared, as it is stored, for the copy.</summary>
     internal const string ReadCopyExportDecision = "SELECT pg_catalog.to_jsonb(t)::text FROM content.export_decision t ORDER BY id";
+
+    /// <summary>Every request of the domain declared with nothing that is sealed: its check, which of the items it names were emptied since, what was decided on it, and whether an approval still holds by the clock of the database.</summary>
+    internal const string ReadEveryExportRequest =
+        "SELECT r.id, r.campaign_id, r.condition, r.leaves_out, r.selection_digest, r.counts, r.requested_by, r.requested_at, d.reason, d.valid_until, "
+        + "coalesce(d.valid_until > pg_catalog.clock_timestamp(), false), d.id IS NOT NULL, r.check_outcome, r.check_findings, "
+        + "ARRAY(SELECT t.id FROM content.item_text t WHERE t.emptied_at IS NOT NULL AND t.id IN (SELECT NULLIF(pg_catalog.split_part(f.found, ':', 1), '')::bigint "
+        + "FROM pg_catalog.unnest(pg_catalog.string_to_array(r.check_findings, ',')) AS f (found))) "
+        + "FROM content.export_request r LEFT JOIN content.export_decision d ON d.request_id = r.id";
 }

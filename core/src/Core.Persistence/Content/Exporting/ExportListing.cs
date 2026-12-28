@@ -13,7 +13,15 @@ public static class ExportListing
     /// <param name="dataSource">The source with the credential of the application.</param>
     /// <param name="domainId">The domain.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public static async Task<ClosedCampaign?> LastClosedAsync(NpgsqlDataSource dataSource, int domainId, CancellationToken cancellationToken)
+    public static Task<ClosedCampaign?> LastClosedAsync(NpgsqlDataSource dataSource, int domainId, CancellationToken cancellationToken) =>
+        ClosedAsync(dataSource, domainId, campaign: null, cancellationToken);
+
+    /// <summary>The campaign of the domain given, or the one that closed last; null when it is not closed.</summary>
+    /// <param name="dataSource">The source with the credential of the application.</param>
+    /// <param name="domainId">The domain.</param>
+    /// <param name="campaign">The campaign; none for the last.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public static async Task<ClosedCampaign?> ClosedAsync(NpgsqlDataSource dataSource, int domainId, long? campaign, CancellationToken cancellationToken)
     {
         var found = await InDomainAsync(
             dataSource,
@@ -22,7 +30,7 @@ public static class ExportListing
             scope => RowsAsync(
                 scope,
                 ContentQueries.ReadLastClosedCampaign,
-                [],
+                [new("id", NpgsqlDbType.Bigint, campaign)],
                 row => new ClosedCampaign(row.GetInt64(0), row.GetInt32(1), row.GetString(2), row.GetFieldValue<DateTimeOffset>(3), row.GetBoolean(4)),
                 cancellationToken),
             cancellationToken).ConfigureAwait(false);
@@ -38,27 +46,48 @@ public static class ExportListing
     {
         ArgumentNullException.ThrowIfNull(act);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(page);
-        Bound[] cut = [new("size", NpgsqlDbType.Integer, ExportPage.Size), new("skip", NpgsqlDbType.Bigint, (page - 1L) * ExportPage.Size)];
-        return await InDomainAsync(
+        return await PageAsync(
+            dataSource,
+            act,
+            (ContentQueries.ReadExportRequests, [new("size", NpgsqlDbType.Integer, ExportPage.Size), new("skip", NpgsqlDbType.Bigint, (page - 1L) * ExportPage.Size)]),
+            (ContentQueries.ReadExportRequestTotal, []),
+            cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>The oldest requests of the domain that wait for the decision of the person, never one they made; none to who does not curate it.</summary>
+    /// <param name="dataSource">The source with the credential of the application.</param>
+    /// <param name="act">Who reads, and in which domain.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public static Task<ExportPage> ToDecideAsync(NpgsqlDataSource dataSource, CampaignAct act, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(act);
+        var person = new Bound("person", NpgsqlDbType.Bigint, act.PersonId);
+        return PageAsync(
+            dataSource,
+            act,
+            (ContentQueries.ReadExportRequestsToDecide, [person, new("size", NpgsqlDbType.Integer, ExportPage.Size)]),
+            (ContentQueries.ReadExportRequestsToDecideTotal, [person]),
+            cancellationToken);
+    }
+
+    /// <summary>The request as it stands now; none when the domain holds no such request or who reads does not curate it.</summary>
+    /// <param name="dataSource">The source with the credential of the application.</param>
+    /// <param name="actor">Who reads: a person, or the system when it produces.</param>
+    /// <param name="domainId">The domain.</param>
+    /// <param name="requestId">The request.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public static Task<AskedExport?> RequestAsync(NpgsqlDataSource dataSource, ContentActor actor, int domainId, long requestId, CancellationToken cancellationToken) =>
+        InDomainAsync(dataSource, actor, domainId, scope => AskedExport.ReadAsync(scope, requestId, cancellationToken), cancellationToken);
+
+    private static Task<ExportPage> PageAsync(
+        NpgsqlDataSource dataSource, CampaignAct act, (string Text, Bound[] Values) requests, (string Text, Bound[] Values) total, CancellationToken cancellationToken) => InDomainAsync(
             dataSource,
             ContentActor.Person(act.PersonId),
             act.DomainId,
             async scope => new ExportPage(
-                await RowsAsync(
-                    scope,
-                    ContentQueries.ReadExportRequests,
-                    cut,
-                    ListedOf,
-                    cancellationToken).ConfigureAwait(false),
-                (int)(await ScalarAsync(scope, (ContentQueries.ReadExportRequestTotal, []), cancellationToken).ConfigureAwait(false) as long? ?? 0)),
-            cancellationToken).ConfigureAwait(false);
-    }
-
-    private static ListedExport ListedOf(NpgsqlDataReader row) => new(row.GetInt64(0), row.GetInt32(1), row.GetFieldValue<DateTimeOffset>(2))
-    {
-        Check = row.IsDBNull(3) ? null : ExportChecks.OutcomeOf(row.GetString(3)),
-        Findings = row.IsDBNull(4) ? [] : ExportChecks.FindingsOf(row.GetString(4), row.GetFieldValue<long[]>(5)),
-    };
+                await RowsAsync(scope, requests.Text, requests.Values, AskedExport.Of, cancellationToken).ConfigureAwait(false),
+                (int)(await ScalarAsync(scope, total, cancellationToken).ConfigureAwait(false) as long? ?? 0)),
+            cancellationToken);
 
     /// <summary>What is read in the domain in the name of the actor, in a transaction of its own.</summary>
     internal static async Task<T> InDomainAsync<T>(NpgsqlDataSource dataSource, ContentActor actor, int domainId, Func<CustodyScope, Task<T>> read, CancellationToken cancellationToken)

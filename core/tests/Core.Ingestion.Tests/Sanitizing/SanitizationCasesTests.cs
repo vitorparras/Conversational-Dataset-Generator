@@ -13,8 +13,6 @@ public sealed class SanitizationCasesTests
 
     private static readonly string[] Steps = [.. StepConformance.Registered().Select(step => step.Name)];
 
-    public static TheoryData<int> Places => [.. Enumerable.Range(0, SanitizationCases.All.Count)];
-
     [Fact]
     public void EveryStepHasACase()
     {
@@ -23,22 +21,25 @@ public sealed class SanitizationCasesTests
     }
 
     [Fact]
-    public void EveryMarkerHasACase() =>
+    public void EveryMarkerHasACase()
+    {
+        var cases = SanitizationCases.All;
+
         Assert.All(
             Enum.GetValues<SanitizationMarker>().Select(SanitizationMarkers.Text),
-            marker => Assert.Contains(SanitizationCases.All, one => one.Sanitized.Contains(marker, StringComparison.Ordinal) && !one.Raw.Contains(marker, StringComparison.Ordinal)));
-
-    [Theory]
-    [MemberData(nameof(Places))]
-    public void EveryCaseGivesItsOutput(int place)
-    {
-        var one = SanitizationCases.All[place];
-
-        var sanitized = Sanitizing.Sanitized(Sanitizing.Sanitizer([.. StepConformance.Registered()]), one.Raw, DecidedOf(one));
-
-        Assert.Equal(one.Sanitized, sanitized.Text);
-        Assert.Equal(one.Step, Assert.Single(sanitized.Report, step => step.Edits.Count > 0).Name);
+            marker => Assert.Contains(cases, one => one.Sanitized.Contains(marker, StringComparison.Ordinal) && !one.Raw.Contains(marker, StringComparison.Ordinal)));
     }
+
+    /// <summary>The list is read only while the test runs, never to list the tests, and a failure tells the place and the case.</summary>
+    [Fact]
+    public void EveryCaseGivesItsOutput() =>
+        Assert.All(SanitizationCases.All, one =>
+        {
+            var sanitized = Sanitizing.Sanitized(Sanitizing.Sanitizer([.. StepConformance.Registered()]), one.Raw, DecidedOf(one));
+
+            Assert.Equal(one.Sanitized, sanitized.Text);
+            Assert.Equal(one.Step, Assert.Single(sanitized.Report, step => step.Edits.Count > 0).Name);
+        });
 
     [Theory]
     [InlineData("invalid2.")]

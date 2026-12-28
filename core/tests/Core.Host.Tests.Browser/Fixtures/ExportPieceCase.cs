@@ -19,8 +19,12 @@ internal static class ExportPieceCase
     /// <summary>The list with two requests, beside the states of the form.</summary>
     internal const string List = "lista";
 
-    /// <summary>Every state of the two screens, by the name of its address.</summary>
-    internal static IEnumerable<string> Slugs => [.. ReleaseCase.States.Keys, List];
+    /// <summary>The confirmations: of an approval, and of a refusal sent without a reason.</summary>
+    internal const string Approve = "confirmar-aprovacao";
+    internal const string Refuse = "confirmar-recusa";
+
+    /// <summary>Every state of the screens, by the name of its address.</summary>
+    internal static IEnumerable<string> Slugs => [.. ReleaseCase.States.Keys, List, .. ReleaseCase.Decisions.Keys, Approve, Refuse];
 
     internal static ScreenParts Parts() => new() { Screens = Map };
 
@@ -34,6 +38,17 @@ internal static class ExportPieceCase
         }
 
         _ = routes.MapGet(AddressOf(List), (HttpContext context) => Listed(context, sent: false)).WithMetadata(ScreenAccess.Everyone);
+        foreach (var (slug, given) in ReleaseCase.Decisions)
+        {
+            _ = routes.MapGet(AddressOf(slug), (HttpContext context) => Decision(context, given)).WithMetadata(ScreenAccess.Everyone);
+        }
+
+        _ = routes.MapGet(AddressOf(Approve), (HttpContext context) => Confirmation(context, ReleaseCase.Stopped, ReleaseCase.Opened)).WithMetadata(ScreenAccess.Everyone);
+        _ = routes.MapGet(AddressOf(Refuse), (HttpContext context) => Confirmation(context, ReleaseCase.Asked, parties: null)).WithMetadata(ScreenAccess.Everyone);
+        _ = routes.MapGet(ScreenPaths.ReleaseDecision, (HttpContext context) => Decision(context, ReleaseCase.Decisions[context.Request.Query.ContainsKey(ReleaseDecisionEndpoint.Decided) ? "aprovado" : "decidir"]))
+            .WithMetadata(ScreenAccess.Everyone);
+        _ = routes.MapGet(ScreenPaths.ReleaseApprove, (HttpContext context) => Confirmation(context, ReleaseCase.Asked, ReleaseCase.Opened)).WithMetadata(ScreenAccess.Everyone);
+        _ = routes.MapPost(ScreenPaths.ReleaseApprove, (long id) => Results.Redirect($"{ScreenPaths.ReleaseOf(ScreenPaths.ReleaseDecision, id)}?{ReleaseDecisionEndpoint.Decided}")).WithMetadata(ScreenAccess.Everyone);
         _ = routes.MapGet(ScreenPaths.Releases, (HttpContext context) => Listed(context, context.Request.Query.ContainsKey(ReleaseListScreen.SentKey))).WithMetadata(ScreenAccess.Everyone);
         _ = routes.MapGet(ScreenPaths.ReleaseNew, (HttpContext context) => Form(context, ReleaseCase.View(ReleaseCase.Standing), asked: null)).WithMetadata(ScreenAccess.Everyone);
         _ = routes.MapPost(ScreenPaths.ReleaseNew, async (HttpContext context) =>
@@ -50,14 +65,26 @@ internal static class ExportPieceCase
         ReleaseRequestScreen.Title,
         new Dictionary<string, object?>(StringComparer.Ordinal) { [nameof(ReleaseRequestScreen.View)] = view, [nameof(ReleaseRequestScreen.Asked)] = asked });
 
+    private static IResult Decision(HttpContext context, IDictionary<string, object?> given) =>
+        ScreenResult.Of(context, typeof(ReleaseDecisionScreen), ReleaseDecisionScreen.TitleOf(ReleaseCase.Asked, isToDecide: true), new Dictionary<string, object?>(given, StringComparer.Ordinal));
+
+    private static IResult Confirmation(HttpContext context, AskedExport request, ExportParties? parties) => ScreenResult.Of(
+        context,
+        typeof(ReleaseConfirmScreen),
+        ReleaseConfirmScreen.TitleOf(request.Id, refuses: parties is null),
+        new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            [nameof(ReleaseConfirmScreen.Request)] = request,
+            [nameof(ReleaseConfirmScreen.Parties)] = parties,
+            [nameof(ReleaseConfirmScreen.IsMissing)] = parties is null
+        });
+
+    // The person reads their own request and one of another, which waits for them.
     private static IResult Listed(HttpContext context, bool sent)
     {
-        var day = new DateTimeOffset(2026, 12, 20, 12, 0, 0, TimeSpan.Zero);
-        return ScreenResult.Of(context, typeof(ReleaseListScreen), ReleaseListScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal)
-        {
-            [nameof(ReleaseListScreen.Found)] = new ExportPage([new ListedExport(13, 1240, day), new ListedExport(12, 5, day.AddDays(-1))], 2),
-            [nameof(ReleaseListScreen.Sent)] = sent
-        });
+        var own = ReleaseCase.Refused with { Id = 13, RequestedBy = 9 };
+        var given = ReleaseCase.Listing(new ExportPage([own, ReleaseCase.Stopped, ReleaseCase.Approved with { Id = 11 }], 3), new ExportPage([ReleaseCase.Stopped], 21));
+        return ScreenResult.Of(context, typeof(ReleaseListScreen), ReleaseListScreen.Title, new Dictionary<string, object?>(given, StringComparer.Ordinal) { [nameof(ReleaseListScreen.Sent)] = sent });
     }
 }
 

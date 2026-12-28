@@ -1,6 +1,9 @@
 using Core.Export;
 using Core.Host.Releasing;
+using Core.Host.Screens;
+using Core.Ingestion.Contracts.Residue;
 using Core.Persistence.Content.Exporting;
+using Core.Persistence.Content.Reading;
 
 namespace Core.Host.Tests.Releasing;
 
@@ -44,6 +47,51 @@ internal static class ReleaseCase
     /// <summary>What was typed, whole, for the campaign shown.</summary>
     internal static readonly ReleaseAsked Typed = new() { Campaign = Campaign.Id, Recipient = Recipient, Contract = Contract, Condition = Strict };
 
+    /// <summary>A request of another person for the set of <see cref="Standing"/>, whose check found nothing.</summary>
+    internal static readonly AskedExport Asked = new()
+    {
+        Id = 12,
+        Campaign = Campaign.Id,
+        Condition = Strict,
+        LeavesOut = false,
+        Digest = View(Standing).Selection.Digest!,
+        Totals = new ExportTotals(5, 1, 1),
+        RequestedBy = Requester,
+        RequestedAt = Day,
+        Check = ExportCheckOutcome.Clear,
+        Standing = ExportRequestStanding.Waiting
+    };
+
+    internal static readonly AskedExport Approved = Asked with { Standing = ExportRequestStanding.Approved, ValidUntil = Day.AddDays(7) };
+
+    internal static readonly AskedExport Refused = Asked with { Standing = ExportRequestStanding.Refused, Reason = ExportRefusalReason.WrongRecipient };
+
+    /// <summary>A request whose check found an item that stops the production.</summary>
+    internal static readonly AskedExport Stopped = Asked with { Check = ExportCheckOutcome.Blocked, Findings = [new ListedFinding(1240, ResidueKind.Document, false)] };
+
+    /// <summary>What the request asked for, with the text of its last item taken away since.</summary>
+    internal static readonly ExportStanding Emptied = Standing with
+    {
+        Opinion = OpinionStanding.Outdated,
+        Items = [.. Standing.Items.Select((item, at) => at == 0 ? item with { LeftOut = ExportItem.Emptied, IsEmptied = true } : item)]
+    };
+
+    /// <summary>The page of a request in each state, as whoever did not ask for it reads it, but for the ones that say so.</summary>
+    internal static IReadOnlyDictionary<string, IDictionary<string, object?>> Decisions { get; } = new Dictionary<string, IDictionary<string, object?>>(StringComparer.Ordinal)
+    {
+        ["decidir"] = Deciding(new ReleaseDecision(Asked, View(Standing)), Opened),
+        ["decidir-barra"] = Deciding(new ReleaseDecision(Stopped, View(Standing)), Opened),
+        ["decidir-conferindo"] = Deciding(new ReleaseDecision(Asked with { Check = null }, View(Standing)), Opened),
+        ["decidir-mudou"] = Deciding(new ReleaseDecision(Asked, View(Emptied)), Opened),
+        ["decidir-impedida"] = Deciding(new ReleaseDecision(Asked, View(Waiting)), Opened),
+        ["decidir-sem-registro"] = Deciding(new ReleaseDecision(Asked, View(Standing)), new ExportParties(ContentReadOutcome.NotRecorded)),
+        ["proprio"] = Deciding(new ReleaseDecision(Asked, null), isOwn: true),
+        ["proprio-recusado"] = Deciding(new ReleaseDecision(Refused, null), isOwn: true),
+        ["aprovado"] = Deciding(new ReleaseDecision(Approved, View(Standing)), isJustDecided: true),
+        ["aprovado-mudou"] = Deciding(new ReleaseDecision(Approved, View(Emptied)), isOwn: true),
+        ["vencido"] = Deciding(new ReleaseDecision(Approved with { Standing = ExportRequestStanding.Expired }, null))
+    };
+
     /// <summary>The page of each state, by the name of its address.</summary>
     internal static IReadOnlyDictionary<string, (ReleaseView? View, ReleaseAsked? Asked)> States { get; } = new Dictionary<string, (ReleaseView? View, ReleaseAsked? Asked)>(StringComparer.Ordinal)
     {
@@ -56,6 +104,12 @@ internal static class ReleaseCase
         ["sem-campanha"] = (null, null)
     };
 
+    /// <summary>Who asked for the requests above.</summary>
+    internal const long Requester = 3;
+
+    /// <summary>Who receives it, as it opens to whoever decides.</summary>
+    internal static ExportParties Opened => new(ContentReadOutcome.Read, Recipient, Contract);
+
     private static DateTimeOffset Day => new(2026, 12, 20, 12, 0, 0, TimeSpan.Zero);
 
     internal static ReleaseView View(ExportStanding standing, string condition = Strict, bool leavesOut = false, ExportFloors? floors = null) =>
@@ -64,6 +118,24 @@ internal static class ReleaseCase
             Conditions = [Strict, Open],
             OpinionAt = Day
         };
+
+    /// <summary>What the page of a request takes.</summary>
+    internal static Dictionary<string, object?> Deciding(ReleaseDecision decision, ExportParties? parties = null, bool isOwn = false, bool isJustDecided = false) => new()
+    {
+        [nameof(ReleaseDecisionScreen.Decision)] = decision,
+        [nameof(ReleaseDecisionScreen.Parties)] = parties,
+        [nameof(ReleaseDecisionScreen.Requester)] = "zqx-curadora",
+        [nameof(ReleaseDecisionScreen.IsOwn)] = isOwn,
+        [nameof(ReleaseDecisionScreen.IsJustDecided)] = isJustDecided
+    };
+
+    /// <summary>What the list takes, read by a person who asked for none, with nothing to decide when none is given.</summary>
+    internal static Dictionary<string, object?> Listing(ExportPage found, ExportPage? toDecide = null, long person = 9) => new()
+    {
+        [nameof(ReleaseListScreen.Found)] = found,
+        [nameof(ReleaseListScreen.ToDecide)] = toDecide ?? new ExportPage([], 0),
+        [nameof(ReleaseListScreen.Actor)] = person
+    };
 
     private static ExportItem Item(int number, string category, string condition) =>
         new($"ZQX{(char)('A' + number)}", condition) { TextDigest = $"texto-{number}", ReadingsDigest = $"leituras-{number}", Categories = [category], Labels = [category] };

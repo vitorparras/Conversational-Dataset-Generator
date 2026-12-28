@@ -1,9 +1,10 @@
 # 020 — Telas de exportação e comparação
 
 > Descrição. 2026-12-27.
-> Estado no código: a X1 é `/exportacoes/nova`, e `/exportacoes` lista os pedidos, com quando, o
-> resultado da conferência e à espera de quê; as outras não existem. As rotas estão em
-> `core/src/Core.Host/Endpoints/`.
+> Estado no código: a X1 é `/exportacoes/nova` e a X2 é `/exportacoes/{id}/aprovacao`, com uma
+> confirmação para aprovar e outra para recusar. `/exportacoes` lista primeiro o que a pessoa pode
+> decidir e depois todos os pedidos, com a situação e o resultado da conferência. As outras não
+> existem. As rotas estão em `core/src/Core.Host/Endpoints/`.
 
 Exportação é ato de duas pessoas distintas (requisito 030) e sai sem identidade (requisito 015).
 A comparação entre domínios é trabalho futuro ([0081](../decisoes/0081-um-dominio-por-agora.md)).
@@ -11,7 +12,7 @@ A comparação entre domínios é trabalho futuro ([0081](../decisoes/0081-um-do
 | ID | Tela | Função | Mostra | Faz | Fase | Issue |
 |---|---|---|---|---|---|---|
 | X1 | Pedir exportação | Curadoria | Última campanha encerrada, quantos itens saem e ficam fora, o que impede, parecer, condição mais restritiva, se cada piso de suficiência é atendido, deslocamento de datas | Submete o pedido | 9 | #626 (regra #153, #154, #158, #162, #167) |
-| X2 | Aprovar exportação | Quem responde pelo acervo | O recorte exato e as condições, não o conteúdo item a item | Aprova ou recusa; a mesma pessoa é recusada; recorte alterado invalida | 9 | #627 (regra #156) |
+| X2 | Aprovar exportação | Curadoria, outra pessoa | Quem recebe, os totais do recorte, as condições e o que mudou desde o pedido, não o conteúdo item a item | Aprova por 7 dias ou recusa com motivo da lista; a mesma pessoa é recusada; recorte alterado invalida | 9 | #627 (regra #156) |
 | X3 | Produção | Curadoria | Conferências que bloqueiam: cadeia e selo, auditoria de resíduo, pisos; motivo do bloqueio | Acompanha | 9 | #628 (regra #155, #165) |
 | X4 | Entrega | Curadoria | Artefato, marca da entrega, quem recebe | Retira o artefato, registrado como evento | 9 | #629 (regra #157, #164) |
 | X5 | Histórico de exportações | Curadoria | Pedidos, aprovações, manifestos, o que ficou retido, entregas | Consulta | 9 | #630 (regra #164, #168) |
@@ -19,7 +20,10 @@ A comparação entre domínios é trabalho futuro ([0081](../decisoes/0081-um-do
 
 ## Observações
 
-- A X2 mostra o que se aprova sem o conteúdo item a item, e nunca o pedido da própria pessoa.
+- A X2 mostra o que se aprova sem o conteúdo item a item. O próprio pedido não entra em "Para você
+  decidir": a página dele só diz que outra pessoa aprova.
+- A X2 compara só totais, no pedido e agora: por motivo ou por categoria, duas leituras diriam o que
+  alguém respondeu de um item.
 - A X3 mostra o motivo do bloqueio; o bloqueio é regra da custódia (privacidade
   [005](../privacidade/005-verificacao-da-custodia.md) e [008](../privacidade/008-distribuicao.md)).
 - A entrega registra a marca no manifesto ([0038](../decisoes/0038-marca-da-entrega-no-manifesto.md)).

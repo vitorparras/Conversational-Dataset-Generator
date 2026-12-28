@@ -10,6 +10,26 @@
 <div class="actions">
     <Button Id="pedir" Href="@ScreenPaths.ReleaseNew" Kind="Button.Look.Primary">@ReleaseRequestScreen.Title</Button>
 </div>
+@if (ToDecide.Requests.Count > 0)
+{
+    <DataTable Id="decidir" Caption="Para você decidir" Headers="ToDecideColumns">
+        <tbody role="rowgroup">
+            @foreach (var request in ToDecide.Requests)
+            {
+                <tr role="row">
+                    <th data-header="@ToDecideColumns[0]" scope="row" role="rowheader" class="data-table__plain">@Link(request)</th>
+                    <td data-header="@ToDecideColumns[1]" role="cell"><ReleaseCheckNote Request="request" Deciding="true" /></td>
+                    <td data-header="@ToDecideColumns[2]" role="cell">@CampaignFacts.Number(request.Totals.Items)</td>
+                    <td data-header="@ToDecideColumns[3]" role="cell">@ReversalMark.DayOf(request.RequestedAt)</td>
+                </tr>
+            }
+        </tbody>
+    </DataTable>
+    @if (ToDecide.Total > ToDecide.Requests.Count)
+    {
+        <p>Estes são os mais antigos; há mais @CampaignFacts.Number(ToDecide.Total - ToDecide.Requests.Count).</p>
+    }
+}
 @if (Found.Total == 0)
 {
     <EmptyState Title="Nenhum pedido de exportação."><p>O pedido leva a última campanha encerrada, com parecer.</p></EmptyState>
@@ -25,10 +45,16 @@ else
             @foreach (var request in Found.Requests)
             {
                 <tr role="row">
-                    <th data-header="@Columns[0]" scope="row" role="rowheader" class="data-table__plain">Exportação @request.Id.ToString(CultureInfo.InvariantCulture)</th>
-                    <td data-header="@Columns[1]" role="cell"><StateMark Kind="StateMark.Tone.Waiting">À espera de aprovação</StateMark></td>
+                    <th data-header="@Columns[0]" scope="row" role="rowheader" class="data-table__plain">@Link(request)</th>
+                    <td data-header="@Columns[1]" role="cell">
+                        <ReleaseStandingMark Request="request" />
+                        @if (request.RequestedBy == Actor)
+                        {
+                            <p>Você pediu</p>
+                        }
+                    </td>
                     <td data-header="@Columns[2]" role="cell"><ReleaseCheckNote Request="request" /></td>
-                    <td data-header="@Columns[3]" role="cell">@CampaignFacts.Number(request.Items)</td>
+                    <td data-header="@Columns[3]" role="cell">@CampaignFacts.Number(request.Totals.Items)</td>
                     <td data-header="@Columns[4]" role="cell">@ReversalMark.DayOf(request.RequestedAt)</td>
                 </tr>
             }
@@ -47,10 +73,19 @@ else
     internal const string SentKey = "enviado";
 
     private static readonly string[] Columns = ["Pedido", "Situação", "Conferência", "Itens", "Pedido em"];
+    private static readonly string[] ToDecideColumns = ["Pedido", "Conferência", "Itens", "Pedido em"];
 
     /// <summary>The page of the requests, which never says who receives them.</summary>
     [Parameter, EditorRequired]
     public ExportPage Found { get; set; } = null!;
+
+    /// <summary>The oldest requests that wait for the decision of the person, never one they made.</summary>
+    [Parameter, EditorRequired]
+    public ExportPage ToDecide { get; set; } = null!;
+
+    /// <summary>Who reads, whose own requests are marked.</summary>
+    [Parameter, EditorRequired]
+    public long Actor { get; set; }
 
     [Parameter]
     public int Page { get; set; } = 1;
@@ -58,6 +93,9 @@ else
     /// <summary>Whether the person just sent a request.</summary>
     [Parameter]
     public bool Sent { get; set; }
+
+    private static RenderFragment Link(AskedExport request) =>
+        @<a href="@ScreenPaths.ReleaseOf(ScreenPaths.ReleaseDecision, request.Id)">Exportação @request.Id.ToString(CultureInfo.InvariantCulture)</a>;
 
     private int Pages => Math.Max(1, (Found.Total + ExportPage.Size - 1) / ExportPage.Size);
 

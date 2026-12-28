@@ -75,6 +75,12 @@ public sealed class CampaignScreensPropertyTests
     [InlineData(
         2, 0.23854246704068893, "Agreement@0.27247075797412584 Opinion@0.3878101454072139 Opinion@0.657812187676934 Progress@1.0185851840068376",
         "2x20:00aa 2x20:11bb 3x20:1111 1x2d0:11bb 2x20:111b 5x20:2222 2x2d1:1111 1x2d0:2333 5x20:000a")]
+    [InlineData(
+        10, 0.2506759702677319, "Agreement@0.24997728780371758 Opinion@0.32300941947784606 Progress@0.32300941947784606 Agreement@0.5049132795685316 Progress@0.5110830843528997 Opinion@0.6313634781778451",
+        "4x20:11111 10x20:22222 2x2d0:0aaaa 6x2d0:00000 1x2d1:0aaaa 1x2d0:11111 9x20:0aaaa 1x2d0:22222 27x20:00000 1x20:2cccc 3x2u1:00000 1x2u1:0aaaa 1x2d1:00000 2x2u2:00000 36x10:00000 10x10:0aaaa 10x10:1bbbb 10x10:11111 1x12:00000 1x11:0aaaa 1x10:0bbbb")]
+    [InlineData(
+        10, double.PositiveInfinity, "Progress@0.7037831241220245 Agreement@0.7037831241220245 Progress@0.7037831241220245 Agreement@0.7037831241220245 Progress@0.7037831241220245",
+        "5x20:c 3x20:0 9x20:2 2x2d0:3 1x2d0:0 1x20:a 46x10:1 21x10:0 11x10:b 2x12:0 2x10:a")]
     public void ItemEmptiedBeforeTheFirstTotalLeavesTheScreensNotAgreeing(int limit, double closed, string screens, string items)
     {
         HashSet<PassedOver> kinds = [];
@@ -439,7 +445,9 @@ public sealed class CampaignScreensPropertyTests
 
     // Of 200 campaigns a round. Drawn 22,277 closed and 29,609 open, by a rule that hid no more than this one, what came the most, always with the limit 3: StillTheSameFew in 2 of
     // 5,097 closed, so three in a round come by chance less than once in 10,000 rounds, and two would come three times in 1,000. AlreadyByAYes in 1 of the same. MomentsMixed came once, in 1,446 with
-    // the limit 2, and never with the limits of these tests. EmptiedUnseen came in 4 of 12,000 with items emptied, so two come about twice in 1,000. SameByALongerSum came in none of 180,000.
+    // the limit 2, and never with the limits of these tests. SameByALongerSum came in none of 180,000.
+    // EmptiedUnseen came in 4 of 12,000 with items emptied with the limit 3, in none of 12,000 with 5 and in none of 24,000 with 10. The count starts again at each limit, so two come about twice in
+    // 1,000 with the limit 3 alone. A run of the test takes the three limits: by the same count about twice in 1,000 too, and six at most were 5 and 10 to give as many as 3.
     private static int MostPassedOver(PassedOver kind) => kind is PassedOver.StillTheSameFew ? 2 : 1;
 
     /// <summary>Fails when the screens of a drawn campaign give a small group back, save the kinds the rule is known not to hide, and when one of them comes more often than it was measured to.</summary>

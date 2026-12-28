@@ -7,7 +7,7 @@ namespace Core.Host.Supervision;
 /// <summary>
 /// Starts the language service again when its process ends while the core is up: one attempt after each of the <see cref="Waits"/>, stopping at the first that works. The attempts already
 /// used are forgotten once the service has stayed up for <see cref="Forgets"/>; when none is left the service stays unavailable until the core is started again. How each attempt ended goes
-/// to the log and to the chain, and a chain that does not take it never holds the next attempt back.
+/// to the log and to the chain, how the loss ended goes to the screen of the state, and a chain that does not take it never holds the next attempt back.
 /// </summary>
 internal sealed class ServiceRestarter : BackgroundService
 {
@@ -38,6 +38,7 @@ internal sealed class ServiceRestarter : BackgroundService
                 (attempt, token) => startup.GetRequiredService<LanguageServiceSupervisor>()
                     .RestartAsync(new RestartRequest(RestartRequester.Core, Guid.NewGuid(), attempt), timeout, token),
                 startup.GetService<NpgsqlDataSource>() is { } source ? new CustodyChain(source).AppendAsync : null,
+                ended => startup.GetRequiredService<ServiceProcessWatch>().Tell(ended),
                 host.GetRequiredService<IHostApplicationLifetime>().ApplicationStopping),
             host.GetRequiredService<TimeProvider>(),
             host.GetRequiredService<ILoggerFactory>());
@@ -55,7 +56,7 @@ internal sealed class ServiceRestarter : BackgroundService
             {
                 var up = clock.GetTimestamp();
                 await plan.LostAsync(ending.Token);
-                used = await BringBackAsync(clock.GetElapsedTime(up) >= Forgets ? 0 : used, ending.Token);
+                used = await BringBackAsync(clock.GetElapsedTime(up) >= Forgets ? 0 : used, clock.GetUtcNow(), ending.Token);
             }
         }
         catch (OperationCanceledException) when (ending.IsCancellationRequested)
@@ -65,7 +66,7 @@ internal sealed class ServiceRestarter : BackgroundService
     }
 
     /// <summary>Tries until the service comes back or no attempt is left; how many attempts are used by then.</summary>
-    private async Task<int> BringBackAsync(int used, CancellationToken cancellationToken)
+    private async Task<int> BringBackAsync(int used, DateTimeOffset lostAt, CancellationToken cancellationToken)
     {
         while (used < Attempts)
         {
@@ -76,10 +77,12 @@ internal sealed class ServiceRestarter : BackgroundService
             await RecordAsync(used, outcome == StartOutcome.Started);
             if (outcome == StartOutcome.Started)
             {
+                plan.Tell(new LastRestart(lostAt, clock.GetUtcNow(), used));
                 return used;
             }
         }
 
+        plan.Tell(new LastRestart(lostAt, BackAt: null, used));
         Logger.RestartsExhausted(Attempts);
         return used;
     }

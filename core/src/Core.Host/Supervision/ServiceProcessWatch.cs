@@ -13,6 +13,7 @@ internal sealed class ServiceProcessWatch
     private ServiceAvailability availability = ServiceAvailability.Initial;
     private RunningService? watched;
     private int? attempt;
+    private volatile LastRestart? lastRestart;
 
     internal ServiceState State
     {
@@ -36,6 +37,13 @@ internal sealed class ServiceProcessWatch
             }
         }
     }
+
+    /// <summary>How the last loss of the service ended; null until one does.</summary>
+    internal LastRestart? LastRestart => lastRestart;
+
+    /// <summary>Takes how a loss of the service ended.</summary>
+    /// <param name="ended">How it ended.</param>
+    internal void Tell(LastRestart ended) => lastRestart = ended;
 
     /// <summary>Waits for the next loss of the service not yet waited for; the service already reads unavailable when it ends.</summary>
     internal async Task LostAsync(CancellationToken cancellationToken) => _ = await losses.Reader.ReadAsync(cancellationToken);

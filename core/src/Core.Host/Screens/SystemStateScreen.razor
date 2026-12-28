@@ -15,32 +15,47 @@
         </div>
     }
 }
-<section aria-labelledby="agora-titulo">
-    <h2 id="agora-titulo">Situação agora</h2>
-    <FactList>
-        <Fact Term="Vivo">@Mark(StateMark.Tone.Good, "Sim: o sistema responde")</Fact>
-        <Fact Term="Apto">
-            @Readiness
-            @if (Failed > 0)
-            {
-                <a class="facts__note" href="#conferencia-que-falhou">Ver a conferência que falhou</a>
-            }
-        </Fact>
-        <Fact Term="Serviço de linguagem">@Service</Fact>
-        <Fact Term="Registro do servidor contra a cadeia">
-            @Comparison
-            @if (Status.AuditComparison.At is { } at)
-            {
-                <span class="facts__note">Última comparação em <Moment At="at" />.</span>
-            }
-            @if (Status.AuditComparison.CutOffFiles.Count > 0)
-            {
-                <span class="facts__note">Arquivos que a queda do servidor cortou: @string.Join(", ", Status.AuditComparison.CutOffFiles).</span>
-            }
-        </Fact>
-        <Fact Term="Instalação">@ScreenHeader.Name@(Status.Installation.Kind == InstallationKind.Demonstration ? " (demonstração)" : null)</Fact>
-    </FactList>
-</section>
+<Region Id="@NowId" Focus="@($"#{RefreshId}")">
+    <section aria-labelledby="agora-titulo">
+        <h2 id="agora-titulo">Situação agora</h2>
+        @if (Status.LanguageService == ServiceState.Unavailable && Ended is { BackAt: null })
+        {
+            <Notice Kind="Notice.Tone.Error">O serviço de linguagem não voltou em @ServiceRestarter.Attempts tentativas. Reinicie o núcleo.</Notice>
+        }
+        <FactList>
+            <Fact Term="Vivo">@Mark(StateMark.Tone.Good, "Sim: o sistema responde")</Fact>
+            <Fact Term="Apto">
+                @Readiness
+                @if (Failed > 0)
+                {
+                    <a class="facts__note" href="#conferencia-que-falhou">Ver a conferência que falhou</a>
+                }
+            </Fact>
+            <Fact Term="Serviço de linguagem">@Mark(Service.Tone, Service.Text)</Fact>
+            <Fact Term="Registro do servidor contra a cadeia">
+                @Comparison
+                @if (Status.AuditComparison.At is { } at)
+                {
+                    <span class="facts__note">Última comparação em <Moment At="at" />.</span>
+                }
+                @if (Status.AuditComparison.CutOffFiles.Count > 0)
+                {
+                    <span class="facts__note">Arquivos que a queda do servidor cortou: @string.Join(", ", Status.AuditComparison.CutOffFiles).</span>
+                }
+            </Fact>
+            <Fact Term="Instalação">@ScreenHeader.Name@(Status.Installation.Kind == InstallationKind.Demonstration ? " (demonstração)" : null)</Fact>
+        </FactList>
+        @if (Status.LanguageService == ServiceState.Available && Ended is { BackAt: { } back } ended)
+        {
+            <details class="more">
+                <summary>O que aconteceu</summary>
+                <p>O serviço de linguagem caiu em <Moment At="ended.LostAt" /> e voltou em <Moment At="back" />, na tentativa @ended.Attempt.</p>
+            </details>
+        }
+        <div class="actions"><Button Id="@RefreshId" Href="@ScreenPaths.State" Swap="@NowId" Kind="Button.Look.Secondary">Atualizar</Button></div>
+    </section>
+</Region>
+<p id="@LiveId" class="visually-hidden" role="status" data-live>Serviço de linguagem: @(Service.Text).</p>
 <section aria-labelledby="conferencias-titulo">
     <h2 id="conferencias-titulo">Conferências ao iniciar</h2>
     <p>@(Status.Checks.Count - Failed) de @Status.Checks.Count passaram, em <Moment At="Status.CheckedAt" />.</p>
@@ -78,6 +93,14 @@
     /// <summary>The title of the page and of its entry in the menu.</summary>
     internal const string Title = "Estado do sistema";
 
+    /// <summary>The region of the situation of now, which <see cref="RefreshId"/> asks again without loading the page.</summary>
+    internal const string NowId = "estado-agora";
+
+    internal const string RefreshId = "estado-atualizar";
+
+    /// <summary>The state of the service again, outside the region, so that a screen reader says it when a refresh changes it.</summary>
+    internal const string LiveId = "estado-servico";
+
     private static readonly string[] Columns = { "Conferência", "Resultado", "O que concluiu", "Onde se confere" };
 
     /// <summary>What the status route answers, from the same call; its record is internal to the host, which a public parameter cannot name, so it comes as an object.</summary>
@@ -88,6 +111,10 @@
     [Parameter, EditorRequired]
     public required VersionReport Versions { get; set; }
 
+    /// <summary>How the last loss of the language service ended; none when none did. An object for the same reason as the state.</summary>
+    [Parameter]
+    public object? LastRestart { get; set; }
+
     private static string Sentence(string text) => text.Length == 0 ? text : char.ToUpperInvariant(text[0]) + text[1..];
 
     /// <summary>Whether the page leads to the screen of the seal: there is a warning and whoever entered operates the seal.</summary>
@@ -95,6 +122,8 @@
     public bool SealLink { get; set; }
 
     private StatusResponse Status => (StatusResponse)State;
+
+    private LastRestart? Ended => (LastRestart?)LastRestart;
 
     private const string FirstFailedId = "conferencia-que-falhou";
 
@@ -110,14 +139,14 @@
         var failed => Mark(StateMark.Tone.Bad, $"Não: {failed} conferências feitas ao iniciar falharam"),
     };
 
-    private RenderFragment Service => Status.LanguageService switch
+    private (StateMark.Tone Tone, string Text) Service => Status.LanguageService switch
     {
-        null => Mark(StateMark.Tone.Plain, "Não usado: o reconhecedor em vigor é o simulado (fake), que não chama o serviço"),
-        ServiceState.Available => Mark(StateMark.Tone.Good, "Disponível"),
-        ServiceState.Starting => Mark(StateMark.Tone.Waiting, "Iniciando: ainda não respondeu"),
-        ServiceState.Restarting => Mark(StateMark.Tone.Waiting, Status.RestartAttempt is { } attempt ? $"Religando, tentativa {attempt} de {ServiceRestarter.Attempts}" : "Religando"),
-        ServiceState.Stopped => Mark(StateMark.Tone.Bad, "Parado: o sistema está encerrando"),
-        _ => Mark(StateMark.Tone.Bad, "Indisponível: não respondeu ou o processo terminou"),
+        null => (StateMark.Tone.Plain, "Não usado: o reconhecedor em vigor é o simulado (fake), que não chama o serviço"),
+        ServiceState.Available => (StateMark.Tone.Good, "Disponível"),
+        ServiceState.Starting => (StateMark.Tone.Waiting, "Iniciando: ainda não respondeu"),
+        ServiceState.Restarting => (StateMark.Tone.Waiting, Status.RestartAttempt is { } attempt ? $"Religando, tentativa {attempt} de {ServiceRestarter.Attempts}" : "Religando"),
+        ServiceState.Stopped => (StateMark.Tone.Bad, "Parado: o sistema está encerrando"),
+        _ => (StateMark.Tone.Bad, "Indisponível: não respondeu ou o processo terminou"),
     };
 
     private RenderFragment Comparison => Status.AuditComparison switch

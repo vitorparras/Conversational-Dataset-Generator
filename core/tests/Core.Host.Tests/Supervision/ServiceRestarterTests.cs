@@ -178,6 +178,26 @@ public sealed class ServiceRestarterTests
     }
 
     [Fact]
+    public async Task HowEachLossEndedIsTold()
+    {
+        await using var run = await RestarterRun.StartedAsync(StartOutcome.TimedOut, StartOutcome.Started, StartOutcome.TimedOut);
+        var lost = run.Clock.GetUtcNow();
+        run.Lose();
+        await run.PassAsync(Waits[..2], Token);
+        await run.ListensAsync(2, Token);
+        var back = run.Clock.GetUtcNow();
+        var first = run.Told;
+        run.Clock.Advance(Second);
+
+        run.Lose();
+        await run.PassAsync(Waits[2..], Token);
+        await run.ListensAsync(3, Token);
+
+        Assert.Equal([new LastRestart(lost, back, 2)], first);
+        Assert.Equal([.. first, new LastRestart(back + Second, null, 3)], run.Told);
+    }
+
+    [Fact]
     public async Task AttemptThatBreaksCountsAsOneThatDidNotWork()
     {
         await using var run = await RestarterRun.StartedAsync(null, StartOutcome.Started);

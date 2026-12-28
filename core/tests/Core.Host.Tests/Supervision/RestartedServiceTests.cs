@@ -21,6 +21,7 @@ public sealed class RestartedServiceTests : IDisposable
         using var restarter = ServiceRestarter.Of(root, RestarterRoot.Values);
         await restarter.StartAsync(cancellationToken);
 
+        var lost = clock.GetUtcNow();
         StandInService.Kill(killed);
         await ReachesAsync(() => clock.Waiting == 1, "the loss did not reach the restarter");
         Assert.Equal((ServiceState.Unavailable, null), (watch.State, watch.Attempt));
@@ -30,6 +31,7 @@ public sealed class RestartedServiceTests : IDisposable
         await restarter.StopAsync(cancellationToken);
 
         Assert.Equal((ServiceState.Available, null), (watch.State, watch.Attempt));
+        Assert.Equal(new LastRestart(lost, lost + TimeSpan.FromSeconds(10), 1), watch.LastRestart);
         Assert.NotEqual(killed, supervisor.ProcessId);
         Assert.Equal(
             [

@@ -128,6 +128,14 @@
     {"categoria": "outra escrita", "endereco": true, "texto": "zqx@zqx—exemplo.invalid ok"},
     {"categoria": "outra escrita", "endereco": true, "texto": "zqx@exemplo‐zqx.invalid2x"},
     {"categoria": "outra escrita", "endereco": true, "texto": "zqx@exemplo。invalid ok"},
-    {"categoria": "outra escrita", "endereco": true, "texto": "zqx@exémplo.invalid2-zqx"}
+    {"categoria": "outra escrita", "endereco": true, "texto": "zqx@exémplo.invalid2-zqx"},
+    {"categoria": "data colada que sai sozinha", "endereco": true, "texto": "zqx!@exemplo.invalid7mar2024 ok"},
+    {"categoria": "data colada que sai sozinha", "endereco": true, "texto": "zqx@exemplo_a.invalid7mar2024 ok"},
+    {"categoria": "data colada que sai sozinha", "endereco": true, "texto": "zqx#@exemplo.invalid7mar2024"},
+    {"categoria": "data colada que sai sozinha", "endereco": true, "texto": "zqx@exemplo_zqx.invalid12mar24 ok"},
+    {"categoria": "data colada que sai sozinha", "endereco": true, "texto": "zqx@exemplo..invalid7mar2024 ok"},
+    {"categoria": "data colada que sai sozinha", "endereco": true, "texto": "zqx@exemplo.invalid7mar2024 ok"},
+    {"categoria": "data colada que sai sozinha", "endereco": true, "texto": "zqx@exemplo–zqx.invalid7mar2024 ok"},
+    {"categoria": "data colada que sai sozinha", "endereco": true, "texto": "zqx@zqx_zqx.invalid3dez2031, anota"}
   ]
 }

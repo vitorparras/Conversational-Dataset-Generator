@@ -2,7 +2,7 @@ namespace Core.Agreement;
 
 /// <summary>
 /// What may be told of the counts of an opinion: nothing small, nothing that changed by a few items since another opinion of the campaign, and nothing that gives either back by a sum the progress or
-/// the opinion itself tells. What the opinion held back when it was given stays back.
+/// the opinion itself tells. What the opinion held back when it was given stays back, and how many items were emptied is never told: the other screens beside it would give a few items back.
 /// </summary>
 public static class ReadinessDisclosure
 {
@@ -19,7 +19,7 @@ public static class ReadinessDisclosure
         TrackedCount Tracked(Func<ReadinessCounts, int> count) => new([.. given.Select(count)], limit);
 
         var last = given[^1];
-        var reasons = given.SelectMany(counts => counts.Excluded.Keys).Distinct().Order(StringComparer.Ordinal)
+        var reasons = given.SelectMany(counts => counts.Excluded.Keys).Where(reason => reason != ReadinessItem.Emptied).Distinct().Order(StringComparer.Ordinal)
             .Select(reason => KeyValuePair.Create(reason, Tracked(counts => counts.Excluded.GetValueOrDefault(reason)))).ToList();
         List<KeyValuePair<string, TrackedCount>> places =
         [
@@ -28,7 +28,7 @@ public static class ReadinessDisclosure
         ];
 
         // The progress tells what is decided and what waits another reading: with those known, each of the ones still pending gives back the others, and all of them the decided.
-        var decided = TrackedCount.Sum([.. places.Where(place => place.Key is not (Missing or Open or ReadinessItem.Emptied)).Select(place => place.Value)]);
+        var decided = TrackedCount.Sum([.. places.Where(place => place.Key is not (Missing or Open)).Select(place => place.Value)]);
         TrackedCount[] beside = [Tracked(counts => counts.Unread), Tracked(counts => counts.Partial), decided];
 
         // The settled are never told, so they are among the hidden from the start.
@@ -38,21 +38,15 @@ public static class ReadinessDisclosure
             hidden.UnionWith([Missing, Open]);
         }
 
-        if (!last.ItemsToldAlike)
-        {
-            _ = hidden.Add(ReadinessItem.Emptied);
-        }
-
         // The progress tells the items with their text and the campaign never changes, so the reasons give back the items, and all the ones left out give them back between two opinions.
         var items = Tracked(counts => counts.Settled + counts.Resolved + counts.Unread + counts.Partial + counts.Open);
         var stated = Tracked(counts => counts.Excluded.Where(reason => reason.Key != ReadinessItem.Emptied).Sum(reason => reason.Value));
         Sum[] sums =
         [
-            new(place => place is not (Settled or Missing or ReadinessItem.Emptied), false),
-            new(place => place is not (Settled or Missing or Open or Resolved), Tells(Tracked(counts => counts.Excluded.Values.Sum()))),
-            new(place => place is not (Settled or Missing or Open or Resolved or ReadinessItem.Emptied), Tells(items) || Tells(stated)),
-            new(place => place is not (Missing or Open or ReadinessItem.Emptied), !last.PendingToldAlike),
-            new(place => place is not ReadinessItem.Emptied, !last.ItemsToldAlike),
+            new(place => place is not (Settled or Missing), false),
+            new(place => place is not (Settled or Missing or Open or Resolved), Tells(items) || Tells(stated)),
+            new(place => place is not (Missing or Open), !last.PendingToldAlike),
+            new(_ => true, !last.ItemsToldAlike),
         ];
         Close(places, hidden, sums);
 
@@ -63,7 +57,7 @@ public static class ReadinessDisclosure
             last.Held > 2 || hidden.Contains(Open) ? null : last.Open,
             last.Held > 0 || hidden.Contains(Resolved) ? null : last.Resolved,
             last.Held == 0 && tellsItems ? items.Now : null,
-            [.. reasons.Select(reason => KeyValuePair.Create(reason.Key, (last.Held > 1 && reason.Key != ReadinessItem.Emptied) || hidden.Contains(reason.Key) ? null : (int?)reason.Value.Now))]);
+            [.. reasons.Select(reason => KeyValuePair.Create(reason.Key, last.Held > 1 || hidden.Contains(reason.Key) ? null : (int?)reason.Value.Now))]);
     }
 
     /// <summary>

@@ -1,6 +1,7 @@
 # 0092 — A Avaliação recebe o parecer em números, e a Curadoria, também os itens
 
-> Decisão vigente. 2026-12-22. O que a resposta do parecer ainda pode devolver está na
+> Decisão substituída por [0106](0106-esvaziados-fora-do-parecer-e-do-andamento.md) quanto ao número
+> de esvaziados do parecer. 2026-12-22. O que a resposta do parecer ainda pode devolver está na
 > [0094](0094-resposta-do-parecer-pode-devolver-contagem.md).
 
 ## Contexto

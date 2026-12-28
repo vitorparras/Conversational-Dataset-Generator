@@ -17,15 +17,6 @@ public sealed class CampaignReturnTests
     private const string Returning =
         "SELECT string_agg(item_id::text, ',' ORDER BY position) FROM content.assignment WHERE person_id = @person AND passage = 2 AND campaign_id = (SELECT max(id) FROM content.campaign)";
 
-    /// <summary>Marks the one message of the item as repeated by itself; the mark needs the occurrence it is of, and neither is written after the batch is accepted.</summary>
-    internal const string Replicate =
-        "ALTER TABLE content.replication_occurrence DISABLE TRIGGER USER; ALTER TABLE content.replication_mark DISABLE TRIGGER USER; "
-        + "INSERT INTO content.replication_occurrence (domain_id, batch_id, item_id, message_position, text_digest, sender_digest, text_length, said_at) "
-        + "SELECT t.domain_id, t.batch_id, t.id, 0, repeat('a', 64), repeat('b', 64), 40, now() FROM content.item_text t WHERE t.id = @item; "
-        + "INSERT INTO content.replication_mark (domain_id, batch_id, item_id, message_position, first_item_id, first_message_position) "
-        + "SELECT t.domain_id, t.batch_id, t.id, 0, t.id, 0 FROM content.item_text t WHERE t.id = @item; "
-        + "ALTER TABLE content.replication_occurrence ENABLE TRIGGER USER; ALTER TABLE content.replication_mark ENABLE TRIGGER USER";
-
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [DatabaseFact]
@@ -104,7 +95,7 @@ public sealed class CampaignReturnTests
         var before = await ready.OpenedAsync();
         await AnnotateAsync(ready, ready.World.First, ready.Comments[0]);
         Assert.Equal(CampaignOutcome.Done, await ready.CloseAsync(before.Id));
-        _ = await ready.World.Content.AsSuperuserAsync(Replicate, ("item", more[0]));
+        _ = await ready.World.Content.AsSuperuserAsync(CampaignCase.Replicate, ("item", more[0]));
 
         // Of the four, three can be drawn for two people: the first one was read by one of them.
         Assert.Equal(CampaignOutcome.Done, (await ready.OpenAsync(ready.Declared with { PairPercent = 75, RepeatPercent = 100 })).Outcome);

@@ -1,6 +1,6 @@
 # Transação de conteúdo
 
-> Operacional. 2026-11-04.
+> Operacional. 2026-12-27.
 
 - Projeto/pacote: `Core.Persistence.Content`
 - Piso: 90 %
@@ -32,8 +32,9 @@
   de arquivo cortado entre membros, pelo peso (#585, #683, #849), não o arquivo nem a contagem de
   trechos: assim nenhuma parte fica com a maioria dos mutantes. A leitura, a escrita,
   a cifra, o esvaziamento, o giro das chaves, o glossário, as decisões de critério, a reexecução, a
-  reversão e os relatos são áreas próprias, cada uma com o seu projeto de teste; esta fica com o
-  resto da pasta e com `Core.Persistence.Content.Tests`, que também guarda os auxiliares de todas.
+  reversão, os relatos e a exportação são áreas próprias, cada uma com o seu projeto de teste; esta
+  fica com o resto da pasta e com `Core.Persistence.Content.Tests`, que também guarda os auxiliares
+  de todas.
   Guarda com cada item as ocorrências e o destino de cada uma, seladas com a chave do item, e a
   leitura delas é um evento da cadeia (#84).
   As tabelas `ContentColumns.ReplicationOccurrence` e `ContentColumns.ReplicationMark` (#82,

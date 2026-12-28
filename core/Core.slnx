@@ -23,6 +23,7 @@
     <Project Path="tests/Core.Persistence.Batches.Tests/Core.Persistence.Batches.Tests.csproj" />
     <Project Path="tests/Core.Persistence.Content.Criteria.Tests/Core.Persistence.Content.Criteria.Tests.csproj" />
     <Project Path="tests/Core.Persistence.Content.Emptying.Tests/Core.Persistence.Content.Emptying.Tests.csproj" />
+    <Project Path="tests/Core.Persistence.Content.Exporting.Tests/Core.Persistence.Content.Exporting.Tests.csproj" />
     <Project Path="tests/Core.Persistence.Content.Glossary.Tests/Core.Persistence.Content.Glossary.Tests.csproj" />
     <Project Path="tests/Core.Persistence.Content.Reading.Tests/Core.Persistence.Content.Reading.Tests.csproj" />
     <Project Path="tests/Core.Persistence.Content.Reporting.Tests/Core.Persistence.Content.Reporting.Tests.csproj" />

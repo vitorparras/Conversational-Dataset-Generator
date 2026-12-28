@@ -400,7 +400,7 @@ public sealed class CampaignScreensPropertyTests
 
     // Of 200 campaigns a round. Drawn 22,277 closed and 29,609 open, by a rule that hid no more than this one, what came the most, always with the limit 3: StillTheSameFew in 2 of
     // 5,097 closed, so three in a round come by chance less than once in 10,000 rounds, and two would come three times in 1,000. AlreadyByAYes in 1 of the same. MomentsMixed came once, in 1,446 with
-    // the limit 2, and never with the limits of these tests. EmptiedUnseen came in 2 of 14,966 with items emptied, so two come less than once in 1,000. SameByALongerSum came in none of 96,000.
+    // the limit 2, and never with the limits of these tests. EmptiedUnseen came in 3 of 15,000 with items emptied, so two come less than once in 1,000. SameByALongerSum came in none of 96,000.
     private static int MostPassedOver(PassedOver kind) => kind is PassedOver.StillTheSameFew ? 2 : 1;
 
     /// <summary>Fails when the screens of a drawn campaign give a small group back, save the kinds the rule is known not to hide, and when one of them comes more often than it was measured to.</summary>
@@ -453,6 +453,21 @@ public sealed class CampaignScreensPropertyTests
             "3x20:00002 1x2u1:00aaa 1x20:02222 4x20:12ccc 6x20:00aaa 1x2d0:00123 4x2d0:00aaa 1x20:00012 4x20:22ccc 2x20:00022 1x2d0:23ddd 3x20:00000 1x20:22222 2x2d0:12ccc 1x2d0:02222 2x2d1:00aaa 1x2u1:22222 1x2d0:00002 1x2d1:00012 1x2d0:02333 1x2d0:00133 1x20:02ccc 1x2ud2:02222");
 
         Assert.Empty(KindsOf(campaign, limit: 3));
+    }
+
+    // Of 101 items 98 were measured, with no total told; then 5 were emptied: 96 with their text and the 5, if the opinion told them, less the 98 are 3 out of the measurement. In the second, 101 items were 99
+    // when the progress first told, and then 94: of the 7 emptied, 2 were before that.
+    [Theory]
+    [InlineData("Agreement@1 Progress@2 Opinion@2", "93x20:22 5x20:2c 3x20:00", 96)]
+    [InlineData("Progress@1 Progress@2 Opinion@2", "60x20:22 34x20:00 2x20:aa 5x20:0a", 94)]
+    public void ItemsEmptiedAreNotToldByTheOpinionNorGiveASmallGroupBack(string screens, string items, int total)
+    {
+        var campaign = WrittenCampaign.Read(double.PositiveInfinity, screens, items);
+        var told = new WatchedCampaign(campaign, limit: 5).Visits().Last();
+
+        Assert.Equal(total, told.Last(number => number.IsTotal).Told);
+        Assert.DoesNotContain(told, number => number.Name is ToldNumber.Emptied);
+        Assert.Empty(KindsOf(campaign, limit: 5));
     }
 
     /// <summary>The numbers the rule leaves told, with the limit 3, in the campaigns of the two tests that tell one more.</summary>

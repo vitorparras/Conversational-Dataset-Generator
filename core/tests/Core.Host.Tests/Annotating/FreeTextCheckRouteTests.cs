@@ -65,7 +65,7 @@ public sealed partial class FreeTextCheckRouteTests
         Assert.Equal(HttpStatusCode.SeeOther, recorded.Status);
         Assert.Equal("1", await world.ScalarAsync(count));
         Assert.Equal($"domain|{SubmissionWorld.Domain}|{world.Curator}|-", await world.ScalarAsync(Confirmations));
-        Assert.DoesNotContain(Seeded, await world.ScalarAsync(Chain), StringComparison.Ordinal);
+        Assert.DoesNotContain(Seeded, await world.ScalarAsync(Chain), StringComparison.OrdinalIgnoreCase);
     }
 
     [DatabaseTheory]
@@ -112,10 +112,10 @@ public sealed partial class FreeTextCheckRouteTests
         var recorded = await world.PostAsync(address, Confirming(typed, refused));
 
         Assert.Equal((null, HttpStatusCode.SeeOther), (refused.Location, recorded.Status));
-        Assert.DoesNotContain(Seeded, recorded.Location, StringComparison.Ordinal);
+        Assert.DoesNotContain(Seeded, recorded.Location, StringComparison.OrdinalIgnoreCase);
         Assert.NotEmpty(world.Log.Lines);
-        Assert.DoesNotContain(world.Log.Lines, line => line.Contains(Seeded, StringComparison.Ordinal));
-        Assert.DoesNotContain(Seeded, await world.ScalarAsync(Chain), StringComparison.Ordinal);
+        Assert.DoesNotContain(world.Log.Lines, line => line.Contains(Seeded, StringComparison.OrdinalIgnoreCase));
+        Assert.DoesNotContain(Seeded, await world.ScalarAsync(Chain), StringComparison.OrdinalIgnoreCase);
     }
 
     private static GroupTableRecognizer FindingTheSeeded() => new() { Words = { new(Seeded, OccurrenceKinds.Person, 0) } };

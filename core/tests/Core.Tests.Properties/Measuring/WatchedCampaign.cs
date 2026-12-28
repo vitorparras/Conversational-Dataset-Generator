@@ -76,6 +76,8 @@ internal sealed class WatchedCampaign(DrawnCampaign campaign, int limit)
                 ("opinion open", item => item.Open, opinion.NoneOpen ? 0 : shown.Open),
                 ("opinion resolved", item => item is { Stage: 3, Reason: 0, Gone: false }, opinion.IsReady ? shown.Resolved : null),
                 ("opinion items", item => !item.Gone && !item.LeftOut, opinion.IsReady ? shown.Items : null),
+                (ToldNumber.Emptied, item => item.Gone, reasons.GetValueOrDefault(ReadinessItem.Emptied)),
+                ("opinion left out", item => item.LeftOut, shown.ExcludedInAll - (reasons.GetValueOrDefault(ReadinessItem.Emptied) ?? 0)),
             }.Concat(Enumerable.Range(1, Standing.Reasons).Select(reason =>
                 (Name: $"opinion reason {reason}", Counts: (Func<Standing, bool>)(item => item.LeftOut && item.Reason == reason), Told: reasons.TryGetValue(CodeOf(reason), out var told) ? told : (long?)0)))
                 .Where(one => one.Told is not null).Select(one => new ToldNumber(one.Name, _opinions[at].Moment, one.Counts, one.Told!.Value, false)

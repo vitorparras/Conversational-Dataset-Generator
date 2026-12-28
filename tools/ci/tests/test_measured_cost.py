@@ -65,6 +65,17 @@ class MeasuredWeightTests(unittest.TestCase):
             (int(found), found.suite, found.inert, found.once), (100, True, False, True)
         )
 
+    def test_the_areas_cut_by_time_are_the_ones_of_the_decisions(self) -> None:
+        self.assertEqual(
+            set(MEASURED),
+            {
+                "Core.Ingestion",
+                "Core.Persistence.Content",
+                "Core.Persistence.Ingestion",
+                "Core.Persistence.People",
+            },
+        )
+
     def test_each_member_of_the_table_is_one_slice_of_the_areas_cut_by_time(self) -> None:
         root = fakes.CI.parents[1]
         table = areas_doc.read_areas(root).areas

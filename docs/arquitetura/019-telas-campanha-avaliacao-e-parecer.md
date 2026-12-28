@@ -50,7 +50,8 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   já o contava segue contando. De 281 itens para 261, com 260 decididos, os decididos se escondem
   com limite 10. Telas de mesmas contagens são pesadas em toda ordem em que podem ter saído,
   porque a medição não guarda qual saiu antes. O que ainda sobra está na
-  [0098](../decisoes/0098-item-esvaziado-e-proporcao-no-andamento.md).
+  [0098](../decisoes/0098-item-esvaziado-e-proporcao-no-andamento.md) e na
+  [0106](../decisoes/0106-esvaziados-fora-do-parecer-e-do-andamento.md).
 - A tela que publica por último esconde o seu número. O andamento escolhe o que mostra quando
   publica, contra a sua publicação anterior, as duas últimas medições que a concordância mostra e os
   dois últimos pareceres, e guarda a escolha com as contagens até publicar de novo. Procura manter
@@ -116,7 +117,9 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
 - O parecer confere cinco coisas, e o que não pôde ser conferido é "não": campanha encerrada, as
   leituras que ela pediu, nenhuma divergência aberta, excluídos contados por motivo e medição da
   base atual. Vale para a campanha inteira, a última do domínio. O número escondido leva, em toda a
-  tela, a mesma marca do andamento.
+  tela, a mesma marca do andamento. Quantos itens foram esvaziados, ele não diz a nenhuma das duas
+  funções, e a soma dos excluídos não os conta
+  ([0106](../decisoes/0106-esvaziados-fora-do-parecer-e-do-andamento.md)).
 - A Avaliação chega ao parecer pelo menu, e a Curadoria, pela campanha; cada uma recebe o que a
   [0092](../decisoes/0092-parecer-para-duas-funcoes.md) diz. Mudou uma leitura, uma resolução, um
   esvaziamento ou a medição, ele aparece como desatualizado, sem número, até ser emitido outro.

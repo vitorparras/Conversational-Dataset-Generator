@@ -23,7 +23,7 @@ internal static class ReleaseCheck
     private static bool IsOfTheServer(ExportRefusalKind kind) => kind is ExportRefusalKind.VersionWithoutText or ExportRefusalKind.FloorNotDeclared
         or ExportRefusalKind.ShiftNotDrawn or ExportRefusalKind.ShiftLost or ExportRefusalKind.StepWithoutACase;
 
-    private static ExportCheck Audited(DatasetContent content, IReadOnlyDictionary<string, IReadOnlyCollection<string>> names) => ReleaseAudit.Of(DatasetWriter.Of(content), names) switch
+    private static ExportCheck Audited(DatasetContent content, IReadOnlyDictionary<string, IReadOnlyCollection<string>> names) => ReleaseAudit.Of(DatasetWriter.Of(content), names, []) switch
     {
         { Unchecked.Count: > 0 } => new ExportCheck(ExportCheckOutcome.Unread),
         { Blocks: true } report => new ExportCheck(ExportCheckOutcome.Blocked) { Findings = [.. report.Findings.Where(finding => finding.Blocks).Select(finding => new ExportFinding(finding.Code, finding.Kind)).Distinct()] },

@@ -23,7 +23,7 @@ public sealed class ReleaseProductionRenderTests
     [InlineData(ExportRunCheck.Condition, "Condição de uso", "esta conferência não pôde ser feita ou já não impede. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")]
     [InlineData(ExportRunCheck.Floors, "Mínimos", "esta conferência não pôde ser feita ou já não impede. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")]
     [InlineData(ExportRunCheck.Shift, "Datas deslocadas", "esta conferência não pôde ser feita ou já não impede. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")]
-    [InlineData(ExportRunCheck.Residue, "Dado pessoal", "os itens não ficam guardados quando o servidor reinicia. Quem fez o pedido pode produzir de novo para ver quais são.")]
+    [InlineData(ExportRunCheck.Residue, "Dado pessoal", "os itens só aparecem aqui até o servidor reiniciar. Quem fez o pedido pode produzir de novo para ver quais são.")]
     [InlineData(ExportRunCheck.Cases, "Frases de conferência", "esta conferência não pôde ser feita ou já não impede. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")]
     public async Task StopIsNamedAndExplainedEvenAfterTheServerStartedAgain(ExportRunCheck stop, string name, string reason)
     {
@@ -93,7 +93,7 @@ public sealed class ReleaseProductionRenderTests
     [Fact]
     public async Task ResidueThatStoppedIsStillNamedOverAnApprovalThatDoesNotHold() =>
         Assert.EndsWith(
-            "a busca por dado pessoal parou a produção, e os itens não ficam guardados quando o servidor reinicia. A aprovação não vale agora: veja no pedido o que fazer.",
+            "a busca por dado pessoal parou a produção, e os itens só aparecem aqui até o servidor reiniciar. A aprovação não vale agora: veja no pedido o que fazer.",
             NoticeOf(await PageAsync(Losing("vencida", ExportRunCheck.Residue))).Trim(),
             StringComparison.Ordinal);
 

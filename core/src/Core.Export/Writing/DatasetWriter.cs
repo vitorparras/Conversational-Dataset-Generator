@@ -8,6 +8,9 @@ namespace Core.Export.Writing;
 /// </summary>
 public static class DatasetWriter
 {
+    /// <summary>The name of the file of the items, the one with their texts.</summary>
+    public const string ItemsName = "itens.jsonl";
+
     /// <summary>The files the digest covers.</summary>
     public static IReadOnlyList<DatasetFile> Of(DatasetContent content)
     {
@@ -20,7 +23,7 @@ public static class DatasetWriter
 
         DatasetFile[] files =
         [
-            DatasetJson.Lines("itens.jsonl", content.Items
+            DatasetJson.Lines(ItemsName, content.Items
                 .OrderBy(item => names.ConversationOf(item.Conversation) ?? item.Code, StringComparer.Ordinal).ThenBy(item => item.Position).ThenBy(item => item.Code, StringComparer.Ordinal)
                 .Select(item => DatasetJson.Of(ItemOf(item, names, content.ShiftDays)))),
             DatasetJson.Lines("anotacoes.jsonl", ReadingsOf(

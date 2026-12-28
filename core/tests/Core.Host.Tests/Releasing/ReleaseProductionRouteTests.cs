@@ -137,7 +137,7 @@ public sealed class ReleaseProductionRouteTests
 
         Assert.Contains("há dado pessoal no que sairia.", known.Page, StringComparison.Ordinal);
         Assert.Contains("forma de documento", known.Page, StringComparison.Ordinal);
-        Assert.Contains("Os itens não ficam guardados quando o servidor reinicia", forgotten.Page, StringComparison.Ordinal);
+        Assert.Contains("os itens só aparecem aqui até o servidor reiniciar", forgotten.Page, StringComparison.Ordinal);
         Assert.All([known, forgotten], page => Assert.DoesNotContain(Planted, page.Page, StringComparison.Ordinal));
     }
 

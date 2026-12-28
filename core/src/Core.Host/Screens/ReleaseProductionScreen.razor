@@ -118,7 +118,7 @@
         ExportRunCheck.Request when Note is null => $"a produção parou ao conferir a aprovação, que {(IsStanding ? "agora vale. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica." : "não vale agora: veja no pedido o que fazer.")}",
         ExportRunCheck.Residue when Note is { Findings.Count: > 0 } => "há dado pessoal no que sairia. Corrija os itens e faça outro pedido." + Next(),
         ExportRunCheck.Residue when Note is { Unchecked: > 0 } => "há registros que não puderam ser conferidos contra os nomes da própria conversa. Fale com a Administração técnica." + Next(),
-        ExportRunCheck.Residue when Note is null => "a busca por dado pessoal parou a produção, e os itens não ficam guardados quando o servidor reinicia." + Next(" Quem fez o pedido pode produzir de novo para ver quais são."),
+        ExportRunCheck.Residue when Note is null => "a busca por dado pessoal parou a produção, e os itens só aparecem aqui até o servidor reiniciar." + Next(" Quem fez o pedido pode produzir de novo para ver quais são."),
         > ExportRunCheck.Request when AtTheStop.Now?.Selection.Refusals.Count > 0 => "algo impede a saída. Nada foi produzido." + Next(),
         _ => "esta conferência não pôde ser feita ou já não impede." + Next(" Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")
     };

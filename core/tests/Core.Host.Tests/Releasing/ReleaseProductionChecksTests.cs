@@ -1,6 +1,8 @@
+using System.Text;
 using Core.Export;
 using Core.Export.Writing;
 using Core.Host.Releasing;
+using Core.Ingestion.Contracts.Residue;
 using Core.Persistence.Content.Exporting;
 
 namespace Core.Host.Tests.Releasing;
@@ -8,6 +10,8 @@ namespace Core.Host.Tests.Releasing;
 /// <summary>Each thing that refuses a set stops the production at a check of its own, the first of them alone, and what is told of a production is only of that production.</summary>
 public sealed class ReleaseProductionChecksTests
 {
+    private static readonly Dictionary<string, IReadOnlyCollection<string>> NoNames = [];
+
     [Theory]
     [InlineData(ExportRefusalKind.WithoutOpinion, ExportRunCheck.Opinion)]
     [InlineData(ExportRefusalKind.OutdatedOpinion, ExportRunCheck.Opinion)]
@@ -62,12 +66,54 @@ public sealed class ReleaseProductionChecksTests
         var files = DatasetWriter.Of(ReleaseContentTests.InParts("TEXTO_1"));
         var known = new Dictionary<string, IReadOnlyCollection<string>> { ["ZQX1"] = [], ["ZQX2"] = [] };
 
-        var (whole, partial) = (ReleaseAudit.Of(files, known), ReleaseAudit.Of(files, known.Where(one => one.Key == "ZQX1").ToDictionary()));
+        var (whole, partial) = (ReleaseAudit.Of(files, known, []), ReleaseAudit.Of(files, known.Where(one => one.Key == "ZQX1").ToDictionary(), []));
 
         Assert.Equal((false, 0), (whole.Blocks, whole.Unchecked.Count));
         Assert.True(partial.Blocks);
         Assert.Empty(partial.Findings);
         Assert.NotEmpty(partial.Unchecked);
+    }
+
+    [Fact]
+    public void TextRepeatedOutsideTheItemsIsToBeReleasedOnceAndInsideThemPlaceByPlace()
+    {
+        const string Document = "000.000.000-01";
+        DatasetFile[] files = [FileOf("itens.jsonl", Document, Document), FileOf("fora.jsonl", Document, "000.000.000-02"), FileOf("campanha.json", Document)];
+
+        var stopping = ReleaseAudit.StoppingOf(files, ReleaseAudit.Of(files, NoNames, []));
+        var after = ReleaseAudit.Of(files, NoNames, stopping);
+
+        Assert.Equal([("itens.jsonl", 1), ("itens.jsonl", 2), ("fora.jsonl", 1), ("fora.jsonl", 2)], stopping.Select(found => (found.File, found.Record)));
+        Assert.All(stopping, found => Assert.Equal((0, 14, ResidueKind.Document), (found.Start, found.End, found.Kind)));
+        Assert.DoesNotContain(after.Findings, finding => finding.Blocks);
+    }
+
+    [Fact]
+    public void ProductionKeepsAtMostSoManyFindingsAndTheNextOneBringsTheOthers()
+    {
+        DatasetFile[] files = [FileOf("itens.jsonl", [.. Enumerable.Repeat("000.000.000-01", 201)])];
+
+        var first = ReleaseAudit.StoppingOf(files, ReleaseAudit.Of(files, NoNames, []));
+        var next = ReleaseAudit.StoppingOf(files, ReleaseAudit.Of(files, NoNames, first));
+
+        Assert.Equal(200, first.Count);
+        Assert.Equal(201, Assert.Single(next).Record);
+    }
+
+    [Theory]
+    [InlineData("itens.jsonl")]
+    [InlineData("fora.jsonl")]
+    public void StretchThatIsAlsoANameOfTheMapIsReleasedOneKindAtATime(string name)
+    {
+        const string Contact = "zqx@exemplo.invalid";
+        DatasetFile[] files = [new(name, Encoding.UTF8.GetBytes($$"""{"codigo":"ZQX1","texto":"{{Contact}}"}"""))];
+        var names = new Dictionary<string, IReadOnlyCollection<string>> { ["ZQX1"] = [Contact] };
+
+        var stopping = ReleaseAudit.StoppingOf(files, ReleaseAudit.Of(files, names, []));
+        var left = ReleaseAudit.StoppingOf(files, ReleaseAudit.Of(files, names, [.. stopping.Where(found => found.Kind == ResidueKind.Contact)]));
+
+        Assert.Equal([ResidueKind.Contact, ResidueKind.MapName], stopping.Select(found => found.Kind).Order());
+        Assert.Equal(ResidueKind.MapName, Assert.Single(left).Kind);
     }
 
     [Fact]
@@ -79,4 +125,7 @@ public sealed class ReleaseProductionChecksTests
         Assert.Equal(new ReleaseProgressNote(ExportRunCheck.Seal) { Run = 7 }, progress.Of(3, 7));
         Assert.Equal((null, null), (progress.Of(3, 8), progress.Of(4, 7)));
     }
+
+    // Each text is a record of the file, in its first part.
+    private static DatasetFile FileOf(string name, params string[] texts) => new(name, Encoding.UTF8.GetBytes(string.Join('\n', texts.Select(text => $"\"{text}\""))));
 }

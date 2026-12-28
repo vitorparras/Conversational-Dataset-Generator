@@ -124,6 +124,7 @@ internal static class CustodyNames
         [CustodyStep.ExportRequestRead] = "export_request_read",
         [CustodyStep.ExportProduced] = "export_produced",
         [CustodyStep.ExportBlocked] = "export_blocked",
+        [CustodyStep.ExportReleased] = "export_released",
     }.ToFrozenDictionary();
 
     private static readonly FrozenDictionary<CustodyReason, string> Reasons = new Dictionary<CustodyReason, string>

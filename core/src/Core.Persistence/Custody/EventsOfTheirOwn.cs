@@ -15,7 +15,7 @@ internal static class EventsOfTheirOwn
         + "SignInRefused, KeyLossDeclared, RecoveryRehearsed, GuaranteesVerified, OwnerWindowOpened, OwnerWindowClosed, Restored, RestoreRehearsed, BatchOpened, BatchAccepted, "
         + "BatchRejected, BatchSampled, BatchReviewed, BatchSanitized, BatchPseudonymized, SanitizationRerun, ItemResanitized, ItemCleared, "
         + "ReversalRequested, ReversalRequestRefused, ReversalRequestRefusedByScope, ReversalAuthorized, ReversalAuthorizationRefused, ReversalDeclined, ReversalRevealed, ReversalDenied, "
-        + "ConfigurationSubmitted, ConfigurationDecided, ConfigurationInForce, ConfigurationNotApplied, DomainGranted, DomainGrantRevoked, PasswordResetIssued, AccessRefused, CustodianDeclared, MetricsRead, AnnotationRecorded, AssignmentMade, AssignmentRemoved, ReportRecorded, ReportRejected, TaxonomyChangeDeclared, CampaignOpened, CampaignClosed, CampaignRedistributed, CampaignLabelRead, DivergenceOpened, DivergenceResolved, MeasurementRecorded, ExampleWithheld, TaxonomyExamplesChecked, OpinionIssued, LanguageServiceRestart, DateShiftDrawn, ExportRequested, ExportDecided or ExportRunEnded.";
+        + "ConfigurationSubmitted, ConfigurationDecided, ConfigurationInForce, ConfigurationNotApplied, DomainGranted, DomainGrantRevoked, PasswordResetIssued, AccessRefused, CustodianDeclared, MetricsRead, AnnotationRecorded, AssignmentMade, AssignmentRemoved, ReportRecorded, ReportRejected, TaxonomyChangeDeclared, CampaignOpened, CampaignClosed, CampaignRedistributed, CampaignLabelRead, DivergenceOpened, DivergenceResolved, MeasurementRecorded, ExampleWithheld, TaxonomyExamplesChecked, OpinionIssued, LanguageServiceRestart, DateShiftDrawn, ExportRequested, ExportDecided, ExportRunEnded or ExportReleased.";
 
     // A property over one-byte constants: the span points at the assembly data, so nothing allocates, and no static initializer outlives a mutant.
     private static ReadOnlySpan<byte> Steps =>
@@ -40,7 +40,7 @@ internal static class EventsOfTheirOwn
         (byte)CustodyStep.MeasurementRecorded,
         (byte)CustodyStep.ExampleWithheld, (byte)CustodyStep.TaxonomyExamplesChecked, (byte)CustodyStep.OpinionIssued,
         (byte)CustodyStep.LanguageServiceRestarted, (byte)CustodyStep.LanguageServiceNotRestarted, (byte)CustodyStep.DateShiftDrawn, (byte)CustodyStep.ExportRequested,
-        (byte)CustodyStep.ExportApproved, (byte)CustodyStep.ExportRefused, (byte)CustodyStep.ExportProduced, (byte)CustodyStep.ExportBlocked,
+        (byte)CustodyStep.ExportApproved, (byte)CustodyStep.ExportRefused, (byte)CustodyStep.ExportProduced, (byte)CustodyStep.ExportBlocked, (byte)CustodyStep.ExportReleased,
     ];
 
     /// <summary>Whether the step has a factory of its own.</summary>

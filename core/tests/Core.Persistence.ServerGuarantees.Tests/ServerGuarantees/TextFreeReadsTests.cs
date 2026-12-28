@@ -11,7 +11,7 @@ public sealed class TextFreeReadsTests
     // A new query that opens no text, or one that starts or stops opening it, fails here until who wrote it lists it, so that the review sees it.
     private static readonly string[] FreeOfItemText =
     [
-        nameof(ContentQueries.CloseExportRequestCheck), nameof(ContentQueries.InsertSanitizationRerun), nameof(ContentQueries.ReadEpochsInUse),
+        nameof(ContentQueries.CloseExportRequestCheck), nameof(ContentQueries.InsertExportFindings), nameof(ContentQueries.InsertSanitizationRerun), nameof(ContentQueries.ReadEpochsInUse),
         nameof(ContentQueries.ReadEveryExportRequest), nameof(ContentQueries.ReadExportItems), nameof(ContentQueries.ReadExportMaps), nameof(ContentQueries.ReadExportRequest),
         nameof(ContentQueries.ReadExportRequests), nameof(ContentQueries.ReadExportRequestsToDecide), nameof(ContentQueries.ReadExportStructure),
         nameof(ContentQueries.ReadItemBatch), nameof(ContentQueries.ReadItemHeld),

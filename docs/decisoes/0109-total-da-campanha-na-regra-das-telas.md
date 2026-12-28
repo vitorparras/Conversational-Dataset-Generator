@@ -53,8 +53,18 @@ Quem avalia ficava sabendo quantos itens estavam fora da medição, sem saber qu
 | Total da campanha no andamento | 0,2% | 0,4% | 0,6% | 0,8% |
 | Andamento inteiro | 0 | 0 | 0 | 0 |
 
-**O ataque com todas as telas**, em sete tipos de campanha, com e sem esvaziados, somou até cinco
-números. @@ATAQUE@@
+**O ataque com todas as telas** correu sete tipos de campanha, com e sem esvaziados, em duas
+sementes de 42.000 campanhas, 10.500 por limite. Somou até cinco números nas campanhas sem parecer
+nem esvaziado e até quatro nas outras, e refez com cinco tudo o que quatro acharam.
+
+| O que o ataque achou | Semente 16361637 | Semente 20281228 |
+|---|---|---|
+| Grupo pequeno que nenhuma decisão aceita | 0 | 0 |
+| Item lido e esvaziado antes do primeiro total | 8 (5 no limite 2, 3 no 3) | 2 (1 no 2, 1 no 3) |
+| Os mesmos poucos que uma tela já dizia | 1 (no limite 2) | 0 |
+
+Nos limites 5 e 10, nada foi achado. Com a regra anterior, 703 de 5.600 campanhas do mesmo ataque
+devolvem um grupo que nenhuma decisão aceita. As duas últimas linhas são resíduos que a 0098 aceita.
 
 O item lido e esvaziado antes do primeiro total que as telas mostram é o que a
 [0098](0098-item-esvaziado-e-proporcao-no-andamento.md) já aceita. **O corte é no primeiro total, e

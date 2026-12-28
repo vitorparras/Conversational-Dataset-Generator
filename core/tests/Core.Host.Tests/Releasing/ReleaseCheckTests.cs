@@ -3,6 +3,7 @@ using Core.Host.Releasing;
 using Core.Ingestion.Contracts.Residue;
 using Core.Persistence.Content.Exporting;
 using Core.Persistence.Content.Reading;
+using Npgsql;
 
 namespace Core.Host.Tests.Releasing;
 
@@ -79,6 +80,13 @@ public sealed class ReleaseCheckTests
     {
         Assert.Null(ReleaseCheck.Of(new ReleaseGathering { Refusals = [new ExportRefusal(ExportRefusalKind.OutdatedOpinion), new ExportRefusal(ExportRefusalKind.ShiftUnread)] }));
         Assert.Null(ReleaseCheck.Of(new ReleaseGathering { Unread = "ZQX1", Reason = ContentReadOutcome.NotRecorded }));
+    }
+
+    [Fact]
+    public void FailureOfTheDatabaseInsideAnotherMayPassAndADefectDoesNot()
+    {
+        Assert.True(ReleaseCheckService.MayPass(new InvalidOperationException("zqx", new NpgsqlException())));
+        Assert.False(ReleaseCheckService.MayPass(new InvalidOperationException("zqx")));
     }
 
     [Fact]

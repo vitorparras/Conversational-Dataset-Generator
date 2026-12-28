@@ -28,6 +28,17 @@ internal static class DateShiftStatements
         }
     }
 
+    /// <summary>Whether an export of the domain was ever produced, and so moved by a shift.</summary>
+    internal static async Task<bool> ReadWhetherProducedAsync(ContentTransaction transaction, int domainId, CancellationToken cancellationToken)
+    {
+        var command = transaction.CreateCommand(ContentQueries.ReadWhetherProduced);
+        await using (command.ConfigureAwait(false))
+        {
+            _ = command.Parameters.Add(new NpgsqlParameter("domain", NpgsqlDbType.Integer) { Value = domainId });
+            return await command.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false) is not null;
+        }
+    }
+
     /// <summary>Writes the row of the shift sealed for the domain, unless the domain holds one already; answers whether it wrote.</summary>
     internal static async Task<bool> InsertAsync(ContentTransaction transaction, int domainId, SealedContent shift, ContentKey key, CancellationToken cancellationToken)
     {

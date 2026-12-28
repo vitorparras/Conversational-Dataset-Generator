@@ -1,0 +1,281 @@
+using Core.Boundary.Http;
+using Core.Host.Releasing;
+using Core.Host.Tests.Submissions;
+using Core.Ingestion.Contracts.Residue;
+using Core.Persistence.Content.Exporting;
+using Core.Persistence.Custody;
+using Core.Persistence.Custody.Verification;
+using Core.Persistence.Tests.Fixtures;
+
+namespace Core.Host.Tests.Releasing;
+
+/// <summary>
+/// The production of an export over an approved request: it is made only with a seal sent at once, the set as it was approved and files where nothing is found; it stops at the first check that
+/// fails and says which; what may pass leaves it open, to be made again from the start; and nothing of the material is told.
+/// </summary>
+[Trait("Category", "Database")]
+public sealed class ReleaseProductionTests
+{
+    private const string Planted = "zqx 000.000.000-01";
+
+    private const string BreakTheMaps =
+        "ALTER TABLE content.reversal_map DISABLE TRIGGER USER; "
+        + "UPDATE content.reversal_map SET entries = set_byte(entries, length(entries) - 1, get_byte(entries, length(entries) - 1) # 255); "
+        + "ALTER TABLE content.reversal_map ENABLE TRIGGER USER";
+
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
+    [DatabaseFact]
+    public async Task ApprovedRequestIsProducedWithTheSealSentAtOnce()
+    {
+        await using var world = await ProductionWorld.SentAsync();
+        var progress = new ReleaseProgress();
+
+        var made = await world.MakeAsync(progress: progress);
+        var none = await world.MakeAsync(progress: progress);
+
+        Assert.Equal((true, null, "ready:made", 1), (made, none, await world.StatesAsync(), world.Sent.Count));
+        Assert.Equal(3, (await world.NoteAsync(progress))!.Unanswered);
+        Assert.All(world.Log.Lines, line => Assert.DoesNotContain("zqx", line, StringComparison.Ordinal));
+    }
+
+    [DatabaseFact]
+    public async Task SealThatIsNotSentProducesNothingEvenWithOneAccepted()
+    {
+        await using var world = await ProductionWorld.SentAsync();
+        await world.SealAsync(CustodyAuthor.System);
+        world.Answer = new SealDeliveryResult(SealDeliveryFailure.DestinationAnswered, 500);
+        var progress = new ReleaseProgress();
+
+        var made = await world.MakeAsync(progress: progress);
+
+        var note = await world.NoteAsync(progress);
+        Assert.Equal((true, "blocked:2"), (made, await world.StatesAsync()));
+        Assert.Equal((ExportRunCheck.Seal, true), (note!.At, note.IsUnsealed));
+    }
+
+    [DatabaseFact]
+    public async Task SealOnTheSameMachineIsRefused()
+    {
+        await using var world = await ProductionWorld.SentAsync();
+        var sealer = new ChainSealer(world.Release.Inner.Submissions.DataSource, TimeProvider.System);
+        _ = await sealer.RecordAsync(CustodyAuthor.System, Token);
+        var progress = new ReleaseProgress();
+
+        var made = await world.MakeAsync(isManual: true, progress);
+
+        var note = await world.NoteAsync(progress);
+        Assert.Equal((true, "blocked:2"), (made, await world.StatesAsync()));
+        Assert.Equal((ExportRunCheck.Seal, false), (note!.At, note.IsUnsealed));
+    }
+
+    [DatabaseFact]
+    public async Task SealAPersonKeptIsEnoughWhenNoneIsSent()
+    {
+        await using var world = await ProductionWorld.SentAsync();
+        await world.SealAsync(CustodyAuthor.Person(world.Release.Inner.Curator));
+
+        var made = await world.MakeAsync(isManual: true);
+
+        Assert.Equal((true, "ready:made", 0), (made, await world.StatesAsync(), world.Sent.Count));
+    }
+
+    [DatabaseFact]
+    public async Task PlantedResidueProducesNothing()
+    {
+        await using var world = await ProductionWorld.SentAsync(Planted);
+        var progress = new ReleaseProgress();
+
+        _ = await world.MakeAsync(progress: progress);
+
+        var first = long.Parse(await world.Release.Inner.ScalarAsync("SELECT min(item_id)::text FROM content.campaign_item"), System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal("blocked:10", await world.StatesAsync());
+        Assert.Equal(new ListedFinding(first, ResidueKind.Document, false), Assert.Single((await world.NoteAsync(progress))!.Findings));
+        Assert.All(world.Log.Lines, line => Assert.DoesNotContain("000.000", line, StringComparison.Ordinal));
+    }
+
+    [DatabaseFact]
+    public async Task RepeatedRunIsBlockedAgain()
+    {
+        await using var world = await ProductionWorld.SentAsync(Planted);
+
+        _ = await world.MakeAsync();
+        _ = await world.SendAgainAsync();
+        _ = await world.MakeAsync();
+
+        Assert.Equal("blocked:10,blocked:10", await world.StatesAsync());
+    }
+
+    [DatabaseFact]
+    public async Task MapThatDoesNotOpenProducesNothing()
+    {
+        await using var world = await ProductionWorld.SentAsync();
+        await world.Release.Inner.Submissions.Database.ExecuteAsSuperuserAsync(BreakTheMaps);
+        var progress = new ReleaseProgress();
+
+        _ = await world.MakeAsync(progress: progress);
+
+        var note = await world.NoteAsync(progress);
+        Assert.Equal("blocked:10", await world.StatesAsync());
+
+        // The three items and the two readings of each.
+        Assert.Equal((9, 0), (note!.Unchecked, note.Findings.Count));
+    }
+
+    [DatabaseFact]
+    public async Task SetThatIsNoLongerTheOneApprovedStopsAtTheRequest()
+    {
+        await using var world = await ProductionWorld.SentAsync();
+        await world.Release.EmptyOneAsync();
+        var progress = new ReleaseProgress();
+
+        _ = await world.MakeAsync(progress: progress);
+
+        Assert.Equal("blocked:3", await world.StatesAsync());
+        Assert.NotNull((await world.NoteAsync(progress))!.View);
+    }
+
+    [DatabaseFact]
+    public async Task ReportOpenedAfterTheApprovalStopsAtTheReports()
+    {
+        await using var world = await ProductionWorld.SentAsync();
+        await world.Release.Inner.Submissions.Database.ExecuteAsSuperuserAsync(
+            "ALTER TABLE content.personal_data_report DISABLE TRIGGER ALL; INSERT INTO content.personal_data_report (domain_id, item_id, span_start, span_end, span_unit, clearance, motive, reported_by) "
+            + $"SELECT domain_id, item_id, 0, 3, 'code-point', id, 'name', {world.Release.Inner.Curator} FROM content.item_cleared WHERE item_id = (SELECT min(item_id) FROM content.campaign_item)");
+
+        var made = await world.MakeAsync();
+
+        Assert.Equal((true, "blocked:5"), (made, await world.StatesAsync()));
+        Assert.Contains(";conferencia=5;", await world.Release.Inner.ScalarAsync("SELECT reference FROM public.custody_event WHERE step = 'export_blocked'"), StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task ItemEmptiedDuringTheProductionIsNotDelivered()
+    {
+        await using var world = await ProductionWorld.ApprovedAsync();
+        var asked = await world.Release.Inner.ScalarAsync("SELECT selection_digest FROM content.export_request");
+        var progress = new ReleaseProgress();
+        world.WhenAt(ExportRunCheck.Cases, progress, await world.SendAgainAsync(), world.Release.EmptyOneAsync);
+
+        var made = await world.MakeAsync(progress: progress);
+
+        Assert.Null(world.Release.Key.BeforeNextReading);
+        Assert.Equal((true, "blocked:3"), (made, await world.StatesAsync()));
+        Assert.NotEqual(asked, (await world.NoteAsync(progress))!.View!.Selection.Digest);
+    }
+
+    [DatabaseFact]
+    public async Task InterruptedRunStartsOver()
+    {
+        await using var world = await ProductionWorld.ApprovedAsync();
+        var progress = new ReleaseProgress();
+        world.WhenAt(ExportRunCheck.Residue, progress, await world.SendAgainAsync(), () => throw new OperationCanceledException());
+
+        _ = await Assert.ThrowsAsync<OperationCanceledException>(() => world.MakeAsync(progress: progress));
+        var interrupted = await world.StatesAsync();
+        var made = await world.MakeAsync();
+
+        Assert.Equal(("queued", true, "ready:made", 2), (interrupted, made, await world.StatesAsync(), world.Sent.Count));
+    }
+
+    [DatabaseTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task KeyThatIsNotReadLeavesTheProductionToBeMadeAgain(bool isManual)
+    {
+        await using var world = await ProductionWorld.SentAsync();
+        await world.SealAsync(CustodyAuthor.Person(world.Release.Inner.Curator));
+        var progress = new ReleaseProgress();
+        world.Release.Key.IsLost = true;
+
+        var kept = await world.MakeAsync(isManual, progress);
+        var (state, note) = (await world.StatesAsync(), await world.NoteAsync(progress));
+        world.Release.Key.IsLost = false;
+        var made = await world.MakeAsync(isManual, progress);
+
+        Assert.Equal((false, "queued", true), (kept, state, note!.IsPutOff));
+        Assert.Equal((true, "ready:made"), (made, await world.StatesAsync()));
+    }
+
+    [DatabaseFact]
+    public async Task TextWhoseLabelIsNotLoadedLeavesTheProductionToBeMadeAgain()
+    {
+        await using var world = await ProductionWorld.SentAsync();
+        var progress = new ReleaseProgress();
+        world.Release.Key.Unloaded = "texto-bruto/1/v1";
+
+        var kept = await world.MakeAsync(progress: progress);
+        var (state, note) = (await world.StatesAsync(), await world.NoteAsync(progress));
+        world.Release.Key.Unloaded = null;
+        var made = await world.MakeAsync(progress: progress);
+
+        Assert.Equal((false, "queued", ExportRunCheck.Residue, true), (kept, state, note!.At, note.IsPutOff));
+        Assert.Equal((true, "ready:made"), (made, await world.StatesAsync()));
+    }
+
+    [DatabaseTheory]
+    [InlineData("seal_recorded", "40001")]
+    [InlineData("seal_recorded", "57P01")]
+    [InlineData("pseudonymized_text_read", "40P01")]
+    [InlineData("pseudonymized_text_read", "57014")]
+    [InlineData("export_produced", "40P01")]
+    [InlineData("export_produced", "57014")]
+    [InlineData("export_produced", "57P01")]
+    public async Task FailureOfTheDatabaseAtAnEventLeavesTheProductionToBeMadeAgain(string step, string sqlState)
+    {
+        await using var world = await ProductionWorld.SentAsync();
+        var progress = new ReleaseProgress();
+        await world.Release.Inner.Submissions.Database.ExecuteAsSuperuserAsync(
+            "CREATE FUNCTION public.a_zqx_fails() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+            + $"BEGIN RAISE EXCEPTION 'zqx' USING ERRCODE = '{sqlState}'; END $f$; "
+            + $"CREATE TRIGGER a_zqx_fails BEFORE INSERT ON public.custody_event FOR EACH ROW WHEN (NEW.step = '{step}') EXECUTE FUNCTION public.a_zqx_fails()");
+
+        _ = await Record.ExceptionAsync(() => world.MakeAsync(progress: progress));
+        var (state, note) = (await world.StatesAsync(), await world.NoteAsync(progress));
+        await world.Release.Inner.Submissions.Database.ExecuteAsSuperuserAsync("DROP TRIGGER a_zqx_fails ON public.custody_event");
+        var made = await world.MakeAsync(progress: progress);
+
+        Assert.Equal(("queued", true), (state, note!.IsPutOff));
+        Assert.Equal((true, "ready:made"), (made, await world.StatesAsync()));
+        Assert.All(world.Log.Lines, line => Assert.DoesNotContain("zqx", line, StringComparison.Ordinal));
+    }
+
+    [DatabaseFact]
+    public async Task BrokenChainLeavesTheProductionToBeMadeAgain()
+    {
+        await using var world = await ProductionWorld.SentAsync();
+        await world.Release.Inner.BreakTheChainAsync();
+        var progress = new ReleaseProgress();
+
+        var made = await world.MakeAsync(progress: progress);
+
+        Assert.Equal((false, "queued"), (made, await world.StatesAsync()));
+        Assert.True((await world.NoteAsync(progress))!.IsPutOff);
+    }
+
+    [DatabaseTheory]
+    [InlineData(false, ExportRunCheck.Residue, "blocked:10")]
+    [InlineData(true, ExportRunCheck.Chain, "blocked:3")]
+    public async Task FailureOfTheSetItselfEndsTheProductionAtTheCheckBeingMade(bool isManual, ExportRunCheck check, string state)
+    {
+        await using var world = await ProductionWorld.ApprovedAsync();
+        var progress = new ReleaseProgress();
+        world.WhenAt(check, progress, await world.SendAgainAsync(), () => throw new InvalidOperationException("zqx"));
+
+        var made = await world.MakeAsync(isManual, progress);
+
+        Assert.Equal((true, state), (made, await world.StatesAsync()));
+        Assert.Contains(world.Log.Lines, line => line.EndsWith("falha InvalidOperationException", StringComparison.Ordinal));
+        Assert.All(world.Log.Lines, line => Assert.DoesNotContain("zqx", line, StringComparison.Ordinal));
+    }
+
+    [DatabaseFact]
+    public async Task ProductionOfADomainIsNotMadeForAnother()
+    {
+        await using var world = await ProductionWorld.SentAsync();
+
+        var made = await world.Production().StepAsync(SubmissionWorld.Domain + 1, Token);
+
+        Assert.Equal((null, "queued", 0), (made, await world.StatesAsync(), world.Sent.Count));
+    }
+}

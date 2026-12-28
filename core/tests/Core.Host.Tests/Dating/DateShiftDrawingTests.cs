@@ -98,7 +98,7 @@ public sealed class DateShiftDrawingTests
 
         var line = Assert.Single(await RunAsync(source, without));
 
-        Assert.StartsWith("Error: Deslocamento das datas: o do domínio 1 está guardado e não abre", line, StringComparison.Ordinal);
+        Assert.StartsWith("Error: Deslocamento das datas: o do domínio 1 falta ou não abre", line, StringComparison.Ordinal);
         Assert.Empty(ShiftSweep.Showing([line], drawn));
         Assert.Equal((ShiftStanding.Lost, 2L, (int?)drawn.Days), (await StandingAsync(source, without, 1), await RowsAsync(database), await HeldAsync(source, 1)));
     }

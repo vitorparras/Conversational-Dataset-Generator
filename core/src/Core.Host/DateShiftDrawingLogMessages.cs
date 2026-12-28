@@ -9,7 +9,7 @@ internal static partial class DateShiftDrawingLogMessages
     [LoggerMessage(
         EventId = 387,
         Level = LogLevel.Error,
-        Message = "Deslocamento das datas: o do domínio {DomainId} está guardado e não abre, e nenhum outro foi sorteado; a exportação do domínio segue recusada")]
+        Message = "Deslocamento das datas: o do domínio {DomainId} falta ou não abre, e nenhum outro foi sorteado; a exportação do domínio segue recusada")]
     internal static partial void DateShiftLost(this ILogger logger, int domainId);
 
     [LoggerMessage(

@@ -15,7 +15,7 @@ internal static class SeededExportRuns
     public static readonly ExportRunVersions Versions = new("0.1.0", "2123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
 
     /// <summary>What every production here makes: the set of the request, and a content of its own.</summary>
-    public static readonly ExportRunDigests Digests = new(Digest, "1123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+    public static readonly ExportRunDigests Digests = new(_ => Digest, "1123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 

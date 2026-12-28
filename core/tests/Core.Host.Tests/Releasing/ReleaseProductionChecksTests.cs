@@ -1,0 +1,66 @@
+using Core.Export;
+using Core.Export.Writing;
+using Core.Host.Releasing;
+using Core.Persistence.Content.Exporting;
+
+namespace Core.Host.Tests.Releasing;
+
+/// <summary>Each thing that refuses a set stops the production at a check of its own, the first of them alone, and what is told of a production is only of that production.</summary>
+public sealed class ReleaseProductionChecksTests
+{
+    [Theory]
+    [InlineData(ExportRefusalKind.WithoutOpinion, ExportRunCheck.Opinion)]
+    [InlineData(ExportRefusalKind.OutdatedOpinion, ExportRunCheck.Opinion)]
+    [InlineData(ExportRefusalKind.NotReady, ExportRunCheck.Opinion)]
+    [InlineData(ExportRefusalKind.OpenReport, ExportRunCheck.Reports)]
+    [InlineData(ExportRefusalKind.HeldText, ExportRunCheck.Reports)]
+    [InlineData(ExportRefusalKind.ForeignLabel, ExportRunCheck.Labels)]
+    [InlineData(ExportRefusalKind.MixedVersions, ExportRunCheck.Labels)]
+    [InlineData(ExportRefusalKind.VersionWithoutText, ExportRunCheck.Labels)]
+    [InlineData(ExportRefusalKind.ConditionNotCovered, ExportRunCheck.Condition)]
+    [InlineData(ExportRefusalKind.FloorNotDeclared, ExportRunCheck.Floors)]
+    [InlineData(ExportRefusalKind.TooFewItems, ExportRunCheck.Floors)]
+    [InlineData(ExportRefusalKind.TooFewInCategory, ExportRunCheck.Floors)]
+    [InlineData(ExportRefusalKind.TooUneven, ExportRunCheck.Floors)]
+    [InlineData(ExportRefusalKind.ShiftNotDrawn, ExportRunCheck.Shift)]
+    [InlineData(ExportRefusalKind.ShiftLost, ExportRunCheck.Shift)]
+    [InlineData(ExportRefusalKind.ShiftUnread, ExportRunCheck.Shift)]
+    [InlineData(ExportRefusalKind.StepWithoutACase, ExportRunCheck.Cases)]
+    public void RefusalStopsAtItsCheck(ExportRefusalKind refusal, ExportRunCheck check) => Assert.Equal(check, ReleaseProductionChecks.Of(refusal));
+
+    [Fact]
+    public void EveryRefusalHasACheck() => Assert.All(Enum.GetValues<ExportRefusalKind>(), refusal => Assert.True(Enum.IsDefined(ReleaseProductionChecks.Of(refusal))));
+
+    [Fact]
+    public void FirstCheckThatRefusesIsTheOneThatStops()
+    {
+        ExportRefusal[] refusals = [new(ExportRefusalKind.StepWithoutACase), new(ExportRefusalKind.TooFewItems), new(ExportRefusalKind.HeldText), new(ExportRefusalKind.ShiftLost)];
+
+        Assert.Equal(ExportRefusalKind.HeldText, ReleaseProductionChecks.First(refusals));
+        Assert.Null(ReleaseProductionChecks.First([]));
+    }
+
+    [Fact]
+    public void RecordWhoseNamesAreNotKnownProducesNothing()
+    {
+        var files = DatasetWriter.Of(ReleaseContentTests.InParts("TEXTO_1"));
+        var known = new Dictionary<string, IReadOnlyCollection<string>> { ["ZQX1"] = [], ["ZQX2"] = [] };
+
+        var (whole, partial) = (ReleaseAudit.Of(files, known), ReleaseAudit.Of(files, known.Where(one => one.Key == "ZQX1").ToDictionary()));
+
+        Assert.Equal((false, 0), (whole.Blocks, whole.Unchecked.Count));
+        Assert.True(partial.Blocks);
+        Assert.Empty(partial.Findings);
+        Assert.NotEmpty(partial.Unchecked);
+    }
+
+    [Fact]
+    public void WhatIsToldOfAProductionIsNotToldOfTheNextOne()
+    {
+        var progress = new ReleaseProgress();
+        progress.Tell(new OpenExportRun(7, 3), new ReleaseProgressNote(ExportRunCheck.Seal));
+
+        Assert.Equal(new ReleaseProgressNote(ExportRunCheck.Seal) { Run = 7 }, progress.Of(3, 7));
+        Assert.Equal((null, null), (progress.Of(3, 8), progress.Of(4, 7)));
+    }
+}

@@ -20,7 +20,7 @@ public sealed class RestarterRootTests
             HostConfiguration.Schema(migrating: false, comparing: false),
             new StrictArgumentsSource(
                 [
-                    .. new HostInstallation(string.Empty, string.Empty, ["--Recognizer:Kind=fake"]) { ProvidesLanguageService = false }.LaunchArguments,
+                    "--Recognizer:Kind=fake", .. new HostInstallation(string.Empty, string.Empty, []).DeclaredArguments,
                     "--Database:Host=127.0.0.1:1", "--Database:Name=zqx", "--Database:Username=zqx_app", "--Database:Password=" + SyntheticPassword.New(),
                 ]));
         Assert.Empty(loaded.Problems);

@@ -43,9 +43,7 @@ dela: algo, uma arroba e, antes de qualquer espaço, um ponto seguido de letra o
 
 - o final com letra, "º" ou "ª" depois do algarismo ou do traço, quando os dois não formam hora,
   preço ou medida que os detectores de data e de número leem, como em "zqx@exemplo.invalid2x",
-  "zqx@exemplo.invalid2-zqx" e "zqx@exemplo.invalid7mar2024"; neste só a data sai. No domínio de
-  três partes, como "zqx.exemplo.invalid2x", sai o que vem antes da última, e o texto fica
-  "[contato].invalid2x", sem endereço a acusar;
+  "zqx@exemplo.invalid2-zqx" e "zqx@exemplo.invalid7mar2024"; neste só a data sai;
 - pela mesma razão, a unidade que eles não leem, como em "zqx@exemplo.invalid220V", e o número de
   oito algarismos ou mais colado à unidade, somadas as duas pontas de uma faixa com o traço comum,
   como em "zqx@exemplo.invalid12345678kg" e "zqx@exemplo.invalid98765-4321kg";
@@ -59,6 +57,23 @@ dela: algo, uma arroba e, antes de qualquer espaço, um ponto seguido de letra o
 Com data colada, só ela sai, e o endereço que fica também é acusado: "zqx!@exemplo.invalid7mar2024"
 fica "zqx!@exemplo.invalid[data]".
 
+**O endereço sai inteiro também quando um sinal o parte**, porque o pedaço sem arroba não seria
+acusado:
+
+- antes da arroba, com um de ``! # $ & ' * / = ? ^ ` { | } ~`` ou com os apóstrofos "’" e "´" entre
+  duas palavras: "zqx'zqw@exemplo.invalid" vira "[contato]". O sinal em volta do endereço fica;
+- no domínio que já tem um final e continua, com "_" ou qualquer traço no meio:
+  "zqx@sub.exemplo_zqx.invalid" vira "[contato]". O que segue sem outro ponto fica, como em
+  "[contato]_zqx";
+- no domínio de três partes ou mais com algo colado ao final, de que saem as letras:
+  "zqx@exemplo.zqx.invalid2x" vira "[contato]2x".
+
+**O custo é a palavra comum colada a um contato, que sai com ele:** "valeu!zqx@exemplo.invalid" vira
+"[contato]", "12/03/zqx@exemplo.invalid" perde a data e "zqx@exemplo.invalid.segunda-feira" vira
+"[contato]-feira". Nos 106 textos comuns da 0110 nada mais saiu, mas nenhum deles tem essa forma. Em
+32 escritos para ela, 31 perderam um pedaço, sempre junto de um contato ou de uma menção que já
+saía. Não é frequência em conversa real.
+
 **Estas passam sem aviso:**
 
 - a arroba ou o ponto por extenso ou trocado por outra escrita, como em "zqx arroba exemplo ponto
@@ -68,9 +83,13 @@ fica "zqx!@exemplo.invalid[data]".
 - o ponto em forma que não seja a comum nem a de largura dupla (U+FF0E), como o ideográfico em
   "zqx@exemplo。invalid";
 - o domínio sem ponto, ou com sinal logo depois do único ponto, como em "zqx@exemplo.-invalid";
-- o pedaço de um endereço que o passo tira só em parte, porque o que sobra não tem arroba. Com outro
-  sinal no meio da parte antes da arroba, "zqx'zqw@exemplo.invalid" fica "zqx'[contato]". Com "_"
-  depois de um domínio já completo, "zqx@sub.exemplo_zqx.invalid" fica "[contato]_zqx.invalid".
+- o pedaço de um endereço que o passo tira só em parte, porque o que sobra não tem arroba e ponto:
+  com sinal fora da lista acima antes da arroba, "zqx)zqw@exemplo.invalid" fica "zqx)[contato]"; com
+  sinal que não seja "_" nem traço depois de um domínio completo, "zqx@exemplo.zqx&zqx.invalid" fica
+  "[contato]&zqx.invalid"; com dois pontos seguidos ali, que se leem como reticências,
+  "zqx@exemplo.zqx..zqx.invalid" fica "[contato]..zqx.invalid"; com final que não começa por duas
+  letras, "zqx@exemplo.zqx.c0m" fica "[contato].c0m"; e com duas arrobas, "zqx@zqw@exemplo.invalid"
+  fica "zqx@[contato]".
 
 O contato acusado barra a produção inteira, e a conferência nomeia o item sem mostrar o trecho.
 Enquanto a produção não aceita liberar um trecho, a saída é relatar: o relato confirmado o troca por

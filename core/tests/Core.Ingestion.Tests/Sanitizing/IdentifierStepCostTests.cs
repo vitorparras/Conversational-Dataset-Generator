@@ -86,6 +86,12 @@ public sealed class IdentifierStepCostTests
     [InlineData("a@b.invalid14h30 ", "", 100)]
     [InlineData("a@b", ".invalid12x", 1_000)]
     [InlineData("a@b.invalid", ".12", 5_000)]
+    [InlineData("a@b.invalid", "_c.invalid", 1_000)]
+    [InlineData("a@b.invalid", "_", 20_000)]
+    [InlineData("a@b.invalid", "-c", 5_000)]
+    [InlineData("a'b@b.invalid/", "", 1_000)]
+    [InlineData("a@b", "'a@b", 5_000)]
+    [InlineData("a@'", "!a", 10_000)]
     [InlineData("a@b.invalid", "1", 20_000)]
     [InlineData("a@b.invalid1", "\u200B", 20_000)]
     public void LongRunOfAddressesWithDigitsIsReadInLinearTime(string lead, string unit, int length)

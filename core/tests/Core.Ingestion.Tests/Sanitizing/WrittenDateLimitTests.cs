@@ -198,8 +198,8 @@ public sealed class WrittenDateLimitTests
 
     /// <summary>What a number without the unit of a quantity leaves, as the architecture 006 declares.</summary>
     [Theory]
-    [InlineData("zqx@zqx.exemplo.invalid2x ok", "[contato].invalid2x ok")]
-    [InlineData("zqx@zqx.exemplo.invalid2-zqx ok", "[contato].invalid2-zqx ok")]
+    [InlineData("zqx@zqx.exemplo.invalid2x ok", "[contato]2x ok")]
+    [InlineData("zqx@zqx.exemplo.invalid2-zqx ok", "[contato]2-zqx ok")]
     [InlineData("zqx@exemplo.invalid2 pessoas ok", "[contato] pessoas ok")]
     [InlineData("zqx@exemplo.invalid220V e zqx@exemplo.invalid12345678kg ok", "zqx@exemplo.invalid220V e zqx@exemplo.invalid12345678kg ok")]
     [InlineData("zqx@exemplo.invalid98765-4321kg, zqx@exemplo.invalid1234-5678kg, zqx@exemplo.invalid14-h e zqx@exemplo.invalid14--16h ok", "zqx@exemplo.invalid98765-4321kg, zqx@exemplo.invalid1234-5678kg, zqx@exemplo.invalid14-h e zqx@exemplo.invalid14--16h ok")]

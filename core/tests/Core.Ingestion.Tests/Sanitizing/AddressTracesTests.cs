@@ -79,14 +79,99 @@ public sealed class AddressTracesTests
         Assert.Empty(Accused(address));
     }
 
-    /// <summary>The step takes only a part of these addresses, and what stays holds no at sign for the audit to find (#1646).</summary>
+    /// <summary>A sign the standard of the electronic address allows, or the apostrophe a keyboard writes for one, does not split the part before the at sign (#1646).</summary>
     [Theory]
-    [InlineData("zqx'zqw@exemplo.invalid", "zqx'[contato]")]
-    [InlineData("zqx@sub.exemplo_zqx.invalid", "[contato]_zqx.invalid")]
+    [InlineData("!")]
+    [InlineData("#")]
+    [InlineData("$")]
+    [InlineData("&")]
+    [InlineData("'")]
+    [InlineData("*")]
+    [InlineData("/")]
+    [InlineData("=")]
+    [InlineData("?")]
+    [InlineData("^")]
+    [InlineData("`")]
+    [InlineData("{")]
+    [InlineData("|")]
+    [InlineData("}")]
+    [InlineData("~")]
+    [InlineData("\u2019")]
+    [InlineData("\u00B4")]
+    public void SignInsideTheLocalPartLeavesWithTheAddress(string sign)
+    {
+        Assert.Equal("foi [contato] ok", Left($"foi zqx{sign}zqw@exemplo.invalid ok"));
+        Assert.Equal("foi [contato] ok", Left($"foi zqx{sign}\u200B{sign}zqw{sign}z.@exemplo.invalid ok"));
+        Assert.Equal($"foi {sign}[contato]{sign} ok", Left($"foi {sign}zqx@exemplo.invalid{sign} ok"));
+    }
+
+    /// <summary>What goes on from a name already complete, and is a domain too, leaves with it (#1646).</summary>
+    [Theory]
+    [InlineData("zqx@sub.exemplo_zqx.invalid", "[contato]")]
+    [InlineData("zqx@sub.exemplo__zqx.invalid2", "[contato]")]
+    [InlineData("zqx@sub.exemplo_.invalid", "[contato]")]
+    [InlineData("zqx@sub.exemplo\u2013zqx.invalid", "[contato]")]
+    [InlineData("zqx@sub.exemplo_2.invalid14h30", "[contato]14h30")]
+    [InlineData("zqx@sub.exemplo_zqx.invalid2x", "[contato]2x")]
+    [InlineData("zqx@zqx.sub.exemplo-zqx_zqx.invalid", "[contato]")]
+    [InlineData("zqx@sub.exemplo.invalid2x_zqx.invalid", "[contato]")]
+    [InlineData("zqx@exemplo.zqx.invalid2x", "[contato]2x")]
+    [InlineData("zqx@sub.exemplo.invalid-zqx", "[contato]-zqx")]
+    [InlineData("zqx@sub.exemplo.invalid7mar2024", "[contato][data]")]
+    public void RestOfTheDomainLeavesWithTheAddress(string address, string left) => Assert.Equal($"foi {left} ok", Left($"foi {address} ok"));
+
+    /// <summary>What is glued to an address and is no part of it stays, and so does the at sign of another text.</summary>
+    [Theory]
+    [InlineData("zqx@exemplo.invalid_zqx", "[contato]_zqx")]
+    [InlineData("zqx@exemplo.invalid\u2013zqx", "[contato]\u2013zqx")]
+    [InlineData("zqx@exemplo.invalid\u201314h30", "[contato]\u201314h30")]
+    [InlineData("zqx@exemplo.invalid.e depois", "[contato].e depois")]
+    [InlineData("zqx@zqx.invalid/zqw'zqx@exemplo.invalid", "[contato]/[contato]")]
+    [InlineData("tod@s/zqw'zqx@exemplo.invalid", "tod@s/[contato]")]
+    [InlineData("zqx@exemplo.invalid-x/zqw'zqx@exemplo.invalid", "zqx@exemplo.invalid-x/[contato]")]
+    public void WhatIsGluedToTheAddressStays(string text, string left) => Assert.Equal(left, Left(text));
+
+    /// <summary>What the wider reading costs, as the architecture 006 declares: the word a sign glues to a contact leaves with it. A count over a set written for it, and not a frequency.</summary>
+    [Fact]
+    public void WordGluedToAnAddressByASignLeavesWithIt()
+    {
+        var texts = Read("at-signs-glued.json");
+
+        Assert.All(texts, labelled => Assert.Equal(labelled.Depois, Left(labelled.Texto)));
+        Assert.Equal((32, 31), (texts.Count, texts.Count(labelled => labelled.Antes != labelled.Depois)));
+    }
+
+    /// <summary>The pieces that still pass unseen, as the architecture 006 declares.</summary>
+    [Theory]
+    [InlineData("zqx)zqw@exemplo.invalid", "zqx)[contato]")]
+    [InlineData("zqx@exemplo.zqx&zqx.invalid", "[contato]&zqx.invalid")]
+    [InlineData("zqx@exemplo.zqx..zqx.invalid", "[contato]..zqx.invalid")]
+    [InlineData("zqx@exemplo.zqx.c0m", "[contato].c0m")]
+    [InlineData("zqx@zqw@exemplo.invalid", "zqx@[contato]")]
     public void PieceOfAnAddressTheStepTakesInPartIsNotFound(string address, string left)
     {
         Assert.Equal(left, Left(address));
         Assert.Empty(Accused(left));
+    }
+
+    /// <summary>With any allowed sign in the local part and any dash or low line in the domain, the address leaves whole or stays whole and is found.</summary>
+    [Fact]
+    [Trait("Kind", "Property")]
+    public void NoPieceOfAnAddressStaysUnseen()
+    {
+        var sign = Gen.OneOf("!", "#", "$", "&", "'", "*", "/", "=", "?", "^", "`", "{", "|", "}", "~", "\u2019", "\u00B4", ".", "-", "_", "+", "%");
+        var join = Gen.OneOf(".", ".", ".", "-", "_", "__", "\u2013", "_.", "-_");
+        var local = Gen.Select(sign, sign, Gen.OneOf("", "", "!", "'")).Select((first, second, last) => $"zqx{first}zqw{second}zqk{last}");
+        var domain = Gen.Select(join, join, join).Select((first, second, third) => $"zqa{first}zqb{second}zqc{third}zqd.invalid");
+        var glued = Gen.OneOf("", "2", "2x", "-ok", "_ok", "14h30", ", ok");
+
+        PropertyRunner.FromProcess().Check(Gen.Select(local, domain, glued), generated =>
+        {
+            var address = $"{generated.Item1}@{generated.Item2}";
+            var left = Left($"foi {address}{generated.Item3} ok");
+
+            Assert.True(left.Contains(address, StringComparison.Ordinal) ? Accused(left).Exists(found => found.Contains(address, StringComparison.Ordinal)) : !left.Contains("zq", StringComparison.Ordinal), left);
+        });
     }
 
     /// <summary>The one pass finds what the expression would, which is not used because it reads a run of at signs again from each.</summary>
@@ -193,5 +278,5 @@ public sealed class AddressTracesTests
 
     private sealed record LabelledFile(IReadOnlyList<Labelled> Textos);
 
-    private sealed record Labelled(string Categoria, bool Endereco, string Texto);
+    private sealed record Labelled(string Categoria, bool Endereco, string Texto, string? Antes = null, string? Depois = null);
 }

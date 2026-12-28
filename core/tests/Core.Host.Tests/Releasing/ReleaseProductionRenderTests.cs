@@ -14,8 +14,8 @@ public sealed class ReleaseProductionRenderTests
     private const string Failed = "Não passou";
 
     [Theory]
-    [InlineData(ExportRunCheck.Seal, "Selo", "esta conferência não pôde ser feita ou já não impede.")]
-    [InlineData(ExportRunCheck.Request, "Aprovação", "esta conferência não pôde ser feita ou já não impede.")]
+    [InlineData(ExportRunCheck.Seal, "Selo", "a produção parou no selo. Peça à Administração técnica que confira o selo. Depois, quem fez o pedido pode produzir de novo.")]
+    [InlineData(ExportRunCheck.Request, "Aprovação", "a produção parou ao conferir a aprovação, que agora vale. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")]
     [InlineData(ExportRunCheck.Opinion, "Parecer", "esta conferência não pôde ser feita ou já não impede.")]
     [InlineData(ExportRunCheck.Reports, "Relatos abertos", "esta conferência não pôde ser feita ou já não impede.")]
     [InlineData(ExportRunCheck.Labels, "Categorias", "esta conferência não pôde ser feita ou já não impede.")]
@@ -32,6 +32,41 @@ public sealed class ReleaseProductionRenderTests
         Assert.Contains(reason, NoticeOf(page), StringComparison.Ordinal);
         Assert.Equal([name], ScreenPattern.RowsOf(page).Where(row => row[1] == Failed).Select(row => row[0]));
         Assert.Equal(["Ver o pedido"], page.QuerySelectorAll("a").Select(link => link.TextContent.Trim()));
+    }
+
+    // After the server started again the page only offers what the request still allows.
+    [Theory]
+    [InlineData(ExportRunCheck.Seal, "a produção parou no selo. Peça à Administração técnica que confira o selo. A aprovação não vale agora: veja no pedido o que fazer.")]
+    [InlineData(ExportRunCheck.Request, "a produção parou ao conferir a aprovação, que não vale agora: veja no pedido o que fazer.")]
+    public async Task StopToldAfterTheServerStartedAgainDoesNotSendToProduceWhatIsStopped(ExportRunCheck stop, string told)
+    {
+        ReleaseDecision[] stopped = stop == ExportRunCheck.Seal
+            ? [new(Approved, View(Unmended)), new(Approved, View(Emptied)), new(Approved, null), new(Approved with { Standing = ExportRequestStanding.Expired }, View(Standing))]
+            : [new(Approved, View(Unmended)), new(Approved, View(Waiting)), new(Approved, null)];
+
+        foreach (var decision in stopped)
+        {
+            var given = Producing(StoppedAt(stop));
+            given[nameof(ReleaseProductionScreen.Decision)] = decision;
+
+            var page = await PageAsync(given);
+
+            Assert.EndsWith(told, NoticeOf(page).Trim(), StringComparison.Ordinal);
+            Assert.Null(page.GetElementById("produzir"));
+            Assert.NotNull(page.GetElementById("pedido"));
+        }
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ApprovalLostSinceIsToldAfterTheServerStartedAgain(bool isChanged)
+    {
+        var page = await PageAsync(isChanged
+            ? Producing(StoppedAt(ExportRunCheck.Request), now: View(Emptied))
+            : Producing(StoppedAt(ExportRunCheck.Request), request: Approved with { Standing = ExportRequestStanding.Expired }));
+
+        Assert.EndsWith(isChanged ? "o conjunto mudou depois da aprovação. Faça outro pedido." : "a aprovação não vale mais. Faça outro pedido.", NoticeOf(page).Trim(), StringComparison.Ordinal);
     }
 
     [Fact]

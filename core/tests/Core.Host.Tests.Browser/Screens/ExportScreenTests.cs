@@ -208,6 +208,39 @@ public sealed class ExportScreenTests(BrowserFixture browser, ExportHostFixture 
         await Expect(page.Locator("a[download]")).ToHaveCountAsync(0);
     }
 
+    [Theory]
+    [InlineData("aprovado-impedido", "se o conjunto continuar o mesmo, a aprovação volta a valer até 27/12/2026")]
+    [InlineData("aprovado-sem-saida", "a aprovação não volta a valer")]
+    [InlineData("aprovado-nao-medido", "fale com a Administração técnica")]
+    [InlineData("parou-selo-reinicio", "Peça à Administração técnica que confira o selo.")]
+    [InlineData("parou-aprovacao-reinicio", "veja no pedido o que fazer")]
+    public async Task WhatToDoAboutAnApprovalThatIsStoppedIsAnnouncedOnce(string slug, string told)
+    {
+        await using var tab = await ScreenSession.SignedInAsync(browser, fixture.Host, fixture.Host.Curator);
+
+        _ = await tab.Page.GotoAsync(ExportPieceCase.AddressOf(slug));
+
+        await Expect(tab.Page.GetByRole(AriaRole.Alert)).ToHaveCountAsync(1);
+        await Expect(tab.Page.GetByRole(AriaRole.Alert)).ToContainTextAsync(told);
+    }
+
+    [Fact]
+    public async Task ListLeadsByTheKeyboardToWhereEachReasonIsMended()
+    {
+        await using var tab = await ScreenSession.SignedInAsync(browser, fixture.Host, fixture.Host.Curator);
+        _ = await tab.Page.GotoAsync(ScreenPaths.Releases);
+        var row = tab.Page.GetByRole(AriaRole.Row, new() { Name = "Exportação 14" });
+        await row.GetByRole(AriaRole.Link, new() { Name = "Exportação 14" }).FocusAsync();
+
+        foreach (var (name, where) in new[] { (ReportsScreen.Title, ScreenPaths.Reports), (RerunScreen.Title, ScreenPaths.Rerun), (OpinionScreen.Title, ScreenPaths.Opinion) })
+        {
+            await tab.Page.Keyboard.PressAsync("Tab");
+            var link = row.GetByRole(AriaRole.Link, new() { Name = name, Exact = true });
+            await Expect(link).ToBeFocusedAsync();
+            await Expect(link).ToHaveAttributeAsync("href", where);
+        }
+    }
+
     /// <summary>Counts the times the page asked for itself and was answered.</summary>
     private static Func<int> CountAsked(IPage page)
     {

@@ -50,7 +50,7 @@
         <ReleaseCheckTable Run="Run" Note="Note" Refusals="@(AtTheStop.Now?.Selection.Refusals ?? [])" />
     }
     <div class="actions">
-        @if (!IsOpen && Run?.Content is null && IsOwn && Request.Standing == ExportRequestStanding.Approved && Decision.Holds)
+        @if (!IsOpen && Run?.Content is null && IsOwn && IsStanding)
         {
             <form method="post" action="@ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduce, Request.Id)" data-wait="produzir-espera">
                 <Button Id="produzir" Kind="Button.Look.Primary">@(Run is null ? "Produzir" : "Produzir de novo")</Button>
@@ -92,6 +92,8 @@
 
     private bool IsPutOff => IsOpen && Note is { IsPutOff: true };
 
+    private bool IsStanding => Request.Standing == ExportRequestStanding.Approved && Decision.Holds;
+
     // What stopped it is told as it was then; after the server started again, as it is now.
     private ReleaseDecision AtTheStop => Note?.View is { } view ? new ReleaseDecision(Request, view) : Decision;
 
@@ -110,8 +112,10 @@
     {
         ExportRunCheck.Seal when Note is { IsUnsealed: true } => "o selo não chegou ao destino configurado, e sem ele nada é produzido. Peça à Administração técnica.",
         ExportRunCheck.Seal when Note?.View is not null => "falta guardar um selo depois da aprovação. Peça à Administração técnica.",
+        ExportRunCheck.Seal when Note is null => $"a produção parou no selo. Peça à Administração técnica que confira o selo. {(IsStanding ? "Depois, quem fez o pedido pode produzir de novo." : "A aprovação não vale agora: veja no pedido o que fazer.")}",
         ExportRunCheck.Request when AtTheStop.IsChanged => "o conjunto mudou depois da aprovação. Faça outro pedido.",
         ExportRunCheck.Request when Request.Standing != ExportRequestStanding.Approved => "a aprovação não vale mais. Faça outro pedido.",
+        ExportRunCheck.Request when Note is null => $"a produção parou ao conferir a aprovação, que {(IsStanding ? "agora vale. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica." : "não vale agora: veja no pedido o que fazer.")}",
         ExportRunCheck.Residue when Note is { Findings.Count: > 0 } => "há dado pessoal no que sairia. Corrija os itens e faça outro pedido.",
         ExportRunCheck.Residue when Note is { Unchecked: > 0 } => "há registros que não puderam ser conferidos contra os nomes da própria conversa. Fale com a Administração técnica.",
         ExportRunCheck.Residue when Note is null => "a busca por dado pessoal parou a produção. Os itens não ficam guardados quando o servidor reinicia: produza de novo para ver quais são.",

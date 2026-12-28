@@ -1,15 +1,17 @@
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Tests.Fixtures;
+using Core.Persistence.Tests.Reversal;
 using static Core.Persistence.Tests.Content.SeededExportRequests;
 
 namespace Core.Persistence.Tests.Content;
 
-/// <summary>The campaigns refuse the export of one that is not closed in the domain, and nothing of the request is kept.</summary>
+/// <summary>What the tables of the export refuse, a campaign not closed in the domain or a second decision, the campaigns say by its name, and nothing is kept.</summary>
 [Trait("Category", "Database")]
-public sealed class ExportOfACampaignNotClosedTests
+public sealed class ExportRefusedByTheTableTests
 {
     private const string Rows = "SELECT count(*) FROM content.export_request";
     private const string Events = "SELECT count(*) FROM public.custody_event WHERE step = 'export_requested'";
+    private const string Decided = "SELECT (SELECT count(*) FROM content.export_decision) || '|' || (SELECT count(*) FROM public.custody_event WHERE step IN ('export_approved', 'export_refused'))";
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
@@ -35,5 +37,23 @@ public sealed class ExportOfACampaignNotClosedTests
 
         Assert.Equal((CampaignOutcome.NotClosed, CampaignOutcome.NotClosed), (ofAnother.Outcome, ofNone.Outcome));
         Assert.Equal((0L, 0L), (await world.AsSuperuserInDomainAsync(1, Rows), await world.ScalarAsync(Events)));
+    }
+
+    // The other decision arrives after this one read the request as waiting, so only the table tells.
+    [DatabaseFact]
+    public async Task DecisionTheTableRefusesAsTheSecondIsSaidAlreadyDecided()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var request = await AskAsync(world);
+        await CheckAsync(world, request);
+        var act = new CampaignAct(1, await ReversalAsks.SecondCuratorAsync(world));
+        await world.Database.ExecuteAsSuperuserAsync(
+            "CREATE FUNCTION public.zqx_second() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
+            + "BEGIN RAISE EXCEPTION 'zqx' USING ERRCODE = '23505', CONSTRAINT = 'export_decision_once'; END $f$; "
+            + "CREATE TRIGGER zqx_second BEFORE INSERT ON content.export_decision FOR EACH ROW EXECUTE FUNCTION public.zqx_second()");
+
+        var approved = await world.ExportDecisions.ApproveAsync(act, request, Digest, Token);
+
+        Assert.Equal((CampaignOutcome.AlreadyDecided, "0|0"), (approved.Outcome, await world.AsSuperuserInDomainAsync(1, Decided)));
     }
 }

@@ -10,9 +10,9 @@ namespace Core.Host.Tests.Campaigning;
 /// <summary>Three comments accepted, a second person who annotates and a taxonomy in force: what a campaign needs of the domain, and its declaration as the page that reviews it sends it.</summary>
 internal static partial class CampaignReady
 {
-    internal static async Task<List<KeyValuePair<string, string>>> OfAsync(ReversalScreensWorld world)
+    internal static async Task<List<KeyValuePair<string, string>>> OfAsync(ReversalScreensWorld world, string first = "zqx um")
     {
-        _ = await world.UnassignedAsync("comment", ("zqx um", null), ("zqx dois", null), ("zqx tres", null));
+        _ = await world.UnassignedAsync("comment", (first, null), ("zqx dois", null), ("zqx tres", null));
         await world.LoadTaxonomyAsync();
         var database = world.Submissions.Database;
         await database.RunAsOwnerAsync("INSERT INTO public.person (name, function_name) VALUES ('zqx-anotadora-b', 'Anotação')");

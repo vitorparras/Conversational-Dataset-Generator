@@ -33,7 +33,7 @@ public sealed class DateShifts
     }
 
     /// <summary>
-    /// The shift of the domain, drawn and kept the first time and read every time after; when two draw at once the second loses to the first and reads it. A row that does not open
+    /// The shift of the domain, drawn and kept the first time and read every time after; when two draw at once the second loses to the first and reads it. A row that does not open, or that is missing after an export was produced,
     /// answers the loss, and nothing is drawn over it. The draw that is kept leaves an event in the chain, in the same transaction.
     /// </summary>
     /// <param name="actor">Who the shift is established for.</param>
@@ -99,12 +99,12 @@ public sealed class DateShifts
         }
     }
 
-    /// <summary>The row of the domain: none, one that does not open (its loss declared, its label or its epoch not loaded, or bytes that do not authenticate), or what it opens to.</summary>
+    /// <summary>The row of the domain: none, one that is missing though an export was already produced with it, one that does not open (its loss declared, its label or its epoch not loaded, or bytes that do not authenticate), or what it opens to.</summary>
     private async Task<StoredDateShift> StoredAsync(ContentTransaction transaction, int domainId, CancellationToken cancellationToken)
     {
         if (await DateShiftStatements.ReadAsync(transaction, domainId, cancellationToken).ConfigureAwait(false) is not { } row)
         {
-            return StoredDateShift.None;
+            return await DateShiftStatements.ReadWhetherProducedAsync(transaction, domainId, cancellationToken).ConfigureAwait(false) ? StoredDateShift.Unopened : StoredDateShift.None;
         }
 
         try

@@ -184,6 +184,45 @@ public sealed class SealSendingServiceTests
         _ = Assert.Single(fakes.Recorded);
     }
 
+    [Fact]
+    public async Task SealSentAtOnceSaysHowItEnded()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var arrived = new Fakes();
+        await using var run = new Run(arrived);
+        await using var lost = new Run(new Fakes { Send = _ => Task.FromResult(new SealDeliveryResult(SealDeliveryFailure.DestinationAnswered, 500)) });
+        await using var thrown = new Run(new Fakes { Send = _ => throw new InvalidOperationException("zqx") });
+        await using var refused = new Run(new Fakes { Outcome = CustodyOutcome.SealNotOfTheChain });
+
+        Assert.Equal((SealSending.Recorded, SealSending.NotDelivered), (await run.SendNowAsync(token), await lost.SendNowAsync(token)));
+        Assert.Equal((SealSending.Interrupted, SealSending.Interrupted), (await thrown.SendNowAsync(token), await refused.SendNowAsync(token)));
+        Assert.Equal((1, 1), (arrived.Sent.Count, arrived.Recorded.Count));
+    }
+
+    [Fact]
+    public async Task SealThatIsNotMadeOrRecordedNowIsNotOneTheDestinationRefused()
+    {
+        var token = TestContext.Current.CancellationToken;
+        var unmade = new Fakes { Unmade = new InvalidOperationException("zqx") };
+        await using var keyless = new Run(unmade);
+        await using var unreachable = new Run(new Fakes { Unmade = new NpgsqlException() });
+        await using var contended = new Run(new Fakes { Outcome = CustodyOutcome.Conflict });
+
+        SealSending?[] ended = [await keyless.SendNowAsync(token), await unreachable.SendNowAsync(token), await contended.SendNowAsync(token)];
+
+        Assert.All(ended, one => Assert.Equal(SealSending.Interrupted, one));
+        Assert.Empty(unmade.Sent);
+    }
+
+    [Fact]
+    public async Task InstallationWhereAPersonKeepsTheSealSendsNoneAtOnce()
+    {
+        using var loggers = new LoggerFactory();
+        using var service = new SealSendingService(steps: null, new ManualClock(), loggers);
+
+        Assert.Null(await service.SendNowAsync(TestContext.Current.CancellationToken));
+    }
+
     private sealed class Fakes
     {
         private static readonly DateTimeOffset Moment = new(2031, 3, 4, 5, 6, 7, TimeSpan.Zero);
@@ -194,6 +233,9 @@ public sealed class SealSendingServiceTests
 
         public DateTimeOffset? Last { get; set; }
 
+        /// <summary>What keeps the seal from being made; none when nothing does.</summary>
+        public Exception? Unmade { get; init; }
+
         public Func<string, Task<SealDeliveryResult>> Send { get; set; } = _ => Task.FromResult(SealDeliveryResult.Arrived);
 
         public List<string> Sent { get; } = [];
@@ -202,7 +244,8 @@ public sealed class SealSendingServiceTests
 
         public SealSteps Steps() => new(MakeAsync, SendAsync, RecordAsync, _ => Task.FromResult(Last));
 
-        private Task<ChainSeal> MakeAsync(CancellationToken cancellationToken) => Task.FromResult(ChainSeal.Of(Moment, Chain, new byte[32]));
+        private Task<ChainSeal> MakeAsync(CancellationToken cancellationToken) =>
+            Unmade is null ? Task.FromResult(ChainSeal.Of(Moment, Chain, new byte[32])) : Task.FromException<ChainSeal>(Unmade);
 
         private async Task<SealDeliveryResult> SendAsync(string text, CancellationToken cancellationToken)
         {
@@ -236,6 +279,8 @@ public sealed class SealSendingServiceTests
         public RecordedLog Log { get; } = new();
 
         public Task StartAsync(CancellationToken cancellationToken) => service.StartAsync(cancellationToken);
+
+        public Task<SealSending?> SendNowAsync(CancellationToken cancellationToken) => service.SendNowAsync(cancellationToken);
 
         /// <summary>Waits until the service waits again, which is when a sending has ended.</summary>
         public async Task WaitingAsync(CancellationToken cancellationToken)

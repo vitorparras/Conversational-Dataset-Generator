@@ -24,11 +24,11 @@ public sealed partial class ProgressScreenTests
     [Fact]
     public async Task EachCountOfTheBatchesIsARowAndNoCampaignIsSaid()
     {
-        var page = await RenderAsync(new SlicedCounts([0, 1234, 0], 1234));
+        var page = await RenderAsync(new SlicedCounts([7, 1234, 2], 1243));
 
         Assert.Contains("<h1>Andamento de zqx-dominio-a</h1>", page, StringComparison.Ordinal);
-        Assert.Contains("<th data-header=\"Estado\" scope=\"row\" role=\"rowheader\" class=\"data-table__plain\">Aceito</th>", page, StringComparison.Ordinal);
-        Assert.Contains("<td data-header=\"Lotes\" role=\"cell\">1.234</td>", page, StringComparison.Ordinal);
+        Assert.All([("Aberto", "7"), ("Aceito", "1.234"), ("Rejeitado", "2"), ("Total", "1.243")], row => Assert.Matches(
+            $"""<th data-header="Estado" scope="row" role="rowheader" class="data-table__plain">{row.Item1}</th>\s*<td data-header="Lotes" role="cell">{Regex.Escape(row.Item2)}</td>""", page));
         Assert.Contains("Aviso:</span> Nenhuma campanha neste domínio.", page, StringComparison.Ordinal);
     }
 

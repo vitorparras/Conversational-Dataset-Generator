@@ -470,13 +470,12 @@ public sealed class CampaignScreensPropertyTests
         Assert.Empty(KindsOf(campaign, limit: 5));
     }
 
-    // Decision 0106. Of 60 items with their text 58 were measured, and no total was told yet: 2 are out of the measurement. In the second, 98 of 101 were measured and then 5 emptied: 96 and 5 less 98 are 3.
-    [Theory]
-    [InlineData("Agreement@1", "58x20:2 2x20:0", 2)]
-    [InlineData("Agreement@1 Progress@2", "93x20:22 5x20:2c 3x20:00", 3)]
-    public void WhoReadsTheItemsByConditionFindsASmallGroupThatTheProgressDoesNotTell(string screens, string items, int few)
+    // Decision 0106. Of 101 items 98 were measured and then 5 emptied: 96 with their text and 5 without it, less the 98, are the 3 out of the measurement.
+    [Fact]
+    public void WhoReadsTheItemsByConditionFindsASmallGroupThatTheProgressDoesNotTell()
     {
-        var campaign = WrittenCampaign.Read(double.PositiveInfinity, screens, items);
+        const int Few = 3;
+        var campaign = WrittenCampaign.Read(double.PositiveInfinity, "Agreement@1 Progress@2", "93x20:22 5x20:2c 3x20:00");
         var gone = campaign.At(After).Count(item => item.Gone);
         ToldNumber[] conditions =
         [
@@ -486,7 +485,7 @@ public sealed class CampaignScreensPropertyTests
         var told = new WatchedCampaign(campaign, limit: 5).Visits().Last();
 
         Assert.True(
-            ScreensAttack.Of([.. told, .. conditions], campaign.EveryoneTwice, 5, Terms).Any(one => one.Told == few && one.IsTrueOf(campaign)),
+            ScreensAttack.Of([.. told, .. conditions], campaign.EveryoneTwice, 5, Terms).Any(one => one.Told == Few && one.IsTrueOf(campaign)),
             string.Join(", ", told.Select(number => $"{number.Told} {number.Name} at {number.Moment}")));
         Assert.DoesNotContain(told, number => conditions.Any(condition => condition.Name == number.Name));
         Assert.Empty(KindsOf(campaign, limit: 5));

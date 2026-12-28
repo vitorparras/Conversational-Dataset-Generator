@@ -134,6 +134,7 @@ public sealed class ProgressPublicationTests
     {
         await using var world = await IngestionWorld.CreateAsync();
         _ = await AcceptedBatchAsync(world, 1);
+        await SeededAssignments.EveryoneAsync(world.Database, IngestionWorld.Domain);
         var reader = await world.PersonAsync("zqx-active");
         _ = await world.AsSuperuserAsync(ChangeTheFirstEvent);
         Assert.Equal(1, (await new CustodyVerifier(world.DataSource, TimeProvider.System).VerifyAsync(Token)).FirstInconsistent?.Sequence);

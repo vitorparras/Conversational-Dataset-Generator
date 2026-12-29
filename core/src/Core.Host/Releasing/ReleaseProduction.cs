@@ -45,7 +45,17 @@ internal sealed class ReleaseProduction
 
         var logger = loggers.CreateLogger<ReleaseProduction>();
         progress.Tell(run, new ReleaseProgressNote(ExportRunCheck.Chain));
-        var ended = await TryMakeAsync(domainId, run, cancellationToken).ConfigureAwait(false);
+        ExportRunResult? ended;
+        try
+        {
+            ended = await TryMakeAsync(domainId, run, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception failure) when (ServingFailure.CanReport(failure))
+        {
+            PutOff(run);
+            throw;
+        }
+
         if (ended is not { Outcome: not ExportRunOutcome.NotRecorded })
         {
             PutOff(run);
@@ -66,14 +76,8 @@ internal sealed class ReleaseProduction
         {
             return await MakeAsync(domainId, run, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception failure) when (ServingFailure.CanReport(failure))
+        catch (Exception failure) when (ServingFailure.CanReport(failure) && !ReleaseCheckService.MayPass(failure))
         {
-            PutOff(run);
-            if (ReleaseCheckService.MayPass(failure))
-            {
-                throw;
-            }
-
             // Nothing is closed by the chain: before the first check answers, what fails is the reading of the request.
             var at = progress.Of(run.Request, run.Id) is { At: > ExportRunCheck.Chain and var reached } ? reached : ExportRunCheck.Request;
             loggers.CreateLogger<ReleaseProduction>().ReleaseProductionFailed(run.Id, domainId, failure.GetType().Name);

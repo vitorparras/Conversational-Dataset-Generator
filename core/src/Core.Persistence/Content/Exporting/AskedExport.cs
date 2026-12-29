@@ -102,6 +102,6 @@ public sealed record AskedExport
     internal static AskedExport WithDeliveryOf(NpgsqlDataReader row) => Of(row) with
     {
         Run = ExportRunStanding.Of(row, 15),
-        Handover = row.IsDBNull(20) ? null : new ExportHandover(row.GetString(20), row.GetFieldValue<DateTimeOffset>(21), row.GetString(22)),
+        Handover = row.IsDBNull(20) ? null : new ExportHandover(row.GetString(20), row.GetFieldValue<DateTimeOffset>(21), row.GetString(22))
     };
 }

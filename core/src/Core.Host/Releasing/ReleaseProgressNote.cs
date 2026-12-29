@@ -1,3 +1,4 @@
+using Core.Ingestion.Contracts.Residue;
 using Core.Persistence.Content.Exporting;
 
 namespace Core.Host.Releasing;
@@ -12,8 +13,8 @@ public sealed record ReleaseProgressNote(ExportRunCheck At)
     /// <summary>What would leave as it was measured, with everything that stops it; none when a failure stopped the production, or when it could not be measured.</summary>
     public ReleaseView? View { get; init; }
 
-    /// <summary>What the audit stopped the files for, by the number of the item.</summary>
-    public IReadOnlyList<ListedFinding> Findings { get; init; } = [];
+    /// <summary>What the audit found that only warns, each kind once.</summary>
+    public IReadOnlyList<ResidueKind> Warnings { get; init; } = [];
 
     /// <summary>How many records the names of their own conversation were not looked for in.</summary>
     public int Unchecked { get; init; }

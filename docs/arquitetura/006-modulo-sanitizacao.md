@@ -124,11 +124,12 @@ O endereço entre aspas com domínio de nome, como em `"zqx)zqw"@exemplo.invalid
 é acusado.
 
 O contato acusado barra a produção inteira, e a conferência nomeia o item sem mostrar o trecho.
-O relato confirmado o troca por um marcador; o que não é dado pessoal, quem aprovou o pedido libera,
-o que ainda não tem tela ([010](010-modulo-exportacao.md)). **Texto comum com cara de endereço
-também é acusado**, como o preço "3@8.50", a versão "zqx@1.0.rc1", a sala "sala@bloco.b2" e
-"tod@s" colado a reticências. Em 106 textos comuns fabricados para provocar esse engano, a regra
-acusou 86: 46 de 64 num conjunto e 40 de 42 no outro. Não é frequência em conversa real.
+O relato confirmado o troca por um marcador; o que não é dado pessoal, quem aprovou o pedido libera
+a partir da tela da produção, um por vez ([010](010-modulo-exportacao.md)). **Texto comum com cara
+de endereço também é acusado**, como o preço "3@8.50", a versão "zqx@1.0.rc1", a sala
+"sala@bloco.b2" e "tod@s" colado a reticências. Em 106 textos comuns fabricados para provocar esse
+engano, a regra acusou 86: 46 de 64 num conjunto e 40 de 42 no outro. Não é frequência em conversa
+real.
 
 O nome do modelo de linguagem, "pt_core_news_md@3.8.0", tem essa forma. Ele só está no manifesto, o
 arquivo de descrição do conjunto, que ainda não é escrito nem auditado em produção; quem passar a

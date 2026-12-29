@@ -33,6 +33,23 @@ internal static class ReleaseAudit
             .Take(Kept)];
     }
 
+    /// <summary>What is written at the place given, to be shown to who releases it; none when the audit no longer finds the same kind there, or finds it in another item.</summary>
+    /// <param name="files">The files.</param>
+    /// <param name="names">What the reversal maps say was in the texts, needed for a name.</param>
+    /// <param name="place">The place.</param>
+    internal static string? StretchOf(IReadOnlyList<DatasetFile> files, IReadOnlyDictionary<string, IReadOnlyCollection<string>> names, FoundStretch place)
+    {
+        DatasetFile[] its = [.. files.Where(file => file.Name == place.File)];
+        return Of(its, names, []).Findings.Any(IsThere)
+            ? CutOf(its.Select(Audited).SelectMany(AuditedTexts.Of).First(text => text.Record == place.Record && text.Part == place.Part).Text, place)
+            : null;
+
+        bool IsThere(ResidueFinding found) =>
+            (found.Record, found.Part, found.Start, found.End, found.Kind) == (place.Record, place.Part, place.Start, place.End, place.Kind) && (place.Code is null || place.Code == found.Code);
+    }
+
+    private static string CutOf(string text, FoundStretch place) => string.Concat(new TextBoundaries().CodePoints(text).Skip(place.Start).Take(place.End - place.Start));
+
     private static AuditedFile Audited(DatasetFile file) => new(file.Name, file.Content);
 
     // The digest of a stretch lives only here, in memory: kept, it would give a short number back by trial.
@@ -41,6 +58,6 @@ internal static class ReleaseAudit
         var texts = files.Select(Audited).SelectMany(AuditedTexts.Of).ToDictionary(text => (text.File, text.Record, text.Part), text => text.Text);
         return found => new ReleasedStretch(
             found.File, found.Record, found.Part, found.Start, found.End, found.Kind,
-            ReleasedStretch.DigestOf(string.Concat(new TextBoundaries().CodePoints(texts[(found.File, found.Record, found.Part)]).Skip(found.Start).Take(found.End - found.Start))));
+            ReleasedStretch.DigestOf(CutOf(texts[(found.File, found.Record, found.Part)], found)));
     }
 }

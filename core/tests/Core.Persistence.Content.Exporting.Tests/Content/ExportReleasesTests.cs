@@ -185,6 +185,47 @@ public sealed class ExportReleasesTests
     }
 
     [DatabaseFact]
+    public async Task FindingsAreReadWithTheirPlaceAndOnlyTheApproverMayReleaseThem()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var request = await ApprovedAsync(world);
+        var item = await world.Writer.AddPseudonymizedItemAsync(1, PseudonymizedTexts.Holding(PseudonymizedTexts.Draw(1)), Token);
+        var code = (string)(await world.AsSuperuserInDomainAsync(1, "SELECT code FROM content.item_text WHERE id = @id", ("id", item)))!;
+        var approver = await world.PersonAsync("zqx-curator-2");
+        var third = await ReversalAsks.SecondCuratorAsync(world, "zqx-curator-3");
+        var inside = new FoundStretch("itens.jsonl", 1, 3, 4, 18, ResidueKind.MapName) { Code = code };
+        _ = await BlockedAsync(world, request, Digest, Outside, inside);
+        var ofTheItem = (long)(await world.AsSuperuserInDomainAsync(1, "SELECT id FROM content.export_finding WHERE item_id = @item", ("item", item)))!;
+        _ = await ReleaseAsync(world, approver, request, ofTheItem);
+
+        var read = await FindingsAsync(world, approver, request);
+        KeptFindings[] others = [await FindingsAsync(world, Curator, request), await FindingsAsync(world, third, request)];
+        KeptFindings[] none = [await FindingsAsync(world, 1, request), await FindingsAsync(world, approver, request + 1000)];
+        await ExpireAsync(world);
+        var expired = await FindingsAsync(world, approver, request);
+
+        Assert.True(read.MayRelease);
+        Assert.Equal(new KeptFinding(ofTheItem, item, inside, true), Assert.Single(read.Found, found => found.Item is not null));
+        Assert.Equal([(Outside, false)], read.Found.Where(found => found.Item is null).Select(found => (found.Place, found.IsReleased)));
+        Assert.All([.. others, expired], seen => Assert.Equal((2, false), (seen.Found.Count, seen.MayRelease)));
+        Assert.All(none, seen => Assert.Equal((0, false), (seen.Found.Count, seen.MayRelease)));
+    }
+
+    [DatabaseFact]
+    public async Task OnlyTheFindingsOfTheFilesThatStoppedItLastAreRead()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var request = await ApprovedAsync(world);
+        _ = await BlockedAsync(world, request, Digest, Outside);
+        var later = Outside with { Part = 7 };
+        _ = await BlockedAsync(world, request, Digests.Content, later);
+
+        var read = await FindingsAsync(world, await world.PersonAsync("zqx-curator-2"), request);
+
+        Assert.Equal([later], read.Found.Select(found => found.Place));
+    }
+
+    [DatabaseFact]
     public async Task ProductionAlreadyClosedKeepsNoFinding()
     {
         await using var world = await ContentWorld.CreateAsync();
@@ -197,6 +238,8 @@ public sealed class ExportReleasesTests
         Assert.Equal(ExportRunOutcome.NotOpen, late.Outcome);
         Assert.Equal(0L, await world.AsSuperuserInDomainAsync(1, "SELECT count(*) FROM content.export_finding"));
     }
+
+    private static Task<KeptFindings> FindingsAsync(ContentWorld world, long person, long request) => world.ExportReleases.FindingsAsync(new CampaignAct(1, person), request, Token);
 
     private static async Task<CampaignOutcome> ReleaseAsync(ContentWorld world, long person, long request, long finding) =>
         (await world.ExportReleases.ReleaseAsync(new CampaignAct(1, person), request, finding, ExportReleaseReason.Amount, Token)).Outcome;

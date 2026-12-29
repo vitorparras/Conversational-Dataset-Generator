@@ -1,0 +1,65 @@
+@using Core.Host.Endpoints
+@using Core.Host.Releasing
+@using Core.Persistence.Content.Exporting
+
+<h1>@Title</h1>
+@if (Stretch.Text is { } text)
+{
+    <FactList>
+        <Fact Term="Onde">@(ReleaseFindings.ItemOf(Finding) is { } item ? $"Item {item}" : "Fora dos itens")</Fact>
+        <Fact Term="Trecho">@text</Fact>
+        <Fact Term="Achado">@ReleaseFindings.WordsOf(Finding.Place.Kind)</Fact>
+    </FactList>
+    <p>@(ReleaseFindings.ItemOf(Finding) is null ? "Vale para este texto em todo lugar fora dos itens." : "Vale só para este trecho.") Fica registrado quem liberou.</p>
+    <p>Se for dado pessoal, não libere. Volte: ele precisa ser corrigido na origem, e depois é preciso fazer outro pedido.</p>
+    <form class="form" method="post" action="@ScreenPaths.ReleaseFindingOf(Request, Finding.Id)" data-wait="liberar-espera" novalidate>
+        <PageDomain />
+        <ChoiceGroup Name="@ReleaseDecisionEndpoint.ReasonField" Legend="Por que não é dado pessoal" Options="Reasons" Required="true" Error="@(IsMissing ? "Escolha o motivo." : null)" Autofocus="@IsMissing" />
+        <WaitNotice Id="liberar-espera" Text="Gravando a liberação; a resposta pode levar alguns segundos." />
+        <div class="actions actions--foot">
+            <Button Id="liberar" Kind="Button.Look.Primary">Liberar trecho</Button>
+            <Button Href="@Back" Kind="Button.Look.Quiet">Voltar</Button>
+        </div>
+    </form>
+}
+else
+{
+    <Notice Kind="Notice.Tone.Error">@(Stretch.IsNotRecorded
+        ? "a cadeia de custódia não aceitou o registro, e nada foi aberto nem liberado; tente de novo em instantes."
+        : "este trecho não pôde ser aberto, e nada foi liberado. Quem fez o pedido manda produzir de novo; se repetir, fale com a Administração técnica.")</Notice>
+    <div class="actions">
+        <Button Href="@Back" Kind="Button.Look.Quiet">Voltar</Button>
+    </div>
+}
+
+@code {
+    internal const string Title = "Liberar este trecho?";
+
+    private static readonly ChoiceGroup.Option[] Reasons = [.. Enum.GetValues<ExportReleaseReason>().Select(reason => new ChoiceGroup.Option(reason.ToString(), WordsOf(reason)))];
+
+    /// <summary>The request whose files it is in.</summary>
+    [Parameter, EditorRequired]
+    public long Request { get; set; }
+
+    /// <summary>The finding to release.</summary>
+    [Parameter, EditorRequired]
+    public KeptFinding Finding { get; set; } = null!;
+
+    /// <summary>What is written there, opened for this page.</summary>
+    [Parameter, EditorRequired]
+    public ReleaseStretch Stretch { get; set; } = null!;
+
+    /// <summary>Whether it was sent without a reason of the list.</summary>
+    [Parameter]
+    public bool IsMissing { get; set; }
+
+    private string Back => ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduction, Request);
+
+    private static string WordsOf(ExportReleaseReason reason) => reason switch
+    {
+        ExportReleaseReason.ProtocolNumber => "Número de pedido ou protocolo",
+        ExportReleaseReason.Amount => "Valor ou quantidade",
+        ExportReleaseReason.InventedExample => "Exemplo inventado",
+        _ => "Outro número sem dono"
+    };
+}

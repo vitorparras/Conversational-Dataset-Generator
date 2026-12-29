@@ -203,7 +203,7 @@ public sealed class ExportScreenTests(BrowserFixture browser, ExportHostFixture 
         _ = await page.GotoAsync(ExportPieceCase.AddressOf("parou-dado-pessoal"));
 
         await Expect(page.GetByRole(AriaRole.Row, new() { Name = "Dado pessoal" })).ToContainTextAsync("Não passou");
-        await Expect(page.GetByText("há dado pessoal no que sairia.")).ToBeVisibleAsync();
+        await Expect(page.GetByText("há o que parece dado pessoal no que sairia.")).ToBeVisibleAsync();
         await Expect(page.GetByRole(AriaRole.Link, new() { Name = "Item 1240" })).ToBeVisibleAsync();
         await Expect(page.Locator("a[download]")).ToHaveCountAsync(0);
     }

@@ -58,6 +58,38 @@ public sealed class ExportContentReaderTests
     }
 
     [DatabaseFact]
+    public async Task TextsKeptClosedLeaveTheRestAsItIsAndEnterNoEvent()
+    {
+        await using var ready = await CreateAsync();
+        var campaign = (await ready.OpenAsync()).Id;
+        await ready.AgreeAsync(0, 1, 2);
+        await ReversalReveals.RefuseInTheChainAsync(ready.World.Content, Step);
+
+        var closed = await ExportGathered.ContentAsync(ready.World, campaign, facts => ExportGathered.Everything(facts) with { KeepsTextsClosed = true });
+
+        Assert.Equal(await CodesAsync(ready), closed.Items.Select(item => item.Code));
+        Assert.All(closed.Items, item => Assert.Empty(item.Text));
+        Assert.Equal(6, closed.Readings.Count);
+        Assert.Empty(closed.Names);
+    }
+
+    [DatabaseFact]
+    public async Task TextsKeptClosedOpenOnlyTheMapsOfTheItemsAskedFor()
+    {
+        await using var ready = await CreateAsync();
+        var campaign = (await ready.OpenAsync()).Id;
+        var asked = (await CodesAsync(ready))[1];
+
+        var closed = await ExportGathered.ContentAsync(
+            ready.World, campaign, facts => ExportGathered.Everything(facts) with { KeepsTextsClosed = true, OpensNamesOf = code => code == asked });
+
+        Assert.Equal([Original], Assert.Single(closed.Names, one => one.Key == asked).Value);
+        Assert.Single(closed.Names);
+        Assert.All(closed.Items, item => Assert.Empty(item.Text));
+        Assert.Equal((1L, 0L), (await ReversalReveals.CountOfStepAsync(ready.World.Content, MapStep), await ReversalReveals.CountOfStepAsync(ready.World.Content, Step)));
+    }
+
+    [DatabaseFact]
     public async Task NoTextLeavesWhenTheChainRefuses()
     {
         await using var ready = await CreateAsync();

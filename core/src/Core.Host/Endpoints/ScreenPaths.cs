@@ -77,6 +77,9 @@ internal static class ScreenPaths
     /// <summary>The production of an export as it stands, and the address that sends it to be produced.</summary>
     internal const string ReleaseProduction = "/exportacoes/{id:long}";
     internal const string ReleaseProduce = "/exportacoes/{id:long}/produzir";
+
+    /// <summary>The confirmation of who releases one finding of the files of an export.</summary>
+    internal const string ReleaseFinding = "/exportacoes/{id:long}/liberar/{finding:long}";
     internal const string Codebook = "/taxonomia";
     internal const string CollectionItem = "/acervo/itens/{id:long}";
     internal const string Reports = "/relatos";
@@ -178,6 +181,9 @@ internal static class ScreenPaths
     /// <param name="route">The route of the page.</param>
     /// <param name="id">The request.</param>
     internal static string ReleaseOf(string route, long id) => route.Replace("{id:long}", id.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
+
+    /// <summary>The address that releases a finding of a request to export.</summary>
+    internal static string ReleaseFindingOf(long id, long finding) => string.Create(CultureInfo.InvariantCulture, $"/exportacoes/{id}/liberar/{finding}");
 
     /// <summary>The address where the curation asks who is behind a code of the campaign.</summary>
     internal static string CampaignCodeOf(string code) => $"/campanha/pessoas/{Uri.EscapeDataString(code)}";

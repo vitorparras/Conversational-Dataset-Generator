@@ -129,5 +129,5 @@ public sealed class TamperingRouteTests
     private static string SeenIn(IHtmlDocument page) => page.QuerySelector($"[name={TamperingScreen.SeenField}]")!.GetAttribute("value")!;
 
     private static Task<Reply> SendAsync(ReleaseWorld release, string route, long person, string document, string? seen = null) =>
-        release.AnswerAsync(HttpMethod.Post, route, person, new Dictionary<string, string> { [TamperingScreen.DocumentField] = document, [TamperingScreen.SeenField] = seen ?? "" });
+        release.AnswerAsync(HttpMethod.Post, route, person, new Dictionary<string, string> { [TamperingScreen.ProtocolField] = document, [TamperingScreen.SeenField] = seen ?? "" });
 }

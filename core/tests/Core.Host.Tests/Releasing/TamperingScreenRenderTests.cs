@@ -17,7 +17,7 @@ public sealed class TamperingScreenRenderTests
         var page = await ShownAsync(ScreenPaths.Tampering);
 
         Assert.Equal(ScreenPaths.Tampering, page.QuerySelector("form")!.GetAttribute("action"));
-        Assert.Equal([TamperingScreen.DocumentField], page.QuerySelectorAll("form input").Select(field => field.GetAttribute("name")));
+        Assert.Equal([TamperingScreen.ProtocolField], page.QuerySelectorAll("form input").Select(field => field.GetAttribute("name")));
         Assert.Equal(ScreenPaths.Chain, page.QuerySelector("p > a")!.GetAttribute("href"));
     }
 
@@ -29,7 +29,7 @@ public sealed class TamperingScreenRenderTests
         Assert.Equal(ScreenPaths.TamperingDecision, page.QuerySelector("form")!.GetAttribute("action"));
         Assert.Contains("ZQX-LAUDO/1", page.QuerySelector("dl")!.TextContent, StringComparison.Ordinal);
         Assert.Equal("42", page.QuerySelector($"[name={TamperingScreen.SeenField}]")!.GetAttribute("value"));
-        Assert.Equal("", page.QuerySelector<IHtmlInputElement>($"[name={TamperingScreen.DocumentField}]")!.Value);
+        Assert.Equal("", page.QuerySelector<IHtmlInputElement>($"[name={TamperingScreen.ProtocolField}]")!.Value);
         Assert.Equal(ScreenPaths.Releases, page.QuerySelector("p > a")!.GetAttribute("href"));
     }
 
@@ -71,14 +71,14 @@ public sealed class TamperingScreenRenderTests
         var page = await ShownAsync(ScreenPaths.TamperingDecision, Waiting, outcome, "ZQX-DECISAO/1");
 
         Assert.Contains(said, Assert.Single(page.QuerySelectorAll("form [role=alert]")).TextContent, StringComparison.Ordinal);
-        Assert.Equal("ZQX-DECISAO/1", page.QuerySelector<IHtmlInputElement>($"[name={TamperingScreen.DocumentField}]")!.Value);
+        Assert.Equal("ZQX-DECISAO/1", page.QuerySelector<IHtmlInputElement>($"[name={TamperingScreen.ProtocolField}]")!.Value);
     }
 
     [Fact]
     public async Task DocumentThatIsNotAProtocolIsSaidAtTheField()
     {
         var page = await ShownAsync(ScreenPaths.Tampering, outcome: TamperingOutcome.NotADocument, document: "zqx com espaços");
-        var field = page.QuerySelector<IHtmlInputElement>($"[name={TamperingScreen.DocumentField}]")!;
+        var field = page.QuerySelector<IHtmlInputElement>($"[name={TamperingScreen.ProtocolField}]")!;
 
         Assert.Equal(("true", "zqx com espaços"), (field.GetAttribute("aria-invalid"), field.Value));
     }
@@ -102,7 +102,7 @@ public sealed class TamperingScreenRenderTests
             [nameof(TamperingScreen.Address)] = address,
             [nameof(TamperingScreen.Pending)] = pending,
             [nameof(TamperingScreen.Outcome)] = outcome,
-            [nameof(TamperingScreen.Document)] = document,
+            [nameof(TamperingScreen.Protocol)] = document,
             [nameof(TamperingScreen.IsDone)] = isDone
         });
 }

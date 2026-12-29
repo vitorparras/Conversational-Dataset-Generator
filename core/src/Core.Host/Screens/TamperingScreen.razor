@@ -35,7 +35,7 @@ else
             <input type="hidden" name="@SeenField" value="@Pending.Sequence.ToString(CultureInfo.InvariantCulture)" />
             <PageDomain />
         }
-        <Field Id="@DocumentField" Caption="@(IsDecision ? "Protocolo do documento da decisão" : "Protocolo do documento que concluiu")" Value="@Document" Autocomplete="off" Required="true"
+        <Field Id="@ProtocolField" Caption="@(IsDecision ? "Protocolo do documento da decisão" : "Protocolo do documento que concluiu")" Value="@Protocol" Autocomplete="off" Required="true"
                Hint="Letras, dígitos e . _ / -, até 64 caracteres; nenhum nome de pessoa."
                Error="@(Outcome == TamperingOutcome.NotADocument ? "O protocolo aceita só letras, dígitos e . _ / -, até 64 caracteres." : null)" />
         <Button Id="registrar" Kind="Button.Look.Danger">@(IsDecision ? "Voltar a exportar" : "Registrar adulteração")</Button>
@@ -44,7 +44,7 @@ else
 <p><a href="@(IsDecision ? ScreenPaths.Releases : ScreenPaths.Chain)">@(IsDecision ? "Ver as exportações" : "Ver a custódia")</a></p>
 
 @code {
-    internal const string DocumentField = "protocolo";
+    internal const string ProtocolField = "protocolo";
 
     internal const string SeenField = "registro";
 
@@ -56,12 +56,12 @@ else
     [Parameter]
     public PendingTampering? Pending { get; set; }
 
-    /// <summary>How the sending ended, and the document given back as it was sent.</summary>
+    /// <summary>How the sending ended, and the protocol given back as it was sent.</summary>
     [Parameter]
     public TamperingOutcome? Outcome { get; set; }
 
     [Parameter]
-    public string? Document { get; set; }
+    public string? Protocol { get; set; }
 
     [Parameter]
     public bool IsDone { get; set; }

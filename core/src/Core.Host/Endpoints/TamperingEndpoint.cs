@@ -34,7 +34,7 @@ internal static class TamperingEndpoint
         }
 
         var form = await RequestReader.FormAsync(context) ?? FormCollection.Empty;
-        var outcome = await records.RecordAsync(RequestReader.ReaderOf(context), form[TamperingScreen.DocumentField], context.RequestAborted);
+        var outcome = await records.RecordAsync(RequestReader.ReaderOf(context), form[TamperingScreen.ProtocolField], context.RequestAborted);
         return Ended(context, outcome) ?? Page(context, ScreenPaths.Tampering, pending: null, outcome, form);
     }
 
@@ -45,7 +45,7 @@ internal static class TamperingEndpoint
     {
         var form = await RequestReader.FormAsync(context) ?? FormCollection.Empty;
         _ = long.TryParse(form[TamperingScreen.SeenField], NumberStyles.None, CultureInfo.InvariantCulture, out var seen);
-        var outcome = await acting.Tampering.DecideAsync(act.DomainId, act.PersonId, seen, form[TamperingScreen.DocumentField], context.RequestAborted);
+        var outcome = await acting.Tampering.DecideAsync(act.DomainId, act.PersonId, seen, form[TamperingScreen.ProtocolField], context.RequestAborted);
         return Ended(context, outcome) ?? Page(context, ScreenPaths.TamperingDecision, await acting.Tampering.PendingAsync(act.DomainId, context.RequestAborted), outcome, form);
     });
 
@@ -63,7 +63,7 @@ internal static class TamperingEndpoint
             [nameof(TamperingScreen.Address)] = address,
             [nameof(TamperingScreen.Pending)] = pending,
             [nameof(TamperingScreen.Outcome)] = outcome,
-            [nameof(TamperingScreen.Document)] = form?[TamperingScreen.DocumentField].ToString(),
+            [nameof(TamperingScreen.Protocol)] = form?[TamperingScreen.ProtocolField].ToString(),
             [nameof(TamperingScreen.IsDone)] = ProvenNotice.IsShown(context, address, DoneMark)
         });
         page.StatusCode = outcome == TamperingOutcome.NotRecorded ? StatusCodes.Status503ServiceUnavailable : StatusCodes.Status200OK;

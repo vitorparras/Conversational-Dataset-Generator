@@ -52,7 +52,7 @@ deliberada e justificada.
 | [0035](0035-reposicao-encerra-sessoes.md) | A reposição de senha encerra as sessões | Decisão vigente |
 | [0036](0036-formatos-da-primeira-versao.md) | Os formatos de origem da primeira versão | Decisão vigente |
 | [0037](0037-limite-do-recorte-pequeno.md) | Onde se declara o limite do recorte pequeno | Decisão vigente |
-| [0038](0038-marca-da-entrega-no-manifesto.md) | A marca da entrega fica no manifesto | Decisão vigente |
+| [0038](0038-marca-da-entrega-no-manifesto.md) | A marca da entrega fica no manifesto | Substituída por 0115 quanto ao que a cadeia registra da entrega |
 | [0039](0039-idioma-do-codigo-e-do-texto.md) | Idioma: código em inglês, texto em português | Substituída por 0067 quanto ao idioma do README da raiz |
 | [0040](0040-principios-de-codigo.md) | Princípios de código antes do código | Substituída por 0066 quanto a reprovar por tamanho |
 | [0041](0041-distribuicao-do-servico-de-linguagem.md) | Distribuição do serviço de linguagem | Decisão vigente |
@@ -129,6 +129,7 @@ deliberada e justificada.
 | [0112](0112-pagina-que-se-atualiza-sozinha.md) | O que a camada de cliente faz, com a página que se atualiza sozinha | Decisão vigente |
 | [0113](0113-quem-aprovou-libera-o-trecho-acusado.md) | Quem aprovou libera o trecho que a auditoria acusou, um por vez | Decisão vigente |
 | [0114](0114-adulteracao-bloqueia-ate-a-curadoria-decidir.md) | Adulteração registrada bloqueia todos os domínios até a Curadoria de cada um decidir | Decisão vigente |
+| [0115](0115-a-cadeia-guarda-o-numero-da-entrega.md) | A cadeia guarda o número da entrega, e não a quem ela foi | Decisão vigente |
 | [0116](0116-ninguem-decide-o-proprio-relato.md) | Ninguém decide o próprio relato | Decisão vigente |
 | [0117](0117-residuo-do-item-esvaziado.md) | O que o item esvaziado antes do primeiro total ainda devolve, medido de novo | Decisão vigente |
 

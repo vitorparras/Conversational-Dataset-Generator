@@ -35,7 +35,7 @@ internal static class ReleaseCase
     private static readonly ExportRequest Request = new(TestConditions.Strictest, LeavesOut: false);
     private static readonly ExportFloors Floors = new(1, 0, 100);
 
-    private static readonly DatasetCut Cut = new()
+    internal static readonly DatasetCut Cut = new()
     {
         CoreVersion = "9.9.9",
         SanitizationVersion = "7",
@@ -135,5 +135,5 @@ internal static class ReleaseCase
         return [.. ready.Items.Select(item => codes[item])];
     }
 
-    private static ExportSelection Select(ExportFacts facts) => ExportRule.Of(ReleaseStanding.Of(facts, ShiftStanding.Kept, []), Request, TestConditions.Known.Names, Floors);
+    internal static ExportSelection Select(ExportFacts facts) => ExportRule.Of(ReleaseStanding.Of(facts, ShiftStanding.Kept, []), Request, TestConditions.Known.Names, Floors);
 }

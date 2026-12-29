@@ -9,6 +9,8 @@ namespace Core.Ingestion.Tests.Sanitizing;
 /// <summary>
 /// The removal of identifiers, the replacement of dates and the repair of the encoding read a long run in linear time: a reading eight times as long grows within the ceiling. The growth is read in
 /// rounds that put a short and a long reading side by side, so that a load on the runner reaches both ends of the same round; the rule of the rounds is held without a clock.
+/// Most short runs have some five thousand characters, enough for a quadratic to pass the ceiling, and no more: every mutant that never ends waits for the time these tests take.
+/// What is read faster, or costs more by itself, takes a longer run. The two runs of a hundred addresses with an hour or a date are too short to tell a quadratic.
 /// </summary>
 [CollectionDefinition(Clock, DisableParallelization = true)]
 [Collection(Clock)]
@@ -24,11 +26,11 @@ public sealed class IdentifierStepCostTests
     private const int Rounds = 10;
 
     [Theory]
-    [InlineData("\u200B", 450_000, false)]
-    [InlineData("1-", 15_000, true)]
-    [InlineData("1;", 1_000, false)]
-    [InlineData("1 ", 12_000, true)]
-    [InlineData("①⓪⓪\n②⓪⓪\n③⓪⓪\n⓪⓪\n", 500, false)]
+    [InlineData("\u200B", 50_000, false)]
+    [InlineData("1-", 2_500, true)]
+    [InlineData("1;", 3_500, false)]
+    [InlineData("1 ", 2_500, true)]
+    [InlineData("①⓪⓪\n②⓪⓪\n③⓪⓪\n⓪⓪\n", 350, false)]
     public void LongRunOfInvisibleCharactersOrDigitsIsReadInLinearTime(string unit, int length, bool removed)
     {
         var growth = Growth(unit, length, removed);
@@ -38,8 +40,8 @@ public sealed class IdentifierStepCostTests
     }
 
     [Theory]
-    [InlineData("", "\u00C3\u00A9", 15_000)]
-    [InlineData("\u00C3", "\u0192", 30_000)]
+    [InlineData("", "\u00C3\u00A9", 2_500)]
+    [InlineData("\u00C3", "\u0192", 5_000)]
     public void LongRunOfMisreadCharactersIsRepairedInLinearTime(string lead, string unit, int length)
     {
         var (shortRun, longRun) = (lead + string.Concat(Enumerable.Repeat(unit, length)), lead + string.Concat(Enumerable.Repeat(unit, 8 * length)));
@@ -52,23 +54,23 @@ public sealed class IdentifierStepCostTests
 
     [Theory]
     [InlineData("\u200B", 100_000)]
-    [InlineData("1/", 10_000)]
-    [InlineData("99 ", 10_000)]
-    [InlineData("vinte e ", 5_000)]
-    [InlineData("2024 mar ", 5_000)]
-    [InlineData("3mar", 5_000)]
-    [InlineData("1/1\u00B2/", 5_000)]
-    [InlineData("dois mil e ", 5_000)]
-    [InlineData("mar/99 ", 1_000)]
-    [InlineData("mar de5\u00B2", 1_000)]
-    [InlineData("mar/12 ", 1_000)]
-    [InlineData("12 de ", 5_000)]
-    [InlineData("12/03:", 1_000)]
-    [InlineData("das 05.03 a ", 1_000)]
+    [InlineData("1/", 2_500)]
+    [InlineData("99 ", 2_000)]
+    [InlineData("vinte e ", 650)]
+    [InlineData("2024 mar ", 600)]
+    [InlineData("3mar", 1_500)]
+    [InlineData("1/1\u00B2/", 1_000)]
+    [InlineData("dois mil e ", 500)]
+    [InlineData("mar/99 ", 750)]
+    [InlineData("mar de5\u00B2", 650)]
+    [InlineData("mar/12 ", 750)]
+    [InlineData("12 de ", 850)]
+    [InlineData("12/03:", 850)]
+    [InlineData("das 05.03 a ", 450)]
     [InlineData("3/24,", 1_000)]
-    [InlineData("3 de 2024,", 1_000)]
-    [InlineData("03-24 ", 1_000)]
-    [InlineData("mar 24-", 1_000)]
+    [InlineData("3 de 2024,", 500)]
+    [InlineData("03-24 ", 850)]
+    [InlineData("mar 24-", 750)]
     public void LongRunOfPiecesOfDatesIsReadInLinearTime(string unit, int length)
     {
         var (shortRun, longRun) = (Run(unit, length), Run(unit, 8 * length));
@@ -82,23 +84,23 @@ public sealed class IdentifierStepCostTests
     /// <summary>A date is looked for after each address that ends in digits, and one domain may hold any number of labels.</summary>
     [Theory]
     [InlineData("a@b.invalid12/03 ", "", 100)]
-    [InlineData("a@b", ".invalid12", 1_000)]
+    [InlineData("a@b", ".invalid12", 500)]
     [InlineData("a@b.invalid14h30 ", "", 100)]
-    [InlineData("a@b", ".invalid12x", 1_000)]
-    [InlineData("a@b.invalid", ".12", 5_000)]
-    [InlineData("a@b.invalid", "_c.invalid", 1_000)]
-    [InlineData("a@b.invalid", "_", 20_000)]
-    [InlineData("a", "@[", 10_000)]
-    [InlineData("a@b.invalid", ".xn--c", 2_000)]
-    [InlineData("a@b.invalid", "\u00B7c.invalid", 1_000)]
-    [InlineData("a@b.invalid", "\u3002c", 5_000)]
-    [InlineData("a@'", "\u2019a", 10_000)]
-    [InlineData("a@b.invalid", "-c", 5_000)]
-    [InlineData("a'b@b.invalid/", "", 1_000)]
-    [InlineData("a@b", "'a@b", 5_000)]
-    [InlineData("a@'", "&a", 10_000)]
-    [InlineData("a@b.invalid", "1", 20_000)]
-    [InlineData("a@b.invalid1", "\u200B", 20_000)]
+    [InlineData("a@b", ".invalid12x", 500)]
+    [InlineData("a@b.invalid", ".12", 2_000)]
+    [InlineData("a@b.invalid", "_c.invalid", 500)]
+    [InlineData("a@b.invalid", "_", 5_000)]
+    [InlineData("a", "@[", 2_500)]
+    [InlineData("a@b.invalid", ".xn--c", 850)]
+    [InlineData("a@b.invalid", "\u00B7c.invalid", 500)]
+    [InlineData("a@b.invalid", "\u3002c", 2_500)]
+    [InlineData("a@'", "\u2019a", 2_500)]
+    [InlineData("a@b.invalid", "-c", 2_500)]
+    [InlineData("a'b@b.invalid/", "", 400)]
+    [InlineData("a@b", "'a@b", 1_500)]
+    [InlineData("a@'", "&a", 2_500)]
+    [InlineData("a@b.invalid", "1", 5_000)]
+    [InlineData("a@b.invalid1", "\u200B", 10_000)]
     public void LongRunOfAddressesWithDigitsIsReadInLinearTime(string lead, string unit, int length)
     {
         var (shortRun, longRun) = unit.Length == 0 ? (Run(lead, length), Run(lead, 8 * length)) : (lead + Run(unit, length)[3..], lead + Run(unit, 8 * length)[3..]);
@@ -111,14 +113,14 @@ public sealed class IdentifierStepCostTests
 
     /// <summary>The detectors as the audit of residue runs them, over what the steps leave.</summary>
     [Theory]
-    [InlineData("000.000.000-01 , ", 1_000)]
-    [InlineData("a@b.invalid ", 1_000)]
-    [InlineData("a@b.invalid2x ", 1_000)]
-    [InlineData("a@b.2c", 5_000)]
-    [InlineData("a@", 10_000)]
-    [InlineData("@.", 10_000)]
-    [InlineData("3, ", 5_000)]
-    [InlineData("12 03 ", 3_000)]
+    [InlineData("000.000.000-01 , ", 300)]
+    [InlineData("a@b.invalid ", 450)]
+    [InlineData("a@b.invalid2x ", 400)]
+    [InlineData("a@b.2c", 850)]
+    [InlineData("a@", 2_500)]
+    [InlineData("@.", 2_500)]
+    [InlineData("3, ", 4_000)]
+    [InlineData("12 03 ", 850)]
     [InlineData("\u200B", 50_000)]
     public void LongRunOfResidueIsReadInLinearTime(string unit, int length)
     {

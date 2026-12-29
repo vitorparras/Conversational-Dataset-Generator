@@ -153,7 +153,7 @@ public sealed class RestoreLoaderTests
 
         Assert.Equal((RestoreOutcome.CopyRefused, RestoreOutcome.CopyRefused), (other.Outcome, lacking.Outcome));
         Assert.Contains($"versão {version + 1}", other.Detail, StringComparison.Ordinal);
-        Assert.Contains("50 das 51 tabelas", lacking.Detail, StringComparison.Ordinal);
+        Assert.Contains("51 das 52 tabelas", lacking.Detail, StringComparison.Ordinal);
         Assert.Equal(["none"], await destination.OwnerColumnAsync(Window));
     }
 
@@ -170,6 +170,21 @@ public sealed class RestoreLoaderTests
 
         Assert.Equal(RestoreOutcome.NotEmpty, result.Outcome);
         Assert.Equal(["1"], await destination.OwnerColumnAsync(Restored));
+    }
+
+    [DatabaseFact]
+    public async Task ConferringThatFailsClosesTheWindowAsRefused()
+    {
+        await using var source = await PopulatedAsync();
+        using var copy = await CopyFolder.OfAsync(source);
+        var (sequence, digest) = await CopyFolder.TipOfAsync(source);
+        await using var destination = await FidelityWorld.CreateAsync(seeded: false);
+        await destination.RunAsSuperuserAsync("CREATE OR REPLACE FUNCTION public.restore_export_unconferred() RETURNS text LANGUAGE plpgsql AS 'BEGIN RAISE EXCEPTION ''zqx''; END'");
+
+        var result = await LoadAsync(destination, copy, new RestoreTip(sequence, digest));
+
+        Assert.Equal((RestoreOutcome.CopyRefused, "a exportação não pôde ser conferida com os eventos da cadeia (PostgresException)"), (result.Outcome, result.Detail));
+        await AssertNothingRestoredAsync(destination);
     }
 
     [DatabaseFact]

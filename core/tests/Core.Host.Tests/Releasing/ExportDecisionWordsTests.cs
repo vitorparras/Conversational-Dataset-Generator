@@ -52,6 +52,45 @@ public sealed partial class ExportDecisionWordsTests
         }
     }
 
+    [Theory]
+    [InlineData("aprovado-impedido", "algo impede a saída agora. Resolva o que está abaixo: se o conjunto continuar o mesmo, a aprovação volta a valer até 27/12/2026; se mudar, faça outro pedido.", false)]
+    [InlineData("aprovado-sem-saida", "algo impede a saída, e não se resolve neste pedido: a aprovação não volta a valer. Veja abaixo o motivo e faça outro pedido.", true)]
+    [InlineData("aprovado-nao-medido", "o conjunto não pôde ser selecionado de novo como foi pedido; fale com a Administração técnica. Enquanto isso, a aprovação não vale. Se não houver como voltar, faça outro pedido.", false)]
+    [InlineData("aprovado-mudou", "o conjunto mudou depois da aprovação. Faça outro pedido.", true)]
+    public async Task ApprovalThatIsStoppedSaysWhetherToMendItOrToAskAgain(string slug, string told, bool offersAnother)
+    {
+        var page = await ScreenPattern.DocumentAsync(typeof(ReleaseDecisionScreen), Decisions[slug]);
+
+        var notice = Assert.Single(page.QuerySelectorAll(".notice"));
+        Assert.Equal("alert", notice.GetAttribute("role"));
+        Assert.EndsWith(told, notice.TextContent.Trim(), StringComparison.Ordinal);
+        Assert.Equal(offersAnother, page.GetElementById("pedir") is not null);
+    }
+
+    // What the server mends keeps the request, so the table cannot send whoever reads to ask again beside a notice that says to wait.
+    [Theory]
+    [InlineData(ShiftStanding.Unread)]
+    [InlineData(ShiftStanding.NotDrawn)]
+    public async Task ApprovalStoppedByTheServerIsNotToldToAskAgain(ShiftStanding shift)
+    {
+        var page = await ScreenPattern.DocumentAsync(typeof(ReleaseDecisionScreen), Deciding(new ReleaseDecision(Approved, View(Standing with { Shift = shift })), isOwn: true));
+
+        Assert.Contains("a aprovação volta a valer até 27/12/2026", page.QuerySelector(".notice")!.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("peça de novo", page.Body!.TextContent, StringComparison.OrdinalIgnoreCase);
+        Assert.Null(page.GetElementById("pedir"));
+    }
+
+    [Fact]
+    public async Task ApprovalThatHoldsAndARequestStillToDecideAreNotToldToMendAnything()
+    {
+        foreach (var slug in new[] { "aprovado", "decidir-impedida" })
+        {
+            var page = await ScreenPattern.DocumentAsync(typeof(ReleaseDecisionScreen), Decisions[slug]);
+
+            Assert.DoesNotContain("algo impede a saída", page.Body!.TextContent, StringComparison.Ordinal);
+        }
+    }
+
     [Fact]
     public void SetNotMeasuredIsNeitherAnotherNorTheOneAskedFor()
     {

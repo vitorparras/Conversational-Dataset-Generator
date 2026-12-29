@@ -78,10 +78,15 @@ internal sealed class ReleaseCheckService : BackgroundService
         }
         catch (Exception failure) when (ServingFailure.CanReport(failure) && !cancellationToken.IsCancellationRequested)
         {
-            Logger.ReleaseCheckDomainsUnread(failure.GetType().Name);
+            Logger.ReleaseCheckDomainsUnread(TypeOf(failure));
             return false;
         }
     }
+
+    /// <summary>The type of the failure, with the code of the database when it, or what caused it, gives one, and never its message.</summary>
+    internal static string TypeOf(Exception failure) => StateOf(failure) is { } state ? $"{failure.GetType().Name} {state}" : failure.GetType().Name;
+
+    private static string? StateOf(Exception? failure) => failure is null or NpgsqlException { SqlState: not null } ? (failure as NpgsqlException)?.SqlState : StateOf(failure.InnerException);
 
     // A domain that fails does not keep the requests of the others waiting, nor its checks its productions. Each try may record every reading in the chain again, so what does not pass is tried less and less.
     private static async Task<bool> TryStepAsync(ReleaseWaits waits, int domainId, Func<Task<bool?>> step, Action<int, string> interrupted, CancellationToken cancellationToken)
@@ -102,7 +107,7 @@ internal sealed class ReleaseCheckService : BackgroundService
         }
         catch (Exception failure) when (ServingFailure.CanReport(failure) && !cancellationToken.IsCancellationRequested)
         {
-            interrupted(domainId, failure is NpgsqlException { SqlState: { } state } ? $"{failure.GetType().Name} {state}" : failure.GetType().Name);
+            interrupted(domainId, TypeOf(failure));
         }
 
         waits.Lengthen(domainId);
@@ -139,7 +144,7 @@ internal sealed class ReleaseCheckService : BackgroundService
         }
         catch (Exception failure) when (ServingFailure.CanReport(failure) && !MayPass(failure))
         {
-            Logger.ReleaseCheckFailed(request.Id, domainId, failure.GetType().Name);
+            Logger.ReleaseCheckFailed(request.Id, domainId, TypeOf(failure));
             return new ExportCheck(ExportCheckOutcome.Unread);
         }
     }

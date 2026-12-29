@@ -129,6 +129,31 @@ public sealed class ReleaseCheckServiceTests
         Assert.Equal("Error: Conferência da exportação: os domínios não foram lidos, falha NpgsqlException; nova tentativa no ciclo seguinte", Assert.Single(lines));
     }
 
+    [DatabaseFact]
+    public async Task RequestThatCannotBeCheckedIsToldByTheCodeOfTheDatabaseAndNotItsMessage()
+    {
+        await using var world = await ReleaseWorld.StartAsync();
+        await AskAsync(world);
+        var source = world.Inner.Submissions.DataSource;
+
+        var lines = await RunUntilIdleAsync(source, KeylessOver(source, _ => throw new FormatException("zqx", new PostgresException("zqx", "ERROR", "ERROR", "42P01"))));
+
+        Assert.Equal("1:unread", await world.Inner.ScalarAsync(Results));
+        Assert.EndsWith("não pôde ser conferido, falha FormatException 42P01", Assert.Single(lines, line => line.StartsWith("Error:", StringComparison.Ordinal)), StringComparison.Ordinal);
+        Assert.All(lines, line => Assert.DoesNotContain("zqx", line, StringComparison.Ordinal));
+    }
+
+    [DatabaseFact]
+    public async Task DomainsThatTheDatabaseRefusesToReadAreToldByItsCodeAndNotItsMessage()
+    {
+        await using var world = await ReleaseWorld.StartAsync();
+        await world.Inner.Submissions.Database.ExecuteAsSuperuserAsync("ALTER TABLE public.domain RENAME TO zqx_domain");
+
+        var lines = await RunUntilIdleAsync(world.Inner.Submissions.DataSource, world.Selections);
+
+        Assert.Equal("Error: Conferência da exportação: os domínios não foram lidos, falha PostgresException 42P01; nova tentativa no ciclo seguinte", Assert.Single(lines));
+    }
+
     [Fact]
     public async Task WithNoDatabaseTheWorkerDoesNothingAndEnds()
     {
@@ -170,10 +195,10 @@ public sealed class ReleaseCheckServiceTests
         }
     }
 
-    private static ReleaseSelections KeylessOver(NpgsqlDataSource source) => new(
+    private static ReleaseSelections KeylessOver(NpgsqlDataSource source, Func<string, ExportFloors>? floors = null) => new(
         source,
         new DomainShifts(source, new FailingKeySource(MasterKeyFailureKind.Absent)),
-        new ReleaseTerms(TestConditions.Known.Names, _ => new ExportFloors(2, 1, 5), "zqx-base", "0.0.0"),
+        new ReleaseTerms(TestConditions.Known.Names, floors ?? (_ => new ExportFloors(2, 1, 5)), "zqx-base", "0.0.0"),
         CompositionRoot.StepsOf());
 
     /// <summary>Runs the worker until it waits, which is when no domain had a request for it, and stops it: what it logged.</summary>

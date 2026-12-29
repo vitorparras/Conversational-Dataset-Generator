@@ -22,6 +22,9 @@ A comparação entre domínios é trabalho futuro ([0081](../decisoes/0081-um-do
 
 - A X2 mostra o que se aprova sem o conteúdo item a item. O próprio pedido não entra em "Para você
   decidir": a página dele só diz que outra pessoa aprova.
+- A lista não confere de novo o conjunto do pedido aprovado: diz quando a aprovação vence e que o
+  pedido mostra se ela ainda vale. Do pedido cujo conjunto mudou, diz se há relato aberto, texto
+  retido ou parecer desatualizado e onde resolver, sem dizer quantos.
 - A X2 compara só totais, no pedido e agora: por motivo ou por categoria, duas leituras diriam o que
   alguém respondeu de um item.
 - A X3 mostra o motivo do bloqueio; o bloqueio é regra da custódia (privacidade

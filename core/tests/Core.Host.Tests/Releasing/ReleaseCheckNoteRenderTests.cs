@@ -1,5 +1,6 @@
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
+using Core.Export;
 using Core.Host.Endpoints;
 using Core.Host.Releasing;
 using Core.Host.Screens;
@@ -14,7 +15,7 @@ public sealed class ReleaseCheckNoteRenderTests
     [Theory]
     [InlineData(null, "Conferindo", "Atualize a página para ver o resultado.")]
     [InlineData(ExportCheckOutcome.Clear, "Nada que a produção barre", null)]
-    [InlineData(ExportCheckOutcome.Changed, "O conjunto mudou", "Já não é o que foi pedido, ou algo passou a impedir. O pedido novo mostra o que resolver antes.")]
+    [InlineData(ExportCheckOutcome.Changed, "O pedido não vale mais", "Já não é o que foi pedido, ou algo passou a impedir. Peça de novo: o pedido novo mostra o que resolver antes.")]
     [InlineData(ExportCheckOutcome.Unread, "Não pôde ser conferido", "Peça de novo. Se repetir, fale com a Administração técnica.")]
     public async Task EachResultHasItsWordsAndWhatToDo(ExportCheckOutcome? outcome, string state, string? next)
     {
@@ -23,6 +24,102 @@ public sealed class ReleaseCheckNoteRenderTests
         Assert.Equal(state, ScreenPattern.Read(note.QuerySelector(".mark")!));
         Assert.Equal(next is null ? [] : [next], note.QuerySelectorAll("p").Select(TextOf));
         Assert.Empty(note.QuerySelectorAll("li, a"));
+    }
+
+    public static TheoryData<string, string, string> WhatAskingAgainDoesNotMend() => new()
+    {
+        { "relato", "Há relato de dado pessoal aberto. Decida em Relatos de dado pessoal.", ScreenPaths.Reports },
+        { "retido", "Há texto retido, à espera de nova sanitização. Reexecute em Sanitização.", ScreenPaths.Rerun },
+        { "parecer", "O parecer ficou desatualizado. A Avaliação emite outro em Parecer.", ScreenPaths.Opinion }
+    };
+
+    [Theory]
+    [MemberData(nameof(WhatAskingAgainDoesNotMend))]
+    public async Task WhatAskingAgainDoesNotMendIsToldApartWithWhereItIsMended(string reason, string told, string where)
+    {
+        var note = await ChangedAsync(ReleaseCase.View(StoppedBy(reason)));
+
+        Assert.Equal("Algo impede a saída", ScreenPattern.Read(note.QuerySelector(".mark")!));
+        Assert.Equal([told, "Este pedido não volta a valer: depois de resolver, peça de novo."], note.QuerySelectorAll("p").Select(TextOf));
+        Assert.Equal([where], note.QuerySelectorAll("a").Select(link => link.GetAttribute("href")));
+    }
+
+    [Fact]
+    public async Task EveryReasonIsToldAndNoneTellsHowMany()
+    {
+        var note = await ChangedAsync(ReleaseCase.View(ReleaseCase.Unmended));
+
+        Assert.Equal(
+            [ScreenPaths.Reports, ScreenPaths.Rerun, ScreenPaths.Opinion],
+            note.QuerySelectorAll("a").Select(link => link.GetAttribute("href")));
+        Assert.DoesNotContain(note.TextContent, char.IsDigit);
+    }
+
+    // Another set may be stopped too: both are told, or whoever asks again finds the reason only then.
+    [Fact]
+    public async Task SetThatIsAnotherIsSaidToBeSoWithWhatStopsItBesides()
+    {
+        var note = await ChangedAsync(ReleaseCase.View(ReleaseCase.Emptied));
+
+        Assert.Equal("O conjunto mudou", ScreenPattern.Read(note.QuerySelector(".mark")!));
+        Assert.Equal([ScreenPaths.Opinion], note.QuerySelectorAll("a").Select(link => link.GetAttribute("href")));
+    }
+
+    // An item still to be decided leaves nothing to compare the set by.
+    [Fact]
+    public async Task SetThatCannotBeComparedIsNotSaidToBeAnother()
+    {
+        var note = await ChangedAsync(ReleaseCase.View(ReleaseCase.Waiting));
+
+        Assert.Equal("Algo impede a saída", ScreenPattern.Read(note.QuerySelector(".mark")!));
+    }
+
+    [Fact]
+    public async Task SetThatIsTheOneAskedForAgainIsNotSaidToBeAnother()
+    {
+        var note = await ChangedAsync(ReleaseCase.View(ReleaseCase.Standing));
+
+        Assert.Equal("Algo impediu a saída", ScreenPattern.Read(note.QuerySelector(".mark")!));
+        Assert.Equal(["O conjunto é o que foi pedido, mas este pedido não volta a valer. Peça de novo."], note.QuerySelectorAll("p").Select(TextOf));
+    }
+
+    // Nobody can give the opinion that is missing: telling to wait for it would lead nowhere.
+    [Fact]
+    public async Task OutdatedOpinionOfACampaignThatIsNoLongerTheLastIsNotSentToTheEvaluation()
+    {
+        var note = await ChangedAsync(ReleaseCase.Superseded(StoppedBy("parecer")));
+
+        Assert.Equal([$"O parecer ficou desatualizado. {ReleaseObstacles.Superseded}"], note.QuerySelectorAll("p").Select(TextOf));
+        Assert.Empty(note.QuerySelectorAll("a"));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task WhoDecidesOnARequestThatChangedIsToldToRefuseItWhateverTheReason(bool isMeasured)
+    {
+        var request = ReleaseCase.Asked with { Check = ExportCheckOutcome.Changed };
+        var now = isMeasured ? ReleaseCase.View(StoppedBy("relato")) : null;
+        var list = await ScreenPattern.DocumentAsync(typeof(ReleaseListScreen), ReleaseCase.Listing(new ExportPage([], 0), new ExportPage([request], 1), now: now));
+        var page = await ScreenPattern.DocumentAsync(typeof(ReleaseDecisionScreen), ReleaseCase.Deciding(new ReleaseDecision(request, now), ReleaseCase.Opened));
+
+        Assert.All([list, page], document =>
+        {
+            Assert.Contains("Cabe recusar; quem pediu faz outro pedido.", document.Body!.TextContent, StringComparison.Ordinal);
+            Assert.Equal(isMeasured, document.Body.TextContent.Contains("Há relato de dado pessoal aberto.", StringComparison.Ordinal));
+            Assert.DoesNotContain("peça de novo", document.Body.TextContent, StringComparison.OrdinalIgnoreCase);
+        });
+    }
+
+    // The list does not select the set of an approved request again, so it says the deadline and not that the approval holds.
+    [Fact]
+    public async Task ApprovedRequestIsNotSaidToHoldByTheList()
+    {
+        var page = await ScreenPattern.DocumentAsync(typeof(ReleaseListScreen), ReleaseCase.Listing(new ExportPage([ReleaseCase.Approved], 1)));
+
+        var standing = Assert.Single(page.QuerySelectorAll("td[data-header='Situação']"));
+        Assert.Equal("Aprovado", ScreenPattern.Read(standing.QuerySelector(".mark")!));
+        Assert.Equal(["Vence em 27/12/2026, ou antes se o conjunto mudar. Abra o pedido para ver se ainda vale."], standing.QuerySelectorAll("p").Select(TextOf));
     }
 
     // Who decides cannot ask again: the request is of another person.
@@ -86,10 +183,20 @@ public sealed class ReleaseCheckNoteRenderTests
 
     private static ListedFinding[] Numbered(int found) => [.. Enumerable.Range(1, found).Select(item => new ListedFinding(item, ResidueKind.Document, false))];
 
-    private static async Task<IElement> NoteAsync(ExportCheckOutcome? outcome, params ListedFinding[] findings)
+    private static ExportStanding StoppedBy(string reason) => reason switch
     {
-        var request = ReleaseCase.Asked with { Check = outcome, Findings = findings };
-        IHtmlDocument page = await ScreenPattern.DocumentAsync(typeof(ReleaseListScreen), ReleaseCase.Listing(new ExportPage([request], 1)));
+        "relato" => ReleaseCase.Standing with { OpenReports = 2 },
+        "retido" => ReleaseCase.Standing with { HeldTexts = 3 },
+        _ => ReleaseCase.Standing with { Opinion = OpinionStanding.Outdated }
+    };
+
+    private static Task<IElement> NoteAsync(ExportCheckOutcome? outcome, params ListedFinding[] findings) => NoteAsync(ReleaseCase.Asked with { Check = outcome, Findings = findings }, now: null);
+
+    private static Task<IElement> ChangedAsync(ReleaseView now) => NoteAsync(ReleaseCase.Asked with { Check = ExportCheckOutcome.Changed }, now);
+
+    private static async Task<IElement> NoteAsync(AskedExport request, ReleaseView? now)
+    {
+        IHtmlDocument page = await ScreenPattern.DocumentAsync(typeof(ReleaseListScreen), ReleaseCase.Listing(new ExportPage([request], 1), now: now));
         return Assert.Single(page.QuerySelectorAll("td[data-header='Conferência']"));
     }
 

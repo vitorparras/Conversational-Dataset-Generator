@@ -1,7 +1,8 @@
 # 0106 — O número de itens esvaziados sai do parecer e, na #1629, do andamento
 
 > Decisão vigente. 2026-12-27. Substitui a 0098 só na frequência e no que ainda sobra com o item
-> esvaziado, e a 0092 só no número de esvaziados do parecer.
+> esvaziado, e a 0092 só no número de esvaziados do parecer. Completada pela
+> [0117](0117-residuo-do-item-esvaziado.md) em limites, tamanho do grupo e primeiro total.
 
 ## Contexto
 

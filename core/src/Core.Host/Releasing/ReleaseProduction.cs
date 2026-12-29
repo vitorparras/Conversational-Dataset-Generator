@@ -136,19 +136,21 @@ internal sealed class ReleaseProduction
             return await StopAsync(domainId, run, new ReleaseProgressNote(ExportRunCheck.Residue), cancellationToken).ConfigureAwait(false);
         }
 
-        if (gathered.Content is not { } content)
+        if (gathered is not { Content: { } content, Cut: { } cut })
         {
             return await RefuseAsync(domainId, run, await selections.OfAsync(domainId, asked, cancellationToken).ConfigureAwait(false), cancellationToken).ConfigureAwait(false);
         }
 
-        var files = DatasetWriter.Of(content);
-        var digest = DatasetArchive.DigestOf(DatasetArchive.SumsOf(files));
-        var report = ReleaseAudit.Of(files, gathered.Names, await runs.ReleasedAsync(domainId, run.Request, digest, cancellationToken).ConfigureAwait(false));
+        // A release is of the manifest too, which the digest of the set does not cover.
+        var files = ReleaseAudit.WrittenOf(content, cut);
+        var audited = DatasetArchive.DigestOf(DatasetArchive.SumsOf(files));
+        var released = await runs.ReleasedAsync(domainId, run.Request, audited, cancellationToken).ConfigureAwait(false);
+        var report = ReleaseAudit.Of(files, gathered.Names, released, ReleaseAudit.ModelsOf(content));
         ResidueKind[] warnings = [.. report.Findings.Select(finding => finding.Kind).Where(kind => !BlockingResidue.Kinds.Contains(kind)).Distinct().Order()];
         if (report.Blocks)
         {
             progress.Tell(run, new ReleaseProgressNote(ExportRunCheck.Residue) { Warnings = warnings, Unchecked = report.Unchecked.Count, Unanswered = content.Items.Count });
-            return await runs.BlockByResidueAsync(domainId, run.Id, digest, ReleaseAudit.StoppingOf(files, report), selections.Versions, cancellationToken).ConfigureAwait(false);
+            return await runs.BlockByResidueAsync(domainId, run.Id, audited, ReleaseAudit.StoppingOf(files, report), selections.Versions, cancellationToken).ConfigureAwait(false);
         }
 
         progress.Tell(run, new ReleaseProgressNote(ExportRunCheck.Cases) { Warnings = warnings, Unanswered = content.Items.Count });
@@ -160,6 +162,7 @@ internal sealed class ReleaseProduction
             return await RefuseAsync(domainId, run, later, cancellationToken).ConfigureAwait(false);
         }
 
+        var digest = DatasetArchive.DigestOf(DatasetArchive.SumsOf(files.Where(file => file.Name != DatasetManifest.Name)));
         var digests = new ExportRunDigests(facts => selections.DigestOf(facts, request), digest);
         var made = await runs.ProduceAsync(domainId, run.Id, digests, selections.Versions, cancellationToken).ConfigureAwait(false);
         if (made.StoppedAt is { } stop)

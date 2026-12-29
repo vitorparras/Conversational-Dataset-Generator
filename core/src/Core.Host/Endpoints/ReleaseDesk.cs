@@ -113,7 +113,7 @@ internal sealed class ReleaseDesk
             return new ReleaseStretch(null, IsNotRecorded: true);
         }
 
-        if (gathered.Content is not { } content)
+        if (gathered is not { Content: { } content, Cut: { } cut })
         {
             return new ReleaseStretch(null);
         }
@@ -139,7 +139,7 @@ internal sealed class ReleaseDesk
         }
 
         // The audit reads every field of the line of an item, and a report only says a place of its text.
-        var stretch = ReleaseAudit.StretchOf(DatasetWriter.Of(content), gathered.Names, finding.Place);
+        var stretch = ReleaseAudit.StretchOf(ReleaseAudit.WrittenOf(content, cut), gathered.Names, finding.Place);
         return new ReleaseStretch(stretch) { IsInText = stretch is not null && itsText is not null && ReleaseAudit.CutOf(itsText, finding.Place) == stretch };
     }
 

@@ -6,7 +6,7 @@
 @if (Stretch.Text is { } text)
 {
     <FactList>
-        <Fact Term="Onde">@(ReleaseFindings.ItemOf(Finding) is { } item ? $"Item {item}" : "Fora dos itens")</Fact>
+        <Fact Term="Onde">@ReleaseFindings.PlaceOf(Finding)</Fact>
         <Fact Term="Trecho">@text</Fact>
         <Fact Term="Achado">@ReleaseFindings.WordsOf(Finding.Place.Kind)</Fact>
     </FactList>

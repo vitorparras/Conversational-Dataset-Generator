@@ -1,4 +1,5 @@
 using Core.Export;
+using Core.Export.Writing;
 using Core.Host.Releasing;
 using Core.Ingestion.Contracts.Residue;
 using Core.Persistence.Content.Exporting;
@@ -13,6 +14,16 @@ public sealed class ReleaseCheckTests
     private const string Name = "Zqxana Qzvíla";
 
     private static readonly IReadOnlyCollection<string> None = [];
+
+    private static readonly DatasetCut Cut = new()
+    {
+        CoreVersion = "9.9.9",
+        SanitizationVersion = "7",
+        Request = new ExportRequest("zqx_media", LeavesOut: true),
+        Conditions = ["zqx_restrita", "zqx_media"],
+        Floors = new ExportFloors(1, 1, 4),
+        SealWords = string.Empty,
+    };
 
     [Fact]
     public void SetWithNothingToStopItIsClear()
@@ -35,6 +46,28 @@ public sealed class ReleaseCheckTests
         Assert.Equal([new ExportFinding("ZQX1", kind)], check.Findings);
     }
 
+    /// <summary>What only the manifest says stops the set as what the files say does, and is of no item.</summary>
+    [Fact]
+    public void WhatOnlyTheManifestSaysStopsTheSet()
+    {
+        var asked = Cut with { Conditions = ["zqx_media", "zqx@exemplo.invalid"] };
+
+        var check = ReleaseCheck.Of(new ReleaseGathering { Content = ReleaseContentTests.InParts("TEXTO_1"), Cut = asked, Names = Names(None) });
+
+        Assert.Equal(ExportCheckOutcome.Blocked, check!.Outcome);
+        Assert.Equal([new ExportFinding(null, ResidueKind.Contact)], check.Findings);
+    }
+
+    [Theory]
+    [InlineData("pt_core_news_md@3.8.0", "pt_core_news_md@3.7.0", ExportCheckOutcome.Clear)]
+    [InlineData("pt_core_news_md@3.8.0", "zqx@192.0.2.1", ExportCheckOutcome.Blocked)]
+    public void ModelsTheItemsWereReadByStopNothingWhenTheyAreOfThreeNumbers(string first, string second, ExportCheckOutcome expected)
+    {
+        var check = ReleaseCheck.Of(new ReleaseGathering { Content = ReadBy(first, second), Cut = Cut, Names = Names(None) });
+
+        Assert.Equal(expected, check!.Outcome);
+    }
+
     [Theory]
     [InlineData("TEXTO_1")]
     [InlineData("TEXTO 000.000.000-01")]
@@ -42,7 +75,7 @@ public sealed class ReleaseCheckTests
     {
         var names = new Dictionary<string, IReadOnlyCollection<string>> { ["ZQX2"] = None };
 
-        var check = ReleaseCheck.Of(new ReleaseGathering { Content = ReleaseContentTests.InParts(text), Names = names });
+        var check = ReleaseCheck.Of(new ReleaseGathering { Content = ReleaseContentTests.InParts(text), Cut = Cut, Names = names });
 
         Assert.Equal(ExportCheckOutcome.Unread, check!.Outcome);
         Assert.Empty(check.Findings);
@@ -107,9 +140,18 @@ public sealed class ReleaseCheckTests
         Assert.Equal(ExportCheckOutcome.Unread, ReleaseCheck.Of(new ReleaseGathering())!.Outcome);
     }
 
+    private static Dictionary<string, IReadOnlyCollection<string>> Names(IReadOnlyCollection<string> first) => new() { ["ZQX1"] = first, ["ZQX2"] = None };
+
+    private static DatasetContent ReadBy(string first, string second)
+    {
+        var content = ReleaseContentTests.InParts("TEXTO_1");
+        return content with { Items = [content.Items[0] with { ModelVersion = first }, content.Items[1] with { ModelVersion = second }] };
+    }
+
     private static ExportCheck? Checked(string text, params string[] names) => ReleaseCheck.Of(new ReleaseGathering
     {
         Content = ReleaseContentTests.InParts(text),
-        Names = new Dictionary<string, IReadOnlyCollection<string>> { ["ZQX1"] = names, ["ZQX2"] = None }
+        Cut = Cut,
+        Names = Names(names)
     });
 }

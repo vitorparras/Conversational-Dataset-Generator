@@ -136,6 +136,9 @@ internal static class ReleaseCase
 
     internal static KeptFinding OutsideThem => new(8, null, new FoundStretch("campanha.json", 1, 2, 0, 14, ResidueKind.MapName), false);
 
+    /// <summary>A finding in the file that describes the others.</summary>
+    internal static KeptFinding InManifest => new(12, null, new FoundStretch("manifesto.json", 1, 40, 0, 13, ResidueKind.Contact), false);
+
     /// <summary>A finding in a reading of an item, whose release goes beyond that place.</summary>
     internal static KeptFinding InReading => InItem with { Id = 10, Place = InItem.Place with { File = "anotacoes.jsonl" } };
 

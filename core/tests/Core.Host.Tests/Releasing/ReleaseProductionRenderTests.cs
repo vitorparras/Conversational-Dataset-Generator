@@ -176,6 +176,20 @@ public sealed class ReleaseProductionRenderTests
         Assert.DoesNotContain(page.QuerySelectorAll("a"), link => link.GetAttribute("href")!.Contains("liberar", StringComparison.Ordinal));
     }
 
+    [Theory]
+    [InlineData(false, "")]
+    [InlineData(true, "Não é dado pessoal")]
+    public async Task FindingInTheManifestIsListedThereAndNotWithTheOthersOutsideTheItems(bool mayRelease, string way)
+    {
+        var page = await StoppedByAsync(new KeptFindings([InManifest, OutsideThem with { Place = OutsideThem.Place with { Kind = ResidueKind.Contact } }], mayRelease));
+
+        var lines = page.QuerySelectorAll("li").Select(line => string.Join(' ', line.TextContent.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries))).ToList();
+        Assert.Equal(2, lines.Count);
+        Assert.StartsWith("No arquivo de descrição (manifesto.json), forma de contato", lines[0], StringComparison.Ordinal);
+        Assert.StartsWith("Fora dos itens, forma de contato", lines[1], StringComparison.Ordinal);
+        Assert.All(lines, line => Assert.EndsWith(way, line, StringComparison.Ordinal));
+    }
+
     [Fact]
     public async Task FindingInAReadingOfAnItemIsListedOutsideTheItemsOnce()
     {

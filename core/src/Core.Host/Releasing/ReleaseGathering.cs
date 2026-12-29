@@ -11,6 +11,9 @@ internal sealed record ReleaseGathering
     /// <summary>What the files are written from; none when anything stopped it.</summary>
     internal DatasetContent? Content { get; init; }
 
+    /// <summary>What the manifest says was asked, without the words of the seal, which are of a delivery; there whenever the content is.</summary>
+    internal DatasetCut? Cut { get; init; }
+
     /// <summary>What the reversal maps say was in the texts, by the code of each item in the files, for the audit alone; an item whose map does not open is not here.</summary>
     internal IReadOnlyDictionary<string, IReadOnlyCollection<string>> Names { get; init; } = new Dictionary<string, IReadOnlyCollection<string>>();
 

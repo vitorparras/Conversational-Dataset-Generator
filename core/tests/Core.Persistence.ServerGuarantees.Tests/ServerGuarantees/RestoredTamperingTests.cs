@@ -50,7 +50,7 @@ public sealed class RestoredTamperingTests
         Assert.Equal((ExportRunOutcome.NotRecorded, CustodyOutcome.ChainBroken), (waiting.Outcome, waiting.Refusal?.Outcome));
     }
 
-    // Recorded by the administration with a production waiting, and decided on in the second domain alone.
+    // Recorded with a production waiting by who has left the administration since, and decided on in the second domain alone.
     private static async Task TamperedAsync(FidelityWorld world)
     {
         await RestoredExportRequestTests.AskedAsync(world);
@@ -60,6 +60,7 @@ public sealed class RestoredTamperingTests
         Assert.Equal(TamperingOutcome.Recorded, await records.RecordAsync(administrator, "zqx-laudo/1", Token));
         var seen = Assert.IsType<PendingTampering>(await records.PendingAsync(2, Token)).Sequence;
         Assert.Equal(TamperingOutcome.Recorded, await records.DecideAsync(2, 1, seen, "zqx-decisao/1", Token));
+        await world.RunAsOwnerAsync($"UPDATE public.person SET function_name = 'Auditoria' WHERE id = {administrator}");
     }
 
     private static ExportRuns RunsOf(RestoredCopy restored) => new(restored.App, new CustodyVerifier(restored.App, TimeProvider.System), TimeProvider.System);

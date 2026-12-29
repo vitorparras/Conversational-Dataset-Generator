@@ -143,12 +143,14 @@ public sealed class ExportTamperingTests
         var refused = await RefusedAsync(world, Curator, "'domain', 1, 'tampering_decided'");
         var first = await RecordedAsync(world, administrator);
         var last = await RecordedAsync(world, administrator);
+        var aboutAnItem = await RefusedAsync(world, Curator, "'item_text', 1, 'tampering_decided'");
         var newer = await records.DecideAsync(1, Curator, first, Decision, Token);
         var decided = await records.DecideAsync(1, Curator, last, Decision, Token);
         var again = await records.DecideAsync(1, Curator, last, Decision, Token);
 
         Assert.Equal((TamperingOutcome.NothingPending, TamperingOutcome.Newer, TamperingOutcome.Recorded, TamperingOutcome.NothingPending), (none, newer, decided, again));
         Assert.Equal(("CE007", "tampering_pending"), (refused.SqlState, refused.ConstraintName));
+        Assert.Equal((PostgresErrorCodes.CheckViolation, "custody_event_tampering_shape"), (aboutAnItem.SqlState, aboutAnItem.ConstraintName));
         _ = await RecordedAsync(world, administrator);
         Assert.NotNull(await records.PendingAsync(1, Token));
     }

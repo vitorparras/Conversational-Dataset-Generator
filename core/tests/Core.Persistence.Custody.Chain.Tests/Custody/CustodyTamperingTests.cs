@@ -25,7 +25,7 @@ public sealed class CustodyTamperingTests : IClassFixture<CustodyDatabase>
     [DatabaseTheory]
     [InlineData("'custody_chain', 1, 'administrative_act', 'zqx-laudo/2'", "custody_event_tampering_shape")]
     [InlineData("'custody_chain', 0, 'content_read', 'zqx-laudo/2'", "custody_event_tampering_shape")]
-    [InlineData("'export_request', 5, 'administrative_act', 'zqx-laudo/2'", "custody_event_tampering_shape")]
+    [InlineData("'item_text', 5, 'administrative_act', 'zqx-laudo/2'", "custody_event_tampering_shape")]
     [InlineData("'domain', 1, 'administrative_act', 'zqx-laudo/2'", "custody_event_domain_shape")]
     [InlineData("'custody_chain', 0, 'administrative_act', NULL", "custody_event_emptying_shape")]
     public async Task ARecordWithAnotherShapeIsRefused(string values, string constraint)

@@ -40,7 +40,7 @@ public sealed class RestoredExportRequestTests
     }
 
     // Asked for by the first person and approved by another who curates, produced once under a seal sent out, stopped by two findings, one of them released, and sent again.
-    private static async Task AskedAsync(FidelityWorld world)
+    internal static async Task AskedAsync(FidelityWorld world)
     {
         await world.RunAsOwnerAsync("INSERT INTO public.person (name, function_name) VALUES ('zqx-curator-2', 'Curadoria do acervo')");
         await world.MakeCuratorAsync();

@@ -27,7 +27,7 @@ public sealed class IdentifierStepCostTests
     [Theory]
     [InlineData("\u200B", 50_000, false)]
     [InlineData("1-", 2_500, true)]
-    [InlineData("1;", 2_500, false)]
+    [InlineData("1;", 3_500, false)]
     [InlineData("1 ", 2_500, true)]
     [InlineData("①⓪⓪\n②⓪⓪\n③⓪⓪\n⓪⓪\n", 350, false)]
     public void LongRunOfInvisibleCharactersOrDigitsIsReadInLinearTime(string unit, int length, bool removed)

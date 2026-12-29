@@ -62,17 +62,21 @@ internal sealed class ReleaseSelections
     }
 
     /// <summary>Everything the files are written from, if what is recorded now is still what was asked for. Who asks has to be judged before.</summary>
-    internal Task<ReleaseGathering> GatherAsync(ReleaseAsk ask, CancellationToken cancellationToken) => shifts.WithAsync(
-        ask.Domain,
-        async (shift, days, content) => content is not null && days is { } moved
-            ? await ReleaseGathering.OfAsync(
-                CompositionRoot.ReleaseReaderOf(source, content),
-                ask,
-                facts => SelectionOf(facts, shift, ask.Request),
-                (gathered, selection) => ReleaseContent.Of(gathered, selection, moved, terms.LegalBasis),
-                cancellationToken).ConfigureAwait(false)
-            : await RefusedAsync(ask, shift, cancellationToken).ConfigureAwait(false),
-        cancellationToken);
+    internal async Task<ReleaseGathering> GatherAsync(ReleaseAsk ask, CancellationToken cancellationToken)
+    {
+        var made = await shifts.WithAsync(
+            ask.Domain,
+            async (shift, days, content) => content is not null && days is { } moved
+                ? await ReleaseGathering.OfAsync(
+                    CompositionRoot.ReleaseReaderOf(source, content),
+                    ask,
+                    facts => SelectionOf(facts, shift, ask.Request),
+                    (gathered, selection) => ReleaseContent.Of(gathered, selection, moved, terms.LegalBasis),
+                    cancellationToken).ConfigureAwait(false)
+                : await RefusedAsync(ask, shift, cancellationToken).ConfigureAwait(false),
+            cancellationToken).ConfigureAwait(false);
+        return made.Content is { } written ? made with { Cut = CutOf(written.Domain, ask.Request, string.Empty) } : made;
+    }
 
     /// <summary>The digest of what would leave by what is recorded, under a shift already read; none when something stops it.</summary>
     internal string? DigestOf(ExportFacts facts, ExportRequest request) => SelectionOf(facts, ShiftStanding.Kept, request) is { Refusals.Count: 0 } selection ? selection.Digest : null;

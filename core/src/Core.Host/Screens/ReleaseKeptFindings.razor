@@ -13,11 +13,11 @@ else
             <li>
                 @if (ReleaseFindings.ItemOf(finding) is { } item)
                 {
-                    <a href="@ScreenPaths.CollectionItemOf(item)">Item @item</a>@($", {ReleaseFindings.WordsOf(finding.Place.Kind)}")
+                    <a href="@ScreenPaths.CollectionItemOf(item)">@ReleaseFindings.PlaceOf(finding)</a>@($", {ReleaseFindings.WordsOf(finding.Place.Kind)}")
                 }
                 else
                 {
-                    @:Fora dos itens, @ReleaseFindings.WordsOf(finding.Place.Kind)
+                    @:@ReleaseFindings.PlaceOf(finding), @ReleaseFindings.WordsOf(finding.Place.Kind)
                 }
                 @if (Kept.MayRelease)
                 {
@@ -47,5 +47,5 @@ else
     // Who releases goes through every place; to the others, the same kind in the same item is one line.
     /// <inheritdoc/>
     protected override void OnParametersSet() =>
-        waiting = [.. Kept.Found.Where(finding => !finding.IsReleased).DistinctBy(finding => (Kept.MayRelease ? finding.Id : 0, ReleaseFindings.ItemOf(finding), finding.Place.Kind))];
+        waiting = [.. Kept.Found.Where(finding => !finding.IsReleased).DistinctBy(finding => (Kept.MayRelease ? finding.Id : 0, ReleaseFindings.PlaceOf(finding), finding.Place.Kind))];
 }

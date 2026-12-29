@@ -40,6 +40,16 @@ public sealed class ReleaseFindingRenderTests
     }
 
     [Fact]
+    public async Task FindingInTheManifestSaysItIsThere()
+    {
+        var page = await RenderAsync(InManifest, new ReleaseStretch(Written));
+
+        Assert.Contains("No arquivo de descrição (manifesto.json)", page.Body!.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("Fora dos itens", page.Body.TextContent, StringComparison.Ordinal);
+        Assert.Contains("Vale para este texto em todo lugar fora dos itens.", page.Body.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task StretchWithMarkupIsWrittenAsText()
     {
         const string Marked = "<b id=\"zqx\">000</b><script>zqx()</script>";

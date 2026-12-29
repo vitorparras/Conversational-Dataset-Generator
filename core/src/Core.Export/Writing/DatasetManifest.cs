@@ -5,6 +5,9 @@ namespace Core.Export.Writing;
 /// <summary>What the set says of itself to who has nothing else: the cut it came from, what the digest covers and what changes from one delivery to another.</summary>
 public static class DatasetManifest
 {
+    /// <summary>The name of the file.</summary>
+    public const string Name = "manifesto.json";
+
     private const string Dates =
         "Os instantes das mensagens foram deslocados por um mesmo número de dias inteiros, que não é declarado. Os intervalos e a hora do dia são os verdadeiros; a data e o dia da semana, não.";
 
@@ -22,7 +25,7 @@ public static class DatasetManifest
         ArgumentNullException.ThrowIfNull(cut);
         ArgumentNullException.ThrowIfNull(delivery);
         var selection = content.Selection;
-        return DatasetJson.File("manifesto.json", new JsonObject
+        return DatasetJson.File(Name, new JsonObject
         {
             ["esquema"] = ExportRule.Schema,
             ["recorte"] = new JsonObject
@@ -52,7 +55,7 @@ public static class DatasetManifest
                 ["valor"] = DatasetArchive.DigestOf(DatasetArchive.SumsOf(files)),
                 ["calculado_sobre"] = DatasetArchive.SumsName,
                 ["cobre"] = DatasetJson.Sorted(files.Select(file => file.Name)),
-                ["nao_cobre"] = DatasetJson.List(["manifesto.json", "o arquivo ZIP"]),
+                ["nao_cobre"] = DatasetJson.List([Name, "o arquivo ZIP"]),
                 ["como_conferir"] = "sha256sum -c " + DatasetArchive.SumsName,
             },
             ["varia_por_entrega"] = DatasetJson.List(["marca", "topo_da_cadeia"]),

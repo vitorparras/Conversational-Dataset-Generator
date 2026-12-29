@@ -12,7 +12,7 @@ internal static class ReleaseCheck
     /// <param name="gathered">What was gathered of the request.</param>
     internal static ExportCheck? Of(ReleaseGathering gathered) => gathered switch
     {
-        { Content: { } content } => Audited(content, gathered.Names),
+        { Content: { } content, Cut: { } cut } => Audited(content, cut, gathered.Names),
         { Reason: ContentReadOutcome.NotRecorded } => null,
         _ when gathered.Refusals.Any(refusal => refusal.Kind == ExportRefusalKind.ShiftUnread) => null,
         _ when gathered.Differences.Count > 0 || gathered.Refusals.Any(refusal => !IsOfTheServer(refusal.Kind)) => new ExportCheck(ExportCheckOutcome.Changed),
@@ -23,10 +23,11 @@ internal static class ReleaseCheck
     private static bool IsOfTheServer(ExportRefusalKind kind) => kind is ExportRefusalKind.VersionWithoutText or ExportRefusalKind.FloorNotDeclared
         or ExportRefusalKind.ShiftNotDrawn or ExportRefusalKind.ShiftLost or ExportRefusalKind.StepWithoutACase;
 
-    private static ExportCheck Audited(DatasetContent content, IReadOnlyDictionary<string, IReadOnlyCollection<string>> names) => ReleaseAudit.Of(DatasetWriter.Of(content), names, []) switch
-    {
-        { Unchecked.Count: > 0 } => new ExportCheck(ExportCheckOutcome.Unread),
-        { Blocks: true } report => new ExportCheck(ExportCheckOutcome.Blocked) { Findings = [.. report.Findings.Where(finding => finding.Blocks).Select(finding => new ExportFinding(finding.Code, finding.Kind)).Distinct()] },
-        _ => new ExportCheck(ExportCheckOutcome.Clear)
-    };
+    private static ExportCheck Audited(DatasetContent content, DatasetCut cut, IReadOnlyDictionary<string, IReadOnlyCollection<string>> names) =>
+        ReleaseAudit.Of(ReleaseAudit.WrittenOf(content, cut), names, [], ReleaseAudit.ModelsOf(content)) switch
+        {
+            { Unchecked.Count: > 0 } => new ExportCheck(ExportCheckOutcome.Unread),
+            { Blocks: true } report => new ExportCheck(ExportCheckOutcome.Blocked) { Findings = [.. report.Findings.Where(finding => finding.Blocks).Select(finding => new ExportFinding(finding.Code, finding.Kind)).Distinct()] },
+            _ => new ExportCheck(ExportCheckOutcome.Clear)
+        };
 }

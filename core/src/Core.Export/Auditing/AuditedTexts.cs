@@ -1,5 +1,6 @@
 using System.Text;
 using System.Text.Json;
+using Core.Export.Writing;
 
 namespace Core.Export.Auditing;
 
@@ -28,13 +29,14 @@ public static class AuditedTexts
     private static List<AuditedText> OfJson(AuditedFile file)
     {
         var reader = new Utf8JsonReader(file.Content.Span, new JsonReaderOptions { AllowMultipleValues = true });
-        var (texts, parts) = (new List<AuditedText>(), new List<string>());
+        var (texts, parts) = (new List<AuditedText>(), new List<(string Text, bool IsModel)>());
         var (record, isCode, code) = (1, false, default(string));
+        var (section, field) = (default(string), default(string));
         while (reader.Read())
         {
             if (TextOf(ref reader) is { } text)
             {
-                parts.Add(text);
+                parts.Add((text, IsModel: file.Name == DatasetManifest.Name && reader is { TokenType: JsonTokenType.String, CurrentDepth: 3 } && (section, field) == ("versoes", "modelo")));
             }
 
             if (isCode)
@@ -42,12 +44,22 @@ public static class AuditedTexts
                 code = reader.TokenType == JsonTokenType.String ? reader.GetString() : string.Empty;
             }
 
+            if (reader.TokenType == JsonTokenType.PropertyName)
+            {
+                (section, field) = reader.CurrentDepth switch
+                {
+                    1 => (reader.GetString(), null),
+                    2 => (section, reader.GetString()),
+                    _ => (section, null),
+                };
+            }
+
             isCode = reader.TokenType == JsonTokenType.PropertyName && reader.CurrentDepth == 1 && reader.ValueTextEquals("codigo"u8);
             if (reader.CurrentDepth == 0 && reader.TokenType is not (JsonTokenType.StartObject or JsonTokenType.StartArray))
             {
-                texts.AddRange(parts.Select((part, at) => new AuditedText(file.Name, record, at, code, part)));
+                texts.AddRange(parts.Select((part, at) => new AuditedText(file.Name, record, at, code, part.Text) { IsModel = part.IsModel }));
                 parts.Clear();
-                (record, code) = (record + 1, null);
+                (record, code, section, field) = (record + 1, null, null, null);
             }
         }
 

@@ -35,6 +35,14 @@
     // A record of another file may name an item too, and its release still goes beyond that place.
     internal static long? ItemOf(KeptFinding finding) => finding.Place.File == DatasetWriter.ItemsName ? finding.Item : null;
 
+    /// <summary>Where it is, as who reads knows the place.</summary>
+    internal static string PlaceOf(KeptFinding finding) => (ItemOf(finding), finding.Place.File) switch
+    {
+        ({ } item, _) => $"Item {item}",
+        (_, DatasetManifest.Name) => $"No arquivo de descrição ({DatasetManifest.Name})",
+        _ => "Fora dos itens"
+    };
+
     internal static string WordsOf(ResidueKind kind) => kind switch
     {
         ResidueKind.Document => "forma de documento",

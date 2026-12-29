@@ -56,8 +56,9 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   itens para 261, com 260 decididos, os decididos se escondem com limite 10. Telas de mesmas
   contagens são pesadas em toda ordem em que podem ter saído, porque a medição não guarda qual saiu
   antes. O que ainda sobra está na
-  [0098](../decisoes/0098-item-esvaziado-e-proporcao-no-andamento.md) e na
-  [0106](../decisoes/0106-esvaziados-fora-do-parecer-e-do-andamento.md).
+  [0098](../decisoes/0098-item-esvaziado-e-proporcao-no-andamento.md), na
+  [0106](../decisoes/0106-esvaziados-fora-do-parecer-e-do-andamento.md) e na
+  [0117](../decisoes/0117-residuo-do-item-esvaziado.md).
 - A tela que publica por último esconde o seu número. O andamento escolhe o que mostra quando
   publica, contra a sua publicação anterior, as duas últimas medições que a concordância mostra e os
   dois últimos pareceres, e guarda a escolha com as contagens até publicar de novo. Procura manter

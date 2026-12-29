@@ -18,6 +18,9 @@ internal static class ReleaseCase
     internal const string Recipient = "zqx-quem-recebe";
     internal const string Contract = "zqx-referencia";
 
+    /// <summary>The mark of the file that was taken.</summary>
+    internal const string Mark = "BCDFGHJKLMNP";
+
     internal static readonly ExportFloors Floors = new(4, 2, 3);
 
     internal static readonly ClosedCampaign Campaign = new(7, 2, Version, Day, IsLast: true);
@@ -63,6 +66,13 @@ internal static class ReleaseCase
     };
 
     internal static readonly AskedExport Approved = Asked with { Standing = ExportRequestStanding.Approved, ValidUntil = Day.AddDays(7) };
+
+    /// <summary>A request approved, produced and taken by who asked for it.</summary>
+    internal static readonly AskedExport Delivered = Approved with
+    {
+        Run = new ExportRunStanding(5, Day, null, $"abcdef012345{new string('6', 52)}", 41),
+        Handover = new ExportHandover(Mark, Day.AddDays(1), new string('7', 64))
+    };
 
     internal static readonly AskedExport Refused = Asked with { Standing = ExportRequestStanding.Refused, Reason = ExportRefusalReason.WrongRecipient };
 

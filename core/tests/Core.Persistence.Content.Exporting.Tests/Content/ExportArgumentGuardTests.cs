@@ -140,8 +140,9 @@ public sealed class ExportArgumentGuardTests
     {
         using var dataSource = Unreachable();
 
-        Assert.Equal("act", (await Assert.ThrowsAsync<ArgumentNullException>(() => ExportListing.RequestsAsync(dataSource, null!, 1, Token))).ParamName);
-        Assert.Equal("page", (await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => ExportListing.RequestsAsync(dataSource, new CampaignAct(1, 1), 0, Token))).ParamName);
+        Assert.Equal("act", (await Assert.ThrowsAsync<ArgumentNullException>(() => ExportListing.RequestsAsync(dataSource, null!, new ExportFilter(), 1, Token))).ParamName);
+        Assert.Equal("filter", (await Assert.ThrowsAsync<ArgumentNullException>(() => ExportListing.RequestsAsync(dataSource, new CampaignAct(1, 1), null!, 1, Token))).ParamName);
+        Assert.Equal("page", (await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => ExportListing.RequestsAsync(dataSource, new CampaignAct(1, 1), new ExportFilter(), 0, Token))).ParamName);
         Assert.Equal("act", (await Assert.ThrowsAsync<ArgumentNullException>(() => ExportListing.ToDecideAsync(dataSource, null!, Token))).ParamName);
     }
 

@@ -105,5 +105,5 @@ public sealed class ExportListingTests
         }
     }
 
-    private static Task<ExportPage> ListAsync(ContentWorld world, CampaignAct act, int page) => ExportListing.RequestsAsync(world.DataSource, act, page, Token);
+    private static Task<ExportPage> ListAsync(ContentWorld world, CampaignAct act, int page) => ExportListing.RequestsAsync(world.DataSource, act, new ExportFilter(), page, Token);
 }

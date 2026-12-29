@@ -108,9 +108,16 @@ internal static class ExportPieceCase
     {
         var own = ReleaseCase.Refused with { Id = 13, RequestedBy = 9 };
         var changed = ReleaseCase.Asked with { Id = 14, RequestedBy = 9, Check = ExportCheckOutcome.Changed };
-        var found = new ExportPage([changed, own, ReleaseCase.Stopped, ReleaseCase.Approved with { Id = 11 }], 4);
+        var filter = ReleaseFilter.Of(context.Request.Query);
+        AskedExport[] kept = [changed, own, ReleaseCase.Stopped, ReleaseCase.Approved with { Id = 11 }, ReleaseCase.Delivered with { Id = 10 }];
+        kept = filter.Kept.Mark is { } mark ? [.. kept.Where(request => request.Handover?.Mark == mark)] : kept;
+        var found = new ExportPage(kept, kept.Length);
         var given = ReleaseCase.Listing(found, new ExportPage([ReleaseCase.Stopped], 21), now: ReleaseCase.View(ReleaseCase.Unmended));
-        return ScreenResult.Of(context, typeof(ReleaseListScreen), ReleaseListScreen.Title, new Dictionary<string, object?>(given, StringComparer.Ordinal) { [nameof(ReleaseListScreen.Sent)] = sent });
+        return ScreenResult.Of(context, typeof(ReleaseListScreen), ReleaseListScreen.Title, new Dictionary<string, object?>(given, StringComparer.Ordinal)
+        {
+            [nameof(ReleaseListScreen.Filter)] = filter,
+            [nameof(ReleaseListScreen.Sent)] = sent
+        });
     }
 }
 

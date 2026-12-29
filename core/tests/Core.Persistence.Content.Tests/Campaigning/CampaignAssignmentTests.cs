@@ -46,6 +46,19 @@ public sealed class CampaignAssignmentTests
     }
 
     [DatabaseFact]
+    public async Task WhoGetsNoItemHasNoAssignmentInTheChain()
+    {
+        await using var ready = await CampaignCase.CreateAsync();
+
+        Assert.Equal(CampaignOutcome.Done, (await ready.OpenAsync(ready.Declared with { Form = "document", PairPercent = 0 })).Outcome);
+
+        // One item and nothing in pairs: only one of the two gets it.
+        var campaign = (await ready.LatestAsync()).Id;
+        var drawn = await ready.World.MineAsync(ready.World.First) == string.Empty ? ready.World.Second : ready.World.First;
+        Assert.Equal([$"campaign|{campaign}|assignment_made|administrative_act|pessoa/{drawn}|{ready.World.Curator}"], await ready.World.EventsAsync());
+    }
+
+    [DatabaseFact]
     public async Task LabelCarriesNothingOfThePerson()
     {
         await using var ready = await CampaignCase.CreateAsync();

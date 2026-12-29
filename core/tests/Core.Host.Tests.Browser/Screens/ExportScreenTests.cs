@@ -119,6 +119,26 @@ public sealed class ExportScreenTests(BrowserFixture browser, ExportHostFixture 
     }
 
     [Fact]
+    public async Task CopyFoundOutsideIsTracedByItsMarkByTheKeyboardAlone()
+    {
+        await using var tab = await ScreenSession.SignedInAsync(browser, fixture.Host, fixture.Host.Curator);
+        var page = tab.Page;
+        _ = await page.GotoAsync(ScreenPaths.Releases);
+        await Expect(page.Locator("#pedidos-marca")).ToBeHiddenAsync();
+
+        await page.Locator("#filtro summary").FocusAsync();
+        await page.Keyboard.PressAsync("Enter");
+        await ReachAsync(page, "pedidos-marca");
+        await page.Keyboard.TypeAsync(ReleaseCase.Mark);
+        await ReachAsync(page, "filtrar");
+        await page.Keyboard.PressAsync("Enter");
+
+        await Expect(page.Locator("#pedidos-marca")).ToHaveValueAsync(ReleaseCase.Mark);
+        await Expect(page.Locator("[aria-labelledby='pedidos-legenda'] tbody tr")).ToHaveCountAsync(1);
+        await Expect(page.Locator("[aria-labelledby='pedidos-legenda'] tbody tr")).ToContainTextAsync("Entregue em 21/12/2026");
+    }
+
+    [Fact]
     public async Task ProductionIsFollowedInPlaceWithoutTakingTheFocus()
     {
         await using var tab = await ScreenSession.SignedInAsync(browser, fixture.Host, fixture.Host.Curator);

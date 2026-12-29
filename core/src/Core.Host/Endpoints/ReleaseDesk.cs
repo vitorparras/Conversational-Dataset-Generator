@@ -66,7 +66,8 @@ internal sealed class ReleaseDesk
 
     internal Task<int?> DomainIdOfAsync(string name, CancellationToken cancellationToken) => GrantedDomains.IdOfAsync(domains, name, cancellationToken);
 
-    internal Task<ExportPage> RequestsAsync(CampaignAct act, int page, CancellationToken cancellationToken) => ExportListing.RequestsAsync(source, act, page, cancellationToken);
+    internal Task<ExportPage> RequestsAsync(CampaignAct act, ExportFilter filter, int page, CancellationToken cancellationToken) =>
+        ExportListing.RequestsAsync(source, act, filter, page, cancellationToken);
 
     internal Task<ExportPage> ToDecideAsync(CampaignAct act, CancellationToken cancellationToken) => ExportListing.ToDecideAsync(source, act, cancellationToken);
 

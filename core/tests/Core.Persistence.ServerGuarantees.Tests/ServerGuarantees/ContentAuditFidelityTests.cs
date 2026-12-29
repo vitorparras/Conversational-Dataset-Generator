@@ -129,7 +129,7 @@ public sealed class ContentAuditFidelityTests
         _ = await world.InDomainAsync(1, ContentQueries.ReadSetDigest, ("campaign", 1L));
         _ = await world.InDomainAsync(1, ContentQueries.ReadExportStructure, ("items", items));
         _ = await world.InDomainAsync(1, ContentQueries.ReadExportMaps, ("items", items));
-        _ = await world.InDomainAsync(1, ContentQueries.ReadExportRequests, ("size", 1), ("skip", 0));
+        _ = await world.InDomainAsync(1, ContentQueries.ReadExportRequests, ("start", DBNull.Value), ("end", DBNull.Value), ("mark", DBNull.Value), ("standing", DBNull.Value), ("size", 1), ("skip", 0));
         _ = await world.InDomainAsync(1, ContentQueries.CloseExportRequestCheck, ("id", 1L), ("outcome", "clear"), ("codes", none), ("kinds", none));
     }
 }

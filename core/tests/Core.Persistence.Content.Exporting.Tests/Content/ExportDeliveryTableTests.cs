@@ -23,7 +23,7 @@ public sealed class ExportDeliveryTableTests
 
     private const string WithEvent =
         Insert + "; INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason, reference) "
-        + "SELECT @person, false, 'export_request', @about, 'export_delivered', 'administrative_act', replace(public.export_delivery_reference(d), @told, @said) FROM content.export_delivery d";
+        + "SELECT @author, false, 'export_request', @about, 'export_delivered', 'administrative_act', replace(public.export_delivery_reference(d), @told, @said) FROM content.export_delivery d";
 
     // What the delivery would say, recorded in a transaction before its own.
     private const string EventAlone =
@@ -47,7 +47,7 @@ public sealed class ExportDeliveryTableTests
             await RefusedAsync(world, WithEvent, row, ContentActor.Of(SystemWork.Assignment)),
             await RefusedAsync(world, WithEvent, row with { Request = row.Request + 1000 }),
         ];
-        await SeededGrants.RevokeAsync(world.Database, Curator, "zqx-domain-a");
+        await SeededGrants.ChangeAsync(world.Database, Curator, "zqx-domain-a", "Anotação");
         var notCurating = await RefusedAsync(world, WithEvent, row);
 
         Assert.All([.. refused, notCurating], one => Assert.Equal((CustodyStatements.ReversalSqlState, "export_delivery_by_who_asked", Table), (one.SqlState, one.ConstraintName, TableOf(one))));
@@ -122,6 +122,20 @@ public sealed class ExportDeliveryTableTests
     }
 
     [DatabaseFact]
+    public async Task MarkIsOfOneDeliveryAlone()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var row = await ReadyAsync(world);
+        _ = await WriteAsync(world, WithEvent, row);
+
+        // Of another request, with the guards off, so only the mark is what the two have in common.
+        var refused = await Assert.ThrowsAsync<PostgresException>(
+            () => world.AsSuperuserInDomainAsync(1, "ALTER TABLE content.export_delivery DISABLE TRIGGER USER; " + AtAMoment, ValuesOf(row with { Request = row.Request + 1000 })));
+
+        Assert.Equal((PostgresErrorCodes.UniqueViolation, "export_delivery_mark_once"), (refused.SqlState, refused.ConstraintName));
+    }
+
+    [DatabaseFact]
     public async Task DeliveryWithoutItsEventOrWithAnotherIsRefused()
     {
         await using var world = await ContentWorld.CreateAsync();
@@ -130,6 +144,7 @@ public sealed class ExportDeliveryTableTests
         [
             (Insert, row),
             (WithEvent, row with { About = row.About + 1000 }),
+            (WithEvent, row with { Author = 1 }),
             (WithEvent, row with { Told = "entrega=", Said = "entrega=9" }),
             (WithEvent, row with { Told = "producao=", Said = "producao=9" }),
             (WithEvent, row with { Told = "marca=BC", Said = "marca=CB" }),
@@ -214,7 +229,7 @@ public sealed class ExportDeliveryTableTests
     private static (string Name, object Value)[] ValuesOf(Row row) =>
     [
         ("domain", 1), ("request", row.Request), ("run", row.Run), ("person", row.Person), ("mark", row.Mark), ("condition", row.Condition), ("content", row.Content), ("archive", row.Archive),
-        ("about", row.About), ("told", row.Told), ("said", row.Said)
+        ("about", row.About), ("author", row.Author ?? row.Person), ("told", row.Told), ("said", row.Said)
     ];
 
     private static string TableOf(PostgresException refused) => $"{refused.SchemaName}.{refused.TableName}";
@@ -222,6 +237,8 @@ public sealed class ExportDeliveryTableTests
     // The event is about the request delivered and says what the database answers, unless the case says otherwise.
     private sealed record Row(long Request, long Run, long Person, long About, string Told = "#", string Said = "#")
     {
+        public long? Author { get; init; }
+
         public string Mark { get; init; } = Delivery.Mark;
 
         public string Condition { get; init; } = "zqx_restrito";

@@ -76,7 +76,7 @@ public sealed class RestoredExportConferTests(RestoredExportSource source) : ICl
         var refused = await LoadedAsync(copy =>
         {
             copy.Rewrite(table, rows => rows.Where((_, at) => at != row));
-            if (table == Run)
+            if (table == Run && row == 0)
             {
                 // The delivery is of the first production, and the database would refuse it before the rows are conferred.
                 copy.Rewrite(Delivery, _ => []);

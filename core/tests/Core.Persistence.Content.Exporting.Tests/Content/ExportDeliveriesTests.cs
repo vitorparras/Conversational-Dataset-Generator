@@ -96,7 +96,7 @@ public sealed class ExportDeliveriesTests
         var approver = await world.ExportDeliveries.DeliverAsync(Act with { PersonId = await world.PersonAsync("zqx-curator-2") }, request, Delivery, Token);
         var notCurating = await world.ExportDeliveries.DeliverAsync(Act with { PersonId = 1 }, request, Delivery, Token);
 
-        Assert.Equal((CampaignOutcome.NotRequester, CampaignOutcome.RequestUnknown, "0|0"), (approver.Outcome, notCurating.Outcome, await KeptAsync(world)));
+        Assert.Equal((CampaignOutcome.NotRequester, CampaignOutcome.NotCuration, "0|0"), (approver.Outcome, notCurating.Outcome, await KeptAsync(world)));
     }
 
     [DatabaseFact]
@@ -161,6 +161,22 @@ public sealed class ExportDeliveriesTests
 
         Assert.All([tampered, broken], one => Assert.Equal((CampaignOutcome.NotRecorded, CustodyOutcome.ChainBroken), (one.Outcome, one.Refusal?.Outcome)));
         Assert.Equal("0|0", await KeptAsync(world));
+    }
+
+    [DatabaseFact]
+    public async Task ChainAlteredAndNotYetFoundOutDeliversNothing()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var (request, _) = await ProducedAsync(world);
+        _ = await world.AsSuperuserInDomainAsync(
+            1,
+            "ALTER TABLE public.custody_event DISABLE TRIGGER custody_event_never_changed; "
+            + "UPDATE public.custody_event SET item_id = item_id + 1 WHERE step = 'export_requested'; "
+            + "ALTER TABLE public.custody_event ENABLE ALWAYS TRIGGER custody_event_never_changed");
+
+        var refused = await world.ExportDeliveries.DeliverAsync(Act, request, Delivery, Token);
+
+        Assert.Equal((CampaignOutcome.NotRecorded, CustodyOutcome.ChainBroken, "0|0"), (refused.Outcome, refused.Refusal?.Outcome, await KeptAsync(world)));
     }
 
     private static async Task<string> KeptAsync(ContentWorld world) => (string)(await world.AsSuperuserInDomainAsync(1, Kept))!;

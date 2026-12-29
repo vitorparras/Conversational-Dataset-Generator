@@ -89,7 +89,8 @@ public sealed class ProgressPublicationTests
         Assert.EndsWith("," + told.TrimStart('{'), (string)(await world.AsSuperuserAsync(ToldOfTheCampaign))!, StringComparison.Ordinal);
     }
 
-    // Three items, one emptied, then another: with the limit of one each reading tells its total, and what the last says does not come from the two readings kept alone.
+    // Three items, one emptied, then another: with the limit of one each reading tells its total, and what the last says does not come from the two readings kept alone. A limit raised
+    // after it was told hides the total and leaves the notice.
     [DatabaseFact]
     public async Task TotalThatFellIsSaidFromThatReadingOn()
     {
@@ -103,16 +104,17 @@ public sealed class ProgressPublicationTests
         await ReadAsync();
         await EmptyItemsAsync(world, batch, 1);
         await ReadAsync();
+        await ReadAsync(limit: 5);
         var left = (long)(await world.AsSuperuserAsync("SELECT max(id) FROM content.item_text"))!;
         _ = await SeededAnnotations.RecordAsync(world.DataSource, IngestionWorld.Domain, reader, left);
         await ReadAsync();
         await ReadAsync();
 
-        Assert.Equal([(3, 0, false), (2, 3, true), (2, 3, true), (2, 3, true)], read);
+        Assert.Equal([(3, 0, false), (2, 3, true), (2, 3, true), (2, 3, true), (2, 3, true)], read);
 
-        async Task ReadAsync()
+        async Task ReadAsync(int limit = 1)
         {
-            var told = (await counts.ReadAsync(reader, IngestionWorld.Domain, 1, Token)).Campaign!.Counts;
+            var told = (await counts.ReadAsync(reader, IngestionWorld.Domain, limit, Token)).Campaign!.Counts;
             read.Add((told.Items, told.Highest, told.SaysFell));
         }
     }

@@ -142,9 +142,9 @@ coincidência.
 endereço colado a ele ([006](006-modulo-sanitizacao.md)). De um nome de duas ou mais palavras no
 mapa, bloqueiam as palavras seguidas que não incluem a última, logo antes do marcador, como em
 "Zqx [contato]", e as que não incluem a primeira, logo depois, como em "[contato]-Zqw", em qualquer
-caixa, com espaço ou sinal entre os dois. O achado cobre só as palavras do nome, e se libera como os
-outros. A busca passa por cima de outro marcador que esteja entre as palavras do nome, como a do
-nome inteiro.
+caixa, com espaço ou sinal entre os dois, também com as palavras do nome coladas uma na outra. O
+achado cobre só as palavras do nome, oito no máximo, e se libera como os outros. A busca passa por
+cima de outro marcador que esteja entre as palavras do nome, como a do nome inteiro.
 
 Ficam fora, e passam sem aviso: o nome na ordem trocada ao lado do contato, porque a última palavra
 não conta antes do marcador nem a primeira depois dele; a parte longe de "[contato]", com outra

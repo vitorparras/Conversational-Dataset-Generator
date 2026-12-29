@@ -30,6 +30,9 @@ public sealed class NamePartTests
     [InlineData("zqw zqy-zqk@exemplo.invalid", "Zqx Zqw Zqy", 3)]
     [InlineData("Zqw Zqy Zqv&zqk@exemplo.invalid", "Zqx Zqw Zqy Zqv", 7)]
     [InlineData("Zqw de Zqy&zqk@exemplo.invalid", "Zqx Zqw de Zqy", 6)]
+    [InlineData("ZqxZqw Zqy&zqk@exemplo.invalid", "Zqx Zqw Zqy", 6)]
+    [InlineData("zqxde zqw&zqk@exemplo.invalid", "Zqx de Zqw", 5)]
+    [InlineData("Zqx ZqwZqy Zqv&zqk@exemplo.invalid", "Zqx Zqw Zqy Zqv", 10)]
     public void NameWithoutItsLastWordBeforeAContactBlocks(string raw, string name, int end)
     {
         var left = Cleaned(raw);
@@ -52,6 +55,7 @@ public sealed class NamePartTests
     [InlineData("zqk@exemplo.invalid_zqk.zqx zqw", "[contato] zqw", "Zqx Zqw Zqy", 10, 13)]
     [InlineData("zqk@exemplo.invalid.Zqx Zqw Zqy", "[contato] Zqw Zqy", "Zqx Zqw Zqy Zqv", 10, 17)]
     [InlineData("zqk@exemplo.invalid.Zqx Zqw", "[contato] Zqw", "Zqx Zqw de Zqy", 10, 13)]
+    [InlineData("zqk@exemplo.invalid.Zqx ZqwZqy", "[contato] ZqwZqy", "Zqx Zqw Zqy", 10, 16)]
     [InlineData("zqk@exemplo.invalid.Zqx Zqw Zqy&zqk@exemplo.invalid", "[contato] Zqw [contato]", "Zqx Zqw Zqy", 10, 13)]
     public void NameWithoutItsFirstWordAfterAContactBlocks(string raw, string left, string name, int start, int end)
     {
@@ -90,6 +94,9 @@ public sealed class NamePartTests
     [InlineData("Zqx Zqw Zqy", "Zqx Zqy [contato]")]
     [InlineData("Zqx Zqw Zqy", "[contato] Zqx")]
     [InlineData("Zqx Zqw Zqy", "[contato] Zqx Zqw")]
+    [InlineData("Zqx Zqw Zqy", "ZqwZqy [contato]")]
+    [InlineData("Zqx Zqw Zqy", "[contato] ZqxZqw")]
+    [InlineData("Zqx Zqw Zqy", "Zqxde [contato]")]
     [InlineData("Zqx Zqw Zqy", "Zqw oi [contato]")]
     [InlineData("Zqx Zqw Zqy", "[contato] oi Zqw")]
     [InlineData("Zqx de Zqw", "de [contato]")]
@@ -128,9 +135,14 @@ public sealed class NamePartTests
     [InlineData("Zqx Zqw Zqy", "[contato] Zqw [contato]", 10, 13)]
     public void RepeatedWordParticleAtTheEdgeAndMiddleWordBlock(string name, string text, int start, int end) => Assert.Equal([(start, end)], Blocking(text, name));
 
-    /// <summary>One finding over words that are all of names of the map, though no name holds them together.</summary>
     [Fact]
-    public void PartGoesOnIntoANameThatSharesAWord() => Assert.Equal([(0, 11)], Blocking("Zqa Zqb Zqc [contato]", "Zqa Zqb Zqv", "Zqb Zqc Zqd Zqe"));
+    public void PartIsOfOneNameOnly() => Assert.Equal([(4, 11)], Blocking("Zqa Zqb Zqc [contato]", "Zqa Zqb Zqv", "Zqb Zqc Zqd Zqe"));
+
+    /// <summary>A name longer than the parts that are looked for still blocks on either side, by the words nearest to the contact.</summary>
+    [Theory]
+    [InlineData("Zqa Zqb Zqc Zqd Zqe Zqf Zqg Zqh Zqi [contato]", 4, 35)]
+    [InlineData("[contato] Zqb Zqc Zqd Zqe Zqf Zqg Zqh Zqi Zqj", 10, 41)]
+    public void LongNameBlocksByTheWordsNearestToTheContact(string text, int start, int end) => Assert.Equal([(start, end)], Blocking(text, "Zqa Zqb Zqc Zqd Zqe Zqf Zqg Zqh Zqi Zqj"));
 
     [Fact]
     public void WordWithTwoLettersIsAPart() => Assert.Equal([(0, 2)], Blocking("zq [contato]", "Zq Zqw"));

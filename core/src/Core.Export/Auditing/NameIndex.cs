@@ -8,12 +8,14 @@ namespace Core.Export.Auditing;
 /// </summary>
 internal sealed class NameIndex
 {
+    // shortcut: a part has eight words at most, so that a long name costs in line with its words; raise it when a finding must cover more, since the words nearest to the contact block anyway.
+    private const int MostWords = 8;
+
     private static readonly HashSet<string> Particles = new(["de", "da", "do", "das", "dos"], StringComparer.Ordinal);
 
     private readonly Dictionary<string, int> wordsOf = new(StringComparer.Ordinal);
-    private readonly HashSet<string> notLast = new(StringComparer.Ordinal);
-    private readonly HashSet<string> notFirst = new(StringComparer.Ordinal);
-    private readonly HashSet<(string Word, string Next)> neighbours = [];
+    private readonly Dictionary<string, int> notLast = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, int> notFirst = new(StringComparer.Ordinal);
     private readonly int longest;
     private readonly int mostWords;
 
@@ -29,14 +31,12 @@ internal sealed class NameIndex
                 var count = words.Count(word => word.Spaced || word.Text.Any(char.IsLetter));
                 wordsOf[joined] = Math.Max(count, wordsOf.GetValueOrDefault(joined));
                 longest = Math.Max(longest, joined.Length);
-                for (var next = 1; count > 1 && next < words.Count; next++)
+                for (var from = 0; count > 1 && from < words.Count; from++)
                 {
-                    _ = notLast.Add(words[next - 1].Text);
-                    _ = notFirst.Add(words[next].Text);
-                    _ = neighbours.Add((words[next - 1].Text, words[next].Text));
+                    AddPartsFrom(words, from);
                 }
 
-                mostWords = Math.Max(mostWords, words.Count - 1);
+                mostWords = Math.Max(mostWords, Math.Min(MostWords, words.Count - 1));
             }
         }
     }
@@ -64,28 +64,43 @@ internal sealed class NameIndex
     /// <summary>Whether a word tells of somebody beside a contact: a particle, a letter or a number stands there in any text.</summary>
     private static bool Tells(string word) => word.Count(char.IsLetter) > 1 && !Particles.Contains(word);
 
+    /// <summary>Keeps the runs of words of a name that start at the word and tell of somebody, by their words run together, with how many words each has.</summary>
+    private void AddPartsFrom(IReadOnlyList<ResidueWord> words, int from)
+    {
+        var (run, tells) = (string.Empty, false);
+        for (var size = 1; size <= MostWords && from + size <= words.Count; size++)
+        {
+            var word = words[from + size - 1].Text;
+            run = string.Concat(run, word);
+            tells |= Tells(word);
+            if (tells && from + size < words.Count)
+            {
+                notLast[run] = Math.Max(size, notLast.GetValueOrDefault(run));
+            }
+
+            if (tells && from > 0)
+            {
+                notFirst[run] = Math.Max(size, notFirst.GetValueOrDefault(run));
+            }
+        }
+    }
+
     /// <summary>
-    /// The longest run that starts at the word, of words that follow one another in the names of the map, right before the marker of a contact and not ending in the last word of a name, or right after
-    /// it and not starting in the first. The address takes the words it touches, so that the cleaning leaves neither there. A run may go on from a name into another that shares a word with it.
+    /// The longest run of words of a name that starts at the word, right before the marker of a contact without the last word of the name, or right after it without the first. The address takes the
+    /// words it touches, so that the cleaning leaves neither there. Words of the name written as one are read, and a word of it split in pieces is not.
     /// </summary>
     private ResidueSpan? PartAt(IReadOnlyList<ResidueWord> words, int first)
     {
-        var (found, tells, word) = (default(ResidueSpan), false, words[first]);
-        var isAfter = word.IsAfterContact && notFirst.Contains(word.Text);
-        for (var at = first; at - first < mostWords; at++)
+        var (found, joined, isOpen) = (default(ResidueSpan), string.Empty, true);
+        for (var at = first; isOpen && at < words.Count && at - first < mostWords; at++)
         {
-            tells |= Tells(word.Text);
-            if (tells && (isAfter || (word.IsBeforeContact && notLast.Contains(word.Text))))
+            var word = words[at];
+            joined = string.Concat(joined, word.Text);
+            isOpen = !word.IsBeforeContact;
+            if ((words[first].IsAfterContact && notFirst.GetValueOrDefault(joined) > at - first) || (word.IsBeforeContact && notLast.GetValueOrDefault(joined) > at - first))
             {
                 found = new ResidueSpan(words[first].Start, word.End, ResidueKind.MapName);
             }
-
-            if (word.IsBeforeContact || at + 1 == words.Count || !neighbours.Contains((word.Text, words[at + 1].Text)))
-            {
-                break;
-            }
-
-            word = words[at + 1];
         }
 
         return found;

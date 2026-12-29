@@ -152,7 +152,7 @@ public sealed class ExportTamperingTests
         Assert.Equal((TamperingOutcome.NothingPending, TamperingOutcome.Newer, TamperingOutcome.Recorded, TamperingOutcome.NothingPending), (none, newer, decided, again));
         Assert.Equal(("CE007", "tampering_pending"), (refused.SqlState, refused.ConstraintName));
         Assert.Equal((PostgresErrorCodes.CheckViolation, "custody_event_tampering_shape"), (aboutAnItem.SqlState, aboutAnItem.ConstraintName));
-        _ = await RecordedAsync(world, administrator);
+        _ = await RecordedAsync(world, administrator, "zqx-laudo/3");
         Assert.NotNull(await records.PendingAsync(1, Token));
     }
 

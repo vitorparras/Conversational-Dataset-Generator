@@ -2,6 +2,7 @@ using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
 using Core.Agreement;
 using Core.Export;
+using Core.Host.Endpoints;
 using Core.Host.Releasing;
 using Core.Host.Screens;
 using Core.Persistence.Content.Exporting;
@@ -140,7 +141,8 @@ public sealed class ExportDecisionRenderTests
         var page = await PageAsync(slug);
 
         Assert.Equal(standing, ScreenPattern.Read(page.QuerySelector(".mark")!));
-        Assert.Equal(another ? "Faça outro pedido" : null, page.GetElementById("pedir")?.TextContent.Trim());
+        Assert.Equal(another ? "Pedir de novo" : null, page.GetElementById("pedir")?.TextContent.Trim());
+        Assert.Equal(another ? $"{ScreenPaths.ReleaseNew}?{ReleaseAsked.AgainKey}={Asked.Id}" : null, page.GetElementById("pedir")?.GetAttribute("href"));
         Assert.All(["aprovar", "recusar"], id => Assert.Null(page.GetElementById(id)));
         Assert.All([Recipient, Contract], word => Assert.DoesNotContain(word, page.Body!.TextContent, StringComparison.Ordinal));
         Assert.Equal(slug == "aprovado-mudou", page.Body!.TextContent.Contains("o conjunto mudou depois da aprovação. Faça outro pedido.", StringComparison.Ordinal));

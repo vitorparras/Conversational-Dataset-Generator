@@ -31,4 +31,23 @@ public sealed class EventsScreenRenderTests
 
         Assert.Contains(page.QuerySelectorAll("tbody td"), cell => cell.TextContent.Contains("Leu quem recebe e o contrato do pedido de exportação 41", StringComparison.Ordinal));
     }
+
+    [Theory]
+    [InlineData(CustodyStep.ExportRequested, "Fez ou mandou produzir")]
+    [InlineData(CustodyStep.ExportApproved, "Aprovou")]
+    [InlineData(CustodyStep.ExportRefused, "Recusou")]
+    [InlineData(CustodyStep.ExportProduced, "Produziu")]
+    [InlineData(CustodyStep.ExportBlocked, "Parou na conferência")]
+    [InlineData(CustodyStep.ExportReleased, "Liberou um achado")]
+    [InlineData(CustodyStep.ExportDelivered, "Retirou")]
+    public async Task ActOnAnExportSaysWhatWasDoneToWhichRequest(CustodyStep step, string said)
+    {
+        var act = new AccessEvent(
+            new DateTimeOffset(2026, 12, 29, 12, 0, 0, TimeSpan.Zero), "zqx-curadora", "zqx-domain-a", step, CustodyReason.AdministrativeAct, new CustodyItem(CustodyItemKind.ExportRequest, 41));
+
+        var page = await ScreenPattern.DocumentAsync(typeof(EventsScreen), new Dictionary<string, object?> { [nameof(EventsScreen.Rows)] = new[] { act } });
+
+        var line = Assert.Single(page.QuerySelectorAll("tbody td"), cell => cell.TextContent.Contains("pedido de exportação 41", StringComparison.Ordinal)).TextContent.Trim();
+        Assert.StartsWith(said, line, StringComparison.Ordinal);
+    }
 }

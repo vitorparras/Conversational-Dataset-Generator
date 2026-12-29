@@ -67,9 +67,9 @@
 }
 <details class="more">
     <summary>Como funciona</summary>
-    <p>A cadeia de custódia lida como série de acessos: leituras, recusas, revelações de reversão, concessões, revogações e relatos de dado pessoal, do mais novo ao mais antigo. A pessoa aparece pelo nome de uso.</p>
+    <p>A cadeia de custódia lida como série de acessos: leituras, recusas, revelações de reversão, concessões, revogações, relatos de dado pessoal e atos de exportação, do mais novo ao mais antigo. A pessoa aparece pelo nome de uso.</p>
     <p>Com uma pessoa e só as recusas, a lista é a série de recusas dela, inclusive as de reversão. A recusa de uma rota não tem domínio na cadeia e sai do filtro por domínio.</p>
-    <p>Nenhuma linha traz texto do material nem identidade revelada. A finalidade é o termo da concessão no dia da leitura.</p>
+    <p>Nenhuma linha traz texto do material nem identidade revelada. A finalidade é o termo da concessão no dia da leitura. Da exportação aparecem o ato e o número do pedido, nunca quem recebe.</p>
 </details>
 
 @code {
@@ -207,6 +207,13 @@
         CustodyStep.ReportRejected => @<text>Rejeitou o relato @Number(row.Item.Id), do item @ReportedItemOf(row)</text>,
         CustodyStep.CampaignLabelRead => @<text>Consultou quem é o código @(row.Label ?? None) da campanha @Number(row.Item.Id)</text>,
         CustodyStep.ExportRequestRead => @<text>Leu quem recebe e o contrato do pedido de exportação @Number(row.Item.Id)</text>,
+        CustodyStep.ExportRequested => @<text>Fez ou mandou produzir o pedido de exportação @Number(row.Item.Id)</text>,
+        CustodyStep.ExportApproved => @<text>Aprovou o pedido de exportação @Number(row.Item.Id)</text>,
+        CustodyStep.ExportRefused => @<text>Recusou o pedido de exportação @Number(row.Item.Id)</text>,
+        CustodyStep.ExportProduced => @<text>Produziu o arquivo do pedido de exportação @Number(row.Item.Id)</text>,
+        CustodyStep.ExportBlocked => @<text>Parou na conferência a produção do pedido de exportação @Number(row.Item.Id)</text>,
+        CustodyStep.ExportReleased => @<text>Liberou um achado da conferência do pedido de exportação @Number(row.Item.Id)</text>,
+        CustodyStep.ExportDelivered => @<text>Retirou o arquivo do pedido de exportação @Number(row.Item.Id)</text>,
         _ => @<StateMark Kind="StateMark.Tone.Bad">Recusado: @ReasonOf(row) (@WhereOf(row))</StateMark>,
     };
 

@@ -165,7 +165,8 @@ public sealed class ItemReports
 
         if (open.Any(report => report.ReportedBy == decision.PersonId))
         {
-            return (ItemDecisionOutcome.OwnReport, null);
+            var curates = await DomainFunction.IsCurationAsync(scope, decision.PersonId, decision.DomainId, cancellationToken).ConfigureAwait(false);
+            return (curates ? ItemDecisionOutcome.OwnReport : ItemDecisionOutcome.NotCuration, null);
         }
 
         foreach (var span in decision.Spans)

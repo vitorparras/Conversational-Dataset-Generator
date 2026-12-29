@@ -1,5 +1,7 @@
+using System.Globalization;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Reporting;
+using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
 
 namespace Core.Persistence.Tests.ServerGuarantees;
@@ -26,11 +28,12 @@ public sealed class RestoredReportsTests
         Assert.Equal(source, (string?)await FidelityWorld.InSystemScopeAsync(restored.App, 1, Rows));
     }
 
-    // Two reports of the one person of the world while they annotate, the first rejected by them after they went to curate, and whose grant ends before the copy.
+    // Two reports of who annotates, the first rejected by who curates, and the grants of both end before the copy.
     private static async Task ReportedAsync(FidelityWorld world)
     {
         var token = TestContext.Current.CancellationToken;
-        await world.RunAsOwnerAsync([.. SeededGrants.FollowingTheRegistry]);
+        await world.RunAsOwnerAsync(["INSERT INTO public.person (name, function_name) VALUES ('zqx-curator', '" + PersonFunctions.Curation + "')", .. SeededGrants.FollowingTheRegistry]);
+        var curator = long.Parse(Assert.Single(await world.OwnerColumnAsync("SELECT id::text FROM public.person WHERE name = 'zqx-curator'")), CultureInfo.InvariantCulture);
         var item = await world.Writer.AddPseudonymizedItemAsync(1, ItemTexts.PseudonymizedItem("texto bruto zqx", "texto sanitizado zqx", "texto pseudonimizado zqx"), token);
         await world.AssignAsync(1);
         var clearance = Assert.NotNull(await new Annotations(world.DataSource, TimeProvider.System, SeededAnnotations.Alike).ClearanceOfAsync(1, 1, item, token));
@@ -38,8 +41,7 @@ public sealed class RestoredReportsTests
         AnnotationSupport span = new(item, 1, 0, 5, clearance);
         Assert.Equal(ReportOutcome.Recorded, await reports.RecordAsync(new(1, 1, [span, span with { Start = 6, End = 10 }], ReportMotive.Context), token));
 
-        await world.MakeCuratorAsync();
-        Assert.Equal(ReportDecisionOutcome.Decided, await reports.RejectAsync(1, 1, 1, token));
+        Assert.Equal(ReportDecisionOutcome.Decided, await reports.RejectAsync(curator, 1, 1, token));
         await world.RunAsOwnerAsync("UPDATE public.domain_grant SET revoked_at = now() WHERE revoked_at IS NULL");
     }
 }

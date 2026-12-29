@@ -22,6 +22,7 @@ public sealed class ReleaseFindingRenderTests
         Assert.Contains(Written, page.Body.TextContent, StringComparison.Ordinal);
         Assert.Contains("Vale só para este trecho.", page.Body.TextContent, StringComparison.Ordinal);
         Assert.Equal(["ProtocolNumber", "Amount", "InventedExample", "Other"], Reasons(page).Select(reason => reason.Value));
+        Assert.Contains("Outro trecho sem dono", page.QuerySelector("fieldset")!.TextContent, StringComparison.Ordinal);
         Assert.DoesNotContain(Reasons(page), reason => reason.IsChecked);
         Assert.Equal("/exportacoes/12/liberar/7", page.QuerySelector("form")!.GetAttribute("action"));
         Assert.DoesNotContain("Escolha o motivo.", page.Body.TextContent, StringComparison.Ordinal);

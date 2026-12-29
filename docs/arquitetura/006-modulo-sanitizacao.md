@@ -78,17 +78,23 @@ acusado:
 como antes. Em 40 textos comuns escritos para a palavra colada por sinal, 16 perderam um pedaço,
 sempre junto de um contato ou de uma menção que já saía. Não é frequência em conversa real.
 
-**A data e o nome colados por esses sinais saem só em parte**, e o que sobra passa sem aviso:
+**A data e o nome colados por esses sinais saem só em parte**. O que sobra da data passa sem aviso;
+o que sobra do nome, a conferência da exportação acha quando ele está no mapa da conversa:
 
 - a data, antes da arroba: "12 de março&zqx@exemplo.invalid" fica "12 de [contato]";
-- o nome de duas palavras, antes da arroba: "Zqx Zqw&zqk@exemplo.invalid" fica "Zqx [contato]";
+- o nome de duas palavras, antes da arroba: "Zqx Zqw&zqk@exemplo.invalid" fica "Zqx [contato]", e o
+  mesmo com traço, ponto, "_", "+" ou "%", que fazem parte do endereço;
 - o nome depois do domínio: "zqx@exemplo.invalid.Zqx-Zqw" fica "[contato]-Zqw", e
-  "zqx@exemplo.invalid_zqk.Zqx Zqw" fica "[contato] Zqw".
+  "zqx@exemplo.invalid_zqk.Zqx Zqw" fica "[contato] Zqw", também com travessão ou outro sinal fora
+  do ASCII no lugar do traço ou do "_".
 
 O nome que a entrada reconheceu naquela mensagem sai inteiro com o endereço. O risco é o que ela não
-reconheceu ali: a conferência da exportação procura o nome inteiro, e não acha parte de um
-([010](010-modulo-exportacao.md#a-auditoria-lê-o-que-sairia)). Colado por outro sinal, como em
-"Zqx Zqw/zqx@exemplo.invalid", o nome fica inteiro, e ela o acha.
+reconheceu ali. Se outra mensagem da conversa pôs o nome no mapa, a conferência da exportação
+bloqueia o que ficou dele logo antes de "[contato]", sem a última palavra, ou logo depois, sem a
+primeira
+([010](010-modulo-exportacao.md#a-auditoria-lê-o-que-sairia)); se nenhuma pôs, o que sobra passa.
+Colado antes do endereço por sinal que não faz parte dele, como em "Zqx Zqw/zqx@exemplo.invalid", o
+nome fica inteiro, e ela o acha.
 
 O telefone sai inteiro, mas com o endereço, sob um marcador só: "11 98765-4321&zqx@exemplo.invalid"
 fica "[contato]". A data com o mês por nome depois de "_" ou de traço perde o dia e o mês:

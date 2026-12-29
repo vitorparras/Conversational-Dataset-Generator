@@ -4,4 +4,7 @@
     <ProjectReference Include="..\..\src\Core.Export\Core.Export.csproj" />
     <ProjectReference Include="..\..\src\Core.Ingestion\Core.Ingestion.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="..\fixtures\audit\names-beside-contact.json" Link="audit\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

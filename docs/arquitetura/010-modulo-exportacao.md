@@ -147,9 +147,26 @@ Documento, contato e nome do mapa de reversão ainda em claro bloqueiam. O nome 
 material da própria conversa, por palavra inteira, sem acento nem caixa, também colado, soletrado,
 partido por pontuação ou seguido de número. Nome de duas ou mais palavras, ligadas por espaço, hífen
 ou outra pontuação, é achado também quando um espaço ou uma quebra de linha o parte em outro lugar;
-o de uma palavra só, partido assim, apenas adverte, porque pode ser coincidência. Parte de um nome,
-como só o primeiro, não é achada. A busca atravessa o fim da frase: "v. R uxo"
-bloqueia quando o mapa tem "vr uxo", mesmo que seja coincidência.
+o de uma palavra só, partido assim, apenas adverte, porque pode ser coincidência. A busca
+atravessa o fim da frase: "v. R uxo" bloqueia quando o mapa tem "vr uxo", mesmo que seja
+coincidência.
+
+**Parte de um nome só bloqueia ao lado de "[contato]"**, porque a limpeza pode levar o resto com um
+endereço colado a ele ([006](006-modulo-sanitizacao.md)). De um nome de duas ou mais palavras no
+mapa, bloqueiam as palavras seguidas que não incluem a última, logo antes do marcador, como em
+"Zqx [contato]", e as que não incluem a primeira, logo depois, como em "[contato]-Zqw", em qualquer
+caixa, com espaço ou sinal entre os dois, também com as palavras do nome coladas uma na outra. O
+achado cobre só as palavras do nome, oito no máximo, e se libera como os outros. A busca passa por
+cima de outro marcador que esteja entre as palavras do nome, como a do nome inteiro.
+
+Ficam fora, e passam sem aviso: o nome na ordem trocada ao lado do contato, porque a última palavra
+não conta antes do marcador nem a primeira depois dele; a parte longe de "[contato]", com outra
+palavra, algarismo ou marcador entre os dois, ou ao lado de outro marcador; a parte soletrada letra
+a letra ou partida no meio da palavra; e a que é só partícula ("de", "da", "do", "das", "dos", "e"),
+letra ou número.
+
+Quem escreve só uma dessas partes ao lado de um contato, como em "Zqx 11 98765-4321", também é
+bloqueado: depois da limpeza, os dois casos são iguais.
 
 Registro sem código responde pelos nomes de todas as conversas. O que tem código, mas para o qual
 não vieram os nomes da conversa, também responde por todas, é listado no relatório e bloqueia: a

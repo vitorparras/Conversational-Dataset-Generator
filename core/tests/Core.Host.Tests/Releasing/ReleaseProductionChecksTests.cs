@@ -136,6 +136,25 @@ public sealed class ReleaseProductionChecksTests
         Assert.Null(ReleaseAudit.StretchOf(files, NoNames, found));
     }
 
+    /// <summary>Who opens and who releases read the same place again: what is shown is the part alone, and its release lets the set out.</summary>
+    [Theory]
+    [InlineData("itens.jsonl", "oi Zqx [contato]", "Zqx")]
+    [InlineData("fora.jsonl", "oi zqx [contato]", "zqx")]
+    [InlineData("itens.jsonl", "[contato]-Zqw oi", "Zqw")]
+    public void PartOfANameBesideAContactIsShownAndReleased(string name, string text, string part)
+    {
+        DatasetFile[] files = [new(name, Encoding.UTF8.GetBytes($$"""{"codigo":"ZQX1","texto":"{{text}}"}"""))];
+        var names = new Dictionary<string, IReadOnlyCollection<string>> { ["ZQX1"] = ["Zqx Zqw"] };
+
+        var found = Assert.Single(ReleaseAudit.StoppingOf(files, ReleaseAudit.Of(files, names, [])));
+        var after = ReleaseAudit.Of(files, names, [found]);
+
+        Assert.Equal((ResidueKind.MapName, part), (found.Kind, ReleaseAudit.StretchOf(files, names, found)));
+        Assert.Null(ReleaseAudit.StretchOf(files, NoNames, found));
+        Assert.False(after.Blocks);
+        Assert.False(Assert.Single(after.Findings).Blocks);
+    }
+
     [Fact]
     public void PlaceKeptWithoutAnItemIsShownInARecordThatHasACode()
     {

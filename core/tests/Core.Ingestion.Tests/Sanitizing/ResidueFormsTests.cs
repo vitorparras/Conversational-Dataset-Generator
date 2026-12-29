@@ -91,6 +91,25 @@ public sealed class ResidueFormsTests
         Assert.Equal([(3, 8, true, "zqxa"), (11, 13, true, "ab"), (13, 14, false, "1")], words.Select(word => (word.Start, word.End, word.Spaced, word.Text)));
     }
 
+    /// <summary>Only the marker of a contact counts, with nothing but spaces and signs between; another marker, a letter or a digit is something else.</summary>
+    [Theory]
+    [InlineData("zqx [contato] zqw", true, false, false, true)]
+    [InlineData("zqx[contato]zqw", true, false, false, true)]
+    [InlineData("zqx\u200B, [contato]\n\u2014\U0001F602zqw", true, false, false, true)]
+    [InlineData("zqx \uFFFD [contato] \uFFFD zqw", true, false, false, true)]
+    [InlineData("zqx \uFFFE zqw", false, false, false, false)]
+    [InlineData("[contato] zqx zqw [contato]", false, true, true, false)]
+    [InlineData("zqx [data] [contato] [data] zqw", false, false, false, false)]
+    [InlineData("zqx PESSOA_12345678 zqw", false, false, false, false)]
+    [InlineData("zqx [documento] zqw", false, false, false, false)]
+    [InlineData("zqx zqw", false, false, false, false)]
+    public void WordSaysWhetherAContactWasBesideIt(string text, bool firstBefore, bool firstAfter, bool secondBefore, bool secondAfter)
+    {
+        var words = new ResidueForms(Boundaries).Words(text);
+
+        Assert.Equal([("zqx", firstBefore, firstAfter), ("zqw", secondBefore, secondAfter)], words.Select(word => (word.Text, word.IsBeforeContact, word.IsAfterContact)));
+    }
+
     private static IEnumerable<string> Found(string text, ResidueKind kind) =>
         new ResidueForms(Boundaries).Find(text).Where(span => span.Kind == kind).Select(span => Boundaries.Span(text, span.Start, span.End));
 }

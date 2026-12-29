@@ -62,12 +62,7 @@ public sealed class ExportRuns
             act.DomainId,
             ContentQueries.ReadLastExportRun,
             [new("request", NpgsqlDbType.Bigint, requestId)],
-            row => new ExportRunStanding(
-                row.GetInt64(0),
-                row.IsDBNull(1) ? null : row.GetFieldValue<DateTimeOffset>(1),
-                row.IsDBNull(2) ? null : (ExportRunCheck)row.GetInt32(2),
-                row.IsDBNull(3) ? null : row.GetString(3),
-                row.IsDBNull(4) ? null : row.GetInt64(4)),
+            row => ExportRunStanding.Of(row),
             cancellationToken).ConfigureAwait(false);
         return found.SingleOrDefault();
     }

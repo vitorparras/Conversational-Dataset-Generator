@@ -48,6 +48,12 @@ public sealed record AskedExport
     /// <summary>Until when the approval holds or held, only when it was approved.</summary>
     public DateTimeOffset? ValidUntil { get; init; }
 
+    /// <summary>The production that was delivered, or the last one; none before the first. Only the list reads it.</summary>
+    public ExportRunStanding? Run { get; init; }
+
+    /// <summary>The delivery of its file; none while nobody took it. Only the list reads it.</summary>
+    public ExportHandover? Handover { get; init; }
+
     /// <summary>Whether the set of the digest given can leave: the request was approved, the approval has not run out, and it was given to this set.</summary>
     /// <param name="digest">The digest of the set as it is now.</param>
     public bool HoldsFor(string digest) => Standing == ExportRequestStanding.Approved && string.Equals(Digest, digest, StringComparison.Ordinal);
@@ -91,4 +97,11 @@ public sealed record AskedExport
             ValidUntil = row.IsDBNull(9) ? null : row.GetFieldValue<DateTimeOffset>(9),
         };
     }
+
+    /// <summary>The request of a row that brings its production and its delivery too.</summary>
+    internal static AskedExport WithDeliveryOf(NpgsqlDataReader row) => Of(row) with
+    {
+        Run = ExportRunStanding.Of(row, 15),
+        Handover = row.IsDBNull(20) ? null : new ExportHandover(row.GetString(20), row.GetFieldValue<DateTimeOffset>(21), row.GetString(22))
+    };
 }

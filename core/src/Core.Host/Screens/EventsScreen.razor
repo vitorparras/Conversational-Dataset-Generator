@@ -9,7 +9,7 @@
         <Field Id="eventos-pessoa" Name="@ActorKey" Caption="Pessoa" Value="@Actor" Hint="O nome de uso, inteiro." Spellcheck="false" />
         <Field Id="eventos-dominio" Name="@DomainKey" Caption="Domínio" Options="DomainChoices()" Value="@Domain" />
         <Field Id="eventos-de" Name="@FromKey" Caption="De" Type="date" Value="@From" Error="@(Error == Problem.Start ? NotADay : null)" />
-        <Field Id="eventos-ate" Name="@UntilKey" Caption="Até" Type="date" Value="@Until" Error="@UntilError" />
+        <Field Id="eventos-ate" Name="@UntilKey" Caption="Até" Type="date" Value="@Until" Error="@UntilErrorOf(Error)" />
         <Field Id="eventos-recusas" Name="@RefusalsKey" Caption="Quais eventos" Options="RefusalChoices" Value="@(Refusals ? Yes : string.Empty)" />
         <div class="actions">
             <Button Id="filtrar" Kind="Button.Look.Secondary">Filtrar</Button>
@@ -101,7 +101,7 @@
     /// <summary>How many days, today counted, the interval holds when the address names none.</summary>
     internal const int DefaultDays = 7;
 
-    private const string NotADay = "Escreva a data como dia, mês e ano.";
+    internal const string NotADay = "Escreva a data como dia, mês e ano.";
 
     private const string None = "–";
 
@@ -177,7 +177,7 @@
 
     private Field.Option[] DomainChoices() => [new("", "Todos"), .. Domains.Select(name => new Field.Option(name, name))];
 
-    private string? UntilError => Error switch
+    internal static string? UntilErrorOf(Problem error) => error switch
     {
         Problem.End => NotADay,
         Problem.Reversed => "O fim vem antes do início.",

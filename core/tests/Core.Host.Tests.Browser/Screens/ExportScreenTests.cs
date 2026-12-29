@@ -116,8 +116,9 @@ public sealed class ExportScreenTests(BrowserFixture browser, ExportHostFixture 
         _ = await page.EvaluateAsync("() => { document.getElementById('producao-andamento').zqx = true; }");
         var finished = new Uri(new Uri(page.Url), ExportPieceCase.AddressOf("produzida")).ToString();
         await page.RouteAsync("**" + ExportPieceCase.AddressOf("produzindo"), route => route.ContinueAsync(new() { Url = finished }));
+        var asked = CountAsked(page);
 
-        await page.Clock.FastForwardAsync(FollowingTurn);
+        await TurnsAsync(page, MostTries, () => asked() > 0);
 
         await Expect(page.Locator("#producao-andamento")).ToHaveTextAsync("Todas as conferências passaram.");
         Assert.True(await page.EvaluateAsync<bool>("() => document.getElementById('producao-andamento').zqx === true"));
@@ -169,7 +170,7 @@ public sealed class ExportScreenTests(BrowserFixture browser, ExportHostFixture 
         _ = await page.GotoAsync(ExportPieceCase.AddressOf("produzindo"));
         await page.Context.ClearCookiesAsync();
 
-        await page.Clock.FastForwardAsync(FollowingTurn);
+        await TurnsAsync(page, MostTries, () => page.Url.Contains("/entrada", StringComparison.Ordinal));
 
         await page.WaitForURLAsync("**/entrada*");
         await Expect(page.Locator("#entrada-nome")).ToBeVisibleAsync();

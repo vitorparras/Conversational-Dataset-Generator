@@ -27,14 +27,12 @@ internal static class ReleaseDeliveryEndpoint
             return ScreenResult.NotFound(context);
         }
 
-        var delivery = await acting.Deliveries.OfAsync(act, id, stopped);
-        var run = await acting.Runs.LastAsync(act, id, stopped);
-        if (delivery is null && run?.Content is null)
+        if (request.Handover is null && request.Run?.Content is null)
         {
             return PageRedirect.Of(context, ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduction, id));
         }
 
-        var refusal = (delivery, request.Standing) switch
+        var refusal = (request.Handover, request.Standing) switch
         {
             (not null, _) => ReleaseHandoverOutcome.AlreadyTaken,
             (_, not ExportRequestStanding.Approved) => ReleaseHandoverOutcome.Ended,
@@ -43,7 +41,7 @@ internal static class ReleaseDeliveryEndpoint
         };
         if (retrieves && refusal is null)
         {
-            var handed = await acting.Handover.HandAsync(act, request, run!.Content!, stopped);
+            var handed = await acting.Handover.HandAsync(act, request, request.Run!.Content!, stopped);
             if (handed.Archive is { } archive)
             {
                 context.Response.Headers.CacheControl = "no-store";
@@ -51,7 +49,7 @@ internal static class ReleaseDeliveryEndpoint
             }
 
             refusal = handed.Outcome;
-            delivery = await acting.Deliveries.OfAsync(act, id, stopped);
+            request = await acting.RequestAsync(act, id, stopped) ?? request;
         }
 
         var isTampered = await acting.Tampering.PendingAsync(act.DomainId, stopped) is not null;
@@ -65,7 +63,6 @@ internal static class ReleaseDeliveryEndpoint
         {
             [nameof(ReleaseDeliveryScreen.Request)] = request,
             [nameof(ReleaseDeliveryScreen.Requester)] = await acting.NameOfAsync(request.RequestedBy, stopped),
-            [nameof(ReleaseDeliveryScreen.Delivery)] = delivery,
             [nameof(ReleaseDeliveryScreen.Parties)] = parties,
             [nameof(ReleaseDeliveryScreen.Refusal)] = refusal,
             [nameof(ReleaseDeliveryScreen.IsOwn)] = request.RequestedBy == act.PersonId,

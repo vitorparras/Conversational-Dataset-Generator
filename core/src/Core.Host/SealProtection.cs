@@ -32,7 +32,6 @@ internal static class SealProtection
     };
 
     /// <summary>The words for the manifest of a set, which are of the situation alone: they are audited with it before any delivery, and so carry no moment.</summary>
-    /// <param name="situation">What the installation declared.</param>
     internal static string InTheManifest(SealSituation situation) => situation == SealSituation.Manual
         ? "O selo da cadeia é guardado por uma pessoa e cobre a cadeia até o momento em que foi feito. Depois dele, a verificação atesta só a coerência dos elos, e não a integridade: "
           + "nenhum selo confirma o que entrou depois."

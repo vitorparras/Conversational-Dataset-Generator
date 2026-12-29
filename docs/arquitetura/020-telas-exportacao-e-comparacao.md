@@ -7,9 +7,9 @@
 > do conteúdo produzido e o dia da entrega. O filtro por período, situação e marca da entrega e a
 > página são do servidor; com o filtro em uso, só a segunda lista aparece. Marca que não existe e
 > marca de outro domínio têm a mesma resposta. Essa lista é a parte da X5 que existe. A X3 é
-> `/exportacoes/{id}`. A decisão depois de uma adulteração é `/exportacoes/adulteracao`, e o
-> registro dela, `/custodia/adulteracao`. As outras não existem. As rotas estão em
-> `core/src/Core.Host/Endpoints/`.
+> `/exportacoes/{id}` e a X4 é `/exportacoes/{id}/entrega`, que confirma a retirada e depois mostra
+> a marca. A decisão depois de uma adulteração é `/exportacoes/adulteracao`, e o registro dela,
+> `/custodia/adulteracao`. As outras não existem. As rotas estão em `core/src/Core.Host/Endpoints/`.
 
 Exportação é ato de duas pessoas distintas (requisito 030) e sai sem identidade (requisito 015).
 A comparação entre domínios é trabalho futuro ([0081](../decisoes/0081-um-dominio-por-agora.md)).

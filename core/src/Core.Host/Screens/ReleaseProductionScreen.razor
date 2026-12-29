@@ -62,9 +62,9 @@
         <ReleaseCheckTable Run="Run" Note="Note" Refusals="@(AtTheStop.Now?.Selection.Refusals ?? [])" />
     }
     <div class="actions">
-        @if (IsDelivered || Run?.Content is not null)
+        @if (Request.Handover is not null || Run?.Content is not null)
         {
-            <Button Id="entrega" Href="@ScreenPaths.ReleaseOf(ScreenPaths.ReleaseDelivery, Request.Id)" Kind="@(IsOwn && !IsDelivered ? Button.Look.Primary : Button.Look.Secondary)">@(IsOwn && !IsDelivered ? "Retirar o arquivo" : "Ver a entrega")</Button>
+            <Button Id="entrega" Href="@ScreenPaths.ReleaseOf(ScreenPaths.ReleaseDelivery, Request.Id)" Kind="@(IsOwn && Request.Handover is null ? Button.Look.Primary : Button.Look.Secondary)">@(IsOwn && Request.Handover is null ? "Retirar o arquivo" : "Ver a entrega")</Button>
         }
         else if (!IsTampered && !IsOpen && IsOwn && IsStanding)
         {
@@ -109,10 +109,6 @@
     /// <summary>Whether a tampering waits for the decision of the domain.</summary>
     [Parameter]
     public bool IsTampered { get; set; }
-
-    /// <summary>Whether the file was already taken.</summary>
-    [Parameter]
-    public bool IsDelivered { get; set; }
 
     private AskedExport Request => Decision.Request;
 

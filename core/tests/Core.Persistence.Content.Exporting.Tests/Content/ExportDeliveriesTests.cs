@@ -1,3 +1,4 @@
+using Core.Persistence.Content;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Exporting;
 using Core.Persistence.Custody;
@@ -53,19 +54,21 @@ public sealed class ExportDeliveriesTests
     }
 
     [DatabaseFact]
-    public async Task DeliveryIsReadByWhoCuratesItsDomainAlone()
+    public async Task RequestTellsItsDeliveryToWhoCuratesItsDomainAlone()
     {
         await using var world = await ContentWorld.CreateAsync();
         var (request, _) = await ProducedAsync(world);
-        var before = await world.ExportDeliveries.OfAsync(Act, request, Token);
+        var before = await ReadAsync(Act);
         Assert.Equal(CampaignOutcome.Done, (await world.ExportDeliveries.DeliverAsync(Act, request, Delivery, Token)).Outcome);
 
-        var read = await world.ExportDeliveries.OfAsync(Act, request, Token);
+        var read = await ReadAsync(Act);
 
-        Assert.Null(before);
-        Assert.Equal((Delivery.Mark, Delivery.Content, Delivery.Archive), (read!.Mark, read.Content, read.Archive));
-        Assert.Null(await world.ExportDeliveries.OfAsync(Act with { DomainId = 2 }, request, Token));
-        Assert.Null(await world.ExportDeliveries.OfAsync(Act with { PersonId = 999 }, request, Token));
+        Assert.Equal((null, Digests.Content), (before!.Handover, before.Run!.Content));
+        Assert.Equal((Delivery.Mark, Delivery.Content, Delivery.Archive), (read!.Handover!.Mark, read.Run!.Content, read.Handover.Archive));
+        Assert.Null(await ReadAsync(Act with { DomainId = 2 }));
+        Assert.Null(await ReadAsync(Act with { PersonId = 999 }));
+
+        Task<AskedExport?> ReadAsync(CampaignAct act) => ExportListing.RequestAsync(world.DataSource, ContentActor.Person(act.PersonId), act.DomainId, request, Token);
     }
 
     [DatabaseFact]

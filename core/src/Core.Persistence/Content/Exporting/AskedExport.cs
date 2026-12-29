@@ -48,10 +48,10 @@ public sealed record AskedExport
     /// <summary>Until when the approval holds or held, only when it was approved.</summary>
     public DateTimeOffset? ValidUntil { get; init; }
 
-    /// <summary>The production that was delivered, or the last one; none before the first. Only the list reads it.</summary>
+    /// <summary>The production that was delivered, or the last one; none before the first. The requests to decide on come without it.</summary>
     public ExportRunStanding? Run { get; init; }
 
-    /// <summary>The delivery of its file; none while nobody took it. Only the list reads it.</summary>
+    /// <summary>The delivery of its file; none while nobody took it. The requests to decide on come without it.</summary>
     public ExportHandover? Handover { get; init; }
 
     /// <summary>Whether the set of the digest given can leave: the request was approved, the approval has not run out, and it was given to this set.</summary>
@@ -70,7 +70,7 @@ public sealed record AskedExport
 
     /// <summary>The request in the domain the scope declared; none when it holds no such request or who reads does not curate it.</summary>
     internal static async Task<AskedExport?> ReadAsync(CustodyScope scope, long requestId, CancellationToken cancellationToken) =>
-        await RowsAsync(scope, ContentQueries.ReadExportRequest, [new("id", NpgsqlDbType.Bigint, requestId)], Of, cancellationToken).ConfigureAwait(false) is [var asked] ? asked : null;
+        await RowsAsync(scope, ContentQueries.ReadExportRequest, [new("id", NpgsqlDbType.Bigint, requestId)], WithDeliveryOf, cancellationToken).ConfigureAwait(false) is [var asked] ? asked : null;
 
     internal static AskedExport Of(NpgsqlDataReader row)
     {

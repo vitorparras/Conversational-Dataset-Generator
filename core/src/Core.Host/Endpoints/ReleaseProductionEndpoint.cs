@@ -23,7 +23,7 @@ internal static class ReleaseProductionEndpoint
         ReleaseScreensEndpoint.ActingAsync(context, desk, (acting, act) => PageAsync(context, acting, act, id));
 
     private static Task<IResult> ProduceAsync(HttpContext context, long id, [FromServices] ReleaseDesk? desk) => ReleaseScreensEndpoint.ActingAsync(context, desk, async (acting, act) =>
-        await acting.Deliveries.OfAsync(act, id, context.RequestAborted) is not null
+        (await acting.RequestAsync(act, id, context.RequestAborted))?.Handover is not null
             ? PageRedirect.Of(context, ScreenPaths.ReleaseOf(ScreenPaths.ReleaseDelivery, id))
             : (await acting.Runs.AskAsync(act, id, context.RequestAborted)).Outcome switch
             {
@@ -58,8 +58,7 @@ internal static class ReleaseProductionEndpoint
             [nameof(ReleaseProductionScreen.IsOwn)] = request.RequestedBy == act.PersonId,
             [nameof(ReleaseProductionScreen.IsChainBroken)] = (isChainBroken && !isTampered) || brokenAt is not null,
             [nameof(ReleaseProductionScreen.BrokenAt)] = brokenAt,
-            [nameof(ReleaseProductionScreen.IsTampered)] = isTampered,
-            [nameof(ReleaseProductionScreen.IsDelivered)] = await desk.Deliveries.OfAsync(act, id, stopped) is not null
+            [nameof(ReleaseProductionScreen.IsTampered)] = isTampered
         });
         page.StatusCode = isChainBroken ? StatusCodes.Status503ServiceUnavailable : StatusCodes.Status200OK;
         return page;

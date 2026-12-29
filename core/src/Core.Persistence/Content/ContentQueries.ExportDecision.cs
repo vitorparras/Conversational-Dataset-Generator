@@ -3,8 +3,8 @@ namespace Core.Persistence.Content;
 /// <summary>The statements of the decision on a request to export, and of the request as it stands for who decides and for who produces.</summary>
 public static partial class ContentQueries
 {
-    /// <summary>A request of the domain declared as it stands.</summary>
-    internal const string ReadExportRequest = ReadEveryExportRequest + " WHERE r.id = @id";
+    /// <summary>A request of the domain declared as it stands, with the production delivered, or the last one, and the delivery.</summary>
+    internal const string ReadExportRequest = WithProductionAndDelivery + " WHERE r.id = @id";
 
     // Each part of the filter counts only when given, and a request that was delivered stands in no other way.
     private const string KeptByTheFilter =
@@ -13,14 +13,15 @@ public static partial class ContentQueries
         + "WHEN d.valid_until > pg_catalog.clock_timestamp() THEN 'Approved' ELSE 'Expired' END)";
 
     /// <summary>A page of the requests of the domain declared that the filter keeps, the newest first, each with the production delivered, or the last one, and the delivery.</summary>
-    internal const string ReadExportRequests =
+    internal const string ReadExportRequests = WithProductionAndDelivery + KeptByTheFilter + " ORDER BY r.id DESC LIMIT @size OFFSET @skip";
+
+    private const string WithProductionAndDelivery =
         RequestAndDecision
         + "ARRAY(SELECT t.id FROM content.item_text t WHERE t.emptied_at IS NOT NULL AND t.id IN (SELECT NULLIF(pg_catalog.split_part(f.found, ':', 1), '')::bigint "
         + "FROM pg_catalog.unnest(pg_catalog.string_to_array(r.check_findings, ',')) AS f (found))), "
         + "u.id, u.ended_at, u.stopped_at, u.content_digest, u.seal_sequence, v.mark, v.delivered_at, v.archive_digest "
         + "FROM content.export_request r LEFT JOIN content.export_decision d ON d.request_id = r.id LEFT JOIN content.export_delivery v ON v.request_id = r.id "
-        + "LEFT JOIN content.export_run u ON u.id = coalesce(v.run_id, (SELECT pg_catalog.max(l.id) FROM content.export_run l WHERE l.request_id = r.id))"
-        + KeptByTheFilter + " ORDER BY r.id DESC LIMIT @size OFFSET @skip";
+        + "LEFT JOIN content.export_run u ON u.id = coalesce(v.run_id, (SELECT pg_catalog.max(l.id) FROM content.export_run l WHERE l.request_id = r.id))";
 
     /// <summary>How many requests of the domain declared the filter keeps; no row when it keeps none, as with no domain declared.</summary>
     internal const string ReadExportRequestTotal =

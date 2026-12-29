@@ -74,7 +74,7 @@ internal static class ReleaseScreensEndpoint
         }
 
         var now = request.Standing == ExportRequestStanding.Approved ? await acting.MeasuredAsync(act.DomainId, request, context.RequestAborted) : null;
-        return new ReleaseDecision(request, now).IsToAskAgain || await acting.Deliveries.OfAsync(act, id, context.RequestAborted) is not null ? request : null;
+        return new ReleaseDecision(request, now).IsToAskAgain || request.Handover is not null ? request : null;
     }
 
     /// <summary>The form filled as it was asked before. Who receives it is opened only to whoever typed it, and only when there is a form to fill, which the choices made before do not take away.</summary>

@@ -5,12 +5,12 @@
 @using Core.Persistence.Content.Reading
 
 <h1>@TitleOf(Request.Id)</h1>
-@if (Delivery is { } delivery)
+@if (Request.Handover is { } delivery)
 {
-    <p class="status">Retirado por @Requester em @ReversalMark.DayOf(delivery.DeliveredAt), @ReversalMark.HourOf(delivery.DeliveredAt)</p>
+    <p class="status">Retirado por @Requester em @ReversalMark.DayOf(delivery.At), @ReversalMark.HourOf(delivery.At)</p>
     <FactList>
         <Fact Term="Marca da entrega"><code>@delivery.Mark</code></Fact>
-        <Fact Term="Resumo do conteúdo"><code>@delivery.Content</code></Fact>
+        <Fact Term="Resumo do conteúdo"><code>@Request.Run?.Content</code></Fact>
         <Fact Term="Resumo do arquivo"><code>@delivery.Archive</code></Fact>
     </FactList>
     <p>A marca está no manifesto do arquivo e só nele. O resumo do conteúdo cobre os arquivos sem o manifesto; o resumo do arquivo cobre o ZIP inteiro.</p>
@@ -57,7 +57,7 @@ else
             <WaitNotice Id="retirar-espera" Text="Gerando e conferindo o arquivo. Quando o download terminar, recarregue a página para ver a marca." />
         </form>
     }
-    else if (IsOwn && Delivery is null && !IsTampered && Refusal is ReleaseHandoverOutcome.Outdated or ReleaseHandoverOutcome.Stopped)
+    else if (IsOwn && !IsTampered && Request.Handover is null && Refusal is ReleaseHandoverOutcome.Outdated or ReleaseHandoverOutcome.Stopped)
     {
         <form method="post" action="@ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduce, Request.Id)" data-wait="produzir-espera">
             <PageDomain />
@@ -65,7 +65,7 @@ else
             <WaitNotice Id="produzir-espera" Text="Conferindo a cadeia de custódia antes de começar." />
         </form>
     }
-    else if (IsOwn && (Delivery is not null || Refusal is ReleaseHandoverOutcome.Ended or ReleaseHandoverOutcome.Changed))
+    else if (IsOwn && (Request.Handover is not null || Refusal is ReleaseHandoverOutcome.Ended or ReleaseHandoverOutcome.Changed))
     {
         <Button Id="pedir" Href="@string.Create(CultureInfo.InvariantCulture, $"{ScreenPaths.ReleaseNew}?{ReleaseAsked.AgainKey}={Request.Id}")" Kind="Button.Look.Secondary">Pedir de novo</Button>
     }
@@ -84,10 +84,6 @@ else
     /// <summary>The name of whoever asked, the only one who takes the file.</summary>
     [Parameter, EditorRequired]
     public string Requester { get; set; } = "";
-
-    /// <summary>The delivery; none while the file was not taken.</summary>
-    [Parameter]
-    public ExportDeliveryStanding? Delivery { get; set; }
 
     /// <summary>Who receives it, opened for this confirmation, or why it was not opened; none when there is nothing to confirm.</summary>
     [Parameter]

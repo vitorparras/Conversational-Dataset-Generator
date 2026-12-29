@@ -133,7 +133,7 @@ internal static class ReleaseCase
     internal static IReadOnlyDictionary<string, IDictionary<string, object?>> Deliveries { get; } = new Dictionary<string, IDictionary<string, object?>>(StringComparer.Ordinal)
     {
         ["entrega"] = Delivering(parties: Opened),
-        ["entrega-feita"] = Delivering(refusal: ReleaseHandoverOutcome.AlreadyTaken, delivery: Delivered),
+        ["entrega-feita"] = Delivering(refusal: ReleaseHandoverOutcome.AlreadyTaken, request: Delivered),
         ["entrega-de-outra"] = Delivering(isOwn: false),
         ["entrega-vencida"] = Delivering(refusal: ReleaseHandoverOutcome.Ended),
         ["entrega-mudou"] = Delivering(refusal: ReleaseHandoverOutcome.Changed),
@@ -218,16 +218,12 @@ internal static class ReleaseCase
         [nameof(ReleaseProductionScreen.BrokenAt)] = brokenAt
     };
 
-    /// <summary>The delivery of <see cref="Approved"/>.</summary>
-    internal static ExportDeliveryStanding Delivered => new("BCDFGHJKLMNP", Day, new string('a', 64), new string('b', 64));
-
     /// <summary>What the page of a delivery takes.</summary>
     internal static Dictionary<string, object?> Delivering(
-        ExportParties? parties = null, ReleaseHandoverOutcome? refusal = null, ExportDeliveryStanding? delivery = null, bool isOwn = true, bool isTampered = false) => new()
+        ExportParties? parties = null, ReleaseHandoverOutcome? refusal = null, AskedExport? request = null, bool isOwn = true, bool isTampered = false) => new()
     {
-        [nameof(ReleaseDeliveryScreen.Request)] = Approved,
+        [nameof(ReleaseDeliveryScreen.Request)] = request ?? Approved,
         [nameof(ReleaseDeliveryScreen.Requester)] = "zqx-curadora",
-        [nameof(ReleaseDeliveryScreen.Delivery)] = delivery,
         [nameof(ReleaseDeliveryScreen.Parties)] = parties,
         [nameof(ReleaseDeliveryScreen.Refusal)] = refusal,
         [nameof(ReleaseDeliveryScreen.IsOwn)] = isOwn,

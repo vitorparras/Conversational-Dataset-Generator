@@ -37,8 +37,6 @@ internal static class ReleaseAudit
             new AuditKnowledge(names, new Dictionary<string, IReadOnlyList<Occurrence>>(), released.Count == 0 ? [] : [.. released.Select(StretchesOf(files))]) { Models = models ?? [] });
 
     /// <summary>The texts something that stops the files was found in, whole; for what decides, and never to be shown.</summary>
-    /// <param name="files">The files.</param>
-    /// <param name="report">What the audit said of them.</param>
     internal static IReadOnlyCollection<string> TextsStoppedIn(IReadOnlyList<DatasetFile> files, ResidueReport report)
     {
         var places = report.Findings.Where(finding => finding.Blocks).Select(finding => (finding.File, finding.Record, finding.Part)).ToHashSet();

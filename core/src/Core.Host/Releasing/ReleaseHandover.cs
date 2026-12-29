@@ -38,10 +38,6 @@ internal sealed class ReleaseHandover
     internal Func<string> Draw { get; init; } = DeliveryMark.Draw;
 
     /// <summary>Hands the export over, or says why it may not leave. The approval, the person and a delivery made before are the database's to refuse.</summary>
-    /// <param name="act">Who takes it, and in which domain.</param>
-    /// <param name="asked">The request.</param>
-    /// <param name="produced">The digest of the content the last production wrote.</param>
-    /// <param name="cancellationToken">Cancels the handing over.</param>
     internal async Task<ReleaseHandoverResult> HandAsync(CampaignAct act, AskedExport asked, string produced, CancellationToken cancellationToken)
     {
         var view = await selections.OfAsync(act.DomainId, asked, cancellationToken).ConfigureAwait(false);

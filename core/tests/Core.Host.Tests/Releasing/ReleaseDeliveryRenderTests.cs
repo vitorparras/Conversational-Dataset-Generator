@@ -69,7 +69,7 @@ public sealed class ReleaseDeliveryRenderTests
 
         Assert.Equal(ScreenPaths.ReleaseOf(ScreenPaths.ReleaseRetrieve, 12), form.GetAttribute("action"));
         Assert.NotNull(form.QuerySelector($"#{form.GetAttribute("data-wait")}"));
-        Assert.Equal([Delivered.Mark, Delivered.Content, Delivered.Archive], delivered.QuerySelectorAll("dd code").Select(said => said.TextContent));
+        Assert.Equal([Delivered.Handover!.Mark, Delivered.Run!.Content!, Delivered.Handover.Archive], delivered.QuerySelectorAll("dd code").Select(said => said.TextContent));
     }
 
     [Theory]
@@ -78,10 +78,7 @@ public sealed class ReleaseDeliveryRenderTests
     [InlineData(true, true, "Ver a entrega")]
     public async Task ProductionThatEndedLeadsToTheDelivery(bool isOwn, bool isDelivered, string said)
     {
-        var given = Producing(MadeRun, isOwn: isOwn);
-        given[nameof(ReleaseProductionScreen.IsDelivered)] = isDelivered;
-
-        var page = await ScreenPattern.DocumentAsync(typeof(ReleaseProductionScreen), given);
+        var page = await ScreenPattern.DocumentAsync(typeof(ReleaseProductionScreen), Producing(MadeRun, isOwn: isOwn, request: isDelivered ? Delivered : null));
 
         var button = page.GetElementById("entrega")!;
         Assert.Equal((said, ScreenPaths.ReleaseOf(ScreenPaths.ReleaseDelivery, 12)), (button.TextContent.Trim(), button.GetAttribute("href")));

@@ -61,7 +61,7 @@ internal static class ReadInventory
         ["/exportacoes/{id:long}/aprovacao"] = "A request to export, with its totals then and now; who receives it is opened to who decides on it, and the opening is recorded first.",
         ["/exportacoes/{id:long}/aprovar"] = "The confirmation of the approval, with who receives it opened again, and the opening is recorded first.",
         ["/exportacoes/{id:long}/recusar"] = "The reasons to refuse a request, without who receives it.",
-        ["/exportacoes/nova"] = "What would leave of the campaign that closed last and what stops it: counts, conditions and the codes of the categories, never an item nor a word of the material.",
+        ["/exportacoes/nova"] = "What would leave of the campaign that closed last and what stops it: counts, conditions and the codes of the categories, never an item nor a word of the material; asked again, who receives it is opened to whoever asked, and the opening is recorded first.",
         ["/campanha"] = "The campaign of the domain: what was declared and when, who annotates, by name, and the counts of its items, never a word of the material.",
         ["/campanha/nova"] = "The form that declares a campaign, with who annotates in the domain, by name.",
         ["/campanha/conferir"] = "Nothing: it leads to the form that declares a campaign.",

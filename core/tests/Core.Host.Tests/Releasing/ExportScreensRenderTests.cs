@@ -5,6 +5,7 @@ using Core.Host.Endpoints;
 using Core.Host.Releasing;
 using Core.Host.Screens;
 using Core.Persistence.Content.Exporting;
+using Core.Persistence.Content.Reading;
 using static Core.Host.Tests.Releasing.ReleaseCase;
 
 namespace Core.Host.Tests.Releasing;
@@ -168,6 +169,44 @@ public sealed class ExportScreensRenderTests
         Assert.DoesNotContain(Recipient, Typed.ToString(), StringComparison.Ordinal);
         Assert.DoesNotContain(Contract, Typed.ToString(), StringComparison.Ordinal);
     }
+
+    // Nothing was sent yet, so the page neither refuses nor says that nothing was asked for.
+    [Fact]
+    public async Task FormFilledFromAnEarlierRequestIsNotToldAsOneGivenBack()
+    {
+        var page = await AgainAsync(View(Standing, Open), Typed with { Condition = Open, LeavesOut = true }, Opened);
+
+        Assert.Equal((Recipient, Contract), (ValueOf(page, ReleaseAsked.RecipientField), ValueOf(page, ReleaseAsked.ContractField)));
+        Assert.Equal(Open, page.QuerySelector<IHtmlInputElement>($"[name={ReleaseAsked.ConditionField}]:checked")!.Value);
+        Assert.True(page.QuerySelector<IHtmlInputElement>($"#{ReleaseAsked.LeavesOutField}")!.IsChecked);
+        Assert.Empty(page.QuerySelectorAll(".notice"));
+        Assert.DoesNotContain("nada foi pedido", page.Body!.TextContent, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(null, "status", "só são copiados para quem fez o pedido")]
+    [InlineData(ContentReadOutcome.NotRecorded, "alert", "a cadeia de custódia não aceitou o registro da leitura")]
+    [InlineData(ContentReadOutcome.LabelMissing, "alert", "fale com a Administração técnica")]
+    public async Task FieldsThatWereNotCopiedComeEmptyWithTheReasonAndWithoutAnError(ContentReadOutcome? outcome, string role, string told)
+    {
+        var page = await AgainAsync(View(Standing), Typed with { Recipient = "", Contract = "" }, outcome is { } ended ? new ExportParties(ended) : null);
+
+        var notice = Assert.Single(page.QuerySelectorAll(".notice"));
+        Assert.Equal(role, notice.GetAttribute("role"));
+        Assert.Contains(told, notice.TextContent, StringComparison.Ordinal);
+        Assert.All([ReleaseAsked.RecipientField, ReleaseAsked.ContractField], id => Assert.True(string.IsNullOrEmpty(ValueOf(page, id))));
+        Assert.DoesNotContain("Informe", page.Body!.TextContent, StringComparison.Ordinal);
+    }
+
+    private static Task<IHtmlDocument> AgainAsync(ReleaseView view, ReleaseAsked asked, ExportParties? parties) => ScreenPattern.DocumentAsync(
+        typeof(ReleaseRequestScreen),
+        new Dictionary<string, object?>
+        {
+            [nameof(ReleaseRequestScreen.View)] = view,
+            [nameof(ReleaseRequestScreen.Asked)] = asked,
+            [nameof(ReleaseRequestScreen.IsCopied)] = true,
+            [nameof(ReleaseRequestScreen.Parties)] = parties
+        });
 
     private static Task<IHtmlDocument> PageAsync(ReleaseView? view, ReleaseAsked? asked = null) => ScreenPattern.DocumentAsync(
         typeof(ReleaseRequestScreen), new Dictionary<string, object?> { [nameof(ReleaseRequestScreen.View)] = view, [nameof(ReleaseRequestScreen.Asked)] = asked });

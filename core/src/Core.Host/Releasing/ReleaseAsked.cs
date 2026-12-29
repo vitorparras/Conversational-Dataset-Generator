@@ -11,6 +11,9 @@ public sealed record ReleaseAsked
     internal const string ConditionField = "condicao";
     internal const string LeavesOutField = "deixar-fora";
 
+    /// <summary>The number, in the address of the form, of the earlier request it is filled from.</summary>
+    internal const string AgainKey = "pedido";
+
     /// <summary>The most characters who receives and the contract may have.</summary>
     internal const int Longest = 200;
 

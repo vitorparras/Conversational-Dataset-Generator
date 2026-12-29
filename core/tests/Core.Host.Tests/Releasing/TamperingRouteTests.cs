@@ -151,7 +151,7 @@ public sealed class TamperingRouteTests
     {
         var answer = await release.AnswerAsync(HttpMethod.Get, route, person);
         ReleaseWorld.AssertStatus(HttpStatusCode.OK, answer);
-        return new HtmlParser().ParseDocument(answer.Page);
+        return await new HtmlParser().ParseDocumentAsync(answer.Page, TestContext.Current.CancellationToken);
     }
 
     private static string SeenIn(IHtmlDocument page) => page.QuerySelector($"[name={TamperingScreen.SeenField}]")!.GetAttribute("value")!;

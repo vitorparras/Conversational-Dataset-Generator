@@ -48,7 +48,7 @@ internal static class ReleaseAudit
             (found.Record, found.Part, found.Start, found.End, found.Kind) == (place.Record, place.Part, place.Start, place.End, place.Kind) && (place.Code is null || place.Code == found.Code);
     }
 
-    private static string CutOf(string text, FoundStretch place) => string.Concat(new TextBoundaries().CodePoints(text).Skip(place.Start).Take(place.End - place.Start));
+    internal static string CutOf(string text, FoundStretch place) => string.Concat(new TextBoundaries().CodePoints(text).Skip(place.Start).Take(place.End - place.Start));
 
     private static AuditedFile Audited(DatasetFile file) => new(file.Name, file.Content);
 

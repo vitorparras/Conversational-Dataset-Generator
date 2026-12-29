@@ -795,6 +795,13 @@ public sealed record CustodyEvent
     internal static CustodyEvent ExportReleased(long personId, long requestId, string reference) =>
         new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.ExportRequest, requestId), CustodyStep.ExportReleased, CustodyReason.AdministrativeAct) { Reference = reference };
 
+    /// <summary>The delivery of an export to who asked for it.</summary>
+    /// <param name="personId">Who took it.</param>
+    /// <param name="requestId">The request.</param>
+    /// <param name="reference">What the database answered of the delivery, which never says who receives it.</param>
+    internal static CustodyEvent ExportDelivered(long personId, long requestId, string reference) =>
+        new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.ExportRequest, requestId), CustodyStep.ExportDelivered, CustodyReason.AdministrativeAct) { Reference = reference };
+
     /// <summary>The event of a break of the chain recorded as tampering.</summary>
     /// <param name="personId">Who recorded it.</param>
     /// <param name="document">The document that concluded it, by its protocol.</param>

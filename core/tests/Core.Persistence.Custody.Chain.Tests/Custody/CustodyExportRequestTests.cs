@@ -14,6 +14,8 @@ public sealed class CustodyExportRequestTests : IClassFixture<CustodyDatabase>
 
     private const string Produced = "producao=9;conteudo=" + Digest + ";selo=4;nucleo=0.1.0;sanitizacao=" + Digest;
 
+    private const string Delivered = "entrega=9;producao=8;marca=BCDFGHJKLMNP;conteudo=" + Digest + ";arquivo=" + Digest + ";condicao=zqx_restrito";
+
     private readonly CustodyDatabase database;
 
     public CustodyExportRequestTests(CustodyDatabase database)
@@ -126,6 +128,36 @@ public sealed class CustodyExportRequestTests : IClassFixture<CustodyDatabase>
         var person = await database.PersonAsync(active: true);
 
         var refused = await database.RefusedToOwnerAsync(Row($"{person}, false, 'export_request', 5, 'export_released', 'administrative_act', NULL, '{reference}'"));
+
+        Assert.Equal((PostgresErrorCodes.CheckViolation, "custody_event_export_request_shape"), (refused.SqlState, refused.ConstraintName));
+    }
+
+    [DatabaseFact]
+    public async Task DeliveryIsTakenFromAPersonAndNeverFromTheSystem()
+    {
+        var person = await database.PersonAsync(active: true);
+
+        await database.RunAsOwnerAsync(Row($"{person}, false, 'export_request', 5, 'export_delivered', 'administrative_act', NULL, '{Delivered}'"));
+        var refused = await database.RefusedToOwnerAsync(Row($"NULL, true, 'export_request', 5, 'export_delivered', 'administrative_act', NULL, '{Delivered}'"));
+
+        Assert.Equal((PostgresErrorCodes.CheckViolation, "custody_event_export_request_shape"), (refused.SqlState, refused.ConstraintName));
+    }
+
+    [DatabaseTheory]
+    [InlineData("entrega=0;producao=8;marca=BCDFGHJKLMNP;conteudo=" + Digest + ";arquivo=" + Digest + ";condicao=zqx_restrito")]
+    [InlineData("entrega=9;producao=0;marca=BCDFGHJKLMNP;conteudo=" + Digest + ";arquivo=" + Digest + ";condicao=zqx_restrito")]
+    [InlineData("entrega=9;producao=8;marca=BCDFGHJKLMN;conteudo=" + Digest + ";arquivo=" + Digest + ";condicao=zqx_restrito")]
+    [InlineData("entrega=9;producao=8;marca=ACDFGHJKLMNP;conteudo=" + Digest + ";arquivo=" + Digest + ";condicao=zqx_restrito")]
+    [InlineData("entrega=9;producao=8;marca=BCDFGHJKLMNP;conteudo=zqx;arquivo=" + Digest + ";condicao=zqx_restrito")]
+    [InlineData("entrega=9;producao=8;marca=BCDFGHJKLMNP;conteudo=" + Digest + ";arquivo=zqx;condicao=zqx_restrito")]
+    [InlineData("entrega=9;producao=8;marca=BCDFGHJKLMNP;conteudo=" + Digest + ";arquivo=" + Digest + ";condicao=ZQX")]
+    [InlineData("entrega=9;producao=8;marca=BCDFGHJKLMNP;conteudo=" + Digest + ";arquivo=" + Digest + ";condicao=zqx_restrito;recebe=zqx")]
+    [InlineData("entrega=9")]
+    public async Task DeliveryThatSaysAnythingButItsNumberProductionMarkDigestsAndConditionIsRefused(string reference)
+    {
+        var person = await database.PersonAsync(active: true);
+
+        var refused = await database.RefusedToOwnerAsync(Row($"{person}, false, 'export_request', 5, 'export_delivered', 'administrative_act', NULL, '{reference}'"));
 
         Assert.Equal((PostgresErrorCodes.CheckViolation, "custody_event_export_request_shape"), (refused.SqlState, refused.ConstraintName));
     }

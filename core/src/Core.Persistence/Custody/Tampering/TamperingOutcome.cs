@@ -21,6 +21,9 @@ public enum TamperingOutcome
     /// <summary>Another tampering was recorded after the one the person read.</summary>
     Newer,
 
+    /// <summary>The same document is already recorded and a domain has yet to decide on it.</summary>
+    AlreadyRecorded,
+
     /// <summary>The chain did not take the event.</summary>
     NotRecorded,
 }

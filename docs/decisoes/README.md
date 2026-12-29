@@ -52,7 +52,7 @@ deliberada e justificada.
 | [0035](0035-reposicao-encerra-sessoes.md) | A reposição de senha encerra as sessões | Decisão vigente |
 | [0036](0036-formatos-da-primeira-versao.md) | Os formatos de origem da primeira versão | Decisão vigente |
 | [0037](0037-limite-do-recorte-pequeno.md) | Onde se declara o limite do recorte pequeno | Decisão vigente |
-| [0038](0038-marca-da-entrega-no-manifesto.md) | A marca da entrega fica no manifesto | Decisão vigente |
+| [0038](0038-marca-da-entrega-no-manifesto.md) | A marca da entrega fica no manifesto | Substituída por 0115 quanto ao que a cadeia registra da entrega |
 | [0039](0039-idioma-do-codigo-e-do-texto.md) | Idioma: código em inglês, texto em português | Substituída por 0067 quanto ao idioma do README da raiz |
 | [0040](0040-principios-de-codigo.md) | Princípios de código antes do código | Substituída por 0066 quanto a reprovar por tamanho |
 | [0041](0041-distribuicao-do-servico-de-linguagem.md) | Distribuição do serviço de linguagem | Decisão vigente |
@@ -99,7 +99,7 @@ deliberada e justificada.
 | [0082](0082-mutacao-so-do-modulo-inteiro.md) | A mutação muta só o módulo inteiro | Substituída por 0095 quanto ao corte das partes de Content |
 | [0083](0083-principal-derivada-gravada-como-valor.md) | A principal derivada do empate é gravada como valor | Decisão vigente |
 | [0084](0084-o-que-a-camada-de-cliente-faz.md) | O que a camada de cliente faz, com o envio do rascunho | Substituída por 0086 |
-| [0085](0085-a-curadoria-decide-o-relato.md) | A Curadoria decide o relato de dado pessoal | Decisão vigente |
+| [0085](0085-a-curadoria-decide-o-relato.md) | A Curadoria decide o relato de dado pessoal | Substituída por 0116 quanto a quem relatou poder decidir o próprio relato |
 | [0086](0086-cookie-do-ultimo-envio-do-rascunho.md) | O que a camada de cliente faz, com o cookie do último envio do rascunho | Substituída por 0087 quanto ao rascunho único da pessoa no item e por 0112 na lista do que a camada faz |
 | [0087](0087-rascunho-por-nivel.md) | O rascunho da anotação é um por pessoa, item e nível | Substituída por 0091 quanto ao que a tela diz do rascunho do outro nível |
 | [0088](0088-contagem-escondida-entre-leituras.md) | A contagem escondida segue escondida entre leituras em momentos diferentes | Substituída por 0093 entre medições seguidas da mesma campanha, por 0094 nas respostas do parecer, e por 0096 na medição final da campanha encerrada e em casos raros das telas somadas |
@@ -129,6 +129,8 @@ deliberada e justificada.
 | [0112](0112-pagina-que-se-atualiza-sozinha.md) | O que a camada de cliente faz, com a página que se atualiza sozinha | Decisão vigente |
 | [0113](0113-quem-aprovou-libera-o-trecho-acusado.md) | Quem aprovou libera o trecho que a auditoria acusou, um por vez | Decisão vigente |
 | [0114](0114-adulteracao-bloqueia-ate-a-curadoria-decidir.md) | Adulteração registrada bloqueia todos os domínios até a Curadoria de cada um decidir | Decisão vigente |
+| [0115](0115-a-cadeia-guarda-o-numero-da-entrega.md) | A cadeia guarda o número da entrega, e não a quem ela foi | Decisão vigente |
+| [0116](0116-ninguem-decide-o-proprio-relato.md) | Ninguém decide o próprio relato | Decisão vigente |
 | [0117](0117-residuo-do-item-esvaziado.md) | O que o item esvaziado antes do primeiro total ainda devolve, medido de novo | Decisão vigente |
 
 ## Formato

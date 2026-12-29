@@ -95,6 +95,7 @@ internal static class CopyTables
             new Table("content.export_decision", ContentQueries.ReadCopyExportDecision, InDomain: true),
             new Table("content.export_run", ContentQueries.ReadCopyExportRun, InDomain: true),
             new Table("content.export_finding", ContentQueries.ReadCopyExportFinding, InDomain: true),
+            new Table("content.export_delivery", ContentQueries.ReadCopyExportDelivery, InDomain: true),
         };
         return tables;
     }

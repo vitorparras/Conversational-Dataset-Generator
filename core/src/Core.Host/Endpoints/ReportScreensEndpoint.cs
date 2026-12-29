@@ -44,6 +44,7 @@ internal static class ReportScreensEndpoint
             [nameof(ReportsScreen.Page)] = page,
             [nameof(ReportsScreen.Rejected)] = query.ContainsKey(ReportsScreen.RejectedMark),
             [nameof(ReportsScreen.Confirmed)] = query.ContainsKey(ReportsScreen.ConfirmedMark),
+            [nameof(ReportsScreen.Reported)] = query.ContainsKey(ReportsScreen.ReportedMark),
         };
         if (await ActiveDomain.OfAsync(context, desk.DomainIdOfAsync) is { } domain)
         {
@@ -107,6 +108,7 @@ internal static class ReportScreensEndpoint
         return found switch
         {
             null => answer!,
+            { IsOwn: true } => Shown(context, found with { Refused = true }),
             { Report.State: ReportState.Open } => Asked(context, found.Report, notRecorded: false),
             _ => Shown(context, found with { Decided = true }),
         };
@@ -128,6 +130,8 @@ internal static class ReportScreensEndpoint
                 return ScreenResult.NotFound(context);
             case ReportDecisionOutcome.NotRecorded:
                 return Asked(context, found.Report, notRecorded: true);
+            case ReportDecisionOutcome.OwnReport:
+                return Shown(context, found with { Refused = true });
             case ReportDecisionOutcome.AlreadyDecided:
                 var (now, gone) = await FoundAsync(id, context, reports, desk);
                 return now is null ? gone! : Shown(context, now with { Decided = true });
@@ -172,8 +176,9 @@ internal static class ReportScreensEndpoint
             [nameof(ReportScreen.Repeated)] = found.Repeated,
             [nameof(ReportScreen.Decided)] = found.Decided,
             [nameof(ReportScreen.Changed)] = found.Changed,
+            [nameof(ReportScreen.IsOwn)] = found.IsOwn,
         });
-        if (found.Repeated || found.Decided || found.Changed)
+        if (found.Repeated || found.Decided || found.Changed || found.Refused)
         {
             page.StatusCode = StatusCodes.Status409Conflict;
         }
@@ -210,5 +215,9 @@ internal static class ReportScreensEndpoint
         public bool Decided { get; init; }
 
         public bool Changed { get; init; }
+
+        public bool Refused { get; init; }
+
+        public bool IsOwn => Report.State == ReportState.Open && Report.ReportedBy == Reader;
     }
 }

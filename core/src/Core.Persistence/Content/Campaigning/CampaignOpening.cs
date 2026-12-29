@@ -92,7 +92,7 @@ internal sealed record CampaignOpening(CustodyScope Scope, CampaignDrawing Drawi
     private static Dictionary<long, string> CodesOf(long[] people)
     {
         var codes = new HashSet<string>(StringComparer.Ordinal);
-        while (codes.Count < people.Length)
+        while (codes.Count != people.Length)
         {
             _ = codes.Add($"{RandomNumberGenerator.GetString(CodeAlphabet, 3)}-{RandomNumberGenerator.GetString(CodeAlphabet, 3)}");
         }

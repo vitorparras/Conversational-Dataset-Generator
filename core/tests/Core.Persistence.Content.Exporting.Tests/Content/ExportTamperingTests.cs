@@ -99,7 +99,7 @@ public sealed class ExportTamperingTests
         await using var world = await ContentWorld.CreateAsync();
         var first = await AdministratorAsync(world);
         _ = await RecordedAsync(world, first);
-        var seen = await RecordedAsync(world, await AdministratorAsync(world, "zqx-admin-2"));
+        var seen = await RecordedAsync(world, await AdministratorAsync(world, "zqx-admin-2"), "zqx-laudo/2");
         await world.Database.RunAsOwnerAsync([$"UPDATE public.person SET function_name = 'Curadoria do acervo' WHERE id = {first}", .. SeededGrants.FollowingTheRegistry]);
 
         var decided = await RecordsOf(world).DecideAsync(1, first, seen, Decision, Token);
@@ -143,7 +143,7 @@ public sealed class ExportTamperingTests
         var none = await records.DecideAsync(1, Curator, 1, Decision, Token);
         var refused = await RefusedAsync(world, Curator, "'domain', 1, 'tampering_decided'");
         var first = await RecordedAsync(world, administrator);
-        var last = await RecordedAsync(world, administrator);
+        var last = await RecordedAsync(world, administrator, "zqx-laudo/2");
         var aboutAnItem = await RefusedAsync(world, Curator, "'item_text', 1, 'tampering_decided'");
         var newer = await records.DecideAsync(1, Curator, first, Decision, Token);
         var decided = await records.DecideAsync(1, Curator, last, Decision, Token);
@@ -152,7 +152,7 @@ public sealed class ExportTamperingTests
         Assert.Equal((TamperingOutcome.NothingPending, TamperingOutcome.Newer, TamperingOutcome.Recorded, TamperingOutcome.NothingPending), (none, newer, decided, again));
         Assert.Equal(("CE007", "tampering_pending"), (refused.SqlState, refused.ConstraintName));
         Assert.Equal((PostgresErrorCodes.CheckViolation, "custody_event_tampering_shape"), (aboutAnItem.SqlState, aboutAnItem.ConstraintName));
-        _ = await RecordedAsync(world, administrator);
+        _ = await RecordedAsync(world, administrator, "zqx-laudo/3");
         Assert.NotNull(await records.PendingAsync(1, Token));
     }
 
@@ -165,6 +165,101 @@ public sealed class ExportTamperingTests
 
         Assert.Equal(TamperingOutcome.NotRecorded, await RecordsOf(world).RecordAsync(administrator, Report, Token));
         Assert.Null(await RecordsOf(world).PendingAsync(1, Token));
+    }
+
+    [DatabaseFact]
+    public async Task SameDocumentIsNotRecordedAgainWhileADomainHasYetToDecide()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var records = RecordsOf(world);
+        var administrator = await AdministratorAsync(world);
+        var seen = await RecordedAsync(world, administrator);
+
+        var repeated = await records.RecordAsync(administrator, Report, Token);
+        Assert.Equal(TamperingOutcome.Recorded, await records.DecideAsync(1, Curator, seen, Decision, Token));
+        var stillWaiting = await records.RecordAsync(administrator, Report, Token);
+        Assert.Equal(TamperingOutcome.Recorded, await records.DecideAsync(2, Curator, seen, Decision, Token));
+
+        Assert.Equal((TamperingOutcome.AlreadyRecorded, TamperingOutcome.AlreadyRecorded), (repeated, stillWaiting));
+        Assert.NotEqual(seen, await RecordedAsync(world, administrator));
+    }
+
+    [DatabaseFact]
+    public async Task OneOfTwoEqualRecordsAtOnceIsRecorded()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var administrator = await AdministratorAsync(world);
+
+        // Both name the same document: the one held, still to commit, and the one that waits for it.
+        var second = await Contention.WhileHeldAsync(
+            world, () => RecordsOf(world).RecordAsync(administrator, Decision, Token), Written(administrator, "'custody_chain', 0, 'tampering_recorded'"), "SELECT 1");
+
+        Assert.Equal((TamperingOutcome.AlreadyRecorded, 1L), (second, await world.ScalarAsync("SELECT count(*) FROM public.custody_event WHERE step = 'tampering_recorded'")));
+    }
+
+    [DatabaseFact]
+    public async Task TamperingRecordedWhileAProductionClosesKeepsItWaiting()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var run = await QueuedAsync(world);
+        var administrator = await AdministratorAsync(world);
+
+        var produced = await Contention.WhileHeldAsync(
+            world, () => world.ExportRuns.ProduceAsync(1, run, Digests, Versions, Token), Written(administrator, "'custody_chain', 0, 'tampering_recorded'"), "SELECT 1");
+
+        Assert.Equal((ExportRunOutcome.NotRecorded, CustodyOutcome.ChainBroken, "queued|0"), (produced.Outcome, produced.Refusal?.Outcome, await RunsOf(world)));
+    }
+
+    [DatabaseFact]
+    public async Task OneOfTwoDecisionsAtOnceIsRecorded()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var another = await ReversalAsks.SecondCuratorAsync(world);
+        var seen = await RecordedAsync(world, await AdministratorAsync(world));
+
+        var second = await Contention.WhileHeldAsync(
+            world, () => RecordsOf(world).DecideAsync(1, Curator, seen, Decision, Token), Written(another, "'domain', 1, 'tampering_decided'"), "SELECT 1");
+
+        Assert.Equal((TamperingOutcome.NothingPending, 1L), (second, await world.ScalarAsync("SELECT count(*) FROM public.custody_event WHERE step = 'tampering_decided'")));
+    }
+
+    [DatabaseFact]
+    public async Task DomainCreatedAfterTheRecordWaitsForTheDecisionOfItsOwnCuration()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var seen = await RecordedAsync(world, await AdministratorAsync(world));
+        var created = (int)(await world.ScalarAsync("INSERT INTO public.domain (name) VALUES ('zqx-domain-c') RETURNING id"))!;
+        await SeededGrants.GrantAsync(world.Database, Curator, "zqx-domain-c", "Curadoria do acervo");
+        var records = RecordsOf(world);
+
+        Assert.Equal(TamperingOutcome.Recorded, await records.DecideAsync(1, Curator, seen, Decision, Token));
+        var waiting = await records.PendingAsync(created, Token);
+        var decided = await records.DecideAsync(created, Curator, seen, Decision, Token);
+
+        Assert.Equal((seen, TamperingOutcome.Recorded), (waiting?.Sequence, decided));
+        Assert.Null(await records.PendingAsync(created, Token));
+    }
+
+    [DatabaseFact]
+    public async Task RequestAskedForAgainAndApprovedIsProducedOnlyAfterTheDecision()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var refused = await AskAsync(world);
+        var second = new CampaignAct(1, await ReversalAsks.SecondCuratorAsync(world));
+        Assert.Equal(CampaignOutcome.Done, (await world.ExportDecisions.RefuseAsync(second, refused, ExportRefusalReason.WrongRecipient, Token)).Outcome);
+        var seen = await RecordedAsync(world, await AdministratorAsync(world));
+
+        var again = await AskOfAsync(world, (long)(await world.AsSuperuserInDomainAsync(1, "SELECT max(id) FROM content.campaign"))!);
+        await CheckAsync(world, again);
+        Assert.Equal(CampaignOutcome.Done, (await world.ExportDecisions.ApproveAsync(second, again, Digest, Token)).Outcome);
+        var asked = await world.ExportRuns.AskAsync(new CampaignAct(1, Curator), again, Token);
+        Assert.Equal((ExportRunAskOutcome.ChainBroken, "none|0"), (asked.Outcome, await RunsOf(world)));
+
+        Assert.Equal(TamperingOutcome.Recorded, await RecordsOf(world).DecideAsync(1, Curator, seen, Decision, Token));
+        _ = await SealAsync(world, CustodyAuthor.System);
+        var made = await world.ExportRuns.ProduceAsync(1, await SendAsync(world, again), Digests, Versions, Token);
+
+        Assert.Equal((ExportRunOutcome.Ready, "ready|1"), (made.Outcome, await RunsOf(world)));
     }
 
     private static TamperingRecords RecordsOf(ContentWorld world) => new(world.DataSource, TimeProvider.System);
@@ -182,13 +277,15 @@ public sealed class ExportTamperingTests
         (long)(await world.ScalarAsync("INSERT INTO public.person (name, function_name) VALUES (@name, 'Administração técnica') RETURNING id", ("name", name)))!;
 
     // Records a tampering and answers its event.
-    private static async Task<long> RecordedAsync(ContentWorld world, long administrator)
+    private static async Task<long> RecordedAsync(ContentWorld world, long administrator, string document = Report)
     {
-        Assert.Equal(TamperingOutcome.Recorded, await RecordsOf(world).RecordAsync(administrator, Report, Token));
+        Assert.Equal(TamperingOutcome.Recorded, await RecordsOf(world).RecordAsync(administrator, document, Token));
         return (long)(await world.ScalarAsync("SELECT max(sequence) FROM public.custody_event"))!;
     }
 
     // What the database itself answers to the event, written past the application.
-    private static Task<PostgresException> RefusedAsync(ContentWorld world, long person, string item) => Assert.ThrowsAsync<PostgresException>(() => world.Database.RunAsOwnerAsync(
-        "INSERT INTO public.custody_event (actor_person_id, item_kind, item_id, step, reason, reference) " + $"VALUES ({person}, {item}, 'administrative_act', '{Decision}')"));
+    private static Task<PostgresException> RefusedAsync(ContentWorld world, long person, string item) => Assert.ThrowsAsync<PostgresException>(() => world.Database.RunAsOwnerAsync(Written(person, item)));
+
+    private static string Written(long person, string item) =>
+        $"INSERT INTO public.custody_event (actor_person_id, item_kind, item_id, step, reason, reference) VALUES ({person}, {item}, 'administrative_act', '{Decision}')";
 }

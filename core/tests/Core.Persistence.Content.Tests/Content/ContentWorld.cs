@@ -96,6 +96,9 @@ internal sealed class ContentWorld : IAsyncDisposable
     /// <summary>The releases of what the audit found, over the clock of the machine.</summary>
     public ExportReleases ExportReleases => new(DataSource, TimeProvider.System);
 
+    /// <summary>The deliveries of the exports, over the chain of the world.</summary>
+    public ExportDeliveries ExportDeliveries => new(DataSource, new CustodyVerifier(DataSource, TimeProvider.System), TimeProvider.System);
+
     /// <summary>The reader of the requests to export, opening with the custody of the world.</summary>
     public ExportRequestReader ExportRequestReader => new(DataSource, custody.Content, new CustodyChain(DataSource));
 

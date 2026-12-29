@@ -1,6 +1,6 @@
 # 010 — Módulo de exportação
 
-> Descrição. 2026-12-27.
+> Descrição. 2026-12-29.
 > Estado no código: `core/src/Core.Export` diz o que sairia de uma campanha e tudo o que impede a
 > saída, sobre o que `core/src/Core.Persistence/Content/Exporting/` lê, escreve os arquivos do
 > conjunto a partir de registros e tem a regra da auditoria de resíduo. A mesma pasta lê o conteúdo
@@ -25,8 +25,11 @@
 > `core/src/Core.Host/Releasing/ReleaseProduction.cs`. Quem pediu manda produzir em
 > `/exportacoes/{id}`, onde a Curadoria do domínio acompanha. Adulteração registrada na cadeia faz a
 > produção esperar até a decisão do domínio
-> ([0114](../decisoes/0114-adulteracao-bloqueia-ate-a-curadoria-decidir.md)). Entregar ainda
-> não existe. Ver a [exportação](../roadmap/009-exportacao.md).
+> ([0114](../decisoes/0114-adulteracao-bloqueia-ate-a-curadoria-decidir.md)); domínio criado depois
+> do registro também espera a decisão da Curadoria dele. O registro da entrega fica em
+> `content.export_delivery`, um por pedido, com o evento dele
+> ([0115](../decisoes/0115-a-cadeia-guarda-o-numero-da-entrega.md)); a tela que retira o
+> arquivo ainda não existe. Ver a [exportação](../roadmap/009-exportacao.md).
 
 A exportação é a única porta de saída, e o que ela produz não volta: ninguém corrige um dataset que
 já está em outra máquina. É o que torna este o módulo mais conservador do pipeline.
@@ -176,6 +179,11 @@ relatório.
 Na tela da produção, só quem aprovou, com a aprovação valendo, vê o caminho para liberar. A lista
 não mostra o trecho: ele só aparece na página que confirma a liberação, e a leitura do item entra na
 cadeia antes. O trecho fora dos itens não tem item a registrar.
+
+Se o trecho é dado pessoal e está no texto de um item, a mesma página o relata, só com a posição; o
+motivo sai do tipo do achado. O relato aberto barra a produção, e quem o decide é outra pessoa da
+Curadoria ([0116](../decisoes/0116-ninguem-decide-o-proprio-relato.md)). Confirmado, o texto muda, e
+é preciso outro pedido. O que está fora do texto dos itens é corrigido na origem.
 
 Os arquivos são refeitos para mostrar o trecho. Ao abrir e de novo ao liberar, a auditoria roda
 sobre o arquivo refeito: se ela não acha o mesmo tipo no mesmo registro, parte e posição, a página

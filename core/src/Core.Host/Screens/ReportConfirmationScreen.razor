@@ -43,6 +43,10 @@
         </div>
     </form>
 }
+else if (Said == Problem.OwnReport)
+{
+    <div class="actions"><Button Href="@ScreenPaths.ReportOf(Report.Id)" Kind="Button.Look.Quiet">Voltar</Button></div>
+}
 else
 {
     <FactList>
@@ -69,6 +73,7 @@ else
         Changed,
         NotRecorded,
         NotCuration,
+        OwnReport,
     }
 
     internal const string Title = "Substituir o trecho?";
@@ -80,6 +85,8 @@ else
     internal const string NotRecordedNote = "A decisão não foi registrada, e o texto não mudou: tente de novo em instantes.";
 
     internal const string NotCurationNote = "Você já não é da Curadoria do acervo neste domínio, e nada foi registrado.";
+
+    internal const string OwnReportNote = "Um relato deste item é seu, e ninguém decide o próprio relato: falta uma segunda pessoa da Curadoria, que decide todos os dele.";
 
     internal const string UnchosenNote = "Escolha o que entra no lugar deste trecho, ou rejeite o relato.";
 
@@ -153,6 +160,7 @@ else
         Problem.Changed => ChangedNote,
         Problem.NotRecorded => NotRecordedNote,
         Problem.NotCuration => NotCurationNote,
+        Problem.OwnReport => OwnReportNote,
         _ => null,
     };
 

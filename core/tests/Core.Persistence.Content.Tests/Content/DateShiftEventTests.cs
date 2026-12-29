@@ -61,8 +61,9 @@ public sealed class DateShiftEventTests
         await using var world = await ContentWorld.CreateAsync();
         await ReversalReveals.RefuseTheFirstInTheChainAsync(world, Step, 10, "40001");
 
-        _ = await Assert.ThrowsAsync<InvalidOperationException>(() => EstablishAsync(world));
+        var refused = await Assert.ThrowsAsync<InvalidOperationException>(() => EstablishAsync(world));
 
+        Assert.Equal("The shift of the dates could not be kept.", refused.Message);
         Assert.Equal((0L, string.Empty), (await RowsAsync(world), await EventsAsync(world)));
         Assert.Equal(10L, await world.OwnerInDomainAsync(1, "SELECT last_value FROM public.zqx_chain_attempts"));
     }

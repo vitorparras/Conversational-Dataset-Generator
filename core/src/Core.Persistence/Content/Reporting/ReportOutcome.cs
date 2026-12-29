@@ -6,7 +6,7 @@ public enum ReportOutcome
     /// <summary>Every span is in the queue, each with its event; one already there, and open, counts as recorded.</summary>
     Recorded,
 
-    /// <summary>The person does not annotate in the domain by a grant valid there any more, and nothing was written.</summary>
+    /// <summary>The person neither annotates in the domain nor approved, by an approval that holds, the export a span was found in, and nothing was written.</summary>
     WithoutGrant,
 
     /// <summary>One of the items is of a material the person has no item of, and nothing was written.</summary>

@@ -61,6 +61,27 @@ public sealed class ReleaseFindingRenderTests
     }
 
     [Fact]
+    public async Task FindingInTheTextOfAnItemIsReportedByItsPlaceAlone()
+    {
+        var page = await RenderAsync(InItem, new ReleaseStretch(Written) { IsInText = true });
+
+        Assert.Contains("Se for dado pessoal, não libere: relate. Outra pessoa da Curadoria decide o relato", page.Body!.TextContent, StringComparison.Ordinal);
+        var form = Assert.IsAssignableFrom<IHtmlFormElement>(page.GetElementById("relatar")!.Closest("form"));
+        Assert.Equal(("post", "/exportacoes/12/liberar/7"), (form.Method, form.GetAttribute("action")));
+        Assert.NotNull(form.QuerySelector($"input[type=hidden][name={ReleaseFindingScreen.ReportField}]"));
+        Assert.DoesNotContain(Written, form.OuterHtml, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task StretchThatDoesNotOpenWhileATamperingWaitsSaysWhatIsWaitedFor()
+    {
+        var page = await RenderAsync(InItem, new ReleaseStretch(null), isTampered: true);
+
+        Assert.Contains("espera-se a decisão da Curadoria sobre a adulteração", page.Body!.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("produzir de novo", page.Body.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task MissingReasonIsSaidAtItsField()
     {
         var page = await RenderAsync(InItem, new ReleaseStretch(Written), isMissing: true);
@@ -85,13 +106,14 @@ public sealed class ReleaseFindingRenderTests
 
     private static IHtmlInputElement[] Reasons(IHtmlDocument page) => [.. page.QuerySelectorAll("input[type=radio]").Cast<IHtmlInputElement>()];
 
-    private static Task<IHtmlDocument> RenderAsync(KeptFinding finding, ReleaseStretch stretch, bool isMissing = false) => ScreenPattern.DocumentAsync(
+    private static Task<IHtmlDocument> RenderAsync(KeptFinding finding, ReleaseStretch stretch, bool isMissing = false, bool isTampered = false) => ScreenPattern.DocumentAsync(
         typeof(ReleaseFindingScreen),
         new Dictionary<string, object?>
         {
             [nameof(ReleaseFindingScreen.Request)] = 12L,
             [nameof(ReleaseFindingScreen.Finding)] = finding,
             [nameof(ReleaseFindingScreen.Stretch)] = stretch,
-            [nameof(ReleaseFindingScreen.IsMissing)] = isMissing
+            [nameof(ReleaseFindingScreen.IsMissing)] = isMissing,
+            [nameof(ReleaseFindingScreen.IsTampered)] = isTampered
         });
 }

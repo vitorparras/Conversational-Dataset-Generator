@@ -446,8 +446,8 @@ public sealed class CampaignScreensPropertyTests
     // Of 200 campaigns a round. Drawn 22,277 closed and 29,609 open, by a rule that hid no more than this one, what came the most, always with the limit 3: StillTheSameFew in 2 of
     // 5,097 closed, so three in a round come by chance less than once in 10,000 rounds, and two would come three times in 1,000. AlreadyByAYes in 1 of the same. MomentsMixed came once, in 1,446 with
     // the limit 2, and never with the limits of these tests. SameByALongerSum came in none of 180,000.
-    // EmptiedUnseen came in 4 of 12,000 with items emptied with the limit 3, in none of 12,000 with 5 and in none of 24,000 with 10. The count starts again at each limit, so two come about twice in
-    // 1,000 with the limit 3 alone. A run of the test takes the three limits: by the same count about twice in 1,000 too, and six at most were 5 and 10 to give as many as 3.
+    // EmptiedUnseen came in 5 of 24,000 with items emptied with the limit 3, in 6 of 18,000 with 5 and in none of 18,000 with 10 (decision 0117). The count starts again at each limit, so two come
+    // about once in 1,000 with the limit 3 and twice in 1,000 with 5: a run of the test, which takes the three limits, fails by chance about three times in 1,000.
     private static int MostPassedOver(PassedOver kind) => kind is PassedOver.StillTheSameFew ? 2 : 1;
 
     /// <summary>Fails when the screens of a drawn campaign give a small group back, save the kinds the rule is known not to hide, and when one of them comes more often than it was measured to.</summary>

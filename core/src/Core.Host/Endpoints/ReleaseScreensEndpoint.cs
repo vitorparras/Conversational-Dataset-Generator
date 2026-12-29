@@ -28,12 +28,14 @@ internal static class ReleaseScreensEndpoint
     {
         var query = context.Request.Query;
         var page = int.TryParse(query[ReleaseListScreen.PageKey], NumberStyles.None, CultureInfo.InvariantCulture, out var asked) && asked > 0 ? asked : 1;
-        var found = await acting.RequestsAsync(act, page, context.RequestAborted);
-        var toDecide = await acting.ToDecideAsync(act, context.RequestAborted);
+        var filter = ReleaseFilter.Of(query);
+        var found = filter.Problem == EventsScreen.Problem.None ? await acting.RequestsAsync(act, filter.Kept, page, context.RequestAborted) : new ExportPage([], 0);
+        var toDecide = filter.IsInUse ? new ExportPage([], 0) : await acting.ToDecideAsync(act, context.RequestAborted);
         return ScreenResult.Of(context, typeof(ReleaseListScreen), ReleaseListScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(ReleaseListScreen.Found)] = found,
             [nameof(ReleaseListScreen.ToDecide)] = toDecide,
+            [nameof(ReleaseListScreen.Filter)] = filter,
             [nameof(ReleaseListScreen.Now)] = await ChangedAsync(acting, act, found.Requests.Concat(toDecide.Requests), context.RequestAborted),
             [nameof(ReleaseListScreen.Actor)] = act.PersonId,
             [nameof(ReleaseListScreen.Page)] = page,

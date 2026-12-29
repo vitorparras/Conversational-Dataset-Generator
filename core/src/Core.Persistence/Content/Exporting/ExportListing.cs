@@ -40,17 +40,25 @@ public static class ExportListing
     /// <summary>A page of the requests of the domain; none to who does not curate it.</summary>
     /// <param name="dataSource">The source with the credential of the application.</param>
     /// <param name="act">Who reads, and in which domain.</param>
+    /// <param name="filter">Which of them to keep.</param>
     /// <param name="page">The page, from one.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
-    public static async Task<ExportPage> RequestsAsync(NpgsqlDataSource dataSource, CampaignAct act, int page, CancellationToken cancellationToken)
+    public static async Task<ExportPage> RequestsAsync(NpgsqlDataSource dataSource, CampaignAct act, ExportFilter filter, int page, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(act);
+        ArgumentNullException.ThrowIfNull(filter);
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(page);
+        Bound[] kept =
+        [
+            new("start", NpgsqlDbType.TimestampTz, filter.Start?.UtcDateTime), new("end", NpgsqlDbType.TimestampTz, filter.End?.UtcDateTime),
+            new("mark", NpgsqlDbType.Text, filter.Mark), new("standing", NpgsqlDbType.Text, filter.IsDelivered ? "Delivered" : filter.Standing?.ToString())
+        ];
         return await PageAsync(
             dataSource,
             act,
-            (ContentQueries.ReadExportRequests, [new("size", NpgsqlDbType.Integer, ExportPage.Size), new("skip", NpgsqlDbType.Bigint, (page - 1L) * ExportPage.Size)]),
-            (ContentQueries.ReadExportRequestTotal, []),
+            (ContentQueries.ReadExportRequests, [.. kept, new("size", NpgsqlDbType.Integer, ExportPage.Size), new("skip", NpgsqlDbType.Bigint, (page - 1L) * ExportPage.Size)]),
+            (ContentQueries.ReadExportRequestTotal, kept),
+            AskedExport.WithDeliveryOf,
             cancellationToken).ConfigureAwait(false);
     }
 
@@ -67,6 +75,7 @@ public static class ExportListing
             act,
             (ContentQueries.ReadExportRequestsToDecide, [person, new("size", NpgsqlDbType.Integer, ExportPage.Size)]),
             (ContentQueries.ReadExportRequestsToDecideTotal, [person]),
+            AskedExport.Of,
             cancellationToken);
     }
 
@@ -80,12 +89,13 @@ public static class ExportListing
         InDomainAsync(dataSource, actor, domainId, scope => AskedExport.ReadAsync(scope, requestId, cancellationToken), cancellationToken);
 
     private static Task<ExportPage> PageAsync(
-        NpgsqlDataSource dataSource, CampaignAct act, (string Text, Bound[] Values) requests, (string Text, Bound[] Values) total, CancellationToken cancellationToken) => InDomainAsync(
+        NpgsqlDataSource dataSource, CampaignAct act, (string Text, Bound[] Values) requests, (string Text, Bound[] Values) total, Func<NpgsqlDataReader, AskedExport> read,
+        CancellationToken cancellationToken) => InDomainAsync(
             dataSource,
             ContentActor.Person(act.PersonId),
             act.DomainId,
             async scope => new ExportPage(
-                await RowsAsync(scope, requests.Text, requests.Values, AskedExport.Of, cancellationToken).ConfigureAwait(false),
+                await RowsAsync(scope, requests.Text, requests.Values, read, cancellationToken).ConfigureAwait(false),
                 (int)(await ScalarAsync(scope, total, cancellationToken).ConfigureAwait(false) as long? ?? 0)),
             cancellationToken);
 

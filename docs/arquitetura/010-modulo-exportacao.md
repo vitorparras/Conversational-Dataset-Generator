@@ -154,6 +154,11 @@ Na tela da produção, só quem aprovou, com a aprovação valendo, vê o caminh
 não mostra o trecho: ele só aparece na página que confirma a liberação, e a leitura do item entra na
 cadeia antes. O trecho fora dos itens não tem item a registrar.
 
+Os arquivos são refeitos para mostrar o trecho. Ao abrir e de novo ao liberar, a auditoria roda
+sobre o arquivo refeito: se ela não acha o mesmo tipo no mesmo registro, parte e posição, a página
+não mostra o que está ali e nada é liberado. Só para o tipo nome os mapas de reversão são abertos,
+com o evento de leitura de cada um.
+
 ## O artefato é autossuficiente
 
 Quem recebe o dataset não tem este sistema nem o repositório, e ainda assim entende cada rótulo e

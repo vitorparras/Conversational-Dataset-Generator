@@ -29,14 +29,18 @@
         {
             <ReleaseObstacleTable View="view" />
         }
-        @if (Kept is { Found.Count: > 0 } && (IsWaiting || (IsStanding && Note is not { Unchecked: > 0 })))
+        @if (OfThisRun is { Found.Count: > 0 } && (IsWaiting || (IsStanding && Note is not { Unchecked: > 0 })))
         {
-            <ReleaseKeptFindings Request="Request.Id" Kept="@(Kept with { MayRelease = Kept.MayRelease && IsStanding })" />
+            <ReleaseKeptFindings Request="Request.Id" Kept="@(OfThisRun with { MayRelease = OfThisRun.MayRelease && IsStanding })" />
         }
     }
     @if (Note is { Warnings.Count: > 0 })
     {
         <p id="avisos">Também há o que só avisa e não impede: @string.Join(", ", Note.Warnings.Select(ReleaseFindings.WordsOf)).</p>
+    }
+    @if (Note is null && Run is { EndedAt: not null, StoppedAt: null or >= ExportRunCheck.Residue })
+    {
+        <p id="sem-detalhe">Avisos e registros que não puderam ser conferidos se perdem quando o servidor reinicia. Se esta produção teve algum, ele não aparece aqui.</p>
     }
     <FactList>
         <Fact Term="Situação"><ReleaseStandingMark Request="Request" Measured="@(IsOpen || Run?.Content is not null ? null : Decision)" /></Fact>
@@ -102,8 +106,11 @@
 
     private bool IsStanding => Request.Standing == ExportRequestStanding.Approved && Decision.Holds;
 
+    // A production that stopped before the audit was made keeps nothing: what is kept is of another one, and would hide why this one stopped.
+    private KeptFindings? OfThisRun => Note is { Unanswered: null } ? null : Kept;
+
     // Whether something found is still to be released.
-    private bool IsWaiting => Kept?.Found.Any(finding => !finding.IsReleased) == true;
+    private bool IsWaiting => OfThisRun?.Found.Any(finding => !finding.IsReleased) == true;
 
     // What stopped it is told as it was then; after the server started again, as it is now.
     private ReleaseDecision AtTheStop => Note?.View is { } view ? new ReleaseDecision(Request, view) : Decision;
@@ -128,9 +135,10 @@
         ExportRunCheck.Request when Request.Standing != ExportRequestStanding.Approved => "a aprovação não vale mais. Faça outro pedido.",
         ExportRunCheck.Request when Note is null => $"a produção parou ao conferir a aprovação, que {(IsStanding ? "agora vale. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica." : "não vale agora: veja no pedido o que fazer.")}",
         ExportRunCheck.Residue when Note is { Unchecked: > 0 } && !IsWaiting => "há registros que não puderam ser conferidos contra os nomes da própria conversa. Fale com a Administração técnica." + Next(),
-        ExportRunCheck.Residue when Kept is { Found.Count: > 0 } => IsStanding
-            ? "há o que parece dado pessoal no que sairia. Quem aprovou libera o que não é. O que for precisa ser corrigido no item, e depois é preciso fazer outro pedido."
-            : "há o que parece dado pessoal no que sairia, e a aprovação não vale agora: veja no pedido o que fazer.",
+        ExportRunCheck.Residue when OfThisRun is { Found.Count: > 0 } && !IsStanding => "há o que parece dado pessoal no que sairia, e a aprovação não vale agora: veja no pedido o que fazer.",
+        ExportRunCheck.Residue when OfThisRun is { Found.Count: > 0 } =>
+            "há o que parece dado pessoal no que sairia. Quem aprovou libera o que não é. O que for precisa ser corrigido na origem, e depois é preciso fazer outro pedido."
+            + (Note is { Unchecked: > 0 } ? " Também há registros que não puderam ser conferidos: fale com a Administração técnica." : ""),
         ExportRunCheck.Residue when Note is null => "a busca por dado pessoal parou a produção, e nenhum achado está guardado." + Next(" Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica."),
         > ExportRunCheck.Request when AtTheStop.Now?.Selection.Refusals.Count > 0 => "algo impede a saída. Nada foi produzido." + Next(),
         _ => "esta conferência não pôde ser feita ou já não impede." + Next(" Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")

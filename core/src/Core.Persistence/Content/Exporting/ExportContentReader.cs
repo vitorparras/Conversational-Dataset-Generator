@@ -75,7 +75,7 @@ public sealed class ExportContentReader
         var (content, untold) = await ExportRecords.ReadAsync(scope, campaign, facts, choice, cancellationToken).ConfigureAwait(false);
         if (choice.KeepsTextsClosed)
         {
-            return new ExportGathering { Content = content with { Items = [.. untold.Select(one => one.Item)] } };
+            return new ExportGathering { Content = await NamedAsync([.. untold.Select(one => one.Item)], choice.OpensNamesOf).ConfigureAwait(false) };
         }
 
         var items = new List<GatheredItem>(untold.Count);
@@ -94,8 +94,13 @@ public sealed class ExportContentReader
             }
         }
 
-        var inFiles = facts.Items.Where(item => content.Batches.ContainsKey(item.Code)).ToDictionary(item => item.Standing.Id, item => item.Code);
-        return new ExportGathering { Content = content with { Items = items, Names = await NamesAsync(transaction, domainId, inFiles, cancellationToken).ConfigureAwait(false) } };
+        return new ExportGathering { Content = await NamedAsync(items, _ => true).ConfigureAwait(false) };
+
+        async Task<GatheredContent> NamedAsync(IReadOnlyList<GatheredItem> gathered, Func<string, bool> opens)
+        {
+            var inFiles = facts.Items.Where(item => content.Batches.ContainsKey(item.Code) && opens(item.Code)).ToDictionary(item => item.Standing.Id, item => item.Code);
+            return content with { Items = gathered, Names = await NamesAsync(transaction, domainId, inFiles, cancellationToken).ConfigureAwait(false) };
+        }
     }
 
     // The messages of a material are one conversation, and what one of them names another may repeat; a comment answers only for itself.

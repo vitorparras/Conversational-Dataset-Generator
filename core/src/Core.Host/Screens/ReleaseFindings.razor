@@ -1,3 +1,4 @@
+@using Core.Export.Writing
 @using Core.Host.Endpoints
 @using Core.Ingestion.Contracts.Residue
 @using Core.Persistence.Content.Exporting
@@ -30,6 +31,9 @@
     /// <summary>What stops the files, by the item, always without the text that was found.</summary>
     [Parameter, EditorRequired]
     public IReadOnlyList<ListedFinding> Findings { get; set; } = [];
+
+    // A record of another file may name an item too, and its release still goes beyond that place.
+    internal static long? ItemOf(KeptFinding finding) => finding.Place.File == DatasetWriter.ItemsName ? finding.Item : null;
 
     internal static string WordsOf(ResidueKind kind) => kind switch
     {

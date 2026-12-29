@@ -49,7 +49,7 @@ internal sealed record ReleaseGathering
         {
             found = select(facts);
             stopped = found.Refusals.Count > 0 ? new ReleaseGathering { Refusals = found.Refusals } : new ReleaseGathering { Differences = ExportComparison.Of(ask.Asked, found) };
-            return stopped is { Refusals.Count: 0, Differences.Count: 0 } ? new ExportChoice(found.Items, found.Undecidable) { KeepsTextsClosed = ask.KeepsTextsClosed } : null;
+            return stopped is { Refusals.Count: 0, Differences.Count: 0 } ? new ExportChoice(found.Items, found.Undecidable) { KeepsTextsClosed = ask.KeepsTextsClosed, OpensNamesOf = ask.OpensNamesOf } : null;
         }
     }
 }

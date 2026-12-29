@@ -6,11 +6,12 @@
 @if (Stretch.Text is { } text)
 {
     <FactList>
-        <Fact Term="Onde">@(Finding.Item is { } item ? $"Item {item}" : "Fora dos itens")</Fact>
+        <Fact Term="Onde">@(ReleaseFindings.ItemOf(Finding) is { } item ? $"Item {item}" : "Fora dos itens")</Fact>
         <Fact Term="Trecho">@text</Fact>
         <Fact Term="Achado">@ReleaseFindings.WordsOf(Finding.Place.Kind)</Fact>
     </FactList>
-    <p>@(Finding.Item is null ? "Vale para este texto em todo lugar fora dos itens." : "Vale só para este trecho.") Fica registrado quem liberou.</p>
+    <p>@(ReleaseFindings.ItemOf(Finding) is null ? "Vale para este texto em todo lugar fora dos itens." : "Vale só para este trecho.") Fica registrado quem liberou.</p>
+    <p>Se for dado pessoal, não libere. Volte: ele precisa ser corrigido na origem, e depois é preciso fazer outro pedido.</p>
     <form class="form" method="post" action="@ScreenPaths.ReleaseFindingOf(Request, Finding.Id)" data-wait="liberar-espera" novalidate>
         <PageDomain />
         <ChoiceGroup Name="@ReleaseDecisionEndpoint.ReasonField" Legend="Por que não é dado pessoal" Options="Reasons" Required="true" Error="@(IsMissing ? "Escolha o motivo." : null)" Autofocus="@IsMissing" />

@@ -64,6 +64,121 @@ public sealed class ReleaseFindingRouteTests
     }
 
     [DatabaseFact]
+    public async Task ApprovalThatRanOutAfterTheStretchWasOpenedReleasesNothing()
+    {
+        await using var world = await StoppedAsync();
+        var (release, route, second) = (world.Release, await RouteAsync(world), world.Release.Inner.Second);
+
+        var opened = await release.AnswerAsync(HttpMethod.Get, route, second);
+        await release.Inner.Submissions.Database.ExecuteAsSuperuserAsync(
+            $"ALTER TABLE content.export_decision DISABLE TRIGGER USER; UPDATE content.export_decision SET valid_until = clock_timestamp() WHERE request_id = {world.Request}");
+        var sent = await SendAsync(release, route, second, nameof(ExportReleaseReason.Amount));
+        var again = await release.AnswerAsync(HttpMethod.Get, route, second);
+
+        ReleaseWorld.AssertStatus(HttpStatusCode.OK, opened);
+        Assert.All([sent, again], answer => ReleaseWorld.AssertStatus(HttpStatusCode.NotFound, answer));
+        Assert.Equal("0", await release.Inner.ScalarAsync(Released));
+    }
+
+    [DatabaseFact]
+    public async Task WhoCuratesAnotherDomainDoesNotFindTheRoute()
+    {
+        await using var world = await StoppedAsync();
+        var (release, route) = (world.Release, await RouteAsync(world));
+        var stranger = await ReleaseWorld.PersonAsync(release.Inner, "zqx-de-outro", PersonFunctions.Curation, SubmissionWorld.OtherDomain);
+
+        var opened = await release.AnswerAsync(HttpMethod.Get, route, stranger);
+        var sent = await SendAsync(release, route, stranger, nameof(ExportReleaseReason.Amount));
+
+        Assert.All([opened, sent], answer => ReleaseWorld.AssertStatus(HttpStatusCode.NotFound, answer));
+        Assert.Equal(("0", string.Empty), (await release.Inner.ScalarAsync(Released), await release.Inner.ScalarAsync(ReadBySomeone)));
+    }
+
+    [DatabaseFact]
+    public async Task FindingIsNotFoundUnderAnotherRequest()
+    {
+        await using var world = await StoppedAsync();
+        var (release, second) = (world.Release, world.Release.Inner.Second);
+        var other = await AskedAsync(release);
+        ReleaseWorld.AssertStatus(HttpStatusCode.SeeOther, await SendAsync(release, ApproveOf(other), second));
+        var route = ScreenPaths.ReleaseFindingOf(other, await FindingAsync(world, "itens.jsonl"));
+
+        var opened = await release.AnswerAsync(HttpMethod.Get, route, second);
+        var sent = await SendAsync(release, route, second, nameof(ExportReleaseReason.Amount));
+
+        Assert.All([opened, sent], answer => ReleaseWorld.AssertStatus(HttpStatusCode.NotFound, answer));
+        Assert.Equal("0", await release.Inner.ScalarAsync(Released));
+    }
+
+    [DatabaseFact]
+    public async Task StretchThatIsNoLongerThereIsNeitherShownNorReleased()
+    {
+        await using var world = await StoppedInTheSheetAsync("zqx " + Written);
+        var (release, second) = (world.Release, world.Release.Inner.Second);
+        var route = ScreenPaths.ReleaseFindingOf(world.Request, await FindingAsync(world, "ficha.md"));
+
+        var opened = await release.AnswerAsync(HttpMethod.Get, route, second);
+        await release.DeclareAsync("zqx zqx zqx zqx zqx zqx");
+        var changed = await release.AnswerAsync(HttpMethod.Get, route, second);
+        var sent = await SendAsync(release, route, second, nameof(ExportReleaseReason.Amount));
+        var held = await release.Inner.ScalarAsync(Released);
+        await release.DeclareAsync("zqx " + Written);
+        var back = await SendAsync(release, route, second, nameof(ExportReleaseReason.InventedExample));
+
+        Assert.Contains(Written, opened.Page, StringComparison.Ordinal);
+        Assert.All([changed, sent], answer =>
+        {
+            ReleaseWorld.AssertStatus(HttpStatusCode.ServiceUnavailable, answer);
+            Assert.Contains("este trecho não pôde ser aberto", answer.Page, StringComparison.Ordinal);
+            Assert.DoesNotContain("zqx zqx", answer.Page, StringComparison.Ordinal);
+            Assert.DoesNotContain($"name=\"{ReleaseDecisionEndpoint.ReasonField}\"", answer.Page, StringComparison.Ordinal);
+        });
+        ReleaseWorld.AssertStatus(HttpStatusCode.SeeOther, back);
+        Assert.Equal(("0", "1", string.Empty), (held, await release.Inner.ScalarAsync(Released), await release.Inner.ScalarAsync(ReadBySomeone)));
+    }
+
+    [DatabaseFact]
+    public async Task NameOfTheMapIsOpenedAndReleasedInTheItemAndOutsideIt()
+    {
+        await using var world = await StoppedInTheSheetAsync(ReversalScreensWorld.Original, "zqx " + ReversalScreensWorld.Original);
+        var (release, second) = (world.Release, world.Release.Inner.Second);
+
+        var found = await release.Inner.ScalarAsync("SELECT string_agg(id::text, ',' ORDER BY id) FROM content.export_finding");
+        List<string> pages = [];
+
+        // The digits of the name may be accused as a contact too, and each finding is released on its own.
+        foreach (var route in found.Split(',').Select(id => ScreenPaths.ReleaseFindingOf(world.Request, long.Parse(id, CultureInfo.InvariantCulture))))
+        {
+            var opened = await release.AnswerAsync(HttpMethod.Get, route, second);
+            ReleaseWorld.AssertStatus(HttpStatusCode.OK, opened);
+            pages.Add(opened.Page);
+            ReleaseWorld.AssertStatus(HttpStatusCode.SeeOther, await SendAsync(release, route, second, nameof(ExportReleaseReason.Other)));
+        }
+
+        Assert.Equal(2, pages.Count(page => page.Contains(ReversalScreensWorld.Original, StringComparison.Ordinal)));
+        Assert.Equal(
+            "ficha.md,itens.jsonl",
+            await release.Inner.ScalarAsync("SELECT string_agg(file, ',' ORDER BY file) FROM content.export_finding WHERE kind = 'map_name' AND released_at IS NOT NULL"));
+        _ = await world.SendAgainAsync();
+        _ = await world.MakeAsync();
+        Assert.Equal("blocked:10,ready:made", await world.StatesAsync());
+    }
+
+    [DatabaseFact]
+    public async Task MapTheChainDoesNotTakeShowsNoStretch()
+    {
+        await using var world = await StoppedInTheSheetAsync(ReversalScreensWorld.Original);
+        var route = ScreenPaths.ReleaseFindingOf(world.Request, await FindingAsync(world, "ficha.md", "map_name"));
+        await world.Release.Inner.RefuseInTheChainAsync("reversal_entries_read");
+
+        var opened = await world.Release.AnswerAsync(HttpMethod.Get, route, world.Release.Inner.Second);
+
+        ReleaseWorld.AssertStatus(HttpStatusCode.ServiceUnavailable, opened);
+        Assert.Contains("a cadeia de custódia não aceitou o registro", opened.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain(ReversalScreensWorld.Original, opened.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
     public async Task ReasonOutsideTheListReleasesNothingAndIsAskedForAgain()
     {
         await using var world = await StoppedAsync();
@@ -130,9 +245,20 @@ public sealed class ReleaseFindingRouteTests
         return world;
     }
 
-    private static async Task<string> RouteAsync(ProductionWorld world) => ScreenPaths.ReleaseFindingOf(
-        world.Request,
-        long.Parse(await world.Release.Inner.ScalarAsync("SELECT min(id)::text FROM content.export_finding"), CultureInfo.InvariantCulture));
+    /// <summary>A production stopped by what the legal basis says, which only the sheet has.</summary>
+    private static async Task<ProductionWorld> StoppedInTheSheetAsync(string legalBasis, string first = "zqx um")
+    {
+        var world = await ProductionWorld.SentAsync(first);
+        await world.Release.DeclareAsync(legalBasis);
+        _ = await world.MakeAsync();
+        Assert.Equal("blocked:10", await world.StatesAsync());
+        return world;
+    }
+
+    private static async Task<string> RouteAsync(ProductionWorld world) => ScreenPaths.ReleaseFindingOf(world.Request, await FindingAsync(world, "itens.jsonl"));
+
+    private static async Task<long> FindingAsync(ProductionWorld world, string file, string kind = "%") => long.Parse(
+        await world.Release.Inner.ScalarAsync($"SELECT min(id)::text FROM content.export_finding WHERE file = '{file}' AND kind LIKE '{kind}'"), CultureInfo.InvariantCulture);
 
     private static string ProductionOf(ProductionWorld world) => ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduction, world.Request);
 

@@ -33,16 +33,20 @@ internal static class ReleaseAudit
             .Take(Kept)];
     }
 
-    /// <summary>What is written at the place given, to be shown to who releases it; none when the files no longer have it, or have another item there.</summary>
+    /// <summary>What is written at the place given, to be shown to who releases it; none when the audit no longer finds the same kind there, or finds it in another item.</summary>
     /// <param name="files">The files.</param>
+    /// <param name="names">What the reversal maps say was in the texts, needed for a name.</param>
     /// <param name="place">The place.</param>
-    internal static string? StretchOf(IReadOnlyList<DatasetFile> files, FoundStretch place) => files
-        .Where(file => file.Name == place.File)
-        .Select(Audited)
-        .SelectMany(AuditedTexts.Of)
-        .Where(text => text.Record == place.Record && text.Part == place.Part && (place.Code is null || place.Code == text.Code))
-        .Select(text => CutOf(text.Text, place))
-        .FirstOrDefault(cut => cut.Length > 0);
+    internal static string? StretchOf(IReadOnlyList<DatasetFile> files, IReadOnlyDictionary<string, IReadOnlyCollection<string>> names, FoundStretch place)
+    {
+        DatasetFile[] its = [.. files.Where(file => file.Name == place.File)];
+        return Of(its, names, []).Findings.Any(IsThere)
+            ? CutOf(its.Select(Audited).SelectMany(AuditedTexts.Of).First(text => text.Record == place.Record && text.Part == place.Part).Text, place)
+            : null;
+
+        bool IsThere(ResidueFinding found) =>
+            (found.Record, found.Part, found.Start, found.End, found.Kind) == (place.Record, place.Part, place.Start, place.End, place.Kind) && (place.Code is null || place.Code == found.Code);
+    }
 
     private static string CutOf(string text, FoundStretch place) => string.Concat(new TextBoundaries().CodePoints(text).Skip(place.Start).Take(place.End - place.Start));
 

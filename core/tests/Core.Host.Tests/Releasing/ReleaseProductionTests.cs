@@ -201,6 +201,18 @@ public sealed class ReleaseProductionTests
     }
 
     [DatabaseFact]
+    public async Task WhatOnlyWarnsIsAlsoToldWhenAResidueStopsTheProduction()
+    {
+        await using var world = await ProductionWorld.SentAsync(Planted + " em 2019");
+        var progress = new ReleaseProgress();
+
+        _ = await world.MakeAsync(progress: progress);
+
+        Assert.Equal("blocked:10", await world.StatesAsync());
+        Assert.Contains(ResidueKind.Year, (await world.NoteAsync(progress))!.Warnings);
+    }
+
+    [DatabaseFact]
     public async Task SetThatIsNoLongerTheOneApprovedStopsAtTheRequest()
     {
         await using var world = await ProductionWorld.SentAsync();

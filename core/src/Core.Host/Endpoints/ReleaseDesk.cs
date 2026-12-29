@@ -1,10 +1,12 @@
 using Core.Export;
 using Core.Export.Writing;
 using Core.Host.Releasing;
+using Core.Ingestion.Contracts.Residue;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Exporting;
 using Core.Persistence.Content.Reading;
+using Core.Persistence.Custody;
 using Core.Persistence.Custody.Verification;
 using Core.Persistence.Domains;
 using Core.Persistence.People;
@@ -82,7 +84,7 @@ internal sealed class ReleaseDesk
 
     /// <summary>
     /// What is written where the finding is, by the files written again with no text but the one of its item, whose reading enters the chain in the name of the person before it opens; none when the
-    /// set is no longer the one asked for or a key cannot be read. Outside the items no text is needed.
+    /// set is no longer the one asked for, a key cannot be read or the audit no longer finds the same there. Outside the items no text is needed, and only a name needs the maps.
     /// </summary>
     internal async Task<ReleaseStretch> StretchAsync(CampaignAct act, AskedExport asked, KeptFinding finding, CancellationToken cancellationToken)
     {
@@ -91,8 +93,22 @@ internal sealed class ReleaseDesk
             return new ReleaseStretch(null);
         }
 
-        var ask = new ReleaseAsk(act.DomainId, asked.Campaign, new ExportRequest(asked.Condition, asked.LeavesOut), view.Selection) { KeepsTextsClosed = true };
-        if ((await selections.GatherAsync(ask, cancellationToken).ConfigureAwait(false)).Content is not { } content)
+        var ask = new ReleaseAsk(act.DomainId, asked.Campaign, new ExportRequest(asked.Condition, asked.LeavesOut), view.Selection)
+        {
+            KeepsTextsClosed = true,
+            OpensNamesOf = code => finding.Place.Kind == ResidueKind.MapName && (finding.Place.Code ?? code) == code
+        };
+        ReleaseGathering gathered;
+        try
+        {
+            gathered = await selections.GatherAsync(ask, cancellationToken).ConfigureAwait(false);
+        }
+        catch (CustodyChainBrokenException)
+        {
+            return new ReleaseStretch(null, IsNotRecorded: true);
+        }
+
+        if (gathered.Content is not { } content)
         {
             return new ReleaseStretch(null);
         }
@@ -115,7 +131,7 @@ internal sealed class ReleaseDesk
             content = content with { Items = [.. content.Items.Select(one => one.Code == finding.Place.Code ? one with { Text = text } : one)] };
         }
 
-        return new ReleaseStretch(ReleaseAudit.StretchOf(DatasetWriter.Of(content), finding.Place));
+        return new ReleaseStretch(ReleaseAudit.StretchOf(DatasetWriter.Of(content), gathered.Names, finding.Place));
     }
 
     /// <summary>The campaign of the domain that closed last, measured by what was asked; none when no campaign closed.</summary>

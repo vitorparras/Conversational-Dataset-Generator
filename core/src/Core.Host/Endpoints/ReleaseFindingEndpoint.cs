@@ -33,6 +33,12 @@ internal static class ReleaseFindingEndpoint
             return await OpenedAsync(step, StatusCodes.Status400BadRequest);
         }
 
+        // The same check as when it opens: what the audit does not find there is not released.
+        if (await step.Desk.StretchAsync(step.Act, step.Request, step.Finding, context.RequestAborted) is { Text: null } closed)
+        {
+            return Page(step, closed, StatusCodes.Status503ServiceUnavailable);
+        }
+
         return (await step.Desk.Releases.ReleaseAsync(step.Act, id, finding, chosen, context.RequestAborted)).Outcome switch
         {
             CampaignOutcome.NotApprover or CampaignOutcome.NotCuration => ScreenResult.NotFound(context),

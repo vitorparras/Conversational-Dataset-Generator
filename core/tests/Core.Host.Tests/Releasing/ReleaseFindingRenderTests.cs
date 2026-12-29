@@ -27,14 +27,36 @@ public sealed class ReleaseFindingRenderTests
         Assert.DoesNotContain("Escolha o motivo.", page.Body.TextContent, StringComparison.Ordinal);
     }
 
-    [Fact]
-    public async Task FindingOutsideTheItemsSaysHowFarItsReleaseGoes()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FindingOutsideTheItemsSaysHowFarItsReleaseGoes(bool namesAnItem)
     {
-        var page = await RenderAsync(OutsideThem, new ReleaseStretch(Written));
+        var page = await RenderAsync(namesAnItem ? InReading : OutsideThem, new ReleaseStretch(Written));
 
         Assert.Contains("Fora dos itens", page.Body!.TextContent, StringComparison.Ordinal);
         Assert.Contains("Vale para este texto em todo lugar fora dos itens.", page.Body.TextContent, StringComparison.Ordinal);
         Assert.DoesNotContain("Vale só para este trecho.", page.Body.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task StretchWithMarkupIsWrittenAsText()
+    {
+        const string Marked = "<b id=\"zqx\">000</b><script>zqx()</script>";
+
+        var page = await RenderAsync(InItem, new ReleaseStretch(Marked));
+
+        Assert.Contains(Marked, page.Body!.TextContent, StringComparison.Ordinal);
+        Assert.Null(page.QuerySelector("#zqx"));
+    }
+
+    [Fact]
+    public async Task WhoSeesPersonalDataIsToldNotToReleaseItAndWhatToDo()
+    {
+        var page = await RenderAsync(InItem, new ReleaseStretch(Written));
+
+        Assert.Contains("Se for dado pessoal, não libere. Volte: ele precisa ser corrigido na origem, e depois é preciso fazer outro pedido.", page.Body!.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("relat", page.Body.TextContent, StringComparison.OrdinalIgnoreCase);
     }
 
     [Fact]

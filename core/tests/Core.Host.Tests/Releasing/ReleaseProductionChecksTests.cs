@@ -97,8 +97,8 @@ public sealed class ReleaseProductionChecksTests
 
         var closed = DatasetWriter.Of(content with { Items = [.. content.Items.Select(item => item.Code == found.Code ? item : item with { Text = string.Empty })] });
 
-        Assert.Equal(("itens.jsonl", "000.000.000-01"), (found.File, ReleaseAudit.StretchOf(closed, found)));
-        Assert.Equal(ReleaseAudit.StretchOf(whole, found), ReleaseAudit.StretchOf(closed, found));
+        Assert.Equal(("itens.jsonl", "000.000.000-01"), (found.File, ReleaseAudit.StretchOf(closed, NoNames, found)));
+        Assert.Equal(ReleaseAudit.StretchOf(whole, NoNames, found), ReleaseAudit.StretchOf(closed, NoNames, found));
         Assert.Equal(OutsideOf(whole), OutsideOf(closed));
     }
 
@@ -110,11 +110,40 @@ public sealed class ReleaseProductionChecksTests
 
         FoundStretch[] elsewhere =
         [
-            found with { File = "fora.jsonl" }, found with { Record = 2 }, found with { Part = found.Part + 50 }, found with { Start = 900, End = 914 }, found with { Code = "ZQX404" }
+            found with { File = "fora.jsonl" }, found with { Record = 2 }, found with { Part = found.Part + 50 }, found with { Start = 900, End = 914 }, found with { End = 13 }, found with { Kind = ResidueKind.Contact }, found with { Code = "ZQX404" }
         ];
 
-        Assert.Equal("000.000.000-01", ReleaseAudit.StretchOf(files, found));
-        Assert.All(elsewhere, place => Assert.Null(ReleaseAudit.StretchOf(files, place)));
+        Assert.Equal("000.000.000-01", ReleaseAudit.StretchOf(files, NoNames, found));
+        Assert.All(elsewhere, place => Assert.Null(ReleaseAudit.StretchOf(files, NoNames, place)));
+    }
+
+    [Fact]
+    public void PlaceWhereSomethingElseIsWrittenNowShowsNothing()
+    {
+        var found = Assert.Single(ReleaseAudit.StoppingOf([FileOf("ficha.md", "000.000.000-01")], ReleaseAudit.Of([FileOf("ficha.md", "000.000.000-01")], NoNames, [])));
+
+        Assert.Null(ReleaseAudit.StretchOf([FileOf("ficha.md", "zqx zqx zqx zqx")], NoNames, found));
+    }
+
+    [Fact]
+    public void NameOfTheMapIsShownOnlyWithTheNamesItWasFoundBy()
+    {
+        DatasetFile[] files = [new("itens.jsonl", """{"codigo":"ZQX1","texto":"zqx nomeado"}"""u8.ToArray())];
+        var names = new Dictionary<string, IReadOnlyCollection<string>> { ["ZQX1"] = ["nomeado"] };
+        var found = Assert.Single(ReleaseAudit.StoppingOf(files, ReleaseAudit.Of(files, names, [])));
+
+        Assert.Equal((ResidueKind.MapName, "nomeado"), (found.Kind, ReleaseAudit.StretchOf(files, names, found)));
+        Assert.Null(ReleaseAudit.StretchOf(files, NoNames, found));
+    }
+
+    [Fact]
+    public void PlaceKeptWithoutAnItemIsShownInARecordThatHasACode()
+    {
+        DatasetFile[] files = [new("fora.jsonl", """{"codigo":"ZQX1","texto":"000.000.000-01"}"""u8.ToArray())];
+        var found = Assert.Single(ReleaseAudit.StoppingOf(files, ReleaseAudit.Of(files, NoNames, [])));
+
+        Assert.Equal("ZQX1", found.Code);
+        Assert.Equal("000.000.000-01", ReleaseAudit.StretchOf(files, NoNames, found with { Code = null }));
     }
 
     [Fact]

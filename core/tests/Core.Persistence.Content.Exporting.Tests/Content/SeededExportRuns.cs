@@ -20,7 +20,7 @@ internal static class SeededExportRuns
     public static readonly ExportRunDigests Digests = new(_ => Digest, "1123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
 
     /// <summary>What every delivery here hands over: the set of the request, the content of the production, and a mark and an archive of its own.</summary>
-    public static readonly ExportDelivery Delivery = new(_ => (Digest, "zqx_restrito"), "BCDFGHJKLMNP", Digests.Content, Digest);
+    public static readonly ExportDelivery Delivery = new(_ => new ExportDeliverySet(Digest, "zqx_restrito"), "BCDFGHJKLMNP", Digests.Content, Digest);
 
     /// <summary>A document found in no item.</summary>
     public static readonly FoundStretch Outside = new("campanha.json", 1, 2, 4, 18, ResidueKind.Document);

@@ -58,7 +58,7 @@ public sealed class ExportDeliveriesTests
         await using var world = await ContentWorld.CreateAsync();
         var (request, _) = await ProducedAsync(world);
 
-        var delivered = await world.ExportDeliveries.DeliverAsync(Act, request, Delivery with { Selection = _ => (Digest, "zqx_livre") }, Token);
+        var delivered = await world.ExportDeliveries.DeliverAsync(Act, request, Delivery with { Selection = _ => new ExportDeliverySet(Digest, "zqx_livre") }, Token);
 
         Assert.Equal((CampaignOutcome.Done, "zqx_livre"), (delivered.Outcome, await world.AsSuperuserInDomainAsync(1, "SELECT condition FROM content.export_delivery")));
     }
@@ -117,7 +117,7 @@ public sealed class ExportDeliveriesTests
         await using var world = await ContentWorld.CreateAsync();
         var (request, _) = await ProducedAsync(world);
 
-        var changed = await world.ExportDeliveries.DeliverAsync(Act, request, Delivery with { Selection = _ => (Digests.Content, "zqx_restrito") }, Token);
+        var changed = await world.ExportDeliveries.DeliverAsync(Act, request, Delivery with { Selection = _ => new ExportDeliverySet(Digests.Content, "zqx_restrito") }, Token);
         var stopped = await world.ExportDeliveries.DeliverAsync(Act, request, Delivery with { Selection = _ => null }, Token);
 
         Assert.Equal((CampaignOutcome.Changed, CampaignOutcome.Changed, "0|0"), (changed.Outcome, stopped.Outcome, await KeptAsync(world)));

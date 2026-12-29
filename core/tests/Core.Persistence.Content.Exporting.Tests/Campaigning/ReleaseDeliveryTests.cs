@@ -66,7 +66,7 @@ public sealed class ReleaseDeliveryTests
 
         var mark = DeliveryMark.Draw();
         var archive = DatasetArchive.Of(DatasetManifest.Of(content, files, ReleaseCase.Cut, new DatasetDelivery(mark, seal, "aa11")), files);
-        var delivery = new ExportDelivery(facts => ReleaseCase.Select(facts) is { Digest: { } set, Condition: { } condition } ? (set, condition) : null, mark, digest, Sha256(archive));
+        var delivery = new ExportDelivery(facts => ReleaseCase.Select(facts) is { Digest: { } set, Condition: { } condition } ? new ExportDeliverySet(set, condition) : null, mark, digest, Sha256(archive));
         Assert.Equal(CampaignOutcome.Done, (await world.ExportDeliveries.DeliverAsync(act, request, delivery, Token)).Outcome);
 
         var reference = (string)(await world.ScalarAsync("SELECT reference FROM public.custody_event WHERE step = 'export_delivered'"))!;

@@ -5,4 +5,4 @@ namespace Core.Persistence.Content.Exporting;
 /// <param name="Mark">The mark drawn for this delivery.</param>
 /// <param name="Content">The digest of the content, as the last production kept it.</param>
 /// <param name="Archive">The digest of the whole archive that leaves.</param>
-public sealed record ExportDelivery(Func<ExportFacts, (string Digest, string Condition)?> Selection, string Mark, string Content, string Archive);
+public sealed record ExportDelivery(Func<ExportFacts, ExportDeliverySet?> Selection, string Mark, string Content, string Archive);

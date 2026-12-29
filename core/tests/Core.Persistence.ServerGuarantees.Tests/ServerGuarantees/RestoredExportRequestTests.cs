@@ -98,7 +98,7 @@ public sealed class RestoredExportRequestTests
             1, asked.Run!.Value, new ExportRunDigests(_ => selection, new string('b', 64)), new ExportRunVersions("0.1.0", new string('c', 64)), token);
         Assert.Equal(ExportRunOutcome.Ready, produced.Outcome);
         var deliveries = new ExportDeliveries(world.DataSource, new CustodyVerifier(world.DataSource, TimeProvider.System), TimeProvider.System);
-        var delivery = new ExportDelivery(_ => (selection, "zqx_restrito"), "BCDFGHJKLMNP", new string('b', 64), new string('d', 64));
+        var delivery = new ExportDelivery(_ => new ExportDeliverySet(selection, "zqx_restrito"), "BCDFGHJKLMNP", new string('b', 64), new string('d', 64));
         Assert.Equal(CampaignOutcome.Done, (await deliveries.DeliverAsync(new CampaignAct(1, 1), request, delivery, token)).Outcome);
         Assert.Equal(ExportRunAskOutcome.Asked, (await world.ExportRuns.AskAsync(new CampaignAct(1, 1), request, token)).Outcome);
     }

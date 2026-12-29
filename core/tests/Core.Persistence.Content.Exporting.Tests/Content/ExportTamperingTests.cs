@@ -185,6 +185,19 @@ public sealed class ExportTamperingTests
     }
 
     [DatabaseFact]
+    public async Task OneOfTwoEqualRecordsAtOnceIsRecorded()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var administrator = await AdministratorAsync(world);
+
+        // Both name the same document: the one held, still to commit, and the one that waits for it.
+        var second = await Contention.WhileHeldAsync(
+            world, () => RecordsOf(world).RecordAsync(administrator, Decision, Token), Written(administrator, "'custody_chain', 0, 'tampering_recorded'"), "SELECT 1");
+
+        Assert.Equal((TamperingOutcome.AlreadyRecorded, 1L), (second, await world.ScalarAsync("SELECT count(*) FROM public.custody_event WHERE step = 'tampering_recorded'")));
+    }
+
+    [DatabaseFact]
     public async Task TamperingRecordedWhileAProductionClosesKeepsItWaiting()
     {
         await using var world = await ContentWorld.CreateAsync();

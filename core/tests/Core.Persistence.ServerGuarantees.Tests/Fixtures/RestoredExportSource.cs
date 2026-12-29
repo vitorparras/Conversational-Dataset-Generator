@@ -9,7 +9,7 @@ using Core.Persistence.Tests.ServerGuarantees;
 namespace Core.Persistence.Tests.Fixtures;
 
 /// <summary>
-/// A database whose exports went through everything they may, by the flows of the system: a request approved, produced, stopped twice by findings and sent again, with a finding released before its item
+/// A database whose exports went through everything they may, by the flows of the system: a request approved, produced, delivered, stopped twice by findings and sent again, with a finding released before its item
 /// was emptied and one after, a request whose approval ran out, a request refused and one of another domain.
 /// </summary>
 [SuppressMessage("Design", "CA1515", Justification = "xunit builds the class fixture and the public test classes take it in their constructors.")]

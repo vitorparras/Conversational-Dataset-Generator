@@ -20,6 +20,13 @@ public sealed record ReleaseDecision(AskedExport Request, ReleaseView? Now)
     /// <summary>Whether a request still to be decided may be approved: its check ended and it holds.</summary>
     internal bool CanBeApproved => Request.Check is ExportCheckOutcome.Clear or ExportCheckOutcome.Blocked && Holds;
 
+    /// <summary>Whether what stops an approval now stops it for good.</summary>
+    internal bool IsLost => Request.Standing == ExportRequestStanding.Approved && Now is { } view && !ReleaseObstacles.CanBeMended(view);
+
+    /// <summary>Whether the request is over without going out, so that only another one takes its place.</summary>
+    internal bool IsToAskAgain => Request.Standing is ExportRequestStanding.Expired or ExportRequestStanding.Refused
+        || (Request.Standing == ExportRequestStanding.Approved && (IsChanged || IsLost));
+
     /// <summary>The totals of what it would take now.</summary>
     internal ExportTotals? Totals => Now is null
         ? null

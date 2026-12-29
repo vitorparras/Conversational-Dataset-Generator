@@ -3,6 +3,7 @@ using Core.Host.Releasing;
 using Core.Host.Screens;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Exporting;
+using Core.Persistence.Content.Reading;
 using Core.Persistence.People;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -56,8 +57,49 @@ internal static class ReleaseScreensEndpoint
         return now;
     }
 
-    private static Task<IResult> ShowAsync(HttpContext context, [FromServices] ReleaseDesk? desk) =>
-        ActingAsync(context, desk, async (acting, act) => Showing(context, await acting.ReadAsync(act.DomainId, asked: null, context.RequestAborted)));
+    private static Task<IResult> ShowAsync(HttpContext context, [FromServices] ReleaseDesk? desk) => ActingAsync(context, desk, async (acting, act) =>
+        await EndedAsync(context, acting, act) is { } ended
+            ? await AgainAsync(context, acting, act, ended)
+            : Showing(context, await acting.ReadAsync(act.DomainId, asked: null, context.RequestAborted)));
+
+    /// <summary>The request of the address, when it is of the domain and only another takes its place; any other gives the empty form and is not told apart.</summary>
+    private static async Task<AskedExport?> EndedAsync(HttpContext context, ReleaseDesk acting, CampaignAct act)
+    {
+        if (!long.TryParse(context.Request.Query[ReleaseAsked.AgainKey], NumberStyles.None, CultureInfo.InvariantCulture, out var id)
+            || await acting.RequestAsync(act, id, context.RequestAborted) is not { } request)
+        {
+            return null;
+        }
+
+        var now = request.Standing == ExportRequestStanding.Approved ? await acting.MeasuredAsync(act.DomainId, request, context.RequestAborted) : null;
+        return new ReleaseDecision(request, now).IsToAskAgain ? request : null;
+    }
+
+    /// <summary>The form filled as it was asked before. Who receives it is opened only to whoever typed it, and only when there is a form to fill.</summary>
+    private static async Task<IResult> AgainAsync(HttpContext context, ReleaseDesk acting, CampaignAct act, AskedExport ended)
+    {
+        var asked = new ReleaseAsked { Condition = ended.Condition, LeavesOut = ended.LeavesOut };
+        if (await acting.ReadAsync(act.DomainId, asked, context.RequestAborted) is not { CanBeAsked: true } view)
+        {
+            return Showing(context, await acting.ReadAsync(act.DomainId, asked: null, context.RequestAborted));
+        }
+
+        var parties = ended.RequestedBy == act.PersonId ? await acting.PartiesAsync(act, ended.Id, context.RequestAborted) : null;
+        if (parties?.Outcome == ContentReadOutcome.NotFound)
+        {
+            return ScreenResult.NotFound(context);
+        }
+
+        var page = ScreenResult.Of(context, typeof(ReleaseRequestScreen), ReleaseRequestScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal)
+        {
+            [nameof(ReleaseRequestScreen.View)] = view,
+            [nameof(ReleaseRequestScreen.Asked)] = asked with { Campaign = view.Campaign.Id, Recipient = parties?.Recipient ?? "", Contract = parties?.Contract ?? "" },
+            [nameof(ReleaseRequestScreen.IsCopied)] = true,
+            [nameof(ReleaseRequestScreen.Parties)] = parties
+        });
+        page.StatusCode = parties is null or { Outcome: ContentReadOutcome.Read } ? StatusCodes.Status200OK : StatusCodes.Status503ServiceUnavailable;
+        return page;
+    }
 
     /// <summary>Measures again by what was chosen, whatever the page showed, and keeps the request only when nothing stops it.</summary>
     private static Task<IResult> AskAsync(HttpContext context, [FromServices] ReleaseDesk? desk) => ActingAsync(context, desk, async (acting, act) =>

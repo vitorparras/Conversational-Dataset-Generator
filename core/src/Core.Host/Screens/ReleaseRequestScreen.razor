@@ -2,6 +2,8 @@
 @using Core.Export
 @using Core.Host.Endpoints
 @using Core.Host.Releasing
+@using Core.Persistence.Content.Exporting
+@using Core.Persistence.Content.Reading
 
 <h1>@Title</h1>
 @if (View is null)
@@ -19,7 +21,19 @@ else
     {
         <Notice Kind="Notice.Tone.Error">outra campanha encerrou depois que a página abriu, e nada foi pedido; confira o que sairia desta e envie de novo.</Notice>
     }
-    else if (Asked is not null && Refusals.Count > 0)
+    else if (IsCopied && Parties is null)
+    {
+        <Notice>quem recebe e o contrato só são copiados para quem fez o pedido; preencha os dois.</Notice>
+    }
+    else if (Parties?.Outcome == ContentReadOutcome.NotRecorded)
+    {
+        <Notice Kind="Notice.Tone.Error">a cadeia de custódia não aceitou o registro da leitura, e quem recebe e o contrato não foram copiados; tente de novo em instantes.</Notice>
+    }
+    else if (Parties is { Outcome: not ContentReadOutcome.Read })
+    {
+        <Notice Kind="Notice.Tone.Error">quem recebe e o contrato não puderam ser abertos nem copiados; fale com a Administração técnica.</Notice>
+    }
+    else if (Asked is not null && !IsCopied && Refusals.Count > 0)
     {
         <Notice Kind="Notice.Tone.Error">nada foi pedido; a tabela diz tudo o que impede.</Notice>
     }
@@ -116,6 +130,14 @@ else
     [Parameter]
     public ReleaseAsked? Asked { get; set; }
 
+    /// <summary>Whether the form is filled from an earlier request, with nothing sent yet.</summary>
+    [Parameter]
+    public bool IsCopied { get; set; }
+
+    /// <summary>Who received the earlier request, or why that was not opened; none to whoever did not ask for it.</summary>
+    [Parameter]
+    public ExportParties? Parties { get; set; }
+
     /// <summary>Whether nothing stopped the request and it still could not be kept.</summary>
     [Parameter]
     public bool NotRecorded { get; set; }
@@ -140,7 +162,7 @@ else
         _ => null
     };
 
-    private static string? ErrorOf(string? typed, string missing) => typed switch
+    private string? ErrorOf(string? typed, string missing) => IsCopied ? null : typed switch
     {
         "" => missing,
         { Length: > ReleaseAsked.Longest } => $"Use até {ReleaseAsked.Longest} caracteres.",

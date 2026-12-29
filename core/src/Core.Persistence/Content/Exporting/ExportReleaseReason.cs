@@ -12,6 +12,6 @@ public enum ExportReleaseReason
     /// <summary>An example that was made up.</summary>
     InventedExample,
 
-    /// <summary>Another number, which is of nobody.</summary>
+    /// <summary>Another stretch, which is of nobody.</summary>
     Other,
 }

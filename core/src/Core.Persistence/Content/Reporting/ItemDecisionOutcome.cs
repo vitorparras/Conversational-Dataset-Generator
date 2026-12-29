@@ -15,6 +15,9 @@ public enum ItemDecisionOutcome
     /// <summary>The text of the item does not open, and nothing was written.</summary>
     TextUnavailable,
 
+    /// <summary>Who decides made one of the reports, which wait for someone else of the curation, and nothing was written.</summary>
+    OwnReport,
+
     /// <summary>The chain did not take the events, and nothing was written.</summary>
     NotRecorded,
 }

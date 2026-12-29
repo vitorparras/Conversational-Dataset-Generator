@@ -121,6 +121,27 @@ public sealed class ReportScreensTests
     }
 
     [Fact]
+    public async Task OwnReportSaysWhyItIsNotDecidedAndOffersNoDecision()
+    {
+        var page = await ScreenPattern.DocumentAsync(typeof(ReportScreen), Own());
+
+        Assert.Contains(ReportScreen.OwnNote, page.Body!.TextContent, StringComparison.Ordinal);
+        Assert.Contains("falta uma segunda pessoa da Curadoria", ReportScreen.OwnNote, StringComparison.Ordinal);
+        Assert.Null(page.GetElementById("confirmar"));
+        Assert.Null(page.GetElementById("rejeitar"));
+        Assert.DoesNotContain(ReportScreen.OwnNote, (await DetailAsync(Open, Text)).Body!.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task ReportJustMadeIsToldInTheList()
+    {
+        var page = await ScreenPattern.DocumentAsync(typeof(ReportsScreen), JustMade());
+
+        Assert.Contains(ReportsScreen.ReportedNote, page.Body!.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain(ReportsScreen.ReportedNote, (await ListAsync(ReportState.Open, [Open])).Body!.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task RejectionIsAFormOfItsOwnThatSaysWhenItWasNotRecorded()
     {
         var asked = await RejectionAsync(notRecorded: false);
@@ -139,6 +160,8 @@ public sealed class ReportScreensTests
         string[] pages =
         [
             await ScreenPattern.RenderAsync(typeof(ReportsScreen), Listed(ReportState.Open, [Open])),
+            await ScreenPattern.RenderAsync(typeof(ReportsScreen), JustMade()),
+            await ScreenPattern.RenderAsync(typeof(ReportScreen), Own()),
             await ScreenPattern.RenderAsync(typeof(ReportScreen), Detailed(Closed, Text, emptied: false)),
             await ScreenPattern.RenderAsync(typeof(ReportRejectionScreen), new Dictionary<string, object?> { [nameof(ReportRejectionScreen.Report)] = Open }),
         ];
@@ -159,6 +182,10 @@ public sealed class ReportScreensTests
         [nameof(ReportsScreen.Counts)] = new ReportCounts(1, 2, 0),
         [nameof(ReportsScreen.Rows)] = rows,
     };
+
+    private static Dictionary<string, object?> JustMade() => new(Listed(ReportState.Open, [Open])) { [nameof(ReportsScreen.Reported)] = true };
+
+    private static Dictionary<string, object?> Own() => new(Detailed(Open, Text, emptied: false)) { [nameof(ReportScreen.IsOwn)] = true };
 
     private static Task<IHtmlDocument> DetailAsync(PersonalDataReport report, string? text = null, bool emptied = false) =>
         ScreenPattern.DocumentAsync(typeof(ReportScreen), Detailed(report, text, emptied));

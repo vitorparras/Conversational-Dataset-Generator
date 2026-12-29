@@ -11,7 +11,9 @@
         <Fact Term="Achado">@ReleaseFindings.WordsOf(Finding.Place.Kind)</Fact>
     </FactList>
     <p>@(ReleaseFindings.ItemOf(Finding) is null ? "Vale para este texto em todo lugar fora dos itens." : "Vale só para este trecho.") Fica registrado quem liberou.</p>
-    <p>Se for dado pessoal, não libere. Volte: ele precisa ser corrigido na origem, e depois é preciso fazer outro pedido.</p>
+    <p>@(Stretch.IsInText
+        ? "Se for dado pessoal, não libere: relate. Outra pessoa da Curadoria decide o relato, e depois é preciso fazer outro pedido."
+        : "Se for dado pessoal, não libere. Volte: ele precisa ser corrigido na origem, e depois é preciso fazer outro pedido.")</p>
     <form class="form" method="post" action="@ScreenPaths.ReleaseFindingOf(Request, Finding.Id)" data-wait="liberar-espera" novalidate>
         <PageDomain />
         <ChoiceGroup Name="@ReleaseDecisionEndpoint.ReasonField" Legend="Por que não é dado pessoal" Options="Reasons" Required="true" Error="@(IsMissing ? "Escolha o motivo." : null)" Autofocus="@IsMissing" />
@@ -21,12 +23,18 @@
             <Button Href="@Back" Kind="Button.Look.Quiet">Voltar</Button>
         </div>
     </form>
+    @if (Stretch.IsInText)
+    {
+        <form method="post" action="@ScreenPaths.ReleaseFindingOf(Request, Finding.Id)">
+            <PageDomain />
+            <input type="hidden" name="@ReportField" value="1" />
+            <div class="actions"><Button Id="relatar" Kind="Button.Look.Secondary">É dado pessoal: relatar</Button></div>
+        </form>
+    }
 }
 else
 {
-    <Notice Kind="Notice.Tone.Error">@(Stretch.IsNotRecorded
-        ? "a cadeia de custódia não aceitou o registro, e nada foi aberto nem liberado; tente de novo em instantes."
-        : "este trecho não pôde ser aberto, e nada foi liberado. Quem fez o pedido manda produzir de novo; se repetir, fale com a Administração técnica.")</Notice>
+    <Notice Kind="Notice.Tone.Error">@Unopened</Notice>
     <div class="actions">
         <Button Href="@Back" Kind="Button.Look.Quiet">Voltar</Button>
     </div>
@@ -34,6 +42,9 @@ else
 
 @code {
     internal const string Title = "Liberar este trecho?";
+
+    /// <summary>What the form that reports sends, and the one that releases does not.</summary>
+    internal const string ReportField = "relatar";
 
     private static readonly ChoiceGroup.Option[] Reasons = [.. Enum.GetValues<ExportReleaseReason>().Select(reason => new ChoiceGroup.Option(reason.ToString(), WordsOf(reason)))];
 
@@ -52,6 +63,17 @@ else
     /// <summary>Whether it was sent without a reason of the list.</summary>
     [Parameter]
     public bool IsMissing { get; set; }
+
+    /// <summary>Whether a tampering waits for the decision of the curation, and nothing is produced until it.</summary>
+    [Parameter]
+    public bool IsTampered { get; set; }
+
+    private string Unopened => (Stretch.IsNotRecorded, IsTampered) switch
+    {
+        (true, _) => "a cadeia de custódia não aceitou o registro, e nada foi aberto, liberado nem relatado; tente de novo em instantes.",
+        (_, true) => "este trecho não pôde ser aberto, e nada foi liberado. Antes de qualquer produção, espera-se a decisão da Curadoria sobre a adulteração.",
+        _ => "este trecho não pôde ser aberto, e nada foi liberado. Quem fez o pedido manda produzir de novo; se repetir, fale com a Administração técnica."
+    };
 
     private string Back => ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduction, Request);
 

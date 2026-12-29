@@ -396,6 +396,18 @@ public sealed class ReleaseProductionRenderTests
     }
 
     [Fact]
+    public async Task EverythingReleasedWhileATamperingWaitsSaysWhatIsWaitedFor()
+    {
+        var given = Producing(StoppedAt(ExportRunCheck.Residue), kept: new KeptFindings([InItem with { IsReleased = true }], true));
+        given[nameof(ReleaseProductionScreen.IsTampered)] = true;
+
+        var said = (await PageAsync(given)).Body!.TextContent;
+
+        Assert.Contains("Espera-se a decisão da Curadoria sobre a adulteração", said, StringComparison.Ordinal);
+        Assert.DoesNotContain("Quem aprovou libera", said, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task ChainThatDoesNotHoldIsToldBeforeTheTampering()
     {
         var given = Producing(OpenRun, brokenAt: 41);

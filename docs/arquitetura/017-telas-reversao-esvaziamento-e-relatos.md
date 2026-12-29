@@ -25,7 +25,12 @@ esvaziar um item e decidir um relato de dado pessoal. A reversão é ato de duas
   Curadoria do acervo, como o da #73: a tela aceita só o identificador do item e não
   oferece busca (#617).
 - O relato nasce na tela de anotação (N2, em [018](018-telas-anotacao-e-arbitragem.md)); a fila
-  é a U2, decidida pela Curadoria ([0085](../decisoes/0085-a-curadoria-decide-o-relato.md)).
+  é a U2, decidida pela Curadoria ([0085](../decisoes/0085-a-curadoria-decide-o-relato.md)). Nasce
+  também do achado da exportação, por quem a aprovou ([010](010-modulo-exportacao.md)).
+- Quem relatou não decide, nem para confirmar nem para rejeitar: a página diz que o relato é da
+  própria pessoa e que falta uma segunda da Curadoria
+  ([0116](../decisoes/0116-ninguem-decide-o-proprio-relato.md)). Na confirmação, basta um relato
+  aberto dela no item para que outra pessoa decida todos os dele, e o texto não é aberto.
 - A U2 fica em `/relatos`, com abertos, confirmados e rejeitados, do mais antigo ao mais novo. A
   lista e o detalhe não abrem texto: "Abrir o trecho" é um botão, e cada abertura é uma leitura
   registrada. O detalhe não diz quem relatou.

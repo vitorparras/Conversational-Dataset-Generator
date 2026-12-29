@@ -11,6 +11,10 @@
 {
     <Notice Kind="Notice.Tone.Success">@ConfirmedNote</Notice>
 }
+@if (Reported)
+{
+    <Notice Kind="Notice.Tone.Success">@ReportedNote</Notice>
+}
 @if (Counts is null)
 {
     <Panel Id="relatos" Title="Fila de relatos" Boxed="false">
@@ -56,7 +60,7 @@ else
         }
         else if (Rows.Count == 0)
         {
-            <EmptyState Title="@Empty"><p>Os relatos chegam da tela de anotação.</p></EmptyState>
+            <EmptyState Title="@Empty"><p>Os relatos chegam da tela de anotação e da conferência de uma exportação.</p></EmptyState>
         }
         else
         {
@@ -80,7 +84,7 @@ else
 }
 <details class="more">
     <summary>Como funciona</summary>
-    <p>Quem anota relata um trecho que acredita ser dado pessoal, com um motivo de uma lista fechada. O relato espera aqui a decisão da Curadoria do domínio de trabalho.</p>
+    <p>Quem anota relata um trecho que acredita ser dado pessoal, com um motivo de uma lista fechada, e quem aprovou uma exportação relata o que a conferência achou nela. O relato espera aqui a decisão da Curadoria do domínio de trabalho, nunca de quem relatou.</p>
     <p>A lista não mostra nenhum trecho. O trecho abre no relato, pelo botão, e a leitura fica no registro de acesso.</p>
 </details>
 
@@ -105,6 +109,11 @@ else
     internal const string ConfirmedMark = "relato-confirmado";
 
     internal const string ConfirmedNote = "Decisão registrada: cada trecho confirmado deu lugar a um marcador no texto do item.";
+
+    /// <summary>The mark in the address that says a report was just made from a finding of an export.</summary>
+    internal const string ReportedMark = "relato-feito";
+
+    internal const string ReportedNote = "Relato feito: falta outra pessoa da Curadoria decidir, e depois é preciso fazer outro pedido de exportação.";
 
     internal const string MotivesCaption = "Casos acumulados por motivo, sem trecho.";
 
@@ -145,6 +154,10 @@ else
     /// <summary>Whether the address says that a confirmation was just recorded.</summary>
     [Parameter]
     public bool Confirmed { get; set; }
+
+    /// <summary>Whether the address says that a report was just made.</summary>
+    [Parameter]
+    public bool Reported { get; set; }
 
     /// <summary>How many reports were confirmed, by motive; none when the state asked is another.</summary>
     [Parameter]

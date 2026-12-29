@@ -99,6 +99,17 @@ public sealed class ReportConfirmationScreenTests
         Assert.Equal("4", Assert.IsAssignableFrom<IHtmlInputElement>(page.QuerySelector($"input[name={ItemScreen.SeenKey}]")).Value);
     }
 
+    [Fact]
+    public async Task OwnReportAmongThoseOfTheItemLeavesTheDecisionToSomeoneElse()
+    {
+        var page = await AskedAsync(null, ReportConfirmationScreen.Problem.OwnReport);
+
+        Assert.Contains(ReportConfirmationScreen.OwnReportNote, page.Body!.TextContent, StringComparison.Ordinal);
+        Assert.Contains("segunda pessoa da Curadoria", ReportConfirmationScreen.OwnReportNote, StringComparison.Ordinal);
+        Assert.Null(page.GetElementById("substituir"));
+        Assert.Empty(page.QuerySelectorAll("mark"));
+    }
+
     [Theory]
     [InlineData("pessoa", MarkerKind.Person)]
     [InlineData("lugar", MarkerKind.Place)]

@@ -163,6 +163,12 @@ public sealed class ItemReports
             return (await ChangedAsync(scope, decision, cancellationToken).ConfigureAwait(false), null);
         }
 
+        if (open.Any(report => report.ReportedBy == decision.PersonId))
+        {
+            var curates = await DomainFunction.IsCurationAsync(scope, decision.PersonId, decision.DomainId, cancellationToken).ConfigureAwait(false);
+            return (curates ? ItemDecisionOutcome.OwnReport : ItemDecisionOutcome.NotCuration, null);
+        }
+
         foreach (var span in decision.Spans)
         {
             var closed = await CloseAsync(scope, decision, span, cancellationToken).ConfigureAwait(false);

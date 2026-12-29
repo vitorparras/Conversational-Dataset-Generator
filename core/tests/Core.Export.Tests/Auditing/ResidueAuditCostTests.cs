@@ -22,6 +22,7 @@ public sealed class ResidueAuditCostTests
     [InlineData("000.000.000-01 , ", 100)]
     [InlineData("a@b.invalid ", 100)]
     [InlineData("3, ", 500)]
+    [InlineData("zqxana [contato] ", 100)]
     [InlineData("\u200B", 1_000)]
     [InlineData("zqxana", 500)]
     public void LongTextIsReadInLinearTime(string unit, int length)

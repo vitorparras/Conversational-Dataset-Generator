@@ -9,7 +9,7 @@ public enum ResidueKind
     /// <summary>A telephone or an electronic address.</summary>
     Contact = 1,
 
-    /// <summary>A name the reversal map of the conversation holds, still written in clear.</summary>
+    /// <summary>A name the reversal map of the conversation holds, still written in clear, or the part of one that is left beside the marker of a contact.</summary>
     MapName = 2,
 
     /// <summary>What may be a name: a word the language service takes for one, and that is no marker, or a name of the map that is a single word, split by a space.</summary>

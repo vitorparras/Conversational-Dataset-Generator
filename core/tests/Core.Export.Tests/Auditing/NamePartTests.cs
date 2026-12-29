@@ -1,0 +1,149 @@
+using System.Text.Json;
+using Core.Boundary.Text;
+using Core.Export.Auditing;
+using Core.Ingestion.Contracts.Residue;
+using Core.Ingestion.Sanitizing;
+using static Core.Export.Tests.Auditing.Auditing;
+using Files = System.IO.File;
+
+namespace Core.Export.Tests.Auditing;
+
+/// <summary>What is left of a name of the map beside the marker of a contact, whose address took the rest of it (#1651).</summary>
+public sealed class NamePartTests
+{
+    /// <summary>The beginning of the name, in any case, whatever the sign that glued the rest to the address.</summary>
+    [Theory]
+    [InlineData("Zqx Zqw&zqk@exemplo.invalid", "Zqx Zqw", 3)]
+    [InlineData("Zqx Zqw'zqk@exemplo.invalid", "Zqx Zqw", 3)]
+    [InlineData("Zqx Zqw-zqk@exemplo.invalid", "Zqx Zqw", 3)]
+    [InlineData("Zqx Zqw.zqk@exemplo.invalid", "Zqx Zqw", 3)]
+    [InlineData("Zqx Zqw_zqk@exemplo.invalid", "Zqx Zqw", 3)]
+    [InlineData("Zqx Zqw+zqk@exemplo.invalid", "Zqx Zqw", 3)]
+    [InlineData("Zqx Zqw%zqk@exemplo.invalid", "Zqx Zqw", 3)]
+    [InlineData("zqx zqw-zqk@exemplo.invalid", "Zqx Zqw", 3)]
+    [InlineData("ZQX ZQW-zqk@exemplo.invalid", "Zqx Zqw", 3)]
+    [InlineData("Zqx de Zqw&zqk@exemplo.invalid", "Zqx de Zqw", 6)]
+    [InlineData("zqx de zqw&zqk@exemplo.invalid", "Zqx de Zqw", 6)]
+    [InlineData("Zqx Zqw Zqy&zqk@exemplo.invalid", "Zqx Zqw Zqy", 7)]
+    [InlineData("Zqx Zqw-Zqy&zqk@exemplo.invalid", "Zqx Zqw Zqy", 3)]
+    public void BeginningOfANameBeforeAContactBlocks(string raw, string name, int end)
+    {
+        var left = Cleaned(raw);
+
+        Assert.EndsWith(" [contato]", left, StringComparison.Ordinal);
+        Assert.Equal([(0, end)], Blocking(left, name));
+    }
+
+    /// <summary>The end of the name, in any case, after the domain that took its beginning.</summary>
+    [Theory]
+    [InlineData("zqk@exemplo.invalid.Zqx-Zqw", "[contato]-Zqw", "Zqx Zqw", 10, 13)]
+    [InlineData("zqk@exemplo.invalid.zqx-zqw", "[contato]-zqw", "Zqx Zqw", 10, 13)]
+    [InlineData("zqk@exemplo.invalid_zqk.Zqx Zqw", "[contato] Zqw", "Zqx Zqw", 10, 13)]
+    [InlineData("zqk@exemplo.invalid.Zqx\u2014Zqw", "[contato]\u2014Zqw", "Zqx Zqw", 10, 13)]
+    [InlineData("zqk@exemplo.invalid\u2014zqk.Zqx Zqw", "[contato] Zqw", "Zqx Zqw", 10, 13)]
+    [InlineData("zqk@exemplo.invalid\u00B7zqk.Zqx Zqw", "[contato] Zqw", "Zqx Zqw", 10, 13)]
+    [InlineData("zqk@exemplo.invalid.Zqx de Zqw", "[contato] de Zqw", "Zqx de Zqw", 10, 16)]
+    [InlineData("zqk@exemplo.invalid.ZQX ZQW ZQY", "[contato] ZQW ZQY", "Zqx Zqw Zqy", 10, 17)]
+    public void EndOfANameAfterAContactBlocks(string raw, string left, string name, int start, int end)
+    {
+        Assert.Equal(left, Cleaned(raw));
+        Assert.Equal([(start, end)], Blocking(left, name));
+    }
+
+    /// <summary>The name an address outside ASCII is glued to whole is found whole, as before.</summary>
+    [Fact]
+    public void NameAfterADomainThatTookNoneOfItIsFoundWhole() => Assert.Equal([(10, 17)], Blocking(Cleaned("zqk@exemplo.invalid\u2014Zqx Zqw"), "Zqx Zqw"));
+
+    [Theory]
+    [InlineData("[contato] Zqx")]
+    [InlineData("Zqw [contato]")]
+    [InlineData("Zqx oi [contato]")]
+    [InlineData("[contato] oi Zqw")]
+    [InlineData("Zqx 7 [contato]")]
+    [InlineData("Zqx [data] [contato]")]
+    [InlineData("[contato] [data] Zqw")]
+    [InlineData("Zqx PESSOA_12345678 [contato]")]
+    [InlineData("Zqx [data]")]
+    [InlineData("Zqx [documento]")]
+    [InlineData("Zqx [dado]")]
+    [InlineData("Zqx")]
+    [InlineData("Zqx contato")]
+    [InlineData("Zq [contato]")]
+    [InlineData("Zqxa [contato]")]
+    [InlineData("z q x [contato]")]
+    [InlineData("zq x [contato]")]
+    [InlineData("Z. [contato]")]
+    public void WhatTheCleaningDoesNotLeaveOfANameIsNotFound(string text) => Assert.Empty(Found(text, Of("Zqx Zqw")));
+
+    [Theory]
+    [InlineData("Zqx[contato]")]
+    [InlineData("Zqx: [contato]")]
+    [InlineData("Zqx\n([contato]")]
+    [InlineData("Zqx \U0001F602 [contato]")]
+    [InlineData("Zqx\u200B [contato]")]
+    public void AnySpaceOrSignMayStandBetween(string text) => Assert.Equal([(0, 3)], Blocking(text, "Zqx Zqw"));
+
+    /// <summary>A particle, a letter or a number that a name of the map starts or ends with stands beside a contact in any text.</summary>
+    [Theory]
+    [InlineData("de Zqw", "de [contato]")]
+    [InlineData("da Zqw", "da [contato]")]
+    [InlineData("do Zqw", "do [contato]")]
+    [InlineData("das Zqw", "das [contato]")]
+    [InlineData("dos Zqw", "Dos [contato]")]
+    [InlineData("E Zqw", "e [contato]")]
+    [InlineData("Z Zqw", "z [contato]")]
+    [InlineData("Zqx 77", "[contato] 77")]
+    [InlineData("Zqx7", "zqx [contato]")]
+    [InlineData("Zqx", "zq [contato]")]
+    public void WhatIsNoWordOfTheNameIsNotFound(string name, string text) => Assert.Empty(Found(text, Of(name)));
+
+    [Fact]
+    public void WordWithTwoLettersIsAPart() => Assert.Equal([(0, 2)], Blocking("zq [contato]", "Zq Zqw"));
+
+    [Theory]
+    [InlineData("Zqx Zqw [contato]", 0, 7, "Zqx Zqw", "Zqw Zqy")]
+    [InlineData("[contato] Zqx Zqw", 10, 17, "Zqx Zqw", "Zqy Zqx")]
+    [InlineData("Zqx Zqw [contato]", 0, 7, "Zqx Zqw Zqy", "Zqw Zqy")]
+    [InlineData("[contato] Zqw Zqy", 10, 17, "Zqx Zqw Zqy", "Zqx Zqw")]
+    public void PartInsideALongerFindingIsNotToldAgain(string text, int start, int end, params string[] names) => Assert.Equal([(start, end)], Blocking(text, names));
+
+    /// <summary>A suspicion only warns, so that it hides no part that blocks.</summary>
+    [Fact]
+    public void SuspicionDoesNotHideThePartInsideIt() => Assert.Equal([(3, 6)], Blocking("oi zqx [contato]", "Oizqx", "Zqx Zqw"));
+
+    [Fact]
+    public void FindingNeverReachesAcrossTheMarker() => Assert.Equal([(0, 3)], Blocking("Zqx [contato] Zqw [contato]", "Zqx Zqw Zqy"));
+
+    [Fact]
+    public void EveryContactOfTheTextIsLookedAt() => Assert.Equal([(0, 3), (17, 20), (44, 47)], Blocking("Zqx [contato] oi Zqx [contato] oi [contato] Zqw", "Zqx Zqw"));
+
+    [Fact]
+    public void PartOfANameOfAnotherConversationIsNotFound() =>
+        Assert.Empty(Found("Zqx [contato]", Nothing with { Names = new Dictionary<string, IReadOnlyCollection<string>> { [Item] = [], [OtherItem] = ["Zqx Zqw"] } }));
+
+    /// <summary>What the rule blocks of a common text with one word of a name beside a contact. A count over a set written for it, and not a frequency.</summary>
+    [Fact]
+    public void LooseWordOfANameBlocksOnlyOnTheSideTheCleaningLeavesIt()
+    {
+        var texts = JsonSerializer.Deserialize<LabelledFile>(Files.ReadAllText(Path.Combine(AppContext.BaseDirectory, "audit", "names-beside-contact.json")), JsonSerializerOptions.Web)!.Textos;
+
+        Assert.All(texts, labelled => Assert.Equal((labelled.Texto, labelled.Bloqueia), (labelled.Texto, Blocking(Cleaned(labelled.Texto), "Zqx Zqw").Count > 0)));
+        Assert.Equal((40, 19), (texts.Count, texts.Count(labelled => labelled.Bloqueia)));
+    }
+
+    private static AuditKnowledge Of(params string[] names) => Nothing with { Names = new Dictionary<string, IReadOnlyCollection<string>> { [Item] = names } };
+
+    private static IReadOnlyList<(int Start, int End)> Blocking(string text, params string[] names) =>
+        [.. Found(text, Of(names)).Where(finding => finding is { Kind: ResidueKind.MapName, Blocks: true }).Select(finding => (finding.Start, finding.End))];
+
+    private static string Cleaned(string raw)
+    {
+        var boundaries = new TextBoundaries();
+        var steps = new SanitizationSteps([new IdentifierStep(boundaries), new DestinationsStep()]);
+        return Assert.IsType<SanitizedText>(new Sanitizer(steps, boundaries).Sanitize(raw, []).Sanitized).Text;
+    }
+
+    private sealed record LabelledFile(IReadOnlyList<Labelled> Textos);
+
+    private sealed record Labelled(string Categoria, string Texto, bool Bloqueia);
+}

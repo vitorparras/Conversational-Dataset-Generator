@@ -9,6 +9,10 @@ namespace Core.Ingestion.Sanitizing;
 public sealed class ResidueForms : IResidueForms
 {
     private const string Blank = "\uFFFD";
+
+    /// <summary>What blanks the marker of a contact where the words beside it matter: a code point that writes no character.</summary>
+    private const string ContactBlank = "\uFFFE";
+
     private const int MostReads = 16;
 
     private static readonly string Prefixes = string.Join('|', Enum.GetValues<MarkerKind>().Select(MarkerKinds.Prefix));
@@ -50,7 +54,8 @@ public sealed class ResidueForms : IResidueForms
     public IReadOnlyList<ResidueWord> Words(string text)
     {
         ArgumentNullException.ThrowIfNull(text);
-        var points = boundaries.CodePoints(Blanked(Written, Blanked(Drawn, text)));
+        var contact = SanitizationMarkers.Text(SanitizationMarker.Contact);
+        var points = boundaries.CodePoints(Blanked(Written, Blanked(Drawn, text).Replace(contact, string.Concat(Enumerable.Repeat(ContactBlank, contact.Length)), StringComparison.Ordinal)));
         var (words, at, spaced) = (new List<ResidueWord>(), 0, true);
         while (at < points.Count)
         {
@@ -68,7 +73,11 @@ public sealed class ResidueForms : IResidueForms
 
             if (letters.Count > 0)
             {
-                words.Add(new ResidueWord(start, end, spaced, NameFolding.Folded(string.Concat(letters), boundaries)));
+                words.Add(new ResidueWord(start, end, spaced, NameFolding.Folded(string.Concat(letters), boundaries))
+                {
+                    IsBeforeContact = IsBesideContact(points, end, 1),
+                    IsAfterContact = IsBesideContact(points, start - 1, -1),
+                });
                 spaced = false;
             }
             else if (at < points.Count)
@@ -79,6 +88,17 @@ public sealed class ResidueForms : IResidueForms
         }
 
         return words;
+    }
+
+    /// <summary>Whether the marker of a contact is the first thing from the position given, in the direction given, that is neither a space nor a sign.</summary>
+    private static bool IsBesideContact(IReadOnlyList<string> points, int at, int step)
+    {
+        while (at >= 0 && at < points.Count && points[at] is not (Blank or ContactBlank) && !IdentifierPoints.IsWord(points[at]))
+        {
+            at += step;
+        }
+
+        return at >= 0 && at < points.Count && points[at] == ContactBlank;
     }
 
     private static List<IdentifierSpan> Identifiers(string[] points) => IdentifierSpan.Joined([.. IdentifierNumbers.Find(points), .. IdentifierWords.Find(points)]);

@@ -1,5 +1,9 @@
 -- The delivery of an export: who asked for it takes, once for each request and while the approval holds, the files of its last production, with a mark that is only of this copy. The row is written before
 -- the files leave, in one transaction with its event, which says the number of the delivery and never who receives it: that stays sealed in the request.
+
+-- A delivery names its production in the same domain, and a foreign key needs the pair to be unique.
+ALTER TABLE content.export_run ADD CONSTRAINT export_run_id_domain UNIQUE (id, domain_id);
+
 SELECT public.create_content_table('export_delivery',
     $columns$request_id bigint NOT NULL,
      run_id bigint NOT NULL,

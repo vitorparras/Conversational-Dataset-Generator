@@ -178,7 +178,7 @@ public sealed class ExportRunTableTests
             await RefusedAsync(world, Conductor, WithEvent, row),
             await Assert.ThrowsAsync<PostgresException>(() => world.AsSuperuserInDomainAsync(1, "UPDATE content.export_run SET ended_at = NULL, state = 'checking'")),
             await Assert.ThrowsAsync<PostgresException>(() => world.AsSuperuserInDomainAsync(1, "DELETE FROM content.export_run")),
-            await Assert.ThrowsAsync<PostgresException>(() => world.AsSuperuserInDomainAsync(1, "TRUNCATE content.export_run")),
+            await Assert.ThrowsAsync<PostgresException>(() => world.AsSuperuserInDomainAsync(1, "TRUNCATE content.export_run CASCADE")),
         ];
 
         Assert.All(refused, one => Assert.Equal((CustodyStatements.BatchSqlState, Table), (one.SqlState, TableOf(one))));

@@ -77,9 +77,15 @@ internal sealed class FidelityWorld : IAsyncDisposable
     public ExportRuns ExportRuns => new(DataSource, new CustodyVerifier(DataSource, TimeProvider.System), TimeProvider.System);
 
     /// <param name="seeded">Whether the two domains and the two people are put in; a database that never held anything is the one a restore loads into.</param>
-    public static async Task<FidelityWorld> CreateAsync(bool seeded = true)
+    /// <param name="before">The name of the first step left out, for a database of before it; every step is in when there is none.</param>
+    public static async Task<FidelityWorld> CreateAsync(bool seeded = true, string? before = null)
     {
-        var database = await ScratchDatabase.MigratedAsync();
+        var database = before is null ? await ScratchDatabase.MigratedAsync() : await ScratchDatabase.CreateAsync();
+        if (before is not null)
+        {
+            _ = await database.MigrateAsync([.. EmbeddedMigrations.Load().TakeWhile(step => step.Name != before)]);
+        }
+
         if (seeded)
         {
             await database.RunAsOwnerAsync(

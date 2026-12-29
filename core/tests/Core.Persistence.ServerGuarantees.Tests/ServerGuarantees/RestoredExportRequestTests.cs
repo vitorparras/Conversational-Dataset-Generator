@@ -13,6 +13,8 @@ namespace Core.Persistence.Tests.ServerGuarantees;
 [Trait("Category", "Database")]
 public sealed class RestoredExportRequestTests
 {
+    internal static readonly string Selection = new('a', 64);
+
     [DatabaseFact]
     public async Task CopyAndRestoreCarryTheRequestTheDecisionAndTheProductions()
     {
@@ -42,37 +44,44 @@ public sealed class RestoredExportRequestTests
     // Asked for by the first person and approved by another who curates, produced once under a seal sent out, stopped by two findings, one of them released, and sent again.
     internal static async Task AskedAsync(FidelityWorld world)
     {
+        var (request, second) = await ApprovedAsync(world);
+        await ProduceAsync(world, request, Selection);
+        await ReleaseAsync(world, request, second);
+    }
+
+    /// <summary>Asks for the set of a closed campaign in the name of the first person and approves it in the name of another who curates; answers the request and who approved.</summary>
+    internal static async Task<(long Request, long Second)> ApprovedAsync(FidelityWorld world)
+    {
         await world.RunAsOwnerAsync("INSERT INTO public.person (name, function_name) VALUES ('zqx-curator-2', 'Curadoria do acervo')");
         await world.MakeCuratorAsync();
         await SeededAnnotations.VersionAsync(world.DataSource, 1);
         await SeededCampaigns.CoverAsync(world.DataSource.ConnectionString, 1);
         await SeededCampaigns.CloseAsync(world.DataSource.ConnectionString, 1);
         var campaign = Assert.IsType<long>(await FidelityWorld.InSystemScopeAsync(world.DataSource, 1, "SELECT id FROM content.campaign"));
+        var request = await RequestAsync(world, campaign, []);
+        var second = long.Parse(Assert.Single(await world.OwnerColumnAsync("SELECT id::text FROM public.person WHERE name = 'zqx-curator-2'")), CultureInfo.InvariantCulture);
+        Assert.Equal(CampaignOutcome.Done, (await world.ExportDecisions.ApproveAsync(new CampaignAct(1, second), request, Selection, TestContext.Current.CancellationToken)).Outcome);
+        return (request, second);
+    }
+
+    /// <summary>Asks for the set of the campaign in the name of the first person, with the items left out by reason, and checks it; answers the request.</summary>
+    internal static async Task<long> RequestAsync(FidelityWorld world, long campaign, Dictionary<string, int> leftOut)
+    {
         var draft = new ExportRequestDraft
         {
             Campaign = campaign,
             Condition = "zqx_restrito",
             LeavesOut = false,
-            Digest = new string('a', 64),
+            Digest = Selection,
             Recipient = "zqx-quem-recebe",
             Contract = "zqx-referencia",
-            Counts = new ExportRequestCounts
-            {
-                Items = 1,
-                LeftOut = new Dictionary<string, int>(),
-                Categories = new Dictionary<string, int>(),
-                Floors = new Dictionary<string, decimal>(),
-            },
+            Counts = new ExportRequestCounts { Items = 1, LeftOut = leftOut, Categories = leftOut, Floors = new Dictionary<string, decimal>() },
         };
-
         Assert.Equal(CampaignOutcome.Done, (await world.ExportRequests.AskAsync(new CampaignAct(1, 1), draft, TestContext.Current.CancellationToken)).Outcome);
+        var request = Assert.IsType<long>(await FidelityWorld.InSystemScopeAsync(world.DataSource, 1, "SELECT max(id) FROM content.export_request"));
         var check = new ExportCheck(ExportCheckOutcome.Blocked) { Findings = [new ExportFinding(null, ResidueKind.Document)] };
-        await ExportChecks.CloseAsync(world.DataSource, 1, 1, check, TestContext.Current.CancellationToken);
-        var request = Assert.IsType<long>(await FidelityWorld.InSystemScopeAsync(world.DataSource, 1, "SELECT id FROM content.export_request"));
-        var second = long.Parse(Assert.Single(await world.OwnerColumnAsync("SELECT id::text FROM public.person WHERE name = 'zqx-curator-2'")), CultureInfo.InvariantCulture);
-        Assert.Equal(CampaignOutcome.Done, (await world.ExportDecisions.ApproveAsync(new CampaignAct(1, second), request, draft.Digest, TestContext.Current.CancellationToken)).Outcome);
-        await ProduceAsync(world, request, draft.Digest);
-        await ReleaseAsync(world, request, second);
+        await ExportChecks.CloseAsync(world.DataSource, 1, request, check, TestContext.Current.CancellationToken);
+        return request;
     }
 
     private static async Task ProduceAsync(FidelityWorld world, long request, string selection)

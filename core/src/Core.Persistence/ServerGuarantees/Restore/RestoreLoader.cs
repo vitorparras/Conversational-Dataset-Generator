@@ -80,7 +80,13 @@ public sealed class RestoreLoader
 
         var last = await LastEventAsync(cancellationToken).ConfigureAwait(false);
         var matches = tip.Matches(last);
-        _ = await CloseAsync(matches, cancellationToken).ConfigureAwait(false);
+        var unconferred = matches ? await ScalarAsync("SELECT public.restore_export_unconferred()", cancellationToken).ConfigureAwait(false) as string : null;
+        _ = await CloseAsync(matches && unconferred is null, cancellationToken).ConfigureAwait(false);
+        if (unconferred is not null)
+        {
+            return new RestoreResult(RestoreOutcome.RowsRefused, $"a tabela {unconferred} não confere com os eventos da cadeia");
+        }
+
         return matches
             ? await ConferAsync(copy, tip, rows, cancellationToken).ConfigureAwait(false)
             : new RestoreResult(RestoreOutcome.TipDiffers, $"o último evento da cópia é o {last?.Sequence ?? 0}:{last?.Digest} e o topo anotado fora é o {tip.Sequence}:{tip.Digest}");

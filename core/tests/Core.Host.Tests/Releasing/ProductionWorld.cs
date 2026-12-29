@@ -87,8 +87,8 @@ internal sealed class ProductionWorld : IAsyncDisposable
     internal ReleaseHandover HandoverDrawing(Func<string> draw)
     {
         var source = Release.Inner.Submissions.DataSource;
-        return new ReleaseHandover(
-            Release.Selections, Runs, new ExportDeliveries(source, new CustodyVerifier(source, TimeProvider.System), TimeProvider.System), new ChainSealer(source, TimeProvider.System)) { Draw = draw };
+        var deliveries = new ExportDeliveries(source, new CustodyVerifier(source, TimeProvider.System), TimeProvider.System);
+        return new ReleaseHandover(Release.Selections, Runs, deliveries, new ChainSealer(source, TimeProvider.System)) { Draw = draw };
     }
 
     /// <summary>Sends the export to be produced, and answers the production.</summary>

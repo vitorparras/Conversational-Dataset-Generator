@@ -25,8 +25,9 @@
 > `core/src/Core.Host/Releasing/ReleaseProduction.cs`. Quem pediu manda produzir em
 > `/exportacoes/{id}`, onde a Curadoria do domínio acompanha. Adulteração registrada na cadeia faz a
 > produção esperar até a decisão do domínio
-> ([0114](../decisoes/0114-adulteracao-bloqueia-ate-a-curadoria-decidir.md)). Entregar ainda
-> não existe. Ver a [exportação](../roadmap/009-exportacao.md).
+> ([0114](../decisoes/0114-adulteracao-bloqueia-ate-a-curadoria-decidir.md)); domínio criado depois
+> do registro também espera a decisão da Curadoria dele. Entregar ainda não existe. Ver a
+> [exportação](../roadmap/009-exportacao.md).
 
 A exportação é a única porta de saída, e o que ela produz não volta: ninguém corrige um dataset que
 já está em outra máquina. É o que torna este o módulo mais conservador do pipeline.

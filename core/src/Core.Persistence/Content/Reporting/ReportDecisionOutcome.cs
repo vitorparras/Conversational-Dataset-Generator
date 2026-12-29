@@ -12,6 +12,9 @@ public enum ReportDecisionOutcome
     /// <summary>The report had been decided before, and that decision stays.</summary>
     AlreadyDecided,
 
+    /// <summary>Who decides made the report, which waits for someone else of the curation, and nothing was written.</summary>
+    OwnReport,
+
     /// <summary>The chain did not take the event, and nothing was written.</summary>
     NotRecorded,
 }

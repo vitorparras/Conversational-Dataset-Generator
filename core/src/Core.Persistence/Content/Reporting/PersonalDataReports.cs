@@ -12,7 +12,7 @@ using static Core.Persistence.Content.Rerun.RerunRows;
 namespace Core.Persistence.Content.Reporting;
 
 /// <summary>
-/// The queue of the reports of personal data: who annotates puts a span there with a motive, and who curates the domain decides it once. Each step is written with its event in one
+/// The queue of the reports of personal data: who annotates, or approved the export it was found in, puts a span there with a motive, and someone else who curates the domain decides it once. Each step is written with its event in one
 /// serializable transaction, again after a pause while it conflicts with another (see <see cref="RetryPlan.OfTheChain" />). Nothing here reads or changes the text.
 /// </summary>
 public sealed class PersonalDataReports
@@ -34,11 +34,18 @@ public sealed class PersonalDataReports
     /// <summary>Puts every span in the queue, each a report of its own with its event, or none of them.</summary>
     /// <param name="request">The spans, who reports them and why.</param>
     /// <param name="cancellationToken">Cancels the writing.</param>
-    public Task<ReportOutcome> RecordAsync(ReportRequest request, CancellationToken cancellationToken)
+    public async Task<ReportOutcome> RecordAsync(ReportRequest request, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(request);
-        return WritingAsync(
-            new Writer(request.PersonId, request.DomainId), scope => RecordInAsync(scope, request, cancellationToken), ReportOutcome.NotRecorded, cancellationToken);
+        try
+        {
+            return await WritingAsync(
+                new Writer(request.PersonId, request.DomainId), scope => RecordInAsync(scope, request, cancellationToken), ReportOutcome.NotRecorded, cancellationToken).ConfigureAwait(false);
+        }
+        catch (PostgresException failed) when (failed.ConstraintName == "personal_data_report_by_who_annotates")
+        {
+            return ReportOutcome.WithoutGrant;
+        }
     }
 
     /// <summary>Closes an open report as not being personal data; the item stays as it is.</summary>
@@ -100,14 +107,15 @@ public sealed class PersonalDataReports
     private static async Task<(ReportOutcome Outcome, CustodyResult? Refused)> RecordInAsync(CustodyScope scope, ReportRequest request, CancellationToken cancellationToken)
     {
         // The transaction reads one snapshot, so the grant found here is the one the policy and the trigger of the insert find.
-        if (!await DomainFunction.IsAnnotationAsync(scope, request.PersonId, request.DomainId, cancellationToken).ConfigureAwait(false))
+        var annotates = await DomainFunction.IsAnnotationAsync(scope, request.PersonId, request.DomainId, cancellationToken).ConfigureAwait(false);
+        if (!annotates && !await DomainFunction.IsCurationAsync(scope, request.PersonId, request.DomainId, cancellationToken).ConfigureAwait(false))
         {
             return (ReportOutcome.WithoutGrant, null);
         }
 
         foreach (var span in request.Spans)
         {
-            if (await RefusalOfAsync(scope, request.PersonId, span, cancellationToken).ConfigureAwait(false) is { } refused)
+            if (await RefusalOfAsync(scope, annotates ? request.PersonId : null, span, cancellationToken).ConfigureAwait(false) is { } refused)
             {
                 return (refused, null);
             }
@@ -129,11 +137,13 @@ public sealed class PersonalDataReports
         return (ReportOutcome.Recorded, null);
     }
 
-    /// <summary>Why the span is not reported, read in the transaction that writes: the person has no item of its material any more, or its text is not the one shown.</summary>
-    private static async Task<ReportOutcome?> RefusalOfAsync(CustodyScope scope, long personId, AnnotationSupport span, CancellationToken cancellationToken)
+    /// <summary>Why the span is not reported, read in the transaction that writes: who annotates has no item of its material any more, or its text is not the one shown. Who curates has no material: the trigger of the insert asks for the finding.</summary>
+    private static async Task<ReportOutcome?> RefusalOfAsync(CustodyScope scope, long? annotator, AnnotationSupport span, CancellationToken cancellationToken)
     {
-        Bound[] values = [new("person", NpgsqlDbType.Bigint, personId), new("items", AssignmentWriting.IdentifierArray, new[] { span.ItemId })];
-        if (await ScalarAsync(scope, (ContentQueries.ReadItemsReached, values), cancellationToken).ConfigureAwait(false) is null)
+        if (annotator is { } person && await ScalarAsync(
+            scope,
+            (ContentQueries.ReadItemsReached, [new("person", NpgsqlDbType.Bigint, person), new("items", AssignmentWriting.IdentifierArray, new[] { span.ItemId })]),
+            cancellationToken).ConfigureAwait(false) is null)
         {
             return ReportOutcome.ItemNotFound;
         }
@@ -154,7 +164,7 @@ public sealed class PersonalDataReports
         if (await ScalarAsync(scope, (ContentQueries.ClosePersonalDataReport, values), cancellationToken).ConfigureAwait(false) is not long item)
         {
             var held = await RowsAsync(scope, ContentQueries.ReadPersonalDataReport, [IdOf(reportId)], RowOf, cancellationToken).ConfigureAwait(false);
-            return (held.Count == 0 ? ReportDecisionOutcome.NotFound : ReportDecisionOutcome.AlreadyDecided, null);
+            return (held switch { [] => ReportDecisionOutcome.NotFound, [{ State: ReportState.Open }] => ReportDecisionOutcome.OwnReport, _ => ReportDecisionOutcome.AlreadyDecided }, null);
         }
 
         var chain = await CustodyAppend.AppendAsync(scope, CustodyEvent.ReportRejected(writer.PersonId, reportId, item), cancellationToken).ConfigureAwait(false);
@@ -182,6 +192,7 @@ public sealed class PersonalDataReports
             DecidedBy = row.IsDBNull(7) ? null : row.GetString(7),
             DecidedAt = row.IsDBNull(8) ? null : row.GetFieldValue<DateTimeOffset>(8),
             SameText = row.GetBoolean(9),
+            ReportedBy = row.GetInt64(10),
         };
 
     private async Task<IReadOnlyList<T>> ReadingAsync<T>(

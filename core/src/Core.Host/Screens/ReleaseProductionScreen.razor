@@ -144,6 +144,7 @@
         ExportRunCheck.Request when Note is null => $"a produção parou ao conferir a aprovação, que {(IsStanding ? "agora vale." + Next(" Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.") : "não vale agora: veja no pedido o que fazer.")}",
         ExportRunCheck.Residue when Note is { Unchecked: > 0 } && !IsWaiting => "há registros que não puderam ser conferidos contra os nomes da própria conversa. Fale com a Administração técnica." + Next(),
         ExportRunCheck.Residue when OfThisRun is { Found.Count: > 0 } && !IsStanding => "há o que parece dado pessoal no que sairia, e a aprovação não vale agora: veja no pedido o que fazer.",
+        ExportRunCheck.Residue when OfThisRun is { Found.Count: > 0 } && !IsWaiting && IsTampered => "o que parecia dado pessoal já foi liberado. Espera-se a decisão da Curadoria sobre a adulteração.",
         ExportRunCheck.Residue when OfThisRun is { Found.Count: > 0 } =>
             "há o que parece dado pessoal no que sairia. Quem aprovou libera o que não é. O que for precisa ser corrigido na origem, e depois é preciso fazer outro pedido."
             + (Note is { Unchecked: > 0 } ? " Também há registros que não puderam ser conferidos: fale com a Administração técnica." : ""),

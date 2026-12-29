@@ -163,6 +163,11 @@ public sealed class ItemReports
             return (await ChangedAsync(scope, decision, cancellationToken).ConfigureAwait(false), null);
         }
 
+        if (open.Any(report => report.ReportedBy == decision.PersonId))
+        {
+            return (ItemDecisionOutcome.OwnReport, null);
+        }
+
         foreach (var span in decision.Spans)
         {
             var closed = await CloseAsync(scope, decision, span, cancellationToken).ConfigureAwait(false);

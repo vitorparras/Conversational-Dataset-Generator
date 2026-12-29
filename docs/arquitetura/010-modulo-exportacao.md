@@ -160,6 +160,11 @@ Na tela da produção, só quem aprovou, com a aprovação valendo, vê o caminh
 não mostra o trecho: ele só aparece na página que confirma a liberação, e a leitura do item entra na
 cadeia antes. O trecho fora dos itens não tem item a registrar.
 
+Se o trecho é dado pessoal e está no texto de um item, a mesma página o relata, só com a posição; o
+motivo sai do tipo do achado. O relato aberto barra a produção, e quem o decide é outra pessoa da
+Curadoria ([0116](../decisoes/0116-ninguem-decide-o-proprio-relato.md)). Confirmado, o texto muda, e
+é preciso outro pedido. O que está fora do texto dos itens é corrigido na origem.
+
 Os arquivos são refeitos para mostrar o trecho. Ao abrir e de novo ao liberar, a auditoria roda
 sobre o arquivo refeito: se ela não acha o mesmo tipo no mesmo registro, parte e posição, a página
 não mostra o que está ali e nada é liberado. Só para o tipo nome os mapas de reversão são abertos,

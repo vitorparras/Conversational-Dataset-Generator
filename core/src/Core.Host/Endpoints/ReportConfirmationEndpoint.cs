@@ -66,6 +66,8 @@ internal static class ReportConfirmationEndpoint
                 return PageRedirect.Of(context, $"{ScreenPaths.Reports}?{mark}");
             case ItemDecisionOutcome.NotCuration:
                 return Asked(context, found, Problem.NotCuration);
+            case ItemDecisionOutcome.OwnReport:
+                return Asked(context, found, Problem.OwnReport);
             case ItemDecisionOutcome.NotRecorded:
                 return Asked(context, found, Problem.NotRecorded);
             case ItemDecisionOutcome.TextUnavailable:
@@ -86,14 +88,20 @@ internal static class ReportConfirmationEndpoint
         {
             null => (null, answer),
             { Report.State: not ReportState.Open } => (null, ReportScreensEndpoint.Shown(context, found with { Decided = true })),
+            { IsOwn: true } => (null, ReportScreensEndpoint.Shown(context, found with { Refused = true })),
             { Report.SameText: false } => (null, ReportScreensEndpoint.Shown(context, found with { Changed = true })),
             _ => (found, null),
         };
     }
 
-    // The text first and the reports after it: they say which spans are still of the text read.
+    // The text first and the reports after it: they say which spans are still of the text read. With one of the reader among them there is nothing to decide, and no text is read.
     private static async Task<IResult> OpenAsync(HttpContext context, ItemReports items, Found found, Opening opening)
     {
+        if ((await items.ReadAsync(ContentActor.Person(found.Reader), found.Domain, found.Report.ItemId, context.RequestAborted)).Reports.Any(report => report.ReportedBy == found.Reader))
+        {
+            return Asked(context, found, Problem.OwnReport);
+        }
+
         var read = await found.Desk.TextAsync(found.Reader, found.Domain, found.Report.ItemId, opening.Seen, context.RequestAborted);
         switch (read)
         {
@@ -129,7 +137,7 @@ internal static class ReportConfirmationEndpoint
         });
         page.StatusCode = said switch
         {
-            Problem.Repeated or Problem.Changed => StatusCodes.Status409Conflict,
+            Problem.Repeated or Problem.Changed or Problem.OwnReport => StatusCodes.Status409Conflict,
             Problem.NotCuration => StatusCodes.Status403Forbidden,
             Problem.NotRecorded => StatusCodes.Status503ServiceUnavailable,
             _ => StatusCodes.Status200OK,

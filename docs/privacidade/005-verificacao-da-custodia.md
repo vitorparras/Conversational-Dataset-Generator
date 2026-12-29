@@ -53,6 +53,7 @@ O sistema classifica evidência; não decide se houve má-fé. A conclusão é e
 pelo acervo, com o que foi observado, e entra na cadeia como evento.
 
 Acervo cuja quebra foi classificada como adulteração não volta a exportar sem decisão escrita de
-quem responde pelo projeto. E o que saiu antes da quebra precisa ser localizado: o registro de
+quem responde pelo projeto; como ela se registra está na
+[0114](../decisoes/0114-adulteracao-bloqueia-ate-a-curadoria-decidir.md). E o que saiu antes da quebra precisa ser localizado: o registro de
 exportação diz o que foi gerado, quando e para quem, e é a única via de avisar quem recebeu material
 cuja procedência deixou de se sustentar.

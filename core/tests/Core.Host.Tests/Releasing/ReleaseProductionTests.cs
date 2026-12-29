@@ -344,6 +344,48 @@ public sealed class ReleaseProductionTests
     }
 
     [DatabaseFact]
+    public async Task FailureOfTheSetOverABreakNotYetFoundLeavesTheProductionToBeMadeOverTheGoodCopy()
+    {
+        await using var world = await ProductionWorld.ApprovedAsync();
+        var (inner, progress) = (world.Release.Inner, new ReleaseProgress());
+        world.WhenAt(ExportRunCheck.Chain, progress, await world.SendAgainAsync(), () => throw new InvalidOperationException("zqx"));
+        var last = await inner.ScalarAsync("SELECT max(sequence)::text FROM public.custody_event");
+        await inner.ChangeTheChainAsync("UPDATE public.custody_event SET item_id = item_id + 1 WHERE sequence = 1");
+
+        var waiting = (await world.MakeAsync(isManual: true, progress), await world.StatesAsync());
+        var written = await inner.ScalarAsync($"SELECT string_agg(step || ':' || reason, ',' ORDER BY sequence) FROM public.custody_event WHERE sequence > {last}");
+        var note = await world.NoteAsync(progress);
+
+        // The good copy is the chain as it was before the break, with nothing written after it.
+        await inner.ChangeTheChainAsync($"UPDATE public.custody_event SET item_id = item_id - 1 WHERE sequence = 1; DELETE FROM public.custody_event WHERE sequence > {last}");
+        var made = (await world.MakeAsync(progress: progress), await world.StatesAsync());
+
+        Assert.Equal(((false, "queued"), true), (waiting, note!.IsPutOff));
+        Assert.Equal("verify_chain:verification_failed", written);
+        Assert.Equal((true, "ready:made"), made);
+        Assert.Contains(world.Log.Lines, line => line.EndsWith("falha InvalidOperationException", StringComparison.Ordinal));
+    }
+
+    [DatabaseTheory]
+    [InlineData("57P01")]
+    [InlineData("42501")]
+    public async Task FailureOfTheSetWhoseChainCannotBeCheckedEitherLeavesTheProductionToBeMadeAgain(string sqlState)
+    {
+        await using var world = await ProductionWorld.ApprovedAsync();
+        var progress = new ReleaseProgress();
+        world.WhenAt(ExportRunCheck.Chain, progress, await world.SendAgainAsync(), () => throw new InvalidOperationException("zqx"));
+        await world.FailAtAsync("verify_chain", sqlState);
+
+        _ = await Record.ExceptionAsync(() => world.MakeAsync(isManual: true, progress));
+        var (state, note) = (await world.StatesAsync(), await world.NoteAsync(progress));
+        await world.Release.Inner.Submissions.Database.ExecuteAsSuperuserAsync("DROP TRIGGER a_zqx_fails ON public.custody_event");
+        var made = await world.MakeAsync(progress: progress);
+
+        Assert.Equal(("queued", true), (state, note!.IsPutOff));
+        Assert.Equal((true, "ready:made"), (made, await world.StatesAsync()));
+    }
+
+    [DatabaseFact]
     public async Task ProductionOfADomainIsNotMadeForAnother()
     {
         await using var world = await ProductionWorld.SentAsync();

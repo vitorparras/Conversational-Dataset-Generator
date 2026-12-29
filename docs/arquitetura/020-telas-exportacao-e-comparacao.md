@@ -4,7 +4,9 @@
 > Estado no código: a X1 é `/exportacoes/nova` e a X2 é `/exportacoes/{id}/aprovacao`, com uma
 > confirmação para aprovar e outra para recusar. `/exportacoes` lista primeiro o que a pessoa pode
 > decidir e depois todos os pedidos, com a situação e o resultado da conferência. A X3 é
-> `/exportacoes/{id}`. As outras não existem. As rotas estão em `core/src/Core.Host/Endpoints/`.
+> `/exportacoes/{id}`. A decisão depois de uma adulteração é `/exportacoes/adulteracao`, e o
+> registro dela, `/custodia/adulteracao`. As outras não existem. As rotas estão em
+> `core/src/Core.Host/Endpoints/`.
 
 Exportação é ato de duas pessoas distintas (requisito 030) e sai sem identidade (requisito 015).
 A comparação entre domínios é trabalho futuro ([0081](../decisoes/0081-um-dominio-por-agora.md)).
@@ -36,6 +38,8 @@ A comparação entre domínios é trabalho futuro ([0081](../decisoes/0081-um-do
   andamento.
 - A cadeia que não confere aparece com o primeiro evento que não fecha, quando a última verificação
   o diz. Quando falta selo, a X3 pede à Administração técnica, que é quem o envia ou guarda.
+- Com adulteração registrada, a X3 diz que nada sai e leva à página em que a Curadoria decide
+  ([0114](../decisoes/0114-adulteracao-bloqueia-ate-a-curadoria-decidir.md)).
 - A entrega registra a marca no manifesto ([0038](../decisoes/0038-marca-da-entrega-no-manifesto.md)).
 - O que ficou retido por esvaziamento aparece no histórico, sem o texto.
 - A exportação desloca datas ([0020](../decisoes/0020-exportacao-desloca-datas.md)) e a X1 mostra

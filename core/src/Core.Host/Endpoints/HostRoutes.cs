@@ -27,6 +27,7 @@ internal static class HostRoutes
         GrantScreensEndpoint.Map(app);
         ChainScreensEndpoint.Map(app);
         SealScreensEndpoint.Map(app);
+        TamperingEndpoint.Map(app);
         NoticeScreensEndpoint.Map(app);
         OperatorScreensEndpoint.Map(app);
         EmptyingScreensEndpoint.Map(app);

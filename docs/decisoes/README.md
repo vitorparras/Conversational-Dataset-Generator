@@ -128,6 +128,7 @@ deliberada e justificada.
 | [0111](0111-partes-da-mutacao-de-content.md) | A mutação de `Core.Persistence.Content` passa a 96 partes, com corte acima de 200 s | Decisão vigente |
 | [0112](0112-pagina-que-se-atualiza-sozinha.md) | O que a camada de cliente faz, com a página que se atualiza sozinha | Decisão vigente |
 | [0113](0113-quem-aprovou-libera-o-trecho-acusado.md) | Quem aprovou libera o trecho que a auditoria acusou, um por vez | Decisão vigente |
+| [0114](0114-adulteracao-bloqueia-ate-a-curadoria-decidir.md) | Adulteração registrada bloqueia todos os domínios até a Curadoria de cada um decidir | Decisão vigente |
 
 ## Formato
 

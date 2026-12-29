@@ -191,14 +191,40 @@ public sealed class ExportDeliveriesTests
     }
 
     [DatabaseFact]
-    public async Task ProductionAskedDuringTheDeliveryStopsIt()
+    public async Task ProductionAskedDuringTheDeliveryComesAfterItAndGivesNoSecondOne()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var (request, run) = await ProducedAsync(world);
+        var asked = 0L;
+
+        var delivered = await world.ExportDeliveries.DeliverAsync(Act, request, Meanwhile(async () => asked = await SendAsync(world, request)), Token);
+        var runs = await world.AsSuperuserInDomainAsync(1, "SELECT string_agg(id || ':' || state, ',' ORDER BY id) FROM content.export_run");
+        var whileQueued = await world.ExportDeliveries.DeliverAsync(Act, request, Another, Token);
+        var produced = await world.ExportRuns.ProduceAsync(1, asked, Digests, Versions, Token);
+        var onceReady = await world.ExportDeliveries.DeliverAsync(Act, request, Another, Token);
+
+        Assert.Equal($"{run}:ready,{asked}:queued", runs);
+        Assert.Equal(ExportRunOutcome.Ready, produced.Outcome);
+        Assert.Equal((CampaignOutcome.Done, CampaignOutcome.Outdated, CampaignOutcome.AlreadyDelivered), (delivered.Outcome, whileQueued.Outcome, onceReady.Outcome));
+        Assert.Equal("1|1", await KeptAsync(world));
+        Assert.Equal(run, await world.AsSuperuserInDomainAsync(1, "SELECT run_id FROM content.export_delivery"));
+    }
+
+    [DatabaseFact]
+    public async Task ProductionClosedWithOtherContentDuringTheDeliveryStopsIt()
     {
         await using var world = await ContentWorld.CreateAsync();
         var (request, _) = await ProducedAsync(world);
 
-        var refused = await world.ExportDeliveries.DeliverAsync(Act, request, Meanwhile(() => SendAsync(world, request)), Token);
+        var refused = await world.ExportDeliveries.DeliverAsync(Act, request, Meanwhile(ProduceAgainAsync), Token);
 
         Assert.Equal((CampaignOutcome.Outdated, "0|0"), (refused.Outcome, await KeptAsync(world)));
+
+        async Task ProduceAgainAsync()
+        {
+            var again = await SendAsync(world, request);
+            Assert.Equal(ExportRunOutcome.Ready, (await world.ExportRuns.ProduceAsync(1, again, Digests with { Content = Digest }, Versions, Token)).Outcome);
+        }
     }
 
     // The set is read inside the transaction of the delivery: the write commits there, once, and the delivery that runs again finds it done.

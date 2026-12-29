@@ -2,6 +2,7 @@ using AngleSharp.Html.Dom;
 using Core.Export;
 using Core.Host.Releasing;
 using Core.Host.Screens;
+using Core.Ingestion.Contracts.Residue;
 using Core.Persistence.Content.Exporting;
 using Core.Persistence.Content.Reading;
 using static Core.Host.Tests.Releasing.ReleaseCase;
@@ -14,16 +15,16 @@ public sealed class ReleaseProductionRenderTests
     private const string Failed = "Não passou";
 
     [Theory]
-    [InlineData(ExportRunCheck.Seal, "Selo", "esta conferência não pôde ser feita ou já não impede.")]
-    [InlineData(ExportRunCheck.Request, "Aprovação", "esta conferência não pôde ser feita ou já não impede.")]
-    [InlineData(ExportRunCheck.Opinion, "Parecer", "esta conferência não pôde ser feita ou já não impede.")]
-    [InlineData(ExportRunCheck.Reports, "Relatos abertos", "esta conferência não pôde ser feita ou já não impede.")]
-    [InlineData(ExportRunCheck.Labels, "Categorias", "esta conferência não pôde ser feita ou já não impede.")]
-    [InlineData(ExportRunCheck.Condition, "Condição de uso", "esta conferência não pôde ser feita ou já não impede.")]
-    [InlineData(ExportRunCheck.Floors, "Mínimos", "esta conferência não pôde ser feita ou já não impede.")]
-    [InlineData(ExportRunCheck.Shift, "Datas deslocadas", "esta conferência não pôde ser feita ou já não impede.")]
-    [InlineData(ExportRunCheck.Residue, "Dado pessoal", "Os itens não ficam guardados quando o servidor reinicia")]
-    [InlineData(ExportRunCheck.Cases, "Frases de conferência", "esta conferência não pôde ser feita ou já não impede.")]
+    [InlineData(ExportRunCheck.Seal, "Selo", "a produção parou no selo. Peça à Administração técnica que confira o selo. Depois, quem fez o pedido pode produzir de novo.")]
+    [InlineData(ExportRunCheck.Request, "Aprovação", "a produção parou ao conferir a aprovação, que agora vale. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")]
+    [InlineData(ExportRunCheck.Opinion, "Parecer", "esta conferência não pôde ser feita ou já não impede. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")]
+    [InlineData(ExportRunCheck.Reports, "Relatos abertos", "esta conferência não pôde ser feita ou já não impede. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")]
+    [InlineData(ExportRunCheck.Labels, "Categorias", "esta conferência não pôde ser feita ou já não impede. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")]
+    [InlineData(ExportRunCheck.Condition, "Condição de uso", "esta conferência não pôde ser feita ou já não impede. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")]
+    [InlineData(ExportRunCheck.Floors, "Mínimos", "esta conferência não pôde ser feita ou já não impede. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")]
+    [InlineData(ExportRunCheck.Shift, "Datas deslocadas", "esta conferência não pôde ser feita ou já não impede. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")]
+    [InlineData(ExportRunCheck.Residue, "Dado pessoal", "os itens só aparecem aqui até o servidor reiniciar. Quem fez o pedido pode produzir de novo para ver quais são.")]
+    [InlineData(ExportRunCheck.Cases, "Frases de conferência", "esta conferência não pôde ser feita ou já não impede. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")]
     public async Task StopIsNamedAndExplainedEvenAfterTheServerStartedAgain(ExportRunCheck stop, string name, string reason)
     {
         var page = await PageAsync(Producing(StoppedAt(stop)));
@@ -32,6 +33,102 @@ public sealed class ReleaseProductionRenderTests
         Assert.Contains(reason, NoticeOf(page), StringComparison.Ordinal);
         Assert.Equal([name], ScreenPattern.RowsOf(page).Where(row => row[1] == Failed).Select(row => row[0]));
         Assert.Equal(["Ver o pedido"], page.QuerySelectorAll("a").Select(link => link.TextContent.Trim()));
+    }
+
+    /// <summary>The approval in each way of no longer holding, by what the page of the request is told of it.</summary>
+    private static IReadOnlyDictionary<string, ReleaseDecision> Lost { get; } = new Dictionary<string, ReleaseDecision>(StringComparer.Ordinal)
+    {
+        ["vencida"] = new(Approved with { Standing = ExportRequestStanding.Expired }, View(Standing)),
+        ["mudou"] = new(Approved, View(Emptied)),
+        ["impedida"] = new(Approved, View(Unmended)),
+        ["nao-medida"] = new(Approved, null)
+    };
+
+    // The button is gone and the database refuses it, so no words may send anybody to produce.
+    [Theory]
+    [InlineData("vencida")]
+    [InlineData("mudou")]
+    [InlineData("impedida")]
+    [InlineData("nao-medida")]
+    public async Task StopOverAnApprovalThatDoesNotHoldLeadsToTheRequestAndNeverToProducing(string lost)
+    {
+        foreach (var stop in Enum.GetValues<ExportRunCheck>())
+        {
+            var page = await PageAsync(Losing(lost, stop));
+
+            AssertLedToTheRequest(page, stop == ExportRunCheck.Request && lost is ("vencida" or "mudou") ? "Faça outro pedido." : "veja no pedido o que fazer.");
+        }
+    }
+
+    [Theory]
+    [InlineData("vencida")]
+    [InlineData("mudou")]
+    [InlineData("impedida")]
+    [InlineData("nao-medida")]
+    public async Task StopStillKnownToTheServerIsToldWithTheApprovalThatDoesNotHold(string lost)
+    {
+        (ReleaseProgressNote Note, string Told)[] known =
+        [
+            (new(ExportRunCheck.Seal) { IsUnsealed = true }, "o selo não chegou ao destino configurado"),
+            (new(ExportRunCheck.Seal) { View = View(Standing) }, "falta guardar um selo depois da aprovação."),
+            (new(ExportRunCheck.Request), "esta conferência não pôde ser feita"),
+            (new(ExportRunCheck.Reports) { View = View(Standing with { OpenReports = 2 }) }, "algo impede a saída. Nada foi produzido."),
+            (new(ExportRunCheck.Residue) { Findings = [new ListedFinding(1240, ResidueKind.Document, false)] }, "há dado pessoal no que sairia. Corrija os itens e faça outro pedido."),
+            (new(ExportRunCheck.Residue) { Unchecked = 1 }, "há registros que não puderam ser conferidos"),
+            (new(ExportRunCheck.Cases) { View = View(Standing) }, "esta conferência não pôde ser feita")
+        ];
+
+        foreach (var (note, told) in known.Where(one => one.Note.At != ExportRunCheck.Request || lost is "impedida" or "nao-medida"))
+        {
+            var given = Losing(lost, note.At);
+            given[nameof(ReleaseProductionScreen.Note)] = note;
+
+            var page = await PageAsync(given);
+
+            Assert.Contains(told, NoticeOf(page), StringComparison.Ordinal);
+            AssertLedToTheRequest(page, "veja no pedido o que fazer.");
+        }
+    }
+
+    [Fact]
+    public async Task ResidueThatStoppedIsStillNamedOverAnApprovalThatDoesNotHold() =>
+        Assert.EndsWith(
+            "a busca por dado pessoal parou a produção, e os itens só aparecem aqui até o servidor reiniciar. A aprovação não vale agora: veja no pedido o que fazer.",
+            NoticeOf(await PageAsync(Losing("vencida", ExportRunCheck.Residue))).Trim(),
+            StringComparison.Ordinal);
+
+    [Theory]
+    [InlineData("vencida", "Aprovação vencida em 27/12/2026")]
+    [InlineData("mudou", "Aprovação sem validade")]
+    [InlineData("impedida", "Aprovado, mas impedido agora")]
+    [InlineData("nao-medida", "Aprovado, mas impedido agora")]
+    public async Task StandingDoesNotSayApprovedBesideANoticeThatItDoesNotHold(string lost, string told) =>
+        Assert.Equal(told, ScreenPattern.Read((await PageAsync(Losing(lost, ExportRunCheck.Opinion))).QuerySelector(".mark")!));
+
+    // The set is not measured while the production is open, which is no reason to say that something stops it.
+    [Fact]
+    public async Task ApprovalOfAnOpenProductionIsNotToldAsStopped()
+    {
+        var given = Producing(OpenRun);
+        given[nameof(ReleaseProductionScreen.Decision)] = new ReleaseDecision(Approved, null);
+
+        Assert.Equal("Aprovado até 27/12/2026", ScreenPattern.Read((await PageAsync(given)).QuerySelector(".mark")!));
+    }
+
+    [Fact]
+    public async Task ApprovalOfAProductionAlreadyMadeIsNotToldAsStopped() =>
+        Assert.Equal("Aprovado até 27/12/2026", ScreenPattern.Read((await PageAsync(Producing(MadeRun, now: View(Unmended)))).QuerySelector(".mark")!));
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ApprovalLostSinceIsToldAfterTheServerStartedAgain(bool isChanged)
+    {
+        var page = await PageAsync(isChanged
+            ? Producing(StoppedAt(ExportRunCheck.Request), now: View(Emptied))
+            : Producing(StoppedAt(ExportRunCheck.Request), request: Approved with { Standing = ExportRequestStanding.Expired }));
+
+        Assert.EndsWith(isChanged ? "o conjunto mudou depois da aprovação. Faça outro pedido." : "a aprovação não vale mais. Faça outro pedido.", NoticeOf(page).Trim(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -213,6 +310,22 @@ public sealed class ReleaseProductionRenderTests
     private static Task<IHtmlDocument> PageAsync(string slug) => PageAsync(Productions[slug]);
 
     private static Task<IHtmlDocument> PageAsync(IDictionary<string, object?> given) => ScreenPattern.DocumentAsync(typeof(ReleaseProductionScreen), given);
+
+    /// <summary>A production the check given stopped, over an approval that does not hold.</summary>
+    private static Dictionary<string, object?> Losing(string lost, ExportRunCheck stop)
+    {
+        var given = Producing(StoppedAt(stop));
+        given[nameof(ReleaseProductionScreen.Decision)] = Lost[lost];
+        return given;
+    }
+
+    private static void AssertLedToTheRequest(IHtmlDocument page, string told)
+    {
+        Assert.EndsWith(told, NoticeOf(page).Trim(), StringComparison.Ordinal);
+        Assert.DoesNotContain("de novo", NoticeOf(page), StringComparison.OrdinalIgnoreCase);
+        Assert.Null(page.GetElementById("produzir"));
+        Assert.NotNull(page.GetElementById("pedido"));
+    }
 
     private static string SaidBy(IHtmlDocument page) => page.GetElementById("producao-andamento")!.TextContent;
 

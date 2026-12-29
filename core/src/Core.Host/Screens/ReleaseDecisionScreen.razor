@@ -28,16 +28,7 @@ else
     <FactList>
         @if (!IsToDecide)
         {
-            <Fact Term="Situação">
-                @if (IsApproved && !Decision.Holds)
-                {
-                    <StateMark Kind="StateMark.Tone.Waiting">@(Decision.IsChanged ? "Aprovação sem validade" : "Aprovado, mas impedido agora")</StateMark>
-                }
-                else
-                {
-                    <ReleaseStandingMark Request="Request" />
-                }
-            </Fact>
+            <Fact Term="Situação"><ReleaseStandingMark Request="Request" Measured="Decision" /></Fact>
         }
         @if (Parties is { Outcome: ContentReadOutcome.Read } parties)
         {
@@ -61,7 +52,7 @@ else
                 <Fact Term="Parecer">Pronto, @ReversalMark.DayOf(Decision.Now!.OpinionAt)</Fact>
                 <Fact Term="Datas">deslocadas em dias inteiros</Fact>
             }
-            <Fact Term="Conferência"><ReleaseCheckNote Request="Request" Deciding="true" /></Fact>
+            <Fact Term="Conferência"><ReleaseCheckNote Request="Request" Now="Decision.Now" Deciding="true" /></Fact>
         }
     </FactList>
     @if (Decision.IsChanged)
@@ -71,6 +62,12 @@ else
     }
     else if (Decision.Now is { } view)
     {
+        @if (IsApproved && !Decision.Holds)
+        {
+            <Notice Kind="Notice.Tone.Error">@(IsLost
+                ? "algo impede a saída, e não se resolve neste pedido: a aprovação não volta a valer. Veja abaixo o motivo e faça outro pedido."
+                : $"algo impede a saída agora. Resolva o que está abaixo: se o conjunto continuar o mesmo, a aprovação volta a valer até {ReversalMark.DayOf(Request.ValidUntil)}; se mudar, faça outro pedido.")</Notice>
+        }
         <ReleaseObstacleTable View="view" />
         @if (IsToDecide && Decision.IsTheSame)
         {
@@ -79,7 +76,7 @@ else
     }
     else if (IsToDecide || IsApproved)
     {
-        <Notice Kind="Notice.Tone.Error">o conjunto não pôde ser selecionado de novo como foi pedido; fale com a Administração técnica.</Notice>
+        <Notice Kind="Notice.Tone.Error">o conjunto não pôde ser selecionado de novo como foi pedido; fale com a Administração técnica.@(IsApproved ? " Enquanto isso, a aprovação não vale. Se não houver como voltar, faça outro pedido." : "")</Notice>
     }
     @if (IsToDecide && !Decision.CanBeApproved)
     {
@@ -95,7 +92,7 @@ else
         }
         <Button Id="recusar" Href="@ScreenPaths.ReleaseOf(ScreenPaths.ReleaseRefuse, Request.Id)" Kind="Button.Look.Secondary">Recusar</Button>
     }
-    else if (Decision.IsChanged || Request.Standing is ExportRequestStanding.Expired or ExportRequestStanding.Refused)
+    else if (Decision.IsChanged || IsLost || Request.Standing is ExportRequestStanding.Expired or ExportRequestStanding.Refused)
     {
         <Button Id="pedir" Href="@ScreenPaths.ReleaseNew" Kind="Button.Look.Secondary">Faça outro pedido</Button>
     }
@@ -130,6 +127,9 @@ else
     private AskedExport Request => Decision.Request;
 
     private bool IsApproved => Request.Standing == ExportRequestStanding.Approved;
+
+    // What stops it now stops it for good.
+    private bool IsLost => IsApproved && Decision.Now is { } view && !ReleaseObstacles.CanBeMended(view);
 
     private bool IsToDecide => !IsOwn && Request.Standing == ExportRequestStanding.Waiting;
 

@@ -98,10 +98,11 @@ rótulo não carregado da chave do deslocamento das datas ou do mapa de reversã
 produção, nas conferências 9 e 10: o programa não o distingue de um valor que não abre. Servidor que
 reinicia também refaz do começo. O detalhe da parada que a tela mostra (itens achados, se algum
 registro ficou sem conferir) fica só na memória do processo: ela o diz enquanto o servidor não
-reinicia, sem dizer quantos registros foram, e depois diz só qual conferência parou. Onde estão os
-achados fica em `content.export_finding`, até 200 por produção. O serviço que reconhece nomes não é
-consultado na produção: conta-se em quantos textos os nomes não foram procurados, e isso não vale
-como conferido.
+reinicia, sem dizer quantos registros foram, e depois diz só qual conferência parou. Produzir de
+novo só é indicado enquanto a aprovação vale; sem ela, qualquer que seja a parada, a tela manda
+fazer outro pedido ou ver no pedido o que fazer. Onde estão os achados fica em
+`content.export_finding`, até 200 por produção. O serviço que reconhece nomes não é consultado na
+produção: conta-se em quantos textos os nomes não foram procurados, e isso não vale como conferido.
 
 ## Nenhum texto bruto sai
 

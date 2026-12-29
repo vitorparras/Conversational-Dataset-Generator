@@ -104,11 +104,13 @@ internal static class ExportPieceCase
             [nameof(ReleaseFindingScreen.IsMissing)] = true
         });
 
-    // The person reads their own request and one of another, which waits for them.
+    // The person reads their own requests, one of them changed since, and the ones of others, one of which waits for them.
     private static IResult Listed(HttpContext context, bool sent)
     {
         var own = ReleaseCase.Refused with { Id = 13, RequestedBy = 9 };
-        var given = ReleaseCase.Listing(new ExportPage([own, ReleaseCase.Stopped, ReleaseCase.Approved with { Id = 11 }], 3), new ExportPage([ReleaseCase.Stopped], 21));
+        var changed = ReleaseCase.Asked with { Id = 14, RequestedBy = 9, Check = ExportCheckOutcome.Changed };
+        var found = new ExportPage([changed, own, ReleaseCase.Stopped, ReleaseCase.Approved with { Id = 11 }], 4);
+        var given = ReleaseCase.Listing(found, new ExportPage([ReleaseCase.Stopped], 21), now: ReleaseCase.View(ReleaseCase.Unmended));
         return ScreenResult.Of(context, typeof(ReleaseListScreen), ReleaseListScreen.Title, new Dictionary<string, object?>(given, StringComparer.Ordinal) { [nameof(ReleaseListScreen.Sent)] = sent });
     }
 }

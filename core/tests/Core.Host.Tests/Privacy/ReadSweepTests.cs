@@ -39,7 +39,8 @@ public sealed partial class ReadSweepTests
     /// revelation opens only for a request authorized, which a person with no authorization of reversal never holds, so it leads to the request, whose page is read in its place; the
     /// reading of an item to annotate answers only the annotation of the domain, and the curator who sweeps reads it as an address that does not exist, so
     /// <see cref="WhoAnnotatesReadsNoSeededValueInTheItemToAnnotate"/> reads it by who annotates; and the two readings of a divergence answer only the arbitration, so
-    /// <see cref="WhoArbitratesReadsNoSeededValueInTheTwoReadings"/> reads them. Every other read answers a page at least at one of its addresses, so that the sweep reads a page and not a refusal nor a way to another one.
+    /// <see cref="WhoArbitratesReadsNoSeededValueInTheTwoReadings"/> reads them; and the stretch that stopped an export opens only to who approved its request, and no export is asked for
+    /// here. Every other read answers a page at least at one of its addresses, so that the sweep reads a page and not a refusal nor a way to another one.
     /// </summary>
     private static readonly Dictionary<string, HttpStatusCode> Fixed = new(StringComparer.Ordinal)
     {
@@ -49,6 +50,7 @@ public sealed partial class ReadSweepTests
         ["/anotar/itens/{id:long}/criterios"] = HttpStatusCode.NotFound,
         ["/anotar/itens/{id:long}/glossario"] = HttpStatusCode.NotFound,
         ["/arbitragem/{id:long}"] = HttpStatusCode.NotFound,
+        ["/exportacoes/{id:long}/liberar/{finding:long}"] = HttpStatusCode.NotFound,
     };
 
     /// <summary>

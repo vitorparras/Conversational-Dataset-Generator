@@ -202,7 +202,7 @@ internal sealed partial class ReadSweepWorld : IAsyncDisposable
 
     private static string Filled(string pattern, long id) =>
         pattern.Replace("{id:long}", id.ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal).Replace("{place:int}", "1", StringComparison.Ordinal)
-            .Replace("{id}", "1", StringComparison.Ordinal);
+            .Replace("{finding:long}", "1", StringComparison.Ordinal).Replace("{id}", "1", StringComparison.Ordinal);
 
     private static async Task<long> SubmittedAsync(SubmissionWorld submissions, string verb)
     {

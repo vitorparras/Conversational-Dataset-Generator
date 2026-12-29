@@ -7,6 +7,7 @@ using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Exporting;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Custody;
+using Core.Persistence.Custody.Tampering;
 using Core.Persistence.Custody.Verification;
 using Core.Persistence.Domains;
 using Core.Persistence.People;
@@ -35,6 +36,7 @@ internal sealed class ReleaseDesk
         registry = new PersonRegistry(source);
         Decisions = new ExportDecisions(source, time);
         Releases = new ExportReleases(source, time);
+        Tampering = new TamperingRecords(source, time);
     }
 
     /// <summary>What writes the decision on a request.</summary>
@@ -42,6 +44,9 @@ internal sealed class ReleaseDesk
 
     /// <summary>What was found in the files of a request, and what releases it.</summary>
     internal ExportReleases Releases { get; }
+
+    /// <summary>What keeps the domain from exporting after a tampering, and the decision on it.</summary>
+    internal TamperingRecords Tampering { get; }
 
     /// <summary>The productions of the exports.</summary>
     internal required ExportRuns Runs { get; init; }

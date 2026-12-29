@@ -14,13 +14,19 @@
 > segunda e a aprovação do que a conferência não liberou, e a cadeia de custódia leva as duas
 > pessoas; abrir quem recebe e o contrato também entra na cadeia, sem o valor. A decisão é tomada em
 > `/exportacoes/{id}/aprovacao`, que refaz a seleção e só deixa aprovar o conjunto que foi pedido.
+> Pedido recusado, vencido ou que mudou depois de aprovado leva a `/exportacoes/nova` já preenchida:
+> a condição vem para qualquer pessoa da Curadoria; quem recebe e o contrato, só para quem fez o
+> pedido, e abri-los ali também entra na cadeia.
 > A produção fica em `content.export_run`, com o fim dela na cadeia, na mesma transação. As três
 > primeiras conferências estão em `ExportRuns`: a cadeia fecha, há um selo aceito, e o pedido segue
 > aprovado e com o mesmo conjunto. O selo aceito conta eventos até o da aprovação ou depois, pela
 > sequência e nunca pelo instante, e saiu do alcance do banco: o sistema o enviou, ou uma pessoa
 > confirmou que o guardou. O mesmo serviço de segundo plano faz a produção, em
 > `core/src/Core.Host/Releasing/ReleaseProduction.cs`. Quem pediu manda produzir em
-> `/exportacoes/{id}`, onde a Curadoria do domínio acompanha. Entregar ainda não existe. Ver a [exportação](../roadmap/009-exportacao.md).
+> `/exportacoes/{id}`, onde a Curadoria do domínio acompanha. Adulteração registrada na cadeia faz a
+> produção esperar até a decisão do domínio
+> ([0114](../decisoes/0114-adulteracao-bloqueia-ate-a-curadoria-decidir.md)). Entregar ainda
+> não existe. Ver a [exportação](../roadmap/009-exportacao.md).
 
 A exportação é a única porta de saída, e o que ela produz não volta: ninguém corrige um dataset que
 já está em outra máquina. É o que torna este o módulo mais conservador do pipeline.

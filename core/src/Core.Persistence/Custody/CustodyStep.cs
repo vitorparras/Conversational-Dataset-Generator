@@ -286,4 +286,10 @@ public enum CustodyStep
 
     /// <summary>What the audit found at one place of the files of an export was released by who approved it; the item is the request, and the reference the finding and the reason.</summary>
     ExportReleased,
+
+    /// <summary>A break of the chain was recorded as tampering; the item is the chain, with no number, and the reference the document that concluded it.</summary>
+    TamperingRecorded,
+
+    /// <summary>Who curates the domain decided that it exports again after the tampering recorded; the item is the domain, and the reference the document of the decision.</summary>
+    TamperingDecided,
 }

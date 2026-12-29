@@ -1,6 +1,6 @@
 # 009 — Incidente: cadeia quebrada
 
-> Operacional. 2026-10-04.
+> Operacional. 2026-12-28.
 
 A cadeia está quebrada quando um elo não fecha, o topo difere do registro externo, a contagem de
 eventos de um item não bate, ou uma garantia de imutabilidade foi encontrada desativada. O que
@@ -48,10 +48,26 @@ a única via de avisar quem recebeu material cuja procedência deixou de se sust
 
 ## Quem conclui, e o que sobra
 
-A conclusão é escrita por quem responde pelo acervo, e entra na cadeia como evento. A operação
+A conclusão é escrita por quem responde pelo acervo, e entra na cadeia como evento, depois da
+restauração. A operação
 entrega observação, não veredito: o que o verificador disse, quais janelas existem, o que o registro
 externo atesta.
 
 Exportação que inclua material do trecho suspeito declara isso no artefato, ou não acontece. Quebra
 não declarada contamina toda afirmação feita a partir do dataset, incluindo as que estavam certas:
 depois, ninguém tem como separar uma coisa da outra.
+
+## Se foi adulteração, registre depois de restaurar
+
+1. Restaure a cópia boa ([006](006-restauracao.md)). A cadeia quebrada só aceita verificação, e o
+   registro nela é recusado
+2. A Administração técnica registra a adulteração em `/custodia/adulteracao`, com o protocolo do
+   documento que a concluiu. A partir daí nenhum domínio exporta
+3. A Curadoria de cada domínio registra a decisão de voltar em `/exportacoes/adulteracao`, com o
+   protocolo dela. Quem fez o passo 2 não faz este. As produções que esperavam seguem sozinhas
+
+**Uma cópia anterior ao registro não o tem.** Se você restaurar uma depois do passo 2, repita os
+passos 2 e 3: o bloqueio some com o evento, e o sistema não avisa.
+
+**Se ninguém registrar, nada bloqueia.** Com a cadeia boa de volta, a exportação volta também. A
+regra e o porquê estão na [0114](../decisoes/0114-adulteracao-bloqueia-ate-a-curadoria-decidir.md).

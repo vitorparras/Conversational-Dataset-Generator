@@ -80,7 +80,9 @@ public sealed partial class ChainScreenTests(BrowserFixture browser, IntactChain
 
         await Expect(tab.Page.Locator("main form, main input, main textarea, main select, main button")).ToHaveCountAsync(0);
         var links = await tab.Page.Locator("main a").EvaluateAllAsync<string[]>("(links) => links.map((link) => new URL(link.href).pathname)");
-        Assert.Equal(["/custodia/verificar"], links);
+
+        // The second records that a break was tampering, and rebuilds nothing.
+        Assert.Equal(["/custodia/verificar", "/custodia/adulteracao"], links);
         var words = await tab.Page.Locator("main a, main button, main summary").AllInnerTextsAsync();
         Assert.All(words, text => Assert.DoesNotMatch(Rebuild(), text));
         await Expect(tab.Page.Locator("main")).ToContainTextAsync("Nada nesta tela refaz a cadeia.");

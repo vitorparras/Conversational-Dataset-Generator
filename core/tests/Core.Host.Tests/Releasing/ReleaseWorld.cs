@@ -227,6 +227,7 @@ internal sealed class ReleaseWorld : IAsyncDisposable
             {
                 ScreenGate.Use((IApplicationBuilder)routes);
                 ReleaseScreensEndpoint.Map(routes);
+                TamperingEndpoint.Map(routes);
             },
             Token);
     }

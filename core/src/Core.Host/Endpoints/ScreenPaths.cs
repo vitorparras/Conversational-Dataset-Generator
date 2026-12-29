@@ -21,6 +21,7 @@ internal static class ScreenPaths
     internal const string GrantRenew = "/concessoes/{id:long}/renovar";
     internal const string GrantRevoke = "/concessoes/{id:long}/revogar";
     internal const string Chain = "/custodia";
+    internal const string Tampering = "/custodia/adulteracao";
     internal const string Events = "/auditoria/eventos";
     internal const string ServerLog = "/auditoria/servidor";
     internal const string ChainCheck = "/custodia/verificar";
@@ -66,6 +67,7 @@ internal static class ScreenPaths
     /// <summary>The requests to export the set of a campaign, and the form of another.</summary>
     internal const string Releases = "/exportacoes";
     internal const string ReleaseNew = "/exportacoes/nova";
+    internal const string TamperingDecision = "/exportacoes/adulteracao";
 
     /// <summary>A request as it stands, and the confirmations of who approves it or refuses it.</summary>
     internal const string ReleaseDecision = "/exportacoes/{id:long}/aprovacao";

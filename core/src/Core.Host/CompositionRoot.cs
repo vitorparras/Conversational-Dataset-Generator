@@ -34,6 +34,7 @@ using Core.Persistence.Content.Sealing;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
+using Core.Persistence.Custody.Tampering;
 using Core.Persistence.Custody.Verification;
 using Core.Persistence.Domains;
 using Core.Persistence.Migrations;
@@ -112,7 +113,8 @@ internal static class CompositionRoot
             .AddSingleton(ItemDesk.Of)
             .AddSingleton(ReadingDeskOf)
             .AddSingleton(DivergenceDesk.Of)
-            .AddSingleton(provider => provider.GetService<ServiceProvider>()?.GetService<NpgsqlDataSource>() is { } source ? new CustodianRegistry(source) : null!);
+            .AddSingleton(provider => provider.GetService<ServiceProvider>()?.GetService<NpgsqlDataSource>() is { } source ? new CustodianRegistry(source) : null!)
+            .AddSingleton(provider => provider.GetService<ServiceProvider>()?.GetService<NpgsqlDataSource>() is { } source ? new TamperingRecords(source, provider.GetRequiredService<TimeProvider>()) : null!);
         // The trace id changes with each request and would tell apart refusals meant to read the same; no log names it.
         _ = builder.Services.ConfigureHttpJsonOptions(HostJson.Strict)
             .AddProblemDetails(options => options.CustomizeProblemDetails = context => context.ProblemDetails.Extensions.Remove("traceId"))

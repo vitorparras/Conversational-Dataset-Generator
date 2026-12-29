@@ -69,16 +69,18 @@ internal sealed class ReleaseProduction
         }
         catch (Exception failure) when (ServingFailure.CanReport(failure))
         {
+            PutOff(run);
             if (ReleaseCheckService.MayPass(failure))
             {
-                PutOff(run);
                 throw;
             }
 
             // Nothing is closed by the chain: before the first check answers, what fails is the reading of the request.
             var at = progress.Of(run.Request, run.Id) is { At: > ExportRunCheck.Chain and var reached } ? reached : ExportRunCheck.Request;
             loggers.CreateLogger<ReleaseProduction>().ReleaseProductionFailed(run.Id, domainId, failure.GetType().Name);
-            return await StopAsync(domainId, run, new ReleaseProgressNote(at), cancellationToken).ConfigureAwait(false);
+            return at == ExportRunCheck.Request && await runs.CheckAsync(domainId, run.Id, Undecided, cancellationToken).ConfigureAwait(false) is { StoppedAt: ExportRunCheck.Chain }
+                ? null
+                : await StopAsync(domainId, run, new ReleaseProgressNote(at), cancellationToken).ConfigureAwait(false);
         }
     }
 

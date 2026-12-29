@@ -83,10 +83,11 @@ esvaziado ou não decidível.
 
 O servidor faz uma produção por vez em cada domínio, a mais antiga primeiro, nesta ordem: cadeia de
 custódia, selo, pedido aprovado e com o mesmo conjunto, parecer, relatos e textos retidos, rótulos,
-condição de uso, limites, deslocamento das datas, auditoria de resíduo em todos os arquivos e etapas
-sem caso no conjunto sintético. Ela para na primeira que reprova, e a linha e o evento da cadeia
-dizem qual foi. A etapa sem caso já é conhecida antes de os arquivos serem montados: se ela falta, a
-produção para ali, sem passar pela auditoria. Produção repetida confere tudo de novo.
+condição de uso, limites, deslocamento das datas, auditoria de resíduo em todos os arquivos,
+inclusive o manifesto, e etapas sem caso no conjunto sintético. Ela para na primeira que reprova, e
+a linha e o evento da cadeia dizem qual foi. A etapa sem caso já é conhecida antes de os arquivos
+serem montados: se ela falta, a produção para ali, sem passar pela auditoria. Produção repetida
+confere tudo de novo.
 
 O selo é enviado na hora, antes das conferências. Se o envio falha, nada é produzido, mesmo que
 exista um selo anterior aceito. Na situação `Manual` nada é enviado: vale o selo que uma pessoa
@@ -128,6 +129,18 @@ arquivo de registros ela lê cada texto, cada nome de campo e cada inteiro já d
 texto, o arquivo inteiro. O que não consegue ler, ela recusa. O nome do arquivo não é auditado: é
 fixo no programa, e nenhum vem do material.
 
+O manifesto, o arquivo que descreve os outros, é auditado com eles na produção e na conferência do
+pedido. Nessa hora ele ainda não tem a marca da entrega, o topo da cadeia nem as palavras do selo,
+que são de cada entrega. O resumo do conjunto continua sem cobri-lo.
+
+O nome e a versão do modelo de linguagem, como "pt_core_news_md@3.8.0", têm cara de endereço. Só no
+campo **modelo** de **versoes**, no manifesto, esse achado não barra, e só com três condições: o
+achado é o valor inteiro, a versão tem exatamente três números separados por ponto, e o mesmo valor
+está gravado em algum item do conjunto. O achado continua no relatório. O mesmo texto em qualquer
+outro campo ou arquivo barra, e "zqx@192.0.2.1", com quatro números, barra também ali. **A
+comparação não é independente:** o manifesto tira o modelo dos próprios itens, e a auditoria não o
+confere com o que o serviço de linguagem declara na hora.
+
 Documento, contato e nome do mapa de reversão ainda em claro bloqueiam. O nome é procurado só no
 material da própria conversa, por palavra inteira, sem acento nem caixa, também colado, soletrado,
 partido por pontuação ou seguido de número. Nome de duas ou mais palavras, ligadas por espaço, hífen
@@ -146,20 +159,25 @@ Palavra que o serviço de linguagem toma por nome, data que escapou, feriado e a
 aviso que bloqueia por dúvida ensina a ignorá-lo. Os detectores são os da sanitização, alcançados
 por um contrato da ingestão, mais as formas de data que ela deixa passar por escolha e a regra que
 acusa o que tem cara de endereço eletrônico
-([0110](../decisoes/0110-auditoria-acusa-o-endereco-que-fica.md)); o que nenhum deles reconhece passa
-pelas duas camadas.
+([0110](../decisoes/0110-auditoria-acusa-o-endereco-que-fica.md)); o que nenhum deles reconhece
+passa pelas duas camadas.
 
 O achado guarda arquivo, registro, posição e tipo, nunca o texto achado nem o resumo dele, e o
-resumo dos arquivos inteiros em que foi visto. Quem aprovou o pedido libera um por vez, com motivo
-de lista fechada, e a produção seguinte daqueles mesmos arquivos deixa de parar nele
+resumo dos arquivos inteiros em que foi visto, com o manifesto. Quem aprovou o pedido libera um por
+vez, com motivo de lista fechada, e a produção seguinte daqueles mesmos arquivos deixa de parar nele
 ([0113](../decisoes/0113-quem-aprovou-libera-o-trecho-acusado.md)). No texto de um item, a liberação
 vale só naquele lugar; fora dos itens, para o mesmo texto onde ele se repete. O mesmo trecho acusado
 como dois tipos são dois achados, cada um liberado por si. O achado liberado continua listado no
 relatório.
 
+A liberação deixa de valer quando qualquer desses arquivos muda, inclusive o manifesto, que traz a
+versão do programa. A produção seguinte para nos mesmos achados, e a tela os lista de novo, à espera
+de quem aprovou.
+
 Na tela da produção, só quem aprovou, com a aprovação valendo, vê o caminho para liberar. A lista
-não mostra o trecho: ele só aparece na página que confirma a liberação, e a leitura do item entra na
-cadeia antes. O trecho fora dos itens não tem item a registrar.
+diz se o achado está num item, no manifesto ou em outro arquivo, e não mostra o trecho: ele só
+aparece na página que confirma a liberação, e a leitura do item entra na cadeia antes. O trecho fora
+dos itens não tem item a registrar.
 
 Se o trecho é dado pessoal e está no texto de um item, a mesma página o relata, só com a posição; o
 motivo sai do tipo do achado. O relato aberto barra a produção, e quem o decide é outra pessoa da

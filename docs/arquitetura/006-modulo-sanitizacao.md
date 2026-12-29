@@ -132,8 +132,9 @@ engano, a regra acusou 86: 46 de 64 num conjunto e 40 de 42 no outro. Não é fr
 real.
 
 O nome do modelo de linguagem, "pt_core_news_md@3.8.0", tem essa forma. Ele só está no manifesto, o
-arquivo de descrição do conjunto, que ainda não é escrito nem auditado em produção; quem passar a
-auditá-lo leva a exceção que a 0110 descreve.
+arquivo de descrição do conjunto, e ali não barra, com a exceção que a
+[0110](../decisoes/0110-auditoria-acusa-o-endereco-que-fica.md) descreve e o
+[010](010-modulo-exportacao.md) detalha.
 
 O algarismo colado às letras do final faz parte do endereço, a não ser que comece uma data, uma
 hora, um preço, uma medida ou uma fração: "zqx@exemplo.invalid14:30" vira "[contato]14:30",

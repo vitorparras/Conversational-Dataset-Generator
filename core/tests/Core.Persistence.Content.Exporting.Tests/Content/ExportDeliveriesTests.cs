@@ -179,5 +179,46 @@ public sealed class ExportDeliveriesTests
         Assert.Equal((CampaignOutcome.NotRecorded, CustodyOutcome.ChainBroken, "0|0"), (refused.Outcome, refused.Refusal?.Outcome, await KeptAsync(world)));
     }
 
+    [DatabaseFact]
+    public async Task TamperingRecordedDuringTheDeliveryStopsIt()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var (request, _) = await ProducedAsync(world);
+
+        var refused = await world.ExportDeliveries.DeliverAsync(Act, request, Meanwhile(() => TamperedAsync(world)), Token);
+
+        Assert.Equal((CampaignOutcome.NotRecorded, CustodyOutcome.ChainBroken, "0|0"), (refused.Outcome, refused.Refusal?.Outcome, await KeptAsync(world)));
+    }
+
+    [DatabaseFact]
+    public async Task ProductionAskedDuringTheDeliveryStopsIt()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var (request, _) = await ProducedAsync(world);
+
+        var refused = await world.ExportDeliveries.DeliverAsync(Act, request, Meanwhile(() => SendAsync(world, request)), Token);
+
+        Assert.Equal((CampaignOutcome.Outdated, "0|0"), (refused.Outcome, await KeptAsync(world)));
+    }
+
+    // The set is read inside the transaction of the delivery: the write commits there, once, and the delivery that runs again finds it done.
+    private static ExportDelivery Meanwhile(Func<Task> write)
+    {
+        var written = false;
+        return Delivery with
+        {
+            Selection = facts =>
+            {
+                if (!written)
+                {
+                    written = true;
+                    Task.Run(write, Token).GetAwaiter().GetResult();
+                }
+
+                return Delivery.Selection(facts);
+            },
+        };
+    }
+
     private static async Task<string> KeptAsync(ContentWorld world) => (string)(await world.AsSuperuserInDomainAsync(1, Kept))!;
 }

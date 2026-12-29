@@ -114,8 +114,9 @@ internal static class ReleaseCase
         ["parou-recorte"] = Producing(StoppedAt(ExportRunCheck.Reports), new ReleaseProgressNote(ExportRunCheck.Reports) { View = View(Standing with { OpenReports = 2, Shift = ShiftStanding.NotDrawn }) }),
         ["parou-dado-pessoal"] = Producing(
             StoppedAt(ExportRunCheck.Residue),
-            new ReleaseProgressNote(ExportRunCheck.Residue) { View = View(Standing), Findings = [new ListedFinding(1240, ResidueKind.Document, false)], Unanswered = 3 }),
-        ["produzida"] = Producing(MadeRun, new ReleaseProgressNote(ExportRunCheck.Cases) { View = View(Standing), Unanswered = 3 })
+            new ReleaseProgressNote(ExportRunCheck.Residue) { View = View(Standing), Warnings = [ResidueKind.SuspectedName, ResidueKind.Year], Unanswered = 3 },
+            kept: new KeptFindings([InItem, OutsideThem], true)),
+        ["produzida"] = Producing(MadeRun, new ReleaseProgressNote(ExportRunCheck.Cases) { View = View(Standing), Warnings = [ResidueKind.SuspectedName, ResidueKind.Year], Unanswered = 3 })
     };
 
     /// <summary>The page of each state, by the name of its address.</summary>
@@ -129,6 +130,11 @@ internal static class ReleaseCase
         ["condicao"] = (View(Standing, Open), Typed with { Condition = Open }),
         ["sem-campanha"] = (null, null)
     };
+
+    /// <summary>A finding in an item, and one outside them, both to be released.</summary>
+    internal static KeptFinding InItem => new(7, 1240, new FoundStretch("itens.jsonl", 1, 3, 4, 18, ResidueKind.Document) { Code = "ZQX1" }, false);
+
+    internal static KeptFinding OutsideThem => new(8, null, new FoundStretch("campanha.json", 1, 2, 0, 14, ResidueKind.MapName), false);
 
     /// <summary>Who asked for the requests above.</summary>
     internal const long Requester = 3;
@@ -168,11 +174,12 @@ internal static class ReleaseCase
     internal static ExportRunStanding StoppedAt(ExportRunCheck check) => new(5, Day, check, null, null);
 
     /// <summary>What the page of a production takes, over an approval that holds unless another set is given.</summary>
-    internal static Dictionary<string, object?> Producing(ExportRunStanding? run, ReleaseProgressNote? note = null, ReleaseView? now = null, bool isOwn = true, AskedExport? request = null, long? brokenAt = null) => new()
+    internal static Dictionary<string, object?> Producing(ExportRunStanding? run, ReleaseProgressNote? note = null, ReleaseView? now = null, bool isOwn = true, AskedExport? request = null, long? brokenAt = null, KeptFindings? kept = null) => new()
     {
         [nameof(ReleaseProductionScreen.Decision)] = new ReleaseDecision(request ?? Approved, now ?? View(Standing)),
         [nameof(ReleaseProductionScreen.Run)] = run,
         [nameof(ReleaseProductionScreen.Note)] = note,
+        [nameof(ReleaseProductionScreen.Kept)] = kept,
         [nameof(ReleaseProductionScreen.IsOwn)] = isOwn,
         [nameof(ReleaseProductionScreen.IsChainBroken)] = brokenAt is not null,
         [nameof(ReleaseProductionScreen.BrokenAt)] = brokenAt

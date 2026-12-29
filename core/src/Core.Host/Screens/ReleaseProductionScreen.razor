@@ -29,10 +29,14 @@
         {
             <ReleaseObstacleTable View="view" />
         }
-        @if (Note is { Findings.Count: > 0 })
+        @if (Kept is { Found.Count: > 0 } && (IsWaiting || (IsStanding && Note is not { Unchecked: > 0 })))
         {
-            <ReleaseFindings Findings="Note.Findings" />
+            <ReleaseKeptFindings Request="Request.Id" Kept="@(Kept with { MayRelease = Kept.MayRelease && IsStanding })" />
         }
+    }
+    @if (Note is { Warnings.Count: > 0 })
+    {
+        <p id="avisos">Também há o que só avisa e não impede: @string.Join(", ", Note.Warnings.Select(ReleaseFindings.WordsOf)).</p>
     }
     <FactList>
         <Fact Term="Situação"><ReleaseStandingMark Request="Request" Measured="@(IsOpen || Run?.Content is not null ? null : Decision)" /></Fact>
@@ -74,6 +78,10 @@
     [Parameter]
     public ReleaseProgressNote? Note { get; set; }
 
+    /// <summary>What the audit stopped it for, as whoever reads sees it; none when another check did.</summary>
+    [Parameter]
+    public KeptFindings? Kept { get; set; }
+
     /// <summary>Whether whoever reads is whoever asked for the export.</summary>
     [Parameter]
     public bool IsOwn { get; set; }
@@ -93,6 +101,9 @@
     private bool IsPutOff => IsOpen && Note is { IsPutOff: true };
 
     private bool IsStanding => Request.Standing == ExportRequestStanding.Approved && Decision.Holds;
+
+    // Whether something found is still to be released.
+    private bool IsWaiting => Kept?.Found.Any(finding => !finding.IsReleased) == true;
 
     // What stopped it is told as it was then; after the server started again, as it is now.
     private ReleaseDecision AtTheStop => Note?.View is { } view ? new ReleaseDecision(Request, view) : Decision;
@@ -116,9 +127,11 @@
         ExportRunCheck.Request when AtTheStop.IsChanged => "o conjunto mudou depois da aprovação. Faça outro pedido.",
         ExportRunCheck.Request when Request.Standing != ExportRequestStanding.Approved => "a aprovação não vale mais. Faça outro pedido.",
         ExportRunCheck.Request when Note is null => $"a produção parou ao conferir a aprovação, que {(IsStanding ? "agora vale. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica." : "não vale agora: veja no pedido o que fazer.")}",
-        ExportRunCheck.Residue when Note is { Findings.Count: > 0 } => "há dado pessoal no que sairia. Corrija os itens e faça outro pedido." + Next(),
-        ExportRunCheck.Residue when Note is { Unchecked: > 0 } => "há registros que não puderam ser conferidos contra os nomes da própria conversa. Fale com a Administração técnica." + Next(),
-        ExportRunCheck.Residue when Note is null => "a busca por dado pessoal parou a produção, e os itens só aparecem aqui até o servidor reiniciar." + Next(" Quem fez o pedido pode produzir de novo para ver quais são."),
+        ExportRunCheck.Residue when Note is { Unchecked: > 0 } && !IsWaiting => "há registros que não puderam ser conferidos contra os nomes da própria conversa. Fale com a Administração técnica." + Next(),
+        ExportRunCheck.Residue when Kept is { Found.Count: > 0 } => IsStanding
+            ? "há o que parece dado pessoal no que sairia. Quem aprovou libera o que não é. O que for precisa ser corrigido no item, e depois é preciso fazer outro pedido."
+            : "há o que parece dado pessoal no que sairia, e a aprovação não vale agora: veja no pedido o que fazer.",
+        ExportRunCheck.Residue when Note is null => "a busca por dado pessoal parou a produção, e nenhum achado está guardado." + Next(" Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica."),
         > ExportRunCheck.Request when AtTheStop.Now?.Selection.Refusals.Count > 0 => "algo impede a saída. Nada foi produzido." + Next(),
         _ => "esta conferência não pôde ser feita ou já não impede." + Next(" Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")
     };

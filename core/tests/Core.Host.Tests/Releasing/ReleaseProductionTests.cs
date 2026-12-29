@@ -102,13 +102,12 @@ public sealed class ReleaseProductionTests
     public async Task PlantedResidueProducesNothing()
     {
         await using var world = await ProductionWorld.SentAsync(Planted);
-        var progress = new ReleaseProgress();
 
-        _ = await world.MakeAsync(progress: progress);
+        _ = await world.MakeAsync();
 
-        var first = long.Parse(await world.Release.Inner.ScalarAsync("SELECT min(item_id)::text FROM content.campaign_item"), System.Globalization.CultureInfo.InvariantCulture);
         Assert.Equal("blocked:10", await world.StatesAsync());
-        Assert.Equal(new ListedFinding(first, ResidueKind.Document, false), Assert.Single((await world.NoteAsync(progress))!.Findings));
+        Assert.Equal("true", await world.Release.Inner.ScalarAsync(
+            "SELECT string_agg((kind = 'document' AND item_id = (SELECT min(item_id) FROM content.campaign_item))::text, ',') FROM content.export_finding"));
         Assert.All(world.Log.Lines, line => Assert.DoesNotContain("000.000", line, StringComparison.Ordinal));
     }
 
@@ -184,7 +183,21 @@ public sealed class ReleaseProductionTests
         Assert.Equal("blocked:10", await world.StatesAsync());
 
         // The three items and the two readings of each.
-        Assert.Equal((9, 0), (note!.Unchecked, note.Findings.Count));
+        Assert.Equal((9, "0"), (note!.Unchecked, await world.Release.Inner.ScalarAsync("SELECT count(*)::text FROM content.export_finding")));
+    }
+
+    [DatabaseFact]
+    public async Task WhatOnlyWarnsIsToldByItsKindAndStopsNothing()
+    {
+        await using var world = await ProductionWorld.SentAsync("zqx em 2019");
+        var progress = new ReleaseProgress();
+
+        var made = await world.MakeAsync(progress: progress);
+
+        var warnings = (await world.NoteAsync(progress))!.Warnings;
+        Assert.Equal((true, "ready:made"), (made, await world.StatesAsync()));
+        Assert.Contains(ResidueKind.Year, warnings);
+        Assert.Equal(warnings.Distinct(), warnings);
     }
 
     [DatabaseFact]

@@ -24,13 +24,18 @@ public sealed class ReleaseFindingRouteTests
         var (release, route, second) = (world.Release, await RouteAsync(world), world.Release.Inner.Second);
         var before = await release.Inner.ScalarAsync(ReadBySomeone);
 
+        var listed = await release.AnswerAsync(HttpMethod.Get, ProductionOf(world), second);
         var opened = await release.AnswerAsync(HttpMethod.Get, route, second);
         var read = await release.Inner.ScalarAsync(ReadBySomeone);
         var sent = await SendAsync(release, route, second, nameof(ExportReleaseReason.InventedExample));
         var again = await release.AnswerAsync(HttpMethod.Get, route, second);
+        var emptied = await release.AnswerAsync(HttpMethod.Get, ProductionOf(world), second);
         _ = await world.SendAgainAsync();
         _ = await world.MakeAsync();
 
+        Assert.Contains(route, listed.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain(Written, listed.Page, StringComparison.Ordinal);
+        Assert.Contains("Tudo foi liberado.", emptied.Page, StringComparison.Ordinal);
         ReleaseWorld.AssertStatus(HttpStatusCode.OK, opened);
         Assert.Contains(Written, opened.Page, StringComparison.Ordinal);
         Assert.DoesNotContain("zqx " + Written, opened.Page, StringComparison.Ordinal);
@@ -49,6 +54,7 @@ public sealed class ReleaseFindingRouteTests
 
         foreach (var person in new[] { release.Inner.Curator, third })
         {
+            Assert.DoesNotContain(route, (await release.AnswerAsync(HttpMethod.Get, ProductionOf(world), person)).Page, StringComparison.Ordinal);
             ReleaseWorld.AssertStatus(HttpStatusCode.NotFound, await release.AnswerAsync(HttpMethod.Get, route, person));
             ReleaseWorld.AssertStatus(HttpStatusCode.NotFound, await SendAsync(release, route, person, nameof(ExportReleaseReason.Amount)));
         }

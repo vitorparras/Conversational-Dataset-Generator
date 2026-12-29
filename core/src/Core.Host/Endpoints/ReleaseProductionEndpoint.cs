@@ -50,6 +50,7 @@ internal static class ReleaseProductionEndpoint
             [nameof(ReleaseProductionScreen.Decision)] = new ReleaseDecision(request, run is { EndedAt: null } ? null : await desk.MeasuredAsync(act.DomainId, request, stopped)),
             [nameof(ReleaseProductionScreen.Run)] = run,
             [nameof(ReleaseProductionScreen.Note)] = note,
+            [nameof(ReleaseProductionScreen.Kept)] = run?.StoppedAt == ExportRunCheck.Residue ? await desk.Releases.FindingsAsync(act, id, stopped) : null,
             [nameof(ReleaseProductionScreen.IsOwn)] = request.RequestedBy == act.PersonId,
             [nameof(ReleaseProductionScreen.IsChainBroken)] = isChainBroken || brokenAt is not null,
             [nameof(ReleaseProductionScreen.BrokenAt)] = brokenAt

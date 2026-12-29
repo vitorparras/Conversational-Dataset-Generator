@@ -35,6 +35,10 @@
     {
         ResidueKind.Document => "forma de documento",
         ResidueKind.Contact => "forma de contato",
-        _ => "nome que a pseudonimização trocou"
+        ResidueKind.MapName => "nome que a pseudonimização trocou",
+        ResidueKind.SuspectedName => "palavra que parece nome",
+        ResidueKind.Date => "data",
+        ResidueKind.Holiday => "feriado ou evento",
+        _ => "ano"
     };
 }

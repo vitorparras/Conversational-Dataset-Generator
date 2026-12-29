@@ -23,7 +23,7 @@ public sealed class ReleaseProductionRenderTests
     [InlineData(ExportRunCheck.Condition, "Condição de uso", "esta conferência não pôde ser feita ou já não impede. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")]
     [InlineData(ExportRunCheck.Floors, "Mínimos", "esta conferência não pôde ser feita ou já não impede. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")]
     [InlineData(ExportRunCheck.Shift, "Datas deslocadas", "esta conferência não pôde ser feita ou já não impede. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")]
-    [InlineData(ExportRunCheck.Residue, "Dado pessoal", "os itens só aparecem aqui até o servidor reiniciar. Quem fez o pedido pode produzir de novo para ver quais são.")]
+    [InlineData(ExportRunCheck.Residue, "Dado pessoal", "nenhum achado está guardado. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")]
     [InlineData(ExportRunCheck.Cases, "Frases de conferência", "esta conferência não pôde ser feita ou já não impede. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")]
     public async Task StopIsNamedAndExplainedEvenAfterTheServerStartedAgain(ExportRunCheck stop, string name, string reason)
     {
@@ -73,7 +73,6 @@ public sealed class ReleaseProductionRenderTests
             (new(ExportRunCheck.Seal) { View = View(Standing) }, "falta guardar um selo depois da aprovação."),
             (new(ExportRunCheck.Request), "esta conferência não pôde ser feita"),
             (new(ExportRunCheck.Reports) { View = View(Standing with { OpenReports = 2 }) }, "algo impede a saída. Nada foi produzido."),
-            (new(ExportRunCheck.Residue) { Findings = [new ListedFinding(1240, ResidueKind.Document, false)] }, "há dado pessoal no que sairia. Corrija os itens e faça outro pedido."),
             (new(ExportRunCheck.Residue) { Unchecked = 1 }, "há registros que não puderam ser conferidos"),
             (new(ExportRunCheck.Cases) { View = View(Standing) }, "esta conferência não pôde ser feita")
         ];
@@ -93,7 +92,7 @@ public sealed class ReleaseProductionRenderTests
     [Fact]
     public async Task ResidueThatStoppedIsStillNamedOverAnApprovalThatDoesNotHold() =>
         Assert.EndsWith(
-            "a busca por dado pessoal parou a produção, e os itens só aparecem aqui até o servidor reiniciar. A aprovação não vale agora: veja no pedido o que fazer.",
+            "a busca por dado pessoal parou a produção, e nenhum achado está guardado. A aprovação não vale agora: veja no pedido o que fazer.",
             NoticeOf(await PageAsync(Losing("vencida", ExportRunCheck.Residue))).Trim(),
             StringComparison.Ordinal);
 
@@ -156,12 +155,80 @@ public sealed class ReleaseProductionRenderTests
     }
 
     [Fact]
-    public async Task FindingLeadsToItsItem()
+    public async Task FindingLeadsToItsItemAndWhoMayReleaseItToItsConfirmation()
     {
         var page = await PageAsync("parou-dado-pessoal");
 
-        Assert.Contains("há dado pessoal no que sairia. Corrija os itens e faça outro pedido.", NoticeOf(page), StringComparison.Ordinal);
+        Assert.Contains("há o que parece dado pessoal no que sairia. Quem aprovou libera o que não é.", NoticeOf(page), StringComparison.Ordinal);
         Assert.Contains(page.QuerySelectorAll("li a"), link => link.TextContent == "Item 1240");
+        Assert.Equal(
+            ["/exportacoes/12/liberar/7", "/exportacoes/12/liberar/8"],
+            page.QuerySelectorAll("li a").Where(link => link.TextContent == "Não é dado pessoal").Select(link => link.GetAttribute("href")));
+    }
+
+    [Fact]
+    public async Task WhoMayNotReleaseSeesEachKindOfAnItemOnceAndNoWayToReleaseIt()
+    {
+        var page = await StoppedByAsync(new KeptFindings([InItem, InItem with { Id = 9 }, OutsideThem], false));
+
+        Assert.Equal(["Item 1240, forma de documento", "Fora dos itens, nome que a pseudonimização trocou"], page.QuerySelectorAll("li").Select(line => line.TextContent.Trim()));
+        Assert.DoesNotContain(page.QuerySelectorAll("a"), link => link.GetAttribute("href")!.Contains("liberar", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task ReleasedFindingLeavesTheListAndTheLastOneSaysWhatComesNext()
+    {
+        var some = await StoppedByAsync(new KeptFindings([InItem with { IsReleased = true }, OutsideThem], true));
+        var all = await StoppedByAsync(new KeptFindings([InItem with { IsReleased = true }], true));
+
+        Assert.DoesNotContain("Item 1240", some.Body!.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("Tudo foi liberado.", some.Body.TextContent, StringComparison.Ordinal);
+        Assert.Contains("Tudo foi liberado. Quem fez o pedido manda produzir de novo.", all.Body!.TextContent, StringComparison.Ordinal);
+        Assert.Empty(all.QuerySelectorAll("li"));
+    }
+
+    [Fact]
+    public async Task FindingUnderAnApprovalThatDoesNotHoldIsListedWithOneGuidanceAndNoWayToReleaseIt()
+    {
+        foreach (var lost in Lost.Keys)
+        {
+            var given = Losing(lost, ExportRunCheck.Residue);
+            given[nameof(ReleaseProductionScreen.Kept)] = new KeptFindings([InItem], true);
+
+            var page = await PageAsync(given);
+
+            Assert.EndsWith("há o que parece dado pessoal no que sairia, e a aprovação não vale agora: veja no pedido o que fazer.", NoticeOf(page).Trim(), StringComparison.Ordinal);
+            AssertLedToTheRequest(page, "veja no pedido o que fazer.");
+            Assert.Equal("Item 1240, forma de documento", Assert.Single(page.QuerySelectorAll("li")).TextContent.Trim());
+        }
+    }
+
+    [Fact]
+    public async Task RecordThatWasNotCheckedIsToldWhenEverythingFoundWasReleased()
+    {
+        var page = await PageAsync(Producing(StoppedAt(ExportRunCheck.Residue), new ReleaseProgressNote(ExportRunCheck.Residue) { Unchecked = 1 }, kept: new KeptFindings([InItem with { IsReleased = true }], true)));
+
+        Assert.Contains("há registros que não puderam ser conferidos", NoticeOf(page), StringComparison.Ordinal);
+        Assert.DoesNotContain("Tudo foi liberado.", page.Body!.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task EverythingReleasedUnderAnApprovalThatDoesNotHoldSendsNobodyToProduce()
+    {
+        var given = Losing("vencida", ExportRunCheck.Residue);
+        given[nameof(ReleaseProductionScreen.Kept)] = new KeptFindings([InItem with { IsReleased = true }], false);
+
+        Assert.DoesNotContain("Tudo foi liberado.", (await PageAsync(given)).Body!.TextContent, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("parou-dado-pessoal")]
+    [InlineData("produzida")]
+    public async Task WhatOnlyWarnsIsToldByItsKindWithoutSayingHowMany(string slug)
+    {
+        var told = (await PageAsync(slug)).GetElementById("avisos")!.TextContent;
+
+        Assert.Equal("Também há o que só avisa e não impede: palavra que parece nome, ano.", told);
     }
 
     [Theory]
@@ -306,6 +373,8 @@ public sealed class ReleaseProductionRenderTests
 
         Assert.Equal(leads ? "/exportacoes/12" : null, page.GetElementById("producao")?.GetAttribute("href"));
     }
+
+    private static Task<IHtmlDocument> StoppedByAsync(KeptFindings kept) => PageAsync(Producing(StoppedAt(ExportRunCheck.Residue), kept: kept));
 
     private static Task<IHtmlDocument> PageAsync(string slug) => PageAsync(Productions[slug]);
 

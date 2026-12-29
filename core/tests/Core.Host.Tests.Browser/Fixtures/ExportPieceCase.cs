@@ -3,7 +3,6 @@ using Core.Host.Endpoints;
 using Core.Host.Releasing;
 using Core.Host.Screens;
 using Core.Host.Tests.Releasing;
-using Core.Ingestion.Contracts.Residue;
 using Core.Persistence.Content.Exporting;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
@@ -99,7 +98,7 @@ internal static class ExportPieceCase
         new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(ReleaseFindingScreen.Request)] = ReleaseCase.Approved.Id,
-            [nameof(ReleaseFindingScreen.Finding)] = new KeptFinding(7, 1240, new FoundStretch("itens.jsonl", 1, 3, 4, 18, ResidueKind.Document) { Code = "ZQX1" }, false),
+            [nameof(ReleaseFindingScreen.Finding)] = ReleaseCase.InItem,
             [nameof(ReleaseFindingScreen.Stretch)] = new ReleaseStretch("000.000.000-01"),
             [nameof(ReleaseFindingScreen.IsMissing)] = true
         });

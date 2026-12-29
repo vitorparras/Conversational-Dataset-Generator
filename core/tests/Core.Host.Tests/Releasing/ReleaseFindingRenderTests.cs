@@ -2,8 +2,8 @@ using AngleSharp.Html.Dom;
 using Core.Host.Endpoints;
 using Core.Host.Releasing;
 using Core.Host.Screens;
-using Core.Ingestion.Contracts.Residue;
 using Core.Persistence.Content.Exporting;
+using static Core.Host.Tests.Releasing.ReleaseCase;
 
 namespace Core.Host.Tests.Releasing;
 
@@ -12,14 +12,10 @@ public sealed class ReleaseFindingRenderTests
 {
     private const string Written = "000.000.000-01";
 
-    private static readonly KeptFinding OfAnItem = new(7, 1240, new FoundStretch("itens.jsonl", 1, 3, 4, 18, ResidueKind.Document) { Code = "ZQX1" }, false);
-
-    private static readonly KeptFinding OutsideThem = new(8, null, new FoundStretch("campanha.json", 1, 2, 0, 14, ResidueKind.MapName), false);
-
     [Fact]
-    public async Task FindingOfAnItemIsShownWithItsStretchAndItsReasonsAndNoneIsChosen()
+    public async Task FindingInItemIsShownWithItsStretchAndItsReasonsAndNoneIsChosen()
     {
-        var page = await RenderAsync(OfAnItem, new ReleaseStretch(Written));
+        var page = await RenderAsync(InItem, new ReleaseStretch(Written));
 
         Assert.Equal("Liberar este trecho?", page.QuerySelector("h1")!.TextContent);
         Assert.Contains("Item 1240", page.Body!.TextContent, StringComparison.Ordinal);
@@ -44,7 +40,7 @@ public sealed class ReleaseFindingRenderTests
     [Fact]
     public async Task MissingReasonIsSaidAtItsField()
     {
-        var page = await RenderAsync(OfAnItem, new ReleaseStretch(Written), isMissing: true);
+        var page = await RenderAsync(InItem, new ReleaseStretch(Written), isMissing: true);
 
         Assert.Contains("Escolha o motivo.", page.QuerySelector("fieldset")!.TextContent, StringComparison.Ordinal);
     }
@@ -54,7 +50,7 @@ public sealed class ReleaseFindingRenderTests
     [InlineData(true, "a cadeia de custódia não aceitou o registro")]
     public async Task StretchThatDoesNotOpenIsNotReleased(bool isNotRecorded, string said)
     {
-        var page = await RenderAsync(OfAnItem, new ReleaseStretch(null, isNotRecorded));
+        var page = await RenderAsync(InItem, new ReleaseStretch(null, isNotRecorded));
 
         Assert.Contains(said, page.Body!.TextContent, StringComparison.Ordinal);
         Assert.Null(page.QuerySelector("form"));

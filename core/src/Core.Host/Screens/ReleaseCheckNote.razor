@@ -1,3 +1,6 @@
+@using Core.Export
+@using Core.Host.Endpoints
+@using Core.Host.Releasing
 @using Core.Persistence.Content.Exporting
 
 @switch (Request.Check)
@@ -10,8 +13,27 @@
         <StateMark Kind="StateMark.Tone.Good">Nada que a produção barre</StateMark>
         break;
     case ExportCheckOutcome.Changed:
-        <StateMark Kind="StateMark.Tone.Bad">O conjunto mudou</StateMark>
-        <p>Já não é o que foi pedido, ou algo passou a impedir. O pedido novo mostra o que resolver antes.</p>
+        <StateMark Kind="StateMark.Tone.Bad">@Mark</StateMark>
+        @if (IsStoppedBy(ExportRefusalKind.OpenReport))
+        {
+            <p>Há relato de dado pessoal aberto. Decida em <a href="@ScreenPaths.Reports">@ReportsScreen.Title</a>.</p>
+        }
+        @if (IsStoppedBy(ExportRefusalKind.HeldText))
+        {
+            <p>Há texto retido, à espera de nova sanitização. Reexecute em <a href="@ScreenPaths.Rerun">@RerunScreen.Title</a>.</p>
+        }
+        @if (IsSuperseded)
+        {
+            <p>O parecer ficou desatualizado. @ReleaseObstacles.Superseded</p>
+        }
+        else if (IsStoppedBy(ExportRefusalKind.OutdatedOpinion))
+        {
+            <p>O parecer ficou desatualizado. A Avaliação emite outro em <a href="@ScreenPaths.Opinion">@OpinionScreen.Title</a>.</p>
+        }
+        @if (Closing is { } closing)
+        {
+            <p>@closing</p>
+        }
         break;
     case ExportCheckOutcome.Unread:
         <StateMark Kind="StateMark.Tone.Bad">Não pôde ser conferido</StateMark>
@@ -29,7 +51,37 @@
     [Parameter, EditorRequired]
     public AskedExport Request { get; set; } = null!;
 
+    /// <summary>What the request would take now, which says why it changed; none when that was not measured.</summary>
+    [Parameter]
+    public ReleaseView? Now { get; set; }
+
     /// <summary>Whether who reads decides on the request, instead of asking again.</summary>
     [Parameter]
     public bool Deciding { get; set; }
+
+    private ReleaseDecision Current => new(Request, Now);
+
+    private string Mark => Current switch
+    {
+        { Now: null } => "O pedido não vale mais",
+        { IsChanged: true } => "O conjunto mudou",
+        { Holds: true } => "Algo impediu a saída",
+        _ => "Algo impede a saída"
+    };
+
+    private bool IsSuperseded => IsStoppedBy(ExportRefusalKind.OutdatedOpinion) && !Now!.Campaign.IsLast;
+
+    private bool IsTold => IsStoppedBy(ExportRefusalKind.OpenReport) || IsStoppedBy(ExportRefusalKind.HeldText) || IsStoppedBy(ExportRefusalKind.OutdatedOpinion);
+
+    // A request that changed never holds again, whatever is mended.
+    private string? Closing => (Deciding, IsTold) switch
+    {
+        (true, true) => "Cabe recusar; quem pediu faz outro pedido.",
+        (true, false) => "Já não é o que foi pedido, ou algo passou a impedir. Cabe recusar; quem pediu faz outro pedido.",
+        (false, true) => IsSuperseded ? null : "Este pedido não volta a valer: depois de resolver, peça de novo.",
+        _ when Current.Holds => "O conjunto é o que foi pedido, mas este pedido não volta a valer. Peça de novo.",
+        _ => "Já não é o que foi pedido, ou algo passou a impedir. Peça de novo: o pedido novo mostra o que resolver antes."
+    };
+
+    private bool IsStoppedBy(ExportRefusalKind kind) => Now?.Selection.Refusals.Any(refusal => refusal.Kind == kind) ?? false;
 }

@@ -1,5 +1,6 @@
 @using System.Globalization
 @using Core.Host.Endpoints
+@using Core.Host.Releasing
 @using Core.Persistence.Content.Exporting
 
 <h1>@Title</h1>
@@ -18,7 +19,7 @@
             {
                 <tr role="row">
                     <th data-header="@ToDecideColumns[0]" scope="row" role="rowheader" class="data-table__plain">@Link(request)</th>
-                    <td data-header="@ToDecideColumns[1]" role="cell"><ReleaseCheckNote Request="request" Deciding="true" /></td>
+                    <td data-header="@ToDecideColumns[1]" role="cell"><ReleaseCheckNote Request="request" Now="Now.GetValueOrDefault(request.Id)" Deciding="true" /></td>
                     <td data-header="@ToDecideColumns[2]" role="cell">@CampaignFacts.Number(request.Totals.Items)</td>
                     <td data-header="@ToDecideColumns[3]" role="cell">@ReversalMark.DayOf(request.RequestedAt)</td>
                 </tr>
@@ -47,13 +48,21 @@ else
                 <tr role="row">
                     <th data-header="@Columns[0]" scope="row" role="rowheader" class="data-table__plain">@Link(request)</th>
                     <td data-header="@Columns[1]" role="cell">
-                        <ReleaseStandingMark Request="request" />
+                        @if (request.Standing == ExportRequestStanding.Approved)
+                        {
+                            <StateMark Kind="StateMark.Tone.Good">Aprovado</StateMark>
+                            <p>Vence em @ReversalMark.DayOf(request.ValidUntil), ou antes se o conjunto mudar. Abra o pedido para ver se ainda vale.</p>
+                        }
+                        else
+                        {
+                            <ReleaseStandingMark Request="request" />
+                        }
                         @if (request.RequestedBy == Actor)
                         {
                             <p>Você pediu</p>
                         }
                     </td>
-                    <td data-header="@Columns[2]" role="cell"><ReleaseCheckNote Request="request" /></td>
+                    <td data-header="@Columns[2]" role="cell"><ReleaseCheckNote Request="request" Now="Now.GetValueOrDefault(request.Id)" /></td>
                     <td data-header="@Columns[3]" role="cell">@CampaignFacts.Number(request.Totals.Items)</td>
                     <td data-header="@Columns[4]" role="cell">@ReversalMark.DayOf(request.RequestedAt)</td>
                 </tr>
@@ -82,6 +91,10 @@ else
     /// <summary>The oldest requests that wait for the decision of the person, never one they made.</summary>
     [Parameter, EditorRequired]
     public ExportPage ToDecide { get; set; } = null!;
+
+    /// <summary>What each request whose check found it changed would take now, by its number.</summary>
+    [Parameter]
+    public IReadOnlyDictionary<long, ReleaseView?> Now { get; set; } = new Dictionary<long, ReleaseView?>();
 
     /// <summary>Who reads, whose own requests are marked.</summary>
     [Parameter, EditorRequired]

@@ -160,6 +160,30 @@ public sealed class ExportRouteTests
         AssertUntold(world);
     }
 
+    // Neither a report nor a text held changes the set, so the list does not say that it changed.
+    [DatabaseTheory]
+    [InlineData("relato", "Algo impede a saída", "Há relato de dado pessoal aberto.")]
+    [InlineData("retido", "Algo impede a saída", "Há texto retido, à espera de nova sanitização.")]
+    [InlineData("parecer", "O conjunto mudou", "O parecer ficou desatualizado.")]
+    public async Task ListTellsWhatStopsARequestThatChangedAndWhereItIsMended(string reason, string mark, string told)
+    {
+        await using var world = await ReleaseWorld.StartAsync();
+        ReleaseWorld.AssertStatus(HttpStatusCode.SeeOther, await world.AnswerAsync(HttpMethod.Post, ScreenPaths.ReleaseNew, world.Inner.Curator, await FormAsync(world)));
+        await (reason switch
+        {
+            "relato" => world.ReportOneAsync(),
+            "retido" => world.Inner.Submissions.Database.ExecuteAsSuperuserAsync("DELETE FROM content.item_cleared WHERE item_id = (SELECT min(item_id) FROM content.campaign_item)"),
+            _ => world.EmptyOneAsync()
+        });
+        _ = await ReleaseCheckServiceTests.RunUntilIdleAsync(world.Inner.Submissions.DataSource, world.Selections);
+
+        var listed = await world.AnswerAsync(HttpMethod.Get, ScreenPaths.Releases, world.Inner.Curator);
+
+        Assert.Contains(mark, listed.Page, StringComparison.Ordinal);
+        Assert.Contains(told, listed.Page, StringComparison.Ordinal);
+        AssertUntold(world, listed.Page);
+    }
+
     /// <summary>What a person types to ask for the last campaign whole.</summary>
     internal static async Task<Dictionary<string, string>> FormAsync(ReleaseWorld world, string recipient = ReleaseCase.Recipient) => new()
     {

@@ -2,6 +2,7 @@ using System.Globalization;
 using Core.Host.Releasing;
 using Core.Host.Screens;
 using Core.Persistence.Content.Campaigning;
+using Core.Persistence.Content.Exporting;
 using Core.Persistence.People;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
@@ -26,15 +27,34 @@ internal static class ReleaseScreensEndpoint
     {
         var query = context.Request.Query;
         var page = int.TryParse(query[ReleaseListScreen.PageKey], NumberStyles.None, CultureInfo.InvariantCulture, out var asked) && asked > 0 ? asked : 1;
+        var found = await acting.RequestsAsync(act, page, context.RequestAborted);
+        var toDecide = await acting.ToDecideAsync(act, context.RequestAborted);
         return ScreenResult.Of(context, typeof(ReleaseListScreen), ReleaseListScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal)
         {
-            [nameof(ReleaseListScreen.Found)] = await acting.RequestsAsync(act, page, context.RequestAborted),
-            [nameof(ReleaseListScreen.ToDecide)] = await acting.ToDecideAsync(act, context.RequestAborted),
+            [nameof(ReleaseListScreen.Found)] = found,
+            [nameof(ReleaseListScreen.ToDecide)] = toDecide,
+            [nameof(ReleaseListScreen.Now)] = await ChangedAsync(acting, act, found.Requests.Concat(toDecide.Requests), context.RequestAborted),
             [nameof(ReleaseListScreen.Actor)] = act.PersonId,
             [nameof(ReleaseListScreen.Page)] = page,
             [nameof(ReleaseListScreen.Sent)] = query.ContainsKey(ReleaseListScreen.SentKey)
         });
     });
+
+    /// <summary>Measures again only the requests that changed, once for those that ask the same.</summary>
+    private static async Task<Dictionary<long, ReleaseView?>> ChangedAsync(ReleaseDesk acting, CampaignAct act, IEnumerable<AskedExport> listed, CancellationToken cancellationToken)
+    {
+        var now = new Dictionary<long, ReleaseView?>();
+        foreach (var same in listed.Where(request => request.Check == ExportCheckOutcome.Changed).GroupBy(request => (request.Campaign, request.Condition, request.LeavesOut)))
+        {
+            var view = await acting.MeasuredAsync(act.DomainId, same.First(), cancellationToken);
+            foreach (var request in same)
+            {
+                now[request.Id] = view;
+            }
+        }
+
+        return now;
+    }
 
     private static Task<IResult> ShowAsync(HttpContext context, [FromServices] ReleaseDesk? desk) =>
         ActingAsync(context, desk, async (acting, act) => Showing(context, await acting.ReadAsync(act.DomainId, asked: null, context.RequestAborted)));

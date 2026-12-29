@@ -1,9 +1,12 @@
 # 020 — Telas de exportação e comparação
 
-> Descrição. 2026-12-27.
+> Descrição. 2026-12-29.
 > Estado no código: a X1 é `/exportacoes/nova` e a X2 é `/exportacoes/{id}/aprovacao`, com uma
 > confirmação para aprovar e outra para recusar. `/exportacoes` lista primeiro o que a pessoa pode
-> decidir e depois todos os pedidos, com a situação e o resultado da conferência. A X3 é
+> decidir e depois todos os pedidos, com a situação, o resultado da conferência, o começo do resumo
+> do conteúdo produzido e o dia da entrega. O filtro por período, situação e marca da entrega e a
+> página são do servidor; com o filtro em uso, só a segunda lista aparece. Marca que não existe e
+> marca de outro domínio têm a mesma resposta. Essa lista é a parte da X5 que existe. A X3 é
 > `/exportacoes/{id}`. A decisão depois de uma adulteração é `/exportacoes/adulteracao`, e o
 > registro dela, `/custodia/adulteracao`. As outras não existem. As rotas estão em
 > `core/src/Core.Host/Endpoints/`.

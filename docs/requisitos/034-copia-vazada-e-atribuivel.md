@@ -28,9 +28,9 @@ a entrega de origem.
 entregas do mesmo recorte, *então* ele é idêntico — a marca não altera o material nem as contagens,
 e a reprodutibilidade é preservada.
 
-**CA-4** — *Dado* uma entrega, *quando* for registrada, *então* a cadeia guarda o número dela,
-quando, sob qual condição de uso e com qual marca. A quem e sob qual contrato ficam cifrados no
-pedido, a que a entrega leva
+**CA-4** — *Dado* uma entrega, *quando* for registrada, *então* a cadeia guarda o número dela e
+o da produção, quando, com qual marca, sob qual condição de uso e os dois resumos, o do conteúdo e o
+do ZIP. A quem e sob qual contrato ela nunca guarda: ficam cifrados no pedido, a que a entrega leva
 ([0115](../decisoes/0115-a-cadeia-guarda-o-numero-da-entrega.md)).
 
 ## O que não exige

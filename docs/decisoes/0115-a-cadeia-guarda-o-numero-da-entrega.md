@@ -1,8 +1,7 @@
 # 0115 — A cadeia guarda o número da entrega, e não a quem ela foi
 
-> Decisão vigente. 2026-12-29. Completa a
-> [0038](0038-marca-da-entrega-no-manifesto.md), que mandava a cadeia registrar a quem e sob qual
-> contrato.
+> Decisão vigente. 2026-12-29. Substitui a [0038](0038-marca-da-entrega-no-manifesto.md) quanto ao
+> que a cadeia registra da entrega: era a quem e sob qual contrato. O resto dela segue valendo.
 
 ## Contexto
 

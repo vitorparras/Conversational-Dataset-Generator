@@ -1,6 +1,7 @@
 # 0038 — A marca da entrega fica no manifesto
 
-> Decisão vigente. 2026-10-07. Completa o requisito 034.
+> Decisão substituída por [0115](0115-a-cadeia-guarda-o-numero-da-entrega.md) quanto ao que a cadeia
+> registra da entrega. 2026-10-07. Completa o requisito 034.
 
 ## Contexto
 

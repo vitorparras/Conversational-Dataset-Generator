@@ -9,7 +9,8 @@ namespace Core.Ingestion.Tests.Sanitizing;
 /// <summary>
 /// The removal of identifiers, the replacement of dates and the repair of the encoding read a long run in linear time: a reading eight times as long grows within the ceiling. The growth is read in
 /// rounds that put a short and a long reading side by side, so that a load on the runner reaches both ends of the same round; the rule of the rounds is held without a clock.
-/// The short run has some five thousand characters, enough for a quadratic to pass the ceiling, and no more: every mutant that never ends waits for the time these tests take. A run of invisible characters is read faster and takes more.
+/// Most short runs have some five thousand characters, enough for a quadratic to pass the ceiling, and no more: every mutant that never ends waits for the time these tests take.
+/// What is read faster, or costs more by itself, takes a longer run. The two runs of a hundred addresses with an hour or a date are too short to tell a quadratic.
 /// </summary>
 [CollectionDefinition(Clock, DisableParallelization = true)]
 [Collection(Clock)]

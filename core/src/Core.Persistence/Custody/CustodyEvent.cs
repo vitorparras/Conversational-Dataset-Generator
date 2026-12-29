@@ -795,6 +795,19 @@ public sealed record CustodyEvent
     internal static CustodyEvent ExportReleased(long personId, long requestId, string reference) =>
         new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.ExportRequest, requestId), CustodyStep.ExportReleased, CustodyReason.AdministrativeAct) { Reference = reference };
 
+    /// <summary>The event of a break of the chain recorded as tampering.</summary>
+    /// <param name="personId">Who recorded it.</param>
+    /// <param name="document">The document that concluded it, by its protocol.</param>
+    internal static CustodyEvent TamperingRecorded(long personId, string document) =>
+        WithReference(new CustodyEvent(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.CustodyChain, 0), CustodyStep.TamperingRecorded, CustodyReason.AdministrativeAct), document);
+
+    /// <summary>The event of the decision that a domain exports again after the tampering recorded.</summary>
+    /// <param name="personId">Who decided.</param>
+    /// <param name="domainId">The domain.</param>
+    /// <param name="document">The document of the decision, by its protocol.</param>
+    internal static CustodyEvent TamperingDecided(long personId, int domainId, string document) =>
+        WithReference(new CustodyEvent(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Domain, domainId), CustodyStep.TamperingDecided, CustodyReason.AdministrativeAct), document);
+
     private static CustodyEvent AboutCampaign(long personId, long campaignId, CustodyStep step) =>
         new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Campaign, campaignId), step, CustodyReason.AdministrativeAct);
 

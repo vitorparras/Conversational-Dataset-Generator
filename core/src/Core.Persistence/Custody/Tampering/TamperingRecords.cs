@@ -14,6 +14,8 @@ public sealed class TamperingRecords
     private const string Pending = "SELECT sequence, document, recorded_at FROM public.undecided_tampering(@domain) ORDER BY sequence DESC LIMIT 1";
     private const string Refusal = "SELECT public.tampering_refusal(@step, @domain, @person)";
 
+    private const string Waiting = "SELECT EXISTS (SELECT 1 FROM public.domain d, public.undecided_tampering(d.id) u WHERE u.document = @document)";
+
     private readonly NpgsqlDataSource dataSource;
     private readonly RetryPlan plan;
 
@@ -100,6 +102,8 @@ public sealed class TamperingRecords
             "tampering_pending" => TamperingOutcome.NothingPending,
             "tampering_by_another" => TamperingOutcome.SamePerson,
             _ when seen is not null && (await RowsAsync(scope, Pending, [domain], Read, cancellationToken).ConfigureAwait(false)).Single().Sequence != seen => TamperingOutcome.Newer,
+            _ when seen is null && await ScalarAsync(scope, (Waiting, [new("document", NpgsqlDbType.Text, written.Reference)]), cancellationToken).ConfigureAwait(false) is true =>
+                TamperingOutcome.AlreadyRecorded,
             _ => TamperingOutcome.Recorded,
         };
     }

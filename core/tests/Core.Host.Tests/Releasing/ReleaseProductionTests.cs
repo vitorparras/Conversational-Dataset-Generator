@@ -369,6 +369,29 @@ public sealed class ReleaseProductionTests
     }
 
     [DatabaseFact]
+    public async Task ProductionThatIsBeingClosedAfterAFailureIsNotToldAsPutOff()
+    {
+        await using var world = await ProductionWorld.ApprovedAsync();
+        var progress = new ReleaseProgress();
+        var held = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        Task closing = Task.CompletedTask;
+        ReleaseProgressNote? during = null;
+        world.WhenAt(ExportRunCheck.Chain, progress, await world.SendAgainAsync(), async () =>
+        {
+            closing = SubmissionContention.WhilePendingAsync(
+                world.Release.Inner.Submissions, () => Task.FromResult(held.TrySetResult()), async () => during = await world.NoteAsync(progress));
+            await (await Task.WhenAny(held.Task, closing));
+            throw new InvalidOperationException("zqx");
+        });
+
+        var made = await world.MakeAsync(isManual: true, progress);
+        await closing;
+
+        Assert.False(during!.IsPutOff);
+        Assert.Equal((true, "blocked:3"), (made, await world.StatesAsync()));
+    }
+
+    [DatabaseFact]
     public async Task FailureOfTheSetOverABreakNotYetFoundLeavesTheProductionToBeMadeOverTheGoodCopy()
     {
         await using var world = await ProductionWorld.ApprovedAsync();

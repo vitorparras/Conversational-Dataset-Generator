@@ -65,6 +65,7 @@ public sealed class TamperingScreenRenderTests
     [Theory]
     [InlineData(TamperingOutcome.SamePerson, "Outra pessoa da Curadoria deste domínio decide.")]
     [InlineData(TamperingOutcome.Newer, "outra adulteração foi registrada depois da que você leu.")]
+    [InlineData(TamperingOutcome.AlreadyRecorded, "já está registrada com este protocolo")]
     [InlineData(TamperingOutcome.NotRecorded, "restaure antes a cópia boa")]
     public async Task RefusalIsSaidAndTheDocumentGivenBack(TamperingOutcome outcome, string said)
     {

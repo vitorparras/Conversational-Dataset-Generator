@@ -13,7 +13,7 @@ A comparação entre domínios é trabalho futuro ([0081](../decisoes/0081-um-do
 |---|---|---|---|---|---|---|
 | X1 | Pedir exportação | Curadoria | Última campanha encerrada, quantos itens saem e ficam fora, o que impede, parecer, condição mais restritiva, se cada piso de suficiência é atendido, deslocamento de datas | Submete o pedido | 9 | #626 (regra #153, #154, #158, #162, #167) |
 | X2 | Aprovar exportação | Curadoria, outra pessoa | Quem recebe, os totais do recorte, as condições e o que mudou desde o pedido, não o conteúdo item a item | Aprova por 7 dias ou recusa com motivo da lista; a mesma pessoa é recusada; recorte alterado invalida | 9 | #627 (regra #156) |
-| X3 | Produção | Curadoria | Conferências que bloqueiam: cadeia e selo, auditoria de resíduo, pisos; motivo do bloqueio | Acompanha | 9 | #628 (regra #155, #165) |
+| X3 | Produção | Curadoria | Conferências que bloqueiam: cadeia e selo, auditoria de resíduo, pisos; motivo do bloqueio; item e tipo do que parece dado pessoal | Acompanha; quem aprovou libera um trecho por vez, com motivo da lista | 9 | #628 (regra #155, #165) |
 | X4 | Entrega | Curadoria | Artefato, marca da entrega, quem recebe | Retira o artefato, registrado como evento | 9 | #629 (regra #157, #164) |
 | X5 | Histórico de exportações | Curadoria | Pedidos, aprovações, manifestos, o que ficou retido, entregas | Consulta | 9 | #630 (regra #164, #168) |
 | X6 | Comparar domínios | Curadoria | Os dois domínios lado a lado, sem misturar recortes | Consulta | futura | #180 |
@@ -31,6 +31,8 @@ A comparação entre domínios é trabalho futuro ([0081](../decisoes/0081-um-do
   [005](../privacidade/005-verificacao-da-custodia.md) e [008](../privacidade/008-distribuicao.md)).
 - Só quem pediu manda produzir, com a aprovação no prazo e o mesmo conjunto; as outras pessoas da
   Curadoria acompanham. Produção que parou pode ser repetida, e confere tudo de novo.
+- O trecho acusado não aparece na lista da X3, só na página que confirma a liberação dele
+  ([0113](../decisoes/0113-quem-aprovou-libera-o-trecho-acusado.md)).
 - A X3 se atualiza sozinha nos limites da
   [0112](../decisoes/0112-pagina-que-se-atualiza-sozinha.md). O leitor de tela ouve só a frase do
   andamento.

@@ -44,9 +44,14 @@ public static class AuditedTexts
                 code = reader.TokenType == JsonTokenType.String ? reader.GetString() : string.Empty;
             }
 
-            if (reader.TokenType == JsonTokenType.PropertyName && reader.CurrentDepth <= 2)
+            if (reader.TokenType == JsonTokenType.PropertyName)
             {
-                (section, field) = reader.CurrentDepth == 1 ? (reader.GetString(), null) : (section, reader.GetString());
+                (section, field) = reader.CurrentDepth switch
+                {
+                    1 => (reader.GetString(), null),
+                    2 => (section, reader.GetString()),
+                    _ => (section, null),
+                };
             }
 
             isCode = reader.TokenType == JsonTokenType.PropertyName && reader.CurrentDepth == 1 && reader.ValueTextEquals("codigo"u8);
@@ -54,7 +59,7 @@ public static class AuditedTexts
             {
                 texts.AddRange(parts.Select((part, at) => new AuditedText(file.Name, record, at, code, part.Text) { IsModel = part.IsModel }));
                 parts.Clear();
-                (record, code) = (record + 1, null);
+                (record, code, section, field) = (record + 1, null, null, null);
             }
         }
 

@@ -50,6 +50,8 @@ public sealed class ManifestModelTests
     [InlineData(Manifest, """{"versoes":{"modelo":[]},"fora":[["*"]]}""")]
     [InlineData(Manifest, """{"versoes":{"modelo":[["*"]]}}""")]
     [InlineData(Manifest, """{"versoes":{"modelo":{"*":1}}}""")]
+    [InlineData(Manifest, """{"versoes":{"modelo":{"zqx":"*"}}}""")]
+    [InlineData(Manifest, """{"versoes":{"modelo":[]}} [[["*"]]]""")]
     [InlineData(Manifest, """{"fora":{"versoes":{"modelo":["*"]}}}""")]
     [InlineData("campanha.json", """{"versoes":{"modelo":["*"]}}""")]
     [InlineData("itens.jsonl", """{"codigo":"ZQXABCDEFGHJKLMN","texto":"*"}""")]

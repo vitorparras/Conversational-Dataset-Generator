@@ -13,6 +13,9 @@ public sealed class ReleaseManifestTests
 {
     private const string Address = "zqx@192.0.2.1";
     private const string FilesOfFindings = "SELECT string_agg(file || ':' || kind || ':' || (released_at IS NOT NULL), ',' ORDER BY id) FROM content.export_finding";
+    private const string IsOfTheSetAlone =
+        "SELECT ((SELECT files_digest FROM content.export_finding) = substring(reference from 'conteudo=([0-9a-f]{64})'))::text FROM public.custody_event WHERE step = 'export_produced'";
+
     private const string EarlierFiles =
         "ALTER TABLE content.export_finding DISABLE TRIGGER USER; UPDATE content.export_finding SET files_digest = repeat('a', 64); "
         + "ALTER TABLE content.export_finding ENABLE ALWAYS TRIGGER export_finding_is_released_once";
@@ -49,6 +52,7 @@ public sealed class ReleaseManifestTests
         Assert.Contains(Address, opened.Page, StringComparison.Ordinal);
         ReleaseWorld.AssertStatus(HttpStatusCode.SeeOther, sent);
         Assert.Equal("blocked:10,ready:made", await world.StatesAsync());
+        Assert.Equal("false", await world.Release.Inner.ScalarAsync(IsOfTheSetAlone));
     }
 
     /// <summary>A release given before the manifest was audited, or before anything it says changed, waits for who approved to give it again.</summary>

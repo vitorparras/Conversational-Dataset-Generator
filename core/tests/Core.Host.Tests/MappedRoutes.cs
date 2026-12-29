@@ -27,7 +27,8 @@ internal static class MappedRoutes
 
     /// <summary>The route as it is asked for: a number where the pattern holds an identifier, since a placeholder is not a path that reaches it.</summary>
     public static string Requested(string pattern) =>
-        pattern.Replace("{id:long}", "1", StringComparison.Ordinal).Replace("{place:int}", "1", StringComparison.Ordinal).Replace("{id}", "1", StringComparison.Ordinal);
+        pattern.Replace("{id:long}", "1", StringComparison.Ordinal).Replace("{place:int}", "1", StringComparison.Ordinal)
+            .Replace("{finding:long}", "1", StringComparison.Ordinal).Replace("{id}", "1", StringComparison.Ordinal);
 
     private static MappedRoute Described(RouteEndpoint endpoint) =>
         new(

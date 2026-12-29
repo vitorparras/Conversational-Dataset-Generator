@@ -21,7 +21,7 @@ public sealed class RestoreLoader
     /// (each request before its items), the shift of the dates, the reversal (each request before its authorizations, each authorization before its revelation), the versions of the taxonomy, and the annotations
     /// after the versions they name (each correction after what it corrects, by the order of the identifiers), then the marks of the stale ones, the spans of their support,
     /// the decisions of criterion and the entries of the glossary (each after the one it replaces, by the order of the identifiers), the reports of personal data,
-    /// the doubts after the entries that answered them, and the divergences after the annotations they are between, each before its resolution, and the requests to export before the decisions on them, the productions of them and the deliveries of those.
+    /// the doubts after the entries that answered them, and the divergences after the annotations they are between, each before its resolution, and the requests to export before the decisions on them and the productions of them.
     /// </summary>
     private static readonly IEnumerable<string> Tables = Enumerable.Repeat("public.domain", 1).Append("public.derivation_label").Append("public.derivation_label_revocation")
         .Append("public.person").Append("public.person_credential").Append("public.person_change").Append("public.domain_grant").Append("public.custodian")
@@ -34,7 +34,7 @@ public sealed class RestoreLoader
         .Append("content.taxonomy_version").Append("content.campaign").Append("content.campaign_person").Append("content.campaign_item")
         .Append("content.annotation").Append("content.annotation_stale").Append("content.measurement").Append("content.published_count").Append("content.readiness_opinion").Append("content.annotation_support").Append("content.assignment")
         .Append("content.criterion_decision").Append("content.glossary_entry").Append("content.personal_data_report")
-        .Append("content.glossary_doubt").Append("content.divergence").Append("content.resolution").Append("content.example_withheld").Append("content.export_request").Append("content.export_decision").Append("content.export_run").Append("content.export_finding").Append("content.export_delivery");
+        .Append("content.glossary_doubt").Append("content.divergence").Append("content.resolution").Append("content.example_withheld").Append("content.export_request").Append("content.export_decision").Append("content.export_run").Append("content.export_finding");
 
     private readonly NpgsqlDataSource dataSource;
     private readonly GuaranteeVerifier guarantees;
@@ -80,7 +80,13 @@ public sealed class RestoreLoader
 
         var last = await LastEventAsync(cancellationToken).ConfigureAwait(false);
         var matches = tip.Matches(last);
-        _ = await CloseAsync(matches, cancellationToken).ConfigureAwait(false);
+        var unconferred = matches ? await ScalarAsync("SELECT public.restore_export_unconferred()", cancellationToken).ConfigureAwait(false) as string : null;
+        _ = await CloseAsync(matches && unconferred is null, cancellationToken).ConfigureAwait(false);
+        if (unconferred is not null)
+        {
+            return new RestoreResult(RestoreOutcome.RowsRefused, $"a tabela {unconferred} não confere com os eventos da cadeia");
+        }
+
         return matches
             ? await ConferAsync(copy, tip, rows, cancellationToken).ConfigureAwait(false)
             : new RestoreResult(RestoreOutcome.TipDiffers, $"o último evento da cópia é o {last?.Sequence ?? 0}:{last?.Digest} e o topo anotado fora é o {tip.Sequence}:{tip.Digest}");

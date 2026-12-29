@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using AngleSharp.Html.Parser;
+using Core.Export.Writing;
 using Core.Host.Campaigning;
 using Core.Host.Endpoints;
 using Core.Host.Operators;
@@ -37,8 +38,8 @@ internal sealed class ReleaseWorld : IAsyncDisposable
     private static readonly string[] Categories = ["zqx-cat-a", "zqx-cat-a1", "zqx-cat-b"];
 
     private readonly RecordedLog log;
-    private readonly SessionedHost host;
     private readonly IReadOnlyList<KeyValuePair<string, string>> declared;
+    private SessionedHost host;
 
     private ReleaseWorld(ReversalScreensWorld inner, (SessionedHost Host, LabelledKey Key) served, RecordedLog log, IReadOnlyList<KeyValuePair<string, string>> declared)
     {
@@ -86,6 +87,13 @@ internal sealed class ReleaseWorld : IAsyncDisposable
         await DrawShiftAsync(inner, log);
         var key = new LabelledKey();
         return new ReleaseWorld(inner, (await HostAsync(inner, log, key), key), log, declared);
+    }
+
+    /// <summary>Starts the host again, with another legal basis declared.</summary>
+    internal async Task DeclareAsync(string legalBasis)
+    {
+        await host.DisposeAsync();
+        host = await HostAsync(Inner, log, Key, legalBasis);
     }
 
     /// <summary>The identifier of the campaign opened last.</summary>
@@ -192,7 +200,7 @@ internal sealed class ReleaseWorld : IAsyncDisposable
         return person;
     }
 
-    private static Task<SessionedHost> HostAsync(ReversalScreensWorld world, RecordedLog log, LabelledKey key)
+    private static Task<SessionedHost> HostAsync(ReversalScreensWorld world, RecordedLog log, LabelledKey key, string legalBasis = DatasetSheet.DefaultLegalBasis)
     {
         var source = world.Submissions.DataSource;
         var domain = SubmissionWorld.NameOf(SubmissionWorld.Domain);
@@ -201,7 +209,8 @@ internal sealed class ReleaseWorld : IAsyncDisposable
             [AdmissionConfiguration.ConditionsPath] = string.Join(',', TestConditions.Known.Names),
             [ReleaseConfiguration.MinimumItemsPath] = $"{domain}=2",
             [ReleaseConfiguration.MinimumOfEachPath] = $"{domain}=1",
-            [ReleaseConfiguration.LargestRatioPath] = $"{domain}=5"
+            [ReleaseConfiguration.LargestRatioPath] = $"{domain}=5",
+            [ReleaseConfiguration.LegalBasisPath] = legalBasis
         };
         return SessionedHost.StartAsync(
             services =>

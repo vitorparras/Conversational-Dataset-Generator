@@ -125,7 +125,7 @@ public sealed class ReleaseProductionRouteTests
     }
 
     [DatabaseFact]
-    public async Task FindingIsToldByItsItemOnlyWhileTheServerKnowsIt()
+    public async Task FindingIsStillToldAfterTheServerForgetsWhatItOnlyKnew()
     {
         await using var world = await ProductionWorld.SentAsync(Planted);
 
@@ -135,9 +135,10 @@ public sealed class ReleaseProductionRouteTests
         _ = await world.MakeAsync(progress: new ReleaseProgress());
         var forgotten = await PageAsync(world, world.Release.Inner.Curator);
 
-        Assert.Contains("há dado pessoal no que sairia.", known.Page, StringComparison.Ordinal);
-        Assert.Contains("forma de documento", known.Page, StringComparison.Ordinal);
-        Assert.Contains("os itens só aparecem aqui até o servidor reiniciar", forgotten.Page, StringComparison.Ordinal);
+        Assert.All([known, forgotten], page => Assert.Contains("há o que parece dado pessoal no que sairia.", page.Page, StringComparison.Ordinal));
+        Assert.All([known, forgotten], page => Assert.Contains("forma de documento", page.Page, StringComparison.Ordinal));
+        Assert.DoesNotContain("id=\"sem-detalhe\"", known.Page, StringComparison.Ordinal);
+        Assert.Contains("id=\"sem-detalhe\"", forgotten.Page, StringComparison.Ordinal);
         Assert.All([known, forgotten], page => Assert.DoesNotContain(Planted, page.Page, StringComparison.Ordinal));
     }
 

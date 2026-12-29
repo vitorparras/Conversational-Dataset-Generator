@@ -1,5 +1,6 @@
 using Core.Export;
 using Core.Export.Writing;
+using Core.Ingestion.Contracts.Residue;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Exporting;
 using Core.Persistence.Content.Reading;
@@ -45,7 +46,17 @@ internal sealed class ReleaseProduction
 
         var logger = loggers.CreateLogger<ReleaseProduction>();
         progress.Tell(run, new ReleaseProgressNote(ExportRunCheck.Chain));
-        var ended = await TryMakeAsync(domainId, run, cancellationToken).ConfigureAwait(false);
+        ExportRunResult? ended;
+        try
+        {
+            ended = await TryMakeAsync(domainId, run, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception failure) when (ServingFailure.CanReport(failure))
+        {
+            PutOff(run);
+            throw;
+        }
+
         if (ended is not { Outcome: not ExportRunOutcome.NotRecorded })
         {
             PutOff(run);
@@ -66,14 +77,8 @@ internal sealed class ReleaseProduction
         {
             return await MakeAsync(domainId, run, cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception failure) when (ServingFailure.CanReport(failure))
+        catch (Exception failure) when (ServingFailure.CanReport(failure) && !ReleaseCheckService.MayPass(failure))
         {
-            PutOff(run);
-            if (ReleaseCheckService.MayPass(failure))
-            {
-                throw;
-            }
-
             // Nothing is closed by the chain: before the first check answers, what fails is the reading of the request.
             var at = progress.Of(run.Request, run.Id) is { At: > ExportRunCheck.Chain and var reached } ? reached : ExportRunCheck.Request;
             loggers.CreateLogger<ReleaseProduction>().ReleaseProductionFailed(run.Id, domainId, failure.GetType().Name);
@@ -139,15 +144,14 @@ internal sealed class ReleaseProduction
         var files = DatasetWriter.Of(content);
         var digest = DatasetArchive.DigestOf(DatasetArchive.SumsOf(files));
         var report = ReleaseAudit.Of(files, gathered.Names, await runs.ReleasedAsync(domainId, run.Request, digest, cancellationToken).ConfigureAwait(false));
+        ResidueKind[] warnings = [.. report.Findings.Select(finding => finding.Kind).Where(kind => !BlockingResidue.Kinds.Contains(kind)).Distinct().Order()];
         if (report.Blocks)
         {
-            var blocking = report.Findings.Where(finding => finding.Blocks).Select(finding => new ExportFinding(finding.Code, finding.Kind));
-            var listed = await ExportChecks.ListAsync(source, domainId, blocking, cancellationToken).ConfigureAwait(false);
-            progress.Tell(run, new ReleaseProgressNote(ExportRunCheck.Residue) { Findings = listed, Unchecked = report.Unchecked.Count, Unanswered = content.Items.Count });
+            progress.Tell(run, new ReleaseProgressNote(ExportRunCheck.Residue) { Warnings = warnings, Unchecked = report.Unchecked.Count, Unanswered = content.Items.Count });
             return await runs.BlockByResidueAsync(domainId, run.Id, digest, ReleaseAudit.StoppingOf(files, report), selections.Versions, cancellationToken).ConfigureAwait(false);
         }
 
-        progress.Tell(run, new ReleaseProgressNote(ExportRunCheck.Cases) { Unanswered = content.Items.Count });
+        progress.Tell(run, new ReleaseProgressNote(ExportRunCheck.Cases) { Warnings = warnings, Unanswered = content.Items.Count });
 
         // The texts were read in one moment: an item emptied after it is still in the files.
         var later = await selections.OfAsync(domainId, asked, cancellationToken).ConfigureAwait(false);

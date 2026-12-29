@@ -25,8 +25,9 @@
 > `core/src/Core.Host/Releasing/ReleaseProduction.cs`. Quem pediu manda produzir em
 > `/exportacoes/{id}`, onde a Curadoria do domínio acompanha. Adulteração registrada na cadeia faz a
 > produção esperar até a decisão do domínio
-> ([0114](../decisoes/0114-adulteracao-bloqueia-ate-a-curadoria-decidir.md)). O registro da
-> entrega fica em `content.export_delivery`, um por pedido, com o evento dele
+> ([0114](../decisoes/0114-adulteracao-bloqueia-ate-a-curadoria-decidir.md)); domínio criado depois
+> do registro também espera a decisão da Curadoria dele. O registro da entrega fica em
+> `content.export_delivery`, um por pedido, com o evento dele
 > ([0115](../decisoes/0115-a-cadeia-guarda-o-numero-da-entrega.md)); a tela que retira o
 > arquivo ainda não existe. Ver a [exportação](../roadmap/009-exportacao.md).
 
@@ -104,13 +105,13 @@ tentativa, até uma hora. No selo, ela para quando o destino não o recebe, quan
 aceito depois da aprovação ou quando um defeito que não passa impede de fazê-lo ou registrá-lo. O
 rótulo não carregado da chave do deslocamento das datas ou do mapa de reversão ainda para a
 produção, nas conferências 9 e 10: o programa não o distingue de um valor que não abre. Servidor que
-reinicia também refaz do começo. O detalhe da parada que a tela mostra (itens achados, se algum
-registro ficou sem conferir) fica só na memória do processo: ela o diz enquanto o servidor não
-reinicia, sem dizer quantos registros foram, e depois diz só qual conferência parou. Produzir de
-novo só é indicado enquanto a aprovação vale; sem ela, qualquer que seja a parada, a tela manda
-fazer outro pedido ou ver no pedido o que fazer. Onde estão os achados fica em
-`content.export_finding`, até 200 por produção. O serviço que reconhece nomes não é consultado na
-produção: conta-se em quantos textos os nomes não foram procurados, e isso não vale como conferido.
+reinicia também refaz do começo. Onde estão os achados que barram fica em `content.export_finding`,
+até 200 por produção, e a tela os lista por item e tipo, também depois de o servidor reiniciar. O
+que só avisa aparece por tipo, sem número, e se algum registro ficou sem conferir, sem dizer
+quantos; os dois ficam só na memória do processo, até ele reiniciar. Produzir de novo só é indicado
+enquanto a aprovação vale; sem ela, qualquer que seja a parada, a tela manda fazer outro pedido ou
+ver no pedido o que fazer. O serviço que reconhece nomes não é consultado na produção: conta-se em
+quantos textos os nomes não foram procurados, e isso não vale como conferido.
 
 ## Nenhum texto bruto sai
 
@@ -156,9 +157,16 @@ de lista fechada, e a produção seguinte daqueles mesmos arquivos deixa de para
 ([0113](../decisoes/0113-quem-aprovou-libera-o-trecho-acusado.md)). No texto de um item, a liberação
 vale só naquele lugar; fora dos itens, para o mesmo texto onde ele se repete. O mesmo trecho acusado
 como dois tipos são dois achados, cada um liberado por si. O achado liberado continua listado no
-relatório. O banco e a produção já aceitam a liberação
-(`core/src/Core.Persistence/Content/Exporting/ExportReleases.cs`), mas **a tela de liberar ainda não
-existe**; até lá, o achado segue parando a produção.
+relatório.
+
+Na tela da produção, só quem aprovou, com a aprovação valendo, vê o caminho para liberar. A lista
+não mostra o trecho: ele só aparece na página que confirma a liberação, e a leitura do item entra na
+cadeia antes. O trecho fora dos itens não tem item a registrar.
+
+Os arquivos são refeitos para mostrar o trecho. Ao abrir e de novo ao liberar, a auditoria roda
+sobre o arquivo refeito: se ela não acha o mesmo tipo no mesmo registro, parte e posição, a página
+não mostra o que está ali e nada é liberado. Só para o tipo nome os mapas de reversão são abertos,
+com o evento de leitura de cada um.
 
 ## O artefato é autossuficiente
 

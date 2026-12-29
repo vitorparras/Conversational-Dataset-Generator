@@ -1,3 +1,4 @@
+@using Core.Export.Writing
 @using Core.Host.Endpoints
 @using Core.Ingestion.Contracts.Residue
 @using Core.Persistence.Content.Exporting
@@ -31,10 +32,17 @@
     [Parameter, EditorRequired]
     public IReadOnlyList<ListedFinding> Findings { get; set; } = [];
 
-    private static string WordsOf(ResidueKind kind) => kind switch
+    // A record of another file may name an item too, and its release still goes beyond that place.
+    internal static long? ItemOf(KeptFinding finding) => finding.Place.File == DatasetWriter.ItemsName ? finding.Item : null;
+
+    internal static string WordsOf(ResidueKind kind) => kind switch
     {
         ResidueKind.Document => "forma de documento",
         ResidueKind.Contact => "forma de contato",
-        _ => "nome que a pseudonimização trocou"
+        ResidueKind.MapName => "nome que a pseudonimização trocou",
+        ResidueKind.SuspectedName => "palavra que parece nome",
+        ResidueKind.Date => "data",
+        ResidueKind.Holiday => "feriado ou evento",
+        _ => "ano"
     };
 }

@@ -60,29 +60,6 @@ public static class ExportChecks
         }
     }
 
-    /// <summary>The first findings, each by the number of its item, for who produces to know where to look.</summary>
-    /// <param name="dataSource">The source with the credential of the application.</param>
-    /// <param name="domainId">The domain.</param>
-    /// <param name="findings">The findings, by the code of the item.</param>
-    /// <param name="cancellationToken">Cancels the reading.</param>
-    public static async Task<IReadOnlyList<ListedFinding>> ListAsync(NpgsqlDataSource dataSource, int domainId, IEnumerable<ExportFinding> findings, CancellationToken cancellationToken)
-    {
-        var shown = findings.Distinct().Take(Shown + 1).ToList();
-        var items = await ExportListing.InDomainAsync(
-            dataSource,
-            ContentActor.Of(SystemWork.Assignment),
-            domainId,
-            scope => RowsAsync(
-                scope,
-                ContentQueries.ReadItemsByCode,
-                [new("codes", TextArray, shown.Select(finding => finding.Code).OfType<string>().ToArray())],
-                row => (Code: row.GetString(0), Item: row.GetInt64(1)),
-                cancellationToken),
-            cancellationToken).ConfigureAwait(false);
-        var numbers = items.ToDictionary(item => item.Code, item => item.Item, StringComparer.Ordinal);
-        return [.. shown.Select(finding => new ListedFinding(finding.Code is { } code && numbers.TryGetValue(code, out var item) ? item : null, finding.Kind, IsEmptied: false))];
-    }
-
     internal static ExportCheckOutcome OutcomeOf(string word) => Enum.GetValues<ExportCheckOutcome>().Single(known => Of(known) == word);
 
     /// <summary>The findings as they are kept: the number of the item, none when it was in no item, and the kind.</summary>

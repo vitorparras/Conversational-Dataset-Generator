@@ -50,7 +50,8 @@ SonarCloud estão zerados nesse commit. A
   descobre por ela. Em casos raros, as três telas somadas ainda devolvem até 3 itens, ou de 1 a 4
   quando um item lido foi esvaziado; a conta de cada caso está na
   [0098](../decisoes/0098-item-esvaziado-e-proporcao-no-andamento.md), e a frequência do item
-  esvaziado, na [0106](../decisoes/0106-esvaziados-fora-do-parecer-e-do-andamento.md).
+  esvaziado, na [0106](../decisoes/0106-esvaziados-fora-do-parecer-e-do-andamento.md). A
+  [0117](../decisoes/0117-residuo-do-item-esvaziado.md) mediu esse caso de novo, com grupo maior.
 - Quem alcança a medição e o Andamento de um domínio: só quem tem a Avaliação nele, como diz o
   [029](../requisitos/029-metrica-sem-texto.md). A recusa à Arbitragem do mesmo domínio tem teste nas
   duas telas (#1556) e no parecer (#1555), e a função que as rotas da medição e do parecer pedem tem

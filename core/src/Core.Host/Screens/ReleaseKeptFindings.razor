@@ -1,0 +1,51 @@
+@using Core.Host.Endpoints
+@using Core.Persistence.Content.Exporting
+
+@if (waiting.Length == 0)
+{
+    <p>Tudo foi liberado. Quem fez o pedido manda produzir de novo.</p>
+}
+else
+{
+    <ul>
+        @foreach (var finding in waiting.Take(ExportChecks.Shown))
+        {
+            <li>
+                @if (ReleaseFindings.ItemOf(finding) is { } item)
+                {
+                    <a href="@ScreenPaths.CollectionItemOf(item)">Item @item</a>@($", {ReleaseFindings.WordsOf(finding.Place.Kind)}")
+                }
+                else
+                {
+                    @:Fora dos itens, @ReleaseFindings.WordsOf(finding.Place.Kind)
+                }
+                @if (Kept.MayRelease)
+                {
+                    @(" · ")
+                    <a id="@($"achado-{finding.Id}")" href="@ScreenPaths.ReleaseFindingOf(Request, finding.Id)" aria-label="@($"Não é dado pessoal, achado {finding.Id}")">Não é dado pessoal</a>
+                }
+            </li>
+        }
+    </ul>
+    @if (waiting.Length > ExportChecks.Shown)
+    {
+        <p>Há mais além destes.</p>
+    }
+}
+
+@code {
+    /// <summary>The request the findings are of.</summary>
+    [Parameter, EditorRequired]
+    public long Request { get; set; }
+
+    /// <summary>What the last production was stopped by, as whoever reads sees it.</summary>
+    [Parameter, EditorRequired]
+    public KeptFindings Kept { get; set; } = null!;
+
+    private KeptFinding[] waiting = [];
+
+    // Who releases goes through every place; to the others, the same kind in the same item is one line.
+    /// <inheritdoc/>
+    protected override void OnParametersSet() =>
+        waiting = [.. Kept.Found.Where(finding => !finding.IsReleased).DistinctBy(finding => (Kept.MayRelease ? finding.Id : 0, ReleaseFindings.ItemOf(finding), finding.Place.Kind))];
+}

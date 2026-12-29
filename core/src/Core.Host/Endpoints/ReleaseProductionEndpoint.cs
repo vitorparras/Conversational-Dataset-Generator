@@ -15,6 +15,7 @@ internal static class ReleaseProductionEndpoint
         var access = ScreenAccess.WithoutEntry(PersonFunctions.Curation);
         _ = endpoints.MapGet(ScreenPaths.ReleaseProduction, ShowAsync).WithMetadata(access);
         _ = endpoints.MapPost(ScreenPaths.ReleaseProduce, ProduceAsync).WithMetadata(access);
+        ReleaseFindingEndpoint.Map(endpoints);
     }
 
     private static Task<IResult> ShowAsync(HttpContext context, long id, [FromServices] ReleaseDesk? desk) =>
@@ -50,6 +51,7 @@ internal static class ReleaseProductionEndpoint
             [nameof(ReleaseProductionScreen.Decision)] = new ReleaseDecision(request, run is { EndedAt: null } ? null : await desk.MeasuredAsync(act.DomainId, request, stopped)),
             [nameof(ReleaseProductionScreen.Run)] = run,
             [nameof(ReleaseProductionScreen.Note)] = note,
+            [nameof(ReleaseProductionScreen.Kept)] = run?.StoppedAt == ExportRunCheck.Residue ? await desk.Releases.FindingsAsync(act, id, stopped) : null,
             [nameof(ReleaseProductionScreen.IsOwn)] = request.RequestedBy == act.PersonId,
             [nameof(ReleaseProductionScreen.IsChainBroken)] = (isChainBroken && !isTampered) || brokenAt is not null,
             [nameof(ReleaseProductionScreen.BrokenAt)] = brokenAt,

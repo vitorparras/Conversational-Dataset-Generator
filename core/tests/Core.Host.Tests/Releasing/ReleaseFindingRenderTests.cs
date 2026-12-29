@@ -1,0 +1,96 @@
+using AngleSharp.Html.Dom;
+using Core.Host.Endpoints;
+using Core.Host.Releasing;
+using Core.Host.Screens;
+using Core.Persistence.Content.Exporting;
+using static Core.Host.Tests.Releasing.ReleaseCase;
+
+namespace Core.Host.Tests.Releasing;
+
+/// <summary>The page that releases one finding: what it shows of it, the reasons it takes, and what it says when it does not open.</summary>
+public sealed class ReleaseFindingRenderTests
+{
+    private const string Written = "000.000.000-01";
+
+    [Fact]
+    public async Task FindingInItemIsShownWithItsStretchAndItsReasonsAndNoneIsChosen()
+    {
+        var page = await RenderAsync(InItem, new ReleaseStretch(Written));
+
+        Assert.Equal("Liberar este trecho?", page.QuerySelector("h1")!.TextContent);
+        Assert.Contains("Item 1240", page.Body!.TextContent, StringComparison.Ordinal);
+        Assert.Contains(Written, page.Body.TextContent, StringComparison.Ordinal);
+        Assert.Contains("Vale só para este trecho.", page.Body.TextContent, StringComparison.Ordinal);
+        Assert.Equal(["ProtocolNumber", "Amount", "InventedExample", "Other"], Reasons(page).Select(reason => reason.Value));
+        Assert.DoesNotContain(Reasons(page), reason => reason.IsChecked);
+        Assert.Equal("/exportacoes/12/liberar/7", page.QuerySelector("form")!.GetAttribute("action"));
+        Assert.DoesNotContain("Escolha o motivo.", page.Body.TextContent, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FindingOutsideTheItemsSaysHowFarItsReleaseGoes(bool namesAnItem)
+    {
+        var page = await RenderAsync(namesAnItem ? InReading : OutsideThem, new ReleaseStretch(Written));
+
+        Assert.Contains("Fora dos itens", page.Body!.TextContent, StringComparison.Ordinal);
+        Assert.Contains("Vale para este texto em todo lugar fora dos itens.", page.Body.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("Vale só para este trecho.", page.Body.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task StretchWithMarkupIsWrittenAsText()
+    {
+        const string Marked = "<b id=\"zqx\">000</b><script>zqx()</script>";
+
+        var page = await RenderAsync(InItem, new ReleaseStretch(Marked));
+
+        Assert.Contains(Marked, page.Body!.TextContent, StringComparison.Ordinal);
+        Assert.Null(page.QuerySelector("#zqx"));
+    }
+
+    [Fact]
+    public async Task WhoSeesPersonalDataIsToldNotToReleaseItAndWhatToDo()
+    {
+        var page = await RenderAsync(InItem, new ReleaseStretch(Written));
+
+        Assert.Contains("Se for dado pessoal, não libere. Volte: ele precisa ser corrigido na origem, e depois é preciso fazer outro pedido.", page.Body!.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("relat", page.Body.TextContent, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task MissingReasonIsSaidAtItsField()
+    {
+        var page = await RenderAsync(InItem, new ReleaseStretch(Written), isMissing: true);
+
+        Assert.Contains("Escolha o motivo.", page.QuerySelector("fieldset")!.TextContent, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(false, "este trecho não pôde ser aberto")]
+    [InlineData(true, "a cadeia de custódia não aceitou o registro")]
+    public async Task StretchThatDoesNotOpenIsNotReleased(bool isNotRecorded, string said)
+    {
+        var page = await RenderAsync(InItem, new ReleaseStretch(null, isNotRecorded));
+
+        Assert.Contains(said, page.Body!.TextContent, StringComparison.Ordinal);
+        Assert.Null(page.QuerySelector("form"));
+        Assert.NotNull(page.QuerySelector($"a[href='{ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduction, 12)}']"));
+    }
+
+    [Fact]
+    public void StretchIsNotToldWhenItIsWrittenOut() => Assert.DoesNotContain(Written, new ReleaseStretch(Written).ToString(), StringComparison.Ordinal);
+
+    private static IHtmlInputElement[] Reasons(IHtmlDocument page) => [.. page.QuerySelectorAll("input[type=radio]").Cast<IHtmlInputElement>()];
+
+    private static Task<IHtmlDocument> RenderAsync(KeptFinding finding, ReleaseStretch stretch, bool isMissing = false) => ScreenPattern.DocumentAsync(
+        typeof(ReleaseFindingScreen),
+        new Dictionary<string, object?>
+        {
+            [nameof(ReleaseFindingScreen.Request)] = 12L,
+            [nameof(ReleaseFindingScreen.Finding)] = finding,
+            [nameof(ReleaseFindingScreen.Stretch)] = stretch,
+            [nameof(ReleaseFindingScreen.IsMissing)] = isMissing
+        });
+}

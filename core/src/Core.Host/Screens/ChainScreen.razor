@@ -54,6 +54,10 @@ else
         {
             <Button Id="selo-emitir" Href="@ScreenPaths.Seal" Kind="Button.Look.Secondary">Selo: emitir e confirmar</Button>
         }
+        @if (TamperingAction)
+        {
+            <Button Id="adulteracao" Href="@ScreenPaths.Tampering" Kind="Button.Look.Quiet">Registrar adulteração</Button>
+        }
     </div>
     if (Holders is not null)
     {
@@ -157,6 +161,10 @@ else
     /// <summary>Whether the page leads to the screen of the seal: the installation keeps the seal by hand and whoever entered operates it.</summary>
     [Parameter]
     public bool SealAction { get; set; }
+
+    /// <summary>Whether whoever entered records a tampering, so that the page leads to it.</summary>
+    [Parameter]
+    public bool TamperingAction { get; set; }
 
     /// <summary>Whether the chain could not be read now, so that the page shows nothing of a verification.</summary>
     [Parameter]

@@ -64,7 +64,7 @@ else
     {
         @if (IsApproved && !Decision.Holds)
         {
-            <Notice Kind="Notice.Tone.Error">@(IsLost
+            <Notice Kind="Notice.Tone.Error">@(Decision.IsLost
                 ? "algo impede a saída, e não se resolve neste pedido: a aprovação não volta a valer. Veja abaixo o motivo e faça outro pedido."
                 : $"algo impede a saída agora. Resolva o que está abaixo: se o conjunto continuar o mesmo, a aprovação volta a valer até {ReversalMark.DayOf(Request.ValidUntil)}; se mudar, faça outro pedido.")</Notice>
         }
@@ -92,9 +92,9 @@ else
         }
         <Button Id="recusar" Href="@ScreenPaths.ReleaseOf(ScreenPaths.ReleaseRefuse, Request.Id)" Kind="Button.Look.Secondary">Recusar</Button>
     }
-    else if (Decision.IsChanged || IsLost || Request.Standing is ExportRequestStanding.Expired or ExportRequestStanding.Refused)
+    else if (Decision.IsToAskAgain)
     {
-        <Button Id="pedir" Href="@ScreenPaths.ReleaseNew" Kind="Button.Look.Secondary">Faça outro pedido</Button>
+        <Button Id="pedir" Href="@AgainAddress" Kind="Button.Look.Secondary">Pedir de novo</Button>
     }
     @if (Request.Standing is ExportRequestStanding.Approved or ExportRequestStanding.Expired)
     {
@@ -128,8 +128,7 @@ else
 
     private bool IsApproved => Request.Standing == ExportRequestStanding.Approved;
 
-    // What stops it now stops it for good.
-    private bool IsLost => IsApproved && Decision.Now is { } view && !ReleaseObstacles.CanBeMended(view);
+    private string AgainAddress => string.Create(CultureInfo.InvariantCulture, $"{ScreenPaths.ReleaseNew}?{ReleaseAsked.AgainKey}={Request.Id}");
 
     private bool IsToDecide => !IsOwn && Request.Standing == ExportRequestStanding.Waiting;
 

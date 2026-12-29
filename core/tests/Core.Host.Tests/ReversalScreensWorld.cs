@@ -299,11 +299,13 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
     /// <summary>Changes the first event of the chain and has the verification find it, so that the chain is broken from then on.</summary>
     internal async Task BreakTheChainAsync()
     {
-        await Submissions.Database.ExecuteAsSuperuserAsync(
-            "ALTER TABLE public.custody_event DISABLE TRIGGER custody_event_never_changed; UPDATE public.custody_event SET item_id = item_id + 1 WHERE sequence = 1; "
-            + "ALTER TABLE public.custody_event ENABLE ALWAYS TRIGGER custody_event_never_changed");
+        await ChangeTheChainAsync("UPDATE public.custody_event SET item_id = item_id + 1 WHERE sequence = 1");
         Assert.Equal(1, (await new CustodyVerifier(Submissions.DataSource, TimeProvider.System).VerifyAsync(Token)).FirstInconsistent?.Sequence);
     }
+
+    /// <summary>Changes the chain outside the system, as only the superuser can, with no verification after it.</summary>
+    internal Task ChangeTheChainAsync(string change) => Submissions.Database.ExecuteAsSuperuserAsync(
+        $"ALTER TABLE public.custody_event DISABLE TRIGGER custody_event_never_changed; {change}; ALTER TABLE public.custody_event ENABLE ALWAYS TRIGGER custody_event_never_changed");
 
     /// <summary>
     /// Makes every authorization expired a day ago in the database, the only clock of the term, which the world's does not move: the change is set aside for the one statement,

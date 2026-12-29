@@ -38,6 +38,16 @@ public sealed class ChainScreenTextTests
         Assert.Contains("button--secondary", seal.ClassList);
     }
 
+    [Theory]
+    [InlineData(true, ScreenPaths.Tampering)]
+    [InlineData(false, null)]
+    public async Task OnlyWhoRecordsATamperingFindsTheWayToIt(bool records, string? href)
+    {
+        using var page = await ScreenPattern.DocumentAsync(typeof(ChainScreen), new Dictionary<string, object?> { ["Protection"] = Protection, ["TamperingAction"] = records });
+
+        Assert.Equal(href, page.QuerySelector("#adulteracao")?.GetAttribute("href"));
+    }
+
     [Fact]
     public async Task WhoAskedIsOnlyInTheHistoryAndTheRuleOfTheBusinessIsFoldedAfterIt()
     {

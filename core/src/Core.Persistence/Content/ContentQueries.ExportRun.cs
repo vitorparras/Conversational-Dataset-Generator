@@ -23,9 +23,9 @@ public static partial class ContentQueries
     /// <summary>One row when an export of the domain was ever produced, and none when not.</summary>
     internal const string ReadWhetherProduced = "SELECT true FROM content.export_run WHERE domain_id = @domain AND content_digest IS NOT NULL LIMIT 1";
 
-    /// <summary>The first of the checks of the seal and of the request that stops an open production of the set given, by the clock of the database; 0 when neither does, and no row when it is not open.</summary>
+    /// <summary>The first of the checks of the chain, which a tampering still to be decided on stops, of the seal and of the request that stops an open production of the set given, by the clock of the database; 0 when neither does, and no row when it is not open.</summary>
     internal const string ReadExportRunStop =
-        "SELECT CASE WHEN public.export_accepted_seal(u.request_id) IS NULL THEN 2 WHEN r.selection_digest <> @selection OR NOT public.export_approval_holds(u.request_id) THEN 3 ELSE 0 END "
+        "SELECT CASE WHEN public.export_tampering_pending(u.domain_id) THEN 1 WHEN public.export_accepted_seal(u.request_id) IS NULL THEN 2 WHEN r.selection_digest <> @selection OR NOT public.export_approval_holds(u.request_id) THEN 3 ELSE 0 END "
         + "FROM content.export_run u JOIN content.export_request r ON r.id = u.request_id WHERE u.id = @id AND u.ended_at IS NULL";
 
     /// <summary>Closes an open production, ready or stopped, dated by the database, which adds the seal accepted, and answers the request and what the chain is to say of it; no row when it is not open.</summary>

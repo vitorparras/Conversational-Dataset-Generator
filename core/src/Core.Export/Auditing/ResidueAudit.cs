@@ -55,7 +55,7 @@ public sealed class ResidueAudit
             var names = text.Code is { } code && knowledge.Names.TryGetValue(code, out var own) ? indexes[own] : everyone;
             var words = forms.Words(text.Text);
             var spans = forms.Find(text.Text).Concat(names.Find(words).Union(Suspicions(knowledge.Suspected.GetValueOrDefault(text.Text) ?? [], words)));
-            findings.AddRange(Weighed(text, spans, released, elsewhere));
+            findings.AddRange(Weighed(text, spans, released, elsewhere, knowledge.Models));
         }
 
         var uncheckedRecords = texts.Where(text => text.Code is { } code && !knowledge.Names.ContainsKey(code)).Select(text => new UncheckedRecord(text.File, text.Record)).Distinct();
@@ -71,11 +71,16 @@ public sealed class ResidueAudit
             .Select(occurrence => new ResidueSpan(occurrence.Start, occurrence.End, ResidueKind.SuspectedName));
     }
 
-    private IEnumerable<ResidueFinding> Weighed(AuditedText text, IEnumerable<ResidueSpan> spans, HashSet<ReleasedStretch> released, HashSet<(ResidueKind Kind, string Digest)> elsewhere)
+    private IEnumerable<ResidueFinding> Weighed(
+        AuditedText text, IEnumerable<ResidueSpan> spans, HashSet<ReleasedStretch> released, HashSet<(ResidueKind Kind, string Digest)> elsewhere, IReadOnlyCollection<string> models)
     {
         var points = released.Count == 0 ? [] : boundaries.CodePoints(text.Text);
         return spans.OrderBy(span => span.Start).Select(span => new ResidueFinding(
-            text.File, text.Record, text.Part, text.Code, span.Start, span.End, span.Kind, BlockingResidue.Kinds.Contains(span.Kind) && !IsReleased(span)));
+            text.File, text.Record, text.Part, text.Code, span.Start, span.End, span.Kind, BlockingResidue.Kinds.Contains(span.Kind) && !IsReleased(span) && !IsTheModel(span)));
+
+        // A name, an at sign and a version have the form of an address: only the whole of it, in its field, and as the items keep it.
+        bool IsTheModel(ResidueSpan span) =>
+            text.IsModel && span.Kind == ResidueKind.Contact && (span.Start, span.End) == (0, text.Text.Length) && models.Contains(text.Text) && HasThreeNumbers(text.Text);
 
         bool IsReleased(ResidueSpan span)
         {
@@ -83,6 +88,10 @@ public sealed class ResidueAudit
             return released.Contains(new ReleasedStretch(text.File, text.Record, text.Part, span.Start, span.End, span.Kind, digest)) || (text.File != DatasetWriter.ItemsName && elsewhere.Contains((span.Kind, digest)));
         }
     }
+
+    /// <summary>Whether the version of the model is of three numbers; an address on the network has four.</summary>
+    private static bool HasThreeNumbers(string model) => model.Split('@') is [_, var version] && version.Split('.') is { Length: 3 } numbers
+        && numbers.All(number => number.Length > 0 && number.All(char.IsAsciiDigit));
 
     /// <summary>Whether the text is wholly an instant, which the export writes already moved.</summary>
     private static bool IsInstant(string text) => DateTimeOffset.TryParseExact(text, "yyyy-MM-dd'T'HH:mm:ss.FFFFFFF'Z'", CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out _);

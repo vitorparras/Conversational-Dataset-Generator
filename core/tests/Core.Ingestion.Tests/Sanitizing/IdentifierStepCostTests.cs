@@ -118,7 +118,7 @@ public sealed class IdentifierStepCostTests
     [InlineData("a@b.2c", 850)]
     [InlineData("a@", 2_500)]
     [InlineData("@.", 2_500)]
-    [InlineData("3, ", 2_000)]
+    [InlineData("3, ", 2_500)]
     [InlineData("12 03 ", 850)]
     [InlineData("\u200B", 50_000)]
     public void LongRunOfResidueIsReadInLinearTime(string unit, int length)

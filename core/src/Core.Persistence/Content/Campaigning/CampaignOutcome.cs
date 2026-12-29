@@ -56,4 +56,7 @@ public enum CampaignOutcome
 
     /// <summary>The export was already delivered, and nothing was written.</summary>
     AlreadyDelivered,
+
+    /// <summary>The mark drawn is of another delivery, and nothing was written: another one has to be drawn.</summary>
+    MarkTaken,
 }

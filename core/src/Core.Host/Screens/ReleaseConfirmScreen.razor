@@ -3,6 +3,10 @@
 @using Core.Persistence.Content.Exporting
 
 <h1>@TitleOf(Request.Id, Parties is null)</h1>
+@if (IsTampered)
+{
+    <TamperedNotice />
+}
 @if (Parties is { } parties)
 {
     <FactList>
@@ -46,6 +50,10 @@
     /// <summary>Whether the refusal was sent without a reason of the list.</summary>
     [Parameter]
     public bool IsMissing { get; set; }
+
+    /// <summary>Whether a tampering waits for the decision of the domain.</summary>
+    [Parameter]
+    public bool IsTampered { get; set; }
 
     internal static string TitleOf(long id, bool refuses) => refuses ? string.Create(CultureInfo.InvariantCulture, $"Recusar o pedido {id}") : "Aprovar esta exportação?";
 }

@@ -57,7 +57,7 @@ public sealed class ReleaseSelectionsTests
     private static Task<ReleaseGathering> GatherAsync(NpgsqlDataSource source, ReleaseAsk ask, SanitizationSteps? steps = null) => new ReleaseSelections(
         source,
         new DomainShifts(source, new LabelledKeySource(Label)),
-        new ReleaseTerms([Request.Condition], _ => new ExportFloors(1, 0, 100), "zqx-base", "9.9.9"),
+        new ReleaseTerms([Request.Condition], _ => new ExportFloors(1, 0, 100), "zqx-base", "9.9.9", "zqx-selo"),
         steps ?? CompositionRoot.StepsOf()).GatherAsync(ask, Token);
 
     private static async Task<ScratchDatabase> WithACampaignAsync()

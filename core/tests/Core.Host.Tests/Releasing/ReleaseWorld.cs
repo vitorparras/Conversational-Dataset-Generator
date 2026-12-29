@@ -144,6 +144,20 @@ internal sealed class ReleaseWorld : IAsyncDisposable
         return new Reply(response.StatusCode, response.Headers.Location?.OriginalString, WebUtility.HtmlDecode(await response.Content.ReadAsStringAsync(Token)));
     }
 
+    /// <summary>Takes the file of an export, and answers all that came with it.</summary>
+    internal async Task<Taken> TakeAsync(long request, long person)
+    {
+        using var asked = new HttpRequestMessage(HttpMethod.Post, new Uri(ScreenPaths.ReleaseOf(ScreenPaths.ReleaseRetrieve, request), UriKind.Relative)) { Content = new FormUrlEncodedContent([]) };
+        asked.Headers.Accept.ParseAdd(SampleReviewWorld.Browser);
+        using var response = await host.SendAsync(asked, host.Sessions.Open(person), encrypted: true, Token);
+        return new Taken(
+            response.StatusCode,
+            await response.Content.ReadAsByteArrayAsync(Token),
+            response.Content.Headers.ContentType?.MediaType,
+            response.Content.Headers.ContentDisposition?.ToString(),
+            response.Headers.CacheControl?.ToString());
+    }
+
     public async ValueTask DisposeAsync()
     {
         await host.DisposeAsync();
@@ -211,7 +225,8 @@ internal sealed class ReleaseWorld : IAsyncDisposable
             [ReleaseConfiguration.MinimumItemsPath] = $"{domain}=2",
             [ReleaseConfiguration.MinimumOfEachPath] = $"{domain}=1",
             [ReleaseConfiguration.LargestRatioPath] = $"{domain}=5",
-            [ReleaseConfiguration.LegalBasisPath] = legalBasis
+            [ReleaseConfiguration.LegalBasisPath] = legalBasis,
+            [SealConfiguration.SituationPath] = nameof(SealSituation.Manual)
         };
         return SessionedHost.StartAsync(
             services =>

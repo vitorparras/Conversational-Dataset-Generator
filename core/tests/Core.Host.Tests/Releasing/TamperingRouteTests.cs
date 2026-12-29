@@ -59,6 +59,39 @@ public sealed class TamperingRouteTests
     }
 
     [DatabaseFact]
+    public async Task PagesOfTheRequestAndOfTheApprovalSayTheDecisionWaits()
+    {
+        await using var release = await ReleaseWorld.StartAsync();
+        var (request, second) = (await ExportDecisionRoutes.AskedAsync(release), release.Inner.Second);
+        string[] pages = [ExportDecisionRoutes.PageOf(request), ExportDecisionRoutes.ApproveOf(request), ExportDecisionRoutes.RefuseOf(request)];
+        var before = await release.AnswerAsync(HttpMethod.Get, pages[0], second);
+
+        _ = await SendAsync(release, ScreenPaths.Tampering, await AdministratorAsync(release), Report);
+
+        Assert.DoesNotContain(ScreenPaths.TamperingDecision, before.Page, StringComparison.Ordinal);
+        foreach (var page in pages)
+        {
+            Assert.NotNull((await ReadAsync(release, page, second)).QuerySelector($"[role=alert] a[href='{ScreenPaths.TamperingDecision}']"));
+        }
+    }
+
+    [DatabaseFact]
+    public async Task FileIsNotTakenWhileTheDecisionWaits()
+    {
+        await using var world = await ProductionWorld.MadeAsync();
+        var (release, curator) = (world.Release, world.Release.Inner.Curator);
+        _ = await SendAsync(release, ScreenPaths.Tampering, await AdministratorAsync(release), Report);
+
+        var page = await ReadAsync(release, ScreenPaths.ReleaseOf(ScreenPaths.ReleaseDelivery, world.Request), curator);
+        var taken = await release.TakeAsync(world.Request, curator);
+
+        Assert.NotNull(page.QuerySelector($"[role=alert] a[href='{ScreenPaths.TamperingDecision}']"));
+        Assert.Null(page.QuerySelector("#retirar"));
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, taken.Status);
+        Assert.Equal("0", await release.Inner.ScalarAsync("SELECT count(*)::text FROM content.export_delivery"));
+    }
+
+    [DatabaseFact]
     public async Task StretchReleasedWhileTheDecisionWaitsLetsNothingBeProducedUntilIt()
     {
         await using var world = await ProductionWorld.SentAsync("zqx 000.000.000-01");

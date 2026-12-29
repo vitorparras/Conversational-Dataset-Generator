@@ -141,10 +141,12 @@ internal static class CompositionRoot
                 AdmissionConfiguration.Conditions(values).Names,
                 domain => ReleaseConfiguration.Floors(values, domain),
                 ReleaseConfiguration.LegalBasis(values),
-                provider.GetRequiredService<VersionReport>().CoreVersion.ToString()), StepsOf())
+                provider.GetRequiredService<VersionReport>().CoreVersion.ToString(),
+                SealProtection.InTheManifest(SealConfiguration.Declaration(values).Situation)), StepsOf())
             : null!)
             .AddSingleton<ReleaseProgress>()
             .AddSingleton(ReleaseRunsOf)
+            .AddSingleton(ReleaseDeliveriesOf)
             .AddSingleton(ReleaseProductionOf);
 
     private static ExportRuns ReleaseRunsOf(IServiceProvider provider)
@@ -152,6 +154,14 @@ internal static class CompositionRoot
         var (startup, time) = (provider.GetRequiredService<ServiceProvider>(), provider.GetRequiredService<TimeProvider>());
         return startup.GetService<NpgsqlDataSource>() is { } source
             ? new ExportRuns(source, new CustodyVerifier(source, time) { Identity = startup.GetService<SealIdentity>() }, time)
+            : null!;
+    }
+
+    private static ExportDeliveries ReleaseDeliveriesOf(IServiceProvider provider)
+    {
+        var (startup, time) = (provider.GetRequiredService<ServiceProvider>(), provider.GetRequiredService<TimeProvider>());
+        return startup.GetService<NpgsqlDataSource>() is { } source
+            ? new ExportDeliveries(source, new CustodyVerifier(source, time) { Identity = startup.GetService<SealIdentity>() }, time)
             : null!;
     }
 
@@ -167,10 +177,22 @@ internal static class CompositionRoot
             : null!;
 
     /// <summary>The desk of the requests to export; none with no database.</summary>
-    internal static ReleaseDesk ReleaseDeskOf(IServiceProvider provider) =>
-        provider.GetService<ServiceProvider>() is { } startup && startup.GetService<NpgsqlDataSource>() is { } source && provider.GetService<ReleaseSelections>() is { } selections
-            ? new ReleaseDesk(startup, source, selections, provider.GetRequiredService<TimeProvider>()) { Runs = provider.GetRequiredService<ExportRuns>(), Progress = provider.GetRequiredService<ReleaseProgress>() }
-            : null!;
+    internal static ReleaseDesk ReleaseDeskOf(IServiceProvider provider)
+    {
+        if (provider.GetService<ServiceProvider>() is not { } startup || startup.GetService<NpgsqlDataSource>() is not { } source || provider.GetService<ReleaseSelections>() is not { } selections)
+        {
+            return null!;
+        }
+
+        var (time, runs, deliveries) = (provider.GetRequiredService<TimeProvider>(), provider.GetRequiredService<ExportRuns>(), provider.GetRequiredService<ExportDeliveries>());
+        return new ReleaseDesk(startup, source, selections, time)
+        {
+            Runs = runs,
+            Deliveries = deliveries,
+            Handover = new ReleaseHandover(selections, runs, deliveries, new ChainSealer(source, time)),
+            Progress = provider.GetRequiredService<ReleaseProgress>()
+        };
+    }
 
     /// <summary>The desk of the readings, over the queue of each person; none with no database.</summary>
     internal static ReadingDesk ReadingDeskOf(IServiceProvider provider)

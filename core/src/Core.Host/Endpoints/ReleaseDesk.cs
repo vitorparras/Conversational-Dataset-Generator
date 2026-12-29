@@ -51,6 +51,12 @@ internal sealed class ReleaseDesk
     /// <summary>The productions of the exports.</summary>
     internal required ExportRuns Runs { get; init; }
 
+    /// <summary>The deliveries of the exports.</summary>
+    internal required ExportDeliveries Deliveries { get; init; }
+
+    /// <summary>What hands an export over.</summary>
+    internal required ReleaseHandover Handover { get; init; }
+
     /// <summary>What is known of the productions of this process.</summary>
     internal required ReleaseProgress Progress { get; init; }
 

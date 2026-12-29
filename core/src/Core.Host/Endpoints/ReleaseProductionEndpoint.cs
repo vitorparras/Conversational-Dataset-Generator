@@ -16,18 +16,21 @@ internal static class ReleaseProductionEndpoint
         _ = endpoints.MapGet(ScreenPaths.ReleaseProduction, ShowAsync).WithMetadata(access);
         _ = endpoints.MapPost(ScreenPaths.ReleaseProduce, ProduceAsync).WithMetadata(access);
         ReleaseFindingEndpoint.Map(endpoints);
+        ReleaseDeliveryEndpoint.Map(endpoints);
     }
 
     private static Task<IResult> ShowAsync(HttpContext context, long id, [FromServices] ReleaseDesk? desk) =>
         ReleaseScreensEndpoint.ActingAsync(context, desk, (acting, act) => PageAsync(context, acting, act, id));
 
     private static Task<IResult> ProduceAsync(HttpContext context, long id, [FromServices] ReleaseDesk? desk) => ReleaseScreensEndpoint.ActingAsync(context, desk, async (acting, act) =>
-        (await acting.Runs.AskAsync(act, id, context.RequestAborted)).Outcome switch
-        {
-            ExportRunAskOutcome.NotOfThisPerson => ScreenResult.NotFound(context),
-            ExportRunAskOutcome.ChainBroken => await PageAsync(context, acting, act, id, isChainBroken: true),
-            _ => PageRedirect.Of(context, ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduction, id))
-        });
+        await acting.Deliveries.OfAsync(act, id, context.RequestAborted) is not null
+            ? PageRedirect.Of(context, ScreenPaths.ReleaseOf(ScreenPaths.ReleaseDelivery, id))
+            : (await acting.Runs.AskAsync(act, id, context.RequestAborted)).Outcome switch
+            {
+                ExportRunAskOutcome.NotOfThisPerson => ScreenResult.NotFound(context),
+                ExportRunAskOutcome.ChainBroken => await PageAsync(context, acting, act, id, isChainBroken: true),
+                _ => PageRedirect.Of(context, ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduction, id))
+            });
 
     private static async Task<IResult> PageAsync(HttpContext context, ReleaseDesk desk, CampaignAct act, long id, bool isChainBroken = false)
     {
@@ -55,7 +58,8 @@ internal static class ReleaseProductionEndpoint
             [nameof(ReleaseProductionScreen.IsOwn)] = request.RequestedBy == act.PersonId,
             [nameof(ReleaseProductionScreen.IsChainBroken)] = (isChainBroken && !isTampered) || brokenAt is not null,
             [nameof(ReleaseProductionScreen.BrokenAt)] = brokenAt,
-            [nameof(ReleaseProductionScreen.IsTampered)] = isTampered
+            [nameof(ReleaseProductionScreen.IsTampered)] = isTampered,
+            [nameof(ReleaseProductionScreen.IsDelivered)] = await desk.Deliveries.OfAsync(act, id, stopped) is not null
         });
         page.StatusCode = isChainBroken ? StatusCodes.Status503ServiceUnavailable : StatusCodes.Status200OK;
         return page;

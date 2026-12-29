@@ -11,6 +11,7 @@ namespace Core.Persistence.Content.Exporting;
 /// <summary>The delivery of an export: who asked for it takes it once, with the event in the same transaction, before the files leave.</summary>
 public sealed class ExportDeliveries
 {
+    private readonly NpgsqlDataSource dataSource;
     private readonly CustodyVerifier verifier;
     private readonly CampaignWriting writing;
 
@@ -23,8 +24,30 @@ public sealed class ExportDeliveries
         ArgumentNullException.ThrowIfNull(dataSource);
         ArgumentNullException.ThrowIfNull(verifier);
         ArgumentNullException.ThrowIfNull(time);
+        this.dataSource = dataSource;
         this.verifier = verifier;
         writing = new CampaignWriting(dataSource, time);
+    }
+
+    /// <summary>The delivery of the request; none while it was not made or when who reads does not curate the domain.</summary>
+    /// <param name="act">Who reads, and in which domain.</param>
+    /// <param name="requestId">The request.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public async Task<ExportDeliveryStanding?> OfAsync(CampaignAct act, long requestId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(act);
+        var found = await ExportListing.InDomainAsync(
+            dataSource,
+            ContentActor.Person(act.PersonId),
+            act.DomainId,
+            scope => RowsAsync(
+                scope,
+                ContentQueries.ReadExportDelivery,
+                [new("request", NpgsqlDbType.Bigint, requestId)],
+                row => new ExportDeliveryStanding(row.GetString(0), row.GetFieldValue<DateTimeOffset>(1), row.GetString(2), row.GetString(3)),
+                cancellationToken),
+            cancellationToken).ConfigureAwait(false);
+        return found.SingleOrDefault();
     }
 
     /// <summary>Records the delivery, or says why it may not be made. The files leave only after it is done.</summary>

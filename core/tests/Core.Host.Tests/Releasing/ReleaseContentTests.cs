@@ -130,10 +130,10 @@ public sealed class ReleaseContentTests
     {
         using var source = NpgsqlDataSource.Create("Host=zqx-nenhum");
         var request = new ExportRequest("restrita", LeavesOut: true);
-        var terms = new ReleaseTerms(["restrita", "aberta"], domain => new ExportFloors(domain.Length, 5, 60), "zqx-base", "9.9.9");
+        var terms = new ReleaseTerms(["restrita", "aberta"], domain => new ExportFloors(domain.Length, 5, 60), "zqx-base", "9.9.9", "zqx-selo");
         var steps = new SanitizationSteps([new ConversationRerun.ForgetStep("zqx_etapa", [])]);
 
-        var cut = SelectionsOver(source, terms, steps).CutOf("zqx-dominio-1", request, "zqx-selo");
+        var cut = SelectionsOver(source, terms, steps).CutOf("zqx-dominio-1", request);
 
         var expected = new DatasetCut
         {
@@ -148,25 +148,29 @@ public sealed class ReleaseContentTests
     }
 
     [Fact]
-    public void RootGivesTheSelectionsTheStepsOfTheSanitizer()
+    public void RootGivesTheSelectionsTheStepsOfTheSanitizerAndTheWordsOfTheSeal()
     {
         using var source = NpgsqlDataSource.Create("Host=zqx-nenhum");
         using var startup = new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(new LabelledKeySource("zqx-rotulo")).BuildServiceProvider();
         var services = new ServiceCollection().AddSingleton(startup)
             .AddSingleton(new VersionReport(new BuildInfo(VersionValue.Present("9.9.9"), VersionValue.Present("aec931b7"), WorkingTree.Clean)));
-        CompositionRoot.AddReleasing(services, new Dictionary<string, string> { [AdmissionConfiguration.ConditionsPath] = "restrita" });
+        CompositionRoot.AddReleasing(services, new Dictionary<string, string>
+        {
+            [AdmissionConfiguration.ConditionsPath] = "restrita",
+            [SealConfiguration.SituationPath] = nameof(SealSituation.Manual)
+        });
         using var provider = services.BuildServiceProvider();
 
-        var cut = provider.GetRequiredService<ReleaseSelections>().CutOf("zqx-dominio-1", new ExportRequest("restrita", LeavesOut: false), "zqx-selo");
+        var cut = provider.GetRequiredService<ReleaseSelections>().CutOf("zqx-dominio-1", new ExportRequest("restrita", LeavesOut: false));
 
-        Assert.Equal(CompositionRoot.StepsOf().Version, cut.SanitizationVersion);
+        Assert.Equal((CompositionRoot.StepsOf().Version, SealProtection.InTheManifest(SealSituation.Manual)), (cut.SanitizationVersion, cut.SealWords));
     }
 
     [Fact]
     public void SelectionsWithoutAStepAreRefused()
     {
         using var source = NpgsqlDataSource.Create("Host=zqx-nenhum");
-        var terms = new ReleaseTerms(["restrita"], _ => new ExportFloors(1, 0, 100), "zqx-base", "9.9.9");
+        var terms = new ReleaseTerms(["restrita"], _ => new ExportFloors(1, 0, 100), "zqx-base", "9.9.9", "zqx-selo");
 
         Assert.Equal("steps", Assert.Throws<ArgumentException>(() => SelectionsOver(source, terms, new SanitizationSteps([]))).ParamName);
     }

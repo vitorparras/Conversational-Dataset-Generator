@@ -118,6 +118,29 @@ public sealed class DatasetManifestTests
     }
 
     [Fact]
+    public void TwoCutsThatDifferByTheStricterMaterialTellHowManyItemsAndNeitherWhichNorWhereFrom()
+    {
+        var every = Content with
+        {
+            Selection = Content.Selection with
+            {
+                Items = [.. Content.Selection.Items, Stricter],
+                LeftOut = [.. Content.Selection.LeftOut.Where(left => left.Name != ExportItem.Stricter)],
+                Condition = "zqx_restrita",
+            },
+            Items = [.. Content.Items, Content.Items[0] with { Code = Stricter, Position = 3 }],
+        };
+        DatasetFile[] manifests = [ManifestOf(Content), ManifestOf(every, Cut with { Request = new ExportRequest("zqx_restrita", LeavesOut: false) })];
+
+        var said = manifests.Select(manifest => JsonNode.Parse(TextOf(manifest))!).ToList();
+
+        Assert.Equal([3, 4], said.Select(manifest => (int)manifest["itens"]!["total"]!));
+        Assert.Equal(
+            [1, 0], said.Select(manifest => manifest["fora"]!.AsArray().Where(left => (string?)left!["motivo"] == "condição de uso mais restrita que a do contrato").Sum(left => (int)left!["itens"]!)));
+        Assert.All(manifests, manifest => Assert.All([Stricter, $"{FirstConversation}", "AUTOR_1", "TEXTO_"], told => Assert.DoesNotContain(told, TextOf(manifest), StringComparison.Ordinal)));
+    }
+
+    [Fact]
     public void ItemsOfAnotherSanitizationThanTheOneOfTheSyntheticSetAreCounted()
     {
         var older = Content with { Items = [Content.Items[0] with { SanitizationVersion = "6" }, .. Content.Items.Skip(1)] };

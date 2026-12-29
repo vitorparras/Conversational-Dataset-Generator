@@ -27,7 +27,7 @@ internal static class ExportPieceCase
     internal const string Finding = "liberar-trecho";
 
     /// <summary>Every state of the screens, by the name of its address.</summary>
-    internal static IEnumerable<string> Slugs => [.. ReleaseCase.States.Keys, List, .. ReleaseCase.Decisions.Keys, Approve, Refuse, Finding, .. ReleaseCase.Productions.Keys];
+    internal static IEnumerable<string> Slugs => [.. ReleaseCase.States.Keys, List, .. ReleaseCase.Decisions.Keys, Approve, Refuse, Finding, .. ReleaseCase.Productions.Keys, .. ReleaseCase.Deliveries.Keys];
 
     internal static ScreenParts Parts() => new() { Screens = Map };
 
@@ -51,6 +51,12 @@ internal static class ExportPieceCase
             _ = routes.MapGet(AddressOf(slug), (HttpContext context) => Production(context, given)).WithMetadata(ScreenAccess.Everyone);
         }
 
+        foreach (var (slug, given) in ReleaseCase.Deliveries)
+        {
+            _ = routes.MapGet(AddressOf(slug), (HttpContext context) => Delivery(context, given)).WithMetadata(ScreenAccess.Everyone);
+        }
+
+        _ = routes.MapPost(ScreenPaths.ReleaseRetrieve, () => Results.Bytes("zqx"u8.ToArray(), "application/zip", "exportacao-12.zip")).WithMetadata(ScreenAccess.Everyone);
         _ = routes.MapGet(AddressOf(Approve), (HttpContext context) => Confirmation(context, ReleaseCase.Stopped, ReleaseCase.Opened)).WithMetadata(ScreenAccess.Everyone);
         _ = routes.MapGet(AddressOf(Refuse), (HttpContext context) => Confirmation(context, ReleaseCase.Asked, parties: null)).WithMetadata(ScreenAccess.Everyone);
         _ = routes.MapGet(AddressOf(Finding), Release).WithMetadata(ScreenAccess.Everyone);
@@ -79,6 +85,9 @@ internal static class ExportPieceCase
 
     private static IResult Production(HttpContext context, IDictionary<string, object?> given) =>
         ScreenResult.Of(context, typeof(ReleaseProductionScreen), ReleaseProductionScreen.TitleOf(ReleaseCase.Approved.Id), new Dictionary<string, object?>(given, StringComparer.Ordinal));
+
+    private static IResult Delivery(HttpContext context, IDictionary<string, object?> given) =>
+        ScreenResult.Of(context, typeof(ReleaseDeliveryScreen), ReleaseDeliveryScreen.TitleOf(ReleaseCase.Approved.Id), new Dictionary<string, object?>(given, StringComparer.Ordinal));
 
     private static IResult Confirmation(HttpContext context, AskedExport request, ExportParties? parties) => ScreenResult.Of(
         context,

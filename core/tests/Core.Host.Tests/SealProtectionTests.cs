@@ -6,6 +6,16 @@ namespace Core.Host.Tests;
 /// </summary>
 public sealed class SealProtectionTests
 {
+    [Fact]
+    public void ManifestSaysTheSituationInItsOwnWordsWithNoMoment()
+    {
+        var all = Enum.GetValues<SealSituation>().Select(SealProtection.InTheManifest).ToList();
+
+        Assert.Equal(all.Count, all.Distinct(StringComparer.Ordinal).Count());
+        Assert.All(all, words => Assert.DoesNotContain(words, char.IsAsciiDigit));
+        Assert.Contains("guardado por uma pessoa", SealProtection.InTheManifest(SealSituation.Manual), StringComparison.Ordinal);
+    }
+
     private static readonly DateTimeOffset Moment = new(2031, 3, 4, 5, 6, 7, TimeSpan.FromHours(-3));
 
     [Fact]

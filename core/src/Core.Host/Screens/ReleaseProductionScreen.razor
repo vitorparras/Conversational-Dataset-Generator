@@ -12,7 +12,7 @@
     }
     else if (IsTampered)
     {
-        <Notice Kind="Notice.Tone.Error">a quebra da cadeia foi registrada como adulteração. Nada sai deste domínio até a Curadoria decidir. <a href="@ScreenPaths.TamperingDecision">Ver a decisão</a></Notice>
+        <TamperedNotice />
     }
     else if (IsPutOff)
     {
@@ -62,7 +62,11 @@
         <ReleaseCheckTable Run="Run" Note="Note" Refusals="@(AtTheStop.Now?.Selection.Refusals ?? [])" />
     }
     <div class="actions">
-        @if (!IsTampered && !IsOpen && Run?.Content is null && IsOwn && IsStanding)
+        @if (IsDelivered || Run?.Content is not null)
+        {
+            <Button Id="entrega" Href="@ScreenPaths.ReleaseOf(ScreenPaths.ReleaseDelivery, Request.Id)" Kind="@(IsOwn && !IsDelivered ? Button.Look.Primary : Button.Look.Secondary)">@(IsOwn && !IsDelivered ? "Retirar o arquivo" : "Ver a entrega")</Button>
+        }
+        else if (!IsTampered && !IsOpen && IsOwn && IsStanding)
         {
             <form method="post" action="@ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduce, Request.Id)" data-wait="produzir-espera">
                 <Button Id="produzir" Kind="Button.Look.Primary">@(Run is null ? "Produzir" : "Produzir de novo")</Button>
@@ -105,6 +109,10 @@
     /// <summary>Whether a tampering waits for the decision of the domain.</summary>
     [Parameter]
     public bool IsTampered { get; set; }
+
+    /// <summary>Whether the file was already taken.</summary>
+    [Parameter]
+    public bool IsDelivered { get; set; }
 
     private AskedExport Request => Decision.Request;
 

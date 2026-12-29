@@ -53,6 +53,37 @@ public sealed class ExportDeliveriesTests
     }
 
     [DatabaseFact]
+    public async Task DeliveryIsReadByWhoCuratesItsDomainAlone()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var (request, _) = await ProducedAsync(world);
+        var before = await world.ExportDeliveries.OfAsync(Act, request, Token);
+        Assert.Equal(CampaignOutcome.Done, (await world.ExportDeliveries.DeliverAsync(Act, request, Delivery, Token)).Outcome);
+
+        var read = await world.ExportDeliveries.OfAsync(Act, request, Token);
+
+        Assert.Null(before);
+        Assert.Equal((Delivery.Mark, Delivery.Content, Delivery.Archive), (read!.Mark, read.Content, read.Archive));
+        Assert.Null(await world.ExportDeliveries.OfAsync(Act with { DomainId = 2 }, request, Token));
+        Assert.Null(await world.ExportDeliveries.OfAsync(Act with { PersonId = 999 }, request, Token));
+    }
+
+    [DatabaseFact]
+    public async Task MarkOfAnotherDeliveryIsRefusedAndNothingIsKept()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var (first, _) = await ProducedAsync(world);
+        Assert.Equal(CampaignOutcome.Done, (await world.ExportDeliveries.DeliverAsync(Act, first, Delivery, Token)).Outcome);
+        var second = await ProducedAgainAsync(world);
+
+        var taken = await world.ExportDeliveries.DeliverAsync(Act, second, Delivery, Token);
+        var kept = await KeptAsync(world);
+        var another = await world.ExportDeliveries.DeliverAsync(Act, second, Another, Token);
+
+        Assert.Equal((CampaignOutcome.MarkTaken, "1|1", CampaignOutcome.Done), (taken.Outcome, kept, another.Outcome));
+    }
+
+    [DatabaseFact]
     public async Task DeliveryCarriesTheConditionOfTheSet()
     {
         await using var world = await ContentWorld.CreateAsync();
@@ -225,6 +256,18 @@ public sealed class ExportDeliveriesTests
             var again = await SendAsync(world, request);
             Assert.Equal(ExportRunOutcome.Ready, (await world.ExportRuns.ProduceAsync(1, again, Digests with { Content = Digest }, Versions, Token)).Outcome);
         }
+    }
+
+    // The set of the first request, asked for again and approved by another person.
+    private static async Task<long> ProducedAgainAsync(ContentWorld world)
+    {
+        var request = await AskOfAsync(world, (long)(await world.AsSuperuserInDomainAsync(1, "SELECT max(id) FROM content.campaign"))!);
+        await CheckAsync(world, request);
+        var approves = new CampaignAct(1, await ReversalAsks.SecondCuratorAsync(world, "zqx-curator-3"));
+        Assert.Equal(CampaignOutcome.Done, (await world.ExportDecisions.ApproveAsync(approves, request, Digest, Token)).Outcome);
+        _ = await SealAsync(world, CustodyAuthor.System);
+        Assert.Equal(ExportRunOutcome.Ready, (await world.ExportRuns.ProduceAsync(1, await SendAsync(world, request), Digests, Versions, Token)).Outcome);
+        return request;
     }
 
     // The set is read inside the transaction of the delivery: the write commits there, once, and the delivery that runs again finds it done.

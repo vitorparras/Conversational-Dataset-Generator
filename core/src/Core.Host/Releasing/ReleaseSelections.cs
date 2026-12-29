@@ -75,24 +75,27 @@ internal sealed class ReleaseSelections
                     cancellationToken).ConfigureAwait(false)
                 : await RefusedAsync(ask, shift, cancellationToken).ConfigureAwait(false),
             cancellationToken).ConfigureAwait(false);
-        return made.Content is { } written ? made with { Cut = CutOf(written.Domain, ask.Request, string.Empty) } : made;
+        return made.Content is { } written ? made with { Cut = CutOf(written.Domain, ask.Request) } : made;
     }
 
     /// <summary>The digest of what would leave by what is recorded, under a shift already read; none when something stops it.</summary>
-    internal string? DigestOf(ExportFacts facts, ExportRequest request) => SelectionOf(facts, ShiftStanding.Kept, request) is { Refusals.Count: 0 } selection ? selection.Digest : null;
+    internal string? DigestOf(ExportFacts facts, ExportRequest request) => SetOf(facts, request)?.Digest;
+
+    /// <summary>The same, with the condition the set leaves under.</summary>
+    internal ExportDeliverySet? SetOf(ExportFacts facts, ExportRequest request) =>
+        SelectionOf(facts, ShiftStanding.Kept, request) is { Refusals.Count: 0, Digest: { } digest, Condition: { } condition } ? new ExportDeliverySet(digest, condition) : null;
 
     /// <summary>What the manifest says was asked, and of what wrote it.</summary>
     /// <param name="domain">The name of the domain.</param>
     /// <param name="request">What was asked.</param>
-    /// <param name="sealWords">What the seal of the chain protects, without a moment.</param>
-    internal DatasetCut CutOf(string domain, ExportRequest request, string sealWords) => new()
+    internal DatasetCut CutOf(string domain, ExportRequest request) => new()
     {
         CoreVersion = terms.CoreVersion,
         SanitizationVersion = steps.Version,
         Request = request,
         Conditions = terms.Conditions,
         Floors = terms.Floors(domain),
-        SealWords = sealWords,
+        SealWords = terms.SealWords,
     };
 
     private async Task<ReleaseGathering> RefusedAsync(ReleaseAsk ask, ShiftStanding shift, CancellationToken cancellationToken) =>

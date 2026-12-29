@@ -12,6 +12,9 @@ public static partial class ContentQueries
         + "VALUES (@domain, @request, (SELECT pg_catalog.max(id) FROM content.export_run WHERE request_id = @request), @person, @mark, @condition, @content, @archive) "
         + "RETURNING public.export_delivery_reference(d)";
 
+    /// <summary>The delivery of a request of the domain declared.</summary>
+    internal const string ReadExportDelivery = "SELECT mark, delivered_at, content_digest, archive_digest FROM content.export_delivery WHERE request_id = @request";
+
     /// <summary>Every delivery of the domain declared, as it is stored, for the copy.</summary>
     internal const string ReadCopyExportDelivery = "SELECT pg_catalog.to_jsonb(t)::text FROM content.export_delivery t ORDER BY id";
 }

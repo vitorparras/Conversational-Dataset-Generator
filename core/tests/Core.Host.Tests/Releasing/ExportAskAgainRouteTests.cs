@@ -57,6 +57,23 @@ public sealed class ExportAskAgainRouteTests
         Assert.DoesNotContain("nada foi pedido", filled.Page, StringComparison.Ordinal);
     }
 
+    // Leaving the stricter material out leaves nothing now, and whoever asks has to see that choice to undo it.
+    [DatabaseFact]
+    public async Task ChoicesThatStopTheSetByThemselvesStillComeFilledWithWhatStopsIt()
+    {
+        await using var world = await ReleaseWorld.StartAsync();
+        var request = await RefusedAsync(world);
+        await RewriteAsync(world, $"condition = '{TestConditions.Middle}', leaves_out = true");
+
+        var filled = await world.AnswerAsync(HttpMethod.Get, AgainOf(request), world.Inner.Curator);
+
+        ReleaseWorld.AssertStatus(HttpStatusCode.OK, filled);
+        Assert.Contains("O que impede", filled.Page, StringComparison.Ordinal);
+        Assert.Equal((ReleaseCase.Recipient, ReleaseCase.Contract), PartiesOf(Parsed(filled)));
+        Assert.Equal(TestConditions.Middle, Parsed(filled).QuerySelector<IHtmlInputElement>($"[name={ReleaseAsked.ConditionField}]:checked")!.Value);
+        Assert.True(Parsed(filled).QuerySelector<IHtmlInputElement>($"#{ReleaseAsked.LeavesOutField}")!.IsChecked);
+    }
+
     [DatabaseFact]
     public async Task AnotherCuratorGetsTheChoicesButNeverWhoReceivesIt()
     {
@@ -138,12 +155,15 @@ public sealed class ExportAskAgainRouteTests
     [DatabaseTheory]
     [InlineData(true, "não puderam ser abertos nem copiados")]
     [InlineData(false, "a cadeia de custódia não aceitou o registro da leitura")]
-    public async Task ReadingThatFailsCopiesNeitherAndSaysSo(bool isKeyLost, string told)
+    public async Task ReadingThatFailsCopiesNeitherAndSaysSo(bool isLabelMissing, string told)
     {
         await using var world = await ReleaseWorld.StartAsync();
         var request = await RefusedAsync(world);
-        world.Key.IsLost = isKeyLost;
-        if (!isKeyLost)
+        if (isLabelMissing)
+        {
+            world.Key.Unloaded = "texto-bruto/1/v1";
+        }
+        else
         {
             await world.Inner.LoseEveryLinkAsync("export_request_read");
         }

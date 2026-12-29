@@ -75,13 +75,18 @@ internal static class ReleaseScreensEndpoint
         return new ReleaseDecision(request, now).IsToAskAgain ? request : null;
     }
 
-    /// <summary>The form filled as it was asked before. Who receives it is opened only to whoever typed it, and only when there is a form to fill.</summary>
+    /// <summary>The form filled as it was asked before. Who receives it is opened only to whoever typed it, and only when there is a form to fill, which the choices made before do not take away.</summary>
     private static async Task<IResult> AgainAsync(HttpContext context, ReleaseDesk acting, CampaignAct act, AskedExport ended)
     {
         var asked = new ReleaseAsked { Condition = ended.Condition, LeavesOut = ended.LeavesOut };
-        if (await acting.ReadAsync(act.DomainId, asked, context.RequestAborted) is not { CanBeAsked: true } view)
+        var view = await acting.ReadAsync(act.DomainId, asked, context.RequestAborted);
+        if (view is not { CanBeAsked: true })
         {
-            return Showing(context, await acting.ReadAsync(act.DomainId, asked: null, context.RequestAborted));
+            var empty = await acting.ReadAsync(act.DomainId, asked: null, context.RequestAborted);
+            if (view is null || empty is not { CanBeAsked: true })
+            {
+                return Showing(context, empty);
+            }
         }
 
         var parties = ended.RequestedBy == act.PersonId ? await acting.PartiesAsync(act, ended.Id, context.RequestAborted) : null;

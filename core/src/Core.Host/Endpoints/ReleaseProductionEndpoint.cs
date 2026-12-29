@@ -44,14 +44,16 @@ internal static class ReleaseProductionEndpoint
         var run = await desk.Runs.LastAsync(act, id, stopped);
         var note = run is null ? null : desk.Progress.Of(id, run.Id);
         var brokenAt = isChainBroken || (run is { EndedAt: null } && note is { IsPutOff: true, At: ExportRunCheck.Chain }) ? await desk.BrokenAtAsync(stopped) : null;
+        var isTampered = await desk.Tampering.PendingAsync(act.DomainId, stopped) is not null;
         var page = ScreenResult.Of(context, typeof(ReleaseProductionScreen), ReleaseProductionScreen.TitleOf(id), new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(ReleaseProductionScreen.Decision)] = new ReleaseDecision(request, run is { EndedAt: null } ? null : await desk.MeasuredAsync(act.DomainId, request, stopped)),
             [nameof(ReleaseProductionScreen.Run)] = run,
             [nameof(ReleaseProductionScreen.Note)] = note,
             [nameof(ReleaseProductionScreen.IsOwn)] = request.RequestedBy == act.PersonId,
-            [nameof(ReleaseProductionScreen.IsChainBroken)] = isChainBroken || brokenAt is not null,
-            [nameof(ReleaseProductionScreen.BrokenAt)] = brokenAt
+            [nameof(ReleaseProductionScreen.IsChainBroken)] = (isChainBroken && !isTampered) || brokenAt is not null,
+            [nameof(ReleaseProductionScreen.BrokenAt)] = brokenAt,
+            [nameof(ReleaseProductionScreen.IsTampered)] = isTampered
         });
         page.StatusCode = isChainBroken ? StatusCodes.Status503ServiceUnavailable : StatusCodes.Status200OK;
         return page;

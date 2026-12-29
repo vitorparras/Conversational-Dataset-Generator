@@ -10,6 +10,10 @@
     {
         <Notice Kind="Notice.Tone.Error">a cadeia não confere@(BrokenAt is { } broken ? string.Create(CultureInfo.InvariantCulture, $" a partir do evento {broken}") : ""). Nada sai deste domínio. Fale com a Administração técnica.</Notice>
     }
+    else if (IsTampered)
+    {
+        <Notice Kind="Notice.Tone.Error">a quebra da cadeia foi registrada como adulteração. Nada sai deste domínio até a Curadoria decidir. <a href="@ScreenPaths.TamperingDecision">Ver a decisão</a></Notice>
+    }
     else if (IsPutOff)
     {
         <Notice Kind="Notice.Tone.Error">a cadeia de custódia não conferiu ou não gravou, a chave de um texto não foi carregada, o banco falhou ou a chave mestra não foi lida. O servidor tenta de novo sozinho; atualize a página para ver. Se demorar, fale com a Administração técnica.</Notice>
@@ -50,7 +54,7 @@
         <ReleaseCheckTable Run="Run" Note="Note" Refusals="@(AtTheStop.Now?.Selection.Refusals ?? [])" />
     }
     <div class="actions">
-        @if (!IsOpen && Run?.Content is null && IsOwn && Request.Standing == ExportRequestStanding.Approved && Decision.Holds)
+        @if (!IsTampered && !IsOpen && Run?.Content is null && IsOwn && Request.Standing == ExportRequestStanding.Approved && Decision.Holds)
         {
             <form method="post" action="@ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduce, Request.Id)" data-wait="produzir-espera">
                 <Button Id="produzir" Kind="Button.Look.Primary">@(Run is null ? "Produzir" : "Produzir de novo")</Button>
@@ -86,11 +90,15 @@
     [Parameter]
     public long? BrokenAt { get; set; }
 
+    /// <summary>Whether a tampering waits for the decision of the domain.</summary>
+    [Parameter]
+    public bool IsTampered { get; set; }
+
     private AskedExport Request => Decision.Request;
 
     private bool IsOpen => Run is { EndedAt: null };
 
-    private bool IsPutOff => IsOpen && Note is { IsPutOff: true };
+    private bool IsPutOff => IsOpen && (IsTampered || Note is { IsPutOff: true });
 
     // What stopped it is told as it was then; after the server started again, as it is now.
     private ReleaseDecision AtTheStop => Note?.View is { } view ? new ReleaseDecision(Request, view) : Decision;

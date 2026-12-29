@@ -1,5 +1,6 @@
 using AngleSharp.Html.Dom;
 using Core.Export;
+using Core.Host.Endpoints;
 using Core.Host.Releasing;
 using Core.Host.Screens;
 using Core.Persistence.Content.Exporting;
@@ -116,6 +117,31 @@ public sealed class ReleaseProductionRenderTests
         Assert.Equal("A produção espera.", SaidBy(page));
         Assert.Contains("a chave de um texto não foi carregada, o banco falhou ou a chave mestra não foi lida. O servidor tenta de novo sozinho", NoticeOf(page), StringComparison.Ordinal);
         Assert.Equal(["Passou", "Esperando", "Não começou"], ScreenPattern.RowsOf(page).Take(3).Select(row => row[1]));
+    }
+
+    [Theory]
+    [InlineData(false, "Nada foi produzido ainda.")]
+    [InlineData(true, "A produção espera.")]
+    public async Task TamperingToDecideOnIsToldWithTheWayToTheDecisionAndNothingIsProduced(bool isOpen, string said)
+    {
+        var given = Producing(isOpen ? OpenRun : null);
+        given[nameof(ReleaseProductionScreen.IsTampered)] = true;
+
+        var page = await PageAsync(given);
+
+        Assert.Equal(said, SaidBy(page));
+        Assert.Equal(ScreenPaths.TamperingDecision, page.QuerySelector("[role=alert] a")!.GetAttribute("href"));
+        Assert.Null(page.GetElementById("produzir"));
+        Assert.Empty(page.QuerySelectorAll("[data-follow]"));
+    }
+
+    [Fact]
+    public async Task ChainThatDoesNotHoldIsToldBeforeTheTampering()
+    {
+        var given = Producing(OpenRun, brokenAt: 41);
+        given[nameof(ReleaseProductionScreen.IsTampered)] = true;
+
+        Assert.Contains("a cadeia não confere a partir do evento 41.", NoticeOf(await PageAsync(given)), StringComparison.Ordinal);
     }
 
     [Fact]

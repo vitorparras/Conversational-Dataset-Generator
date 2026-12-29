@@ -1,0 +1,80 @@
+@using System.Globalization
+@using Core.Host.Endpoints
+@using Core.Persistence.Custody.Tampering
+
+<h1>@TitleOf(Address)</h1>
+@if (IsDone && Pending is null)
+{
+    <Notice Kind="Notice.Tone.Success">@(IsDecision ? "este domínio voltou a exportar. As produções que esperavam seguem sozinhas." : "a adulteração está registrada. Nenhum domínio exporta até a Curadoria dele decidir.")</Notice>
+}
+else if (IsDecision && Pending is null)
+{
+    <EmptyState Title="Nenhuma adulteração espera a decisão deste domínio." />
+}
+else
+{
+    if (Pending is not null)
+    {
+        <p>A quebra da cadeia de custódia foi registrada como adulteração. Nada sai deste domínio até você decidir.</p>
+        <FactList>
+            <Fact Term="Registrada em"><Moment At="Pending.RecordedAt" /></Fact>
+            <Fact Term="Protocolo do documento">@Pending.Document</Fact>
+        </FactList>
+    }
+    else
+    {
+        <p>Registre só quando um documento concluir que a quebra da cadeia foi adulteração. Nenhum domínio exporta até a Curadoria dele decidir, e o registro não se apaga.</p>
+    }
+    <form class="form" method="post" action="@Address">
+        @if (Refusal is not null)
+        {
+            <Notice Kind="Notice.Tone.Error">@Refusal</Notice>
+        }
+        @if (Pending is not null)
+        {
+            <input type="hidden" name="@SeenField" value="@Pending.Sequence.ToString(CultureInfo.InvariantCulture)" />
+            <PageDomain />
+        }
+        <Field Id="@DocumentField" Caption="@(IsDecision ? "Protocolo do documento da decisão" : "Protocolo do documento que concluiu")" Value="@Document" Autocomplete="off" Required="true"
+               Hint="Letras, dígitos e . _ / -, até 64 caracteres; nenhum nome de pessoa."
+               Error="@(Outcome == TamperingOutcome.NotADocument ? "O protocolo aceita só letras, dígitos e . _ / -, até 64 caracteres." : null)" />
+        <Button Id="registrar" Kind="Button.Look.Danger">@(IsDecision ? "Voltar a exportar" : "Registrar adulteração")</Button>
+    </form>
+}
+<p><a href="@(IsDecision ? ScreenPaths.Releases : ScreenPaths.Chain)">@(IsDecision ? "Ver as exportações" : "Ver a custódia")</a></p>
+
+@code {
+    internal const string DocumentField = "protocolo";
+
+    internal const string SeenField = "registro";
+
+    /// <summary>The address of the page, which says whether it records a tampering or decides on one.</summary>
+    [Parameter, EditorRequired]
+    public string Address { get; set; } = "";
+
+    /// <summary>What waits for the decision of the domain; none on the page of the record.</summary>
+    [Parameter]
+    public PendingTampering? Pending { get; set; }
+
+    /// <summary>How the sending ended, and the document given back as it was sent.</summary>
+    [Parameter]
+    public TamperingOutcome? Outcome { get; set; }
+
+    [Parameter]
+    public string? Document { get; set; }
+
+    [Parameter]
+    public bool IsDone { get; set; }
+
+    private bool IsDecision => Address == ScreenPaths.TamperingDecision;
+
+    private string? Refusal => Outcome switch
+    {
+        TamperingOutcome.SamePerson => "quem registrou a adulteração não decide sobre ela. Outra pessoa da Curadoria deste domínio decide.",
+        TamperingOutcome.Newer => "outra adulteração foi registrada depois da que você leu. Confira os dados e decida de novo.",
+        TamperingOutcome.NotRecorded => "a cadeia de custódia não gravou. Se ela não confere, restaure antes a cópia boa; se confere, tente de novo em instantes.",
+        _ => null,
+    };
+
+    internal static string TitleOf(string address) => address == ScreenPaths.TamperingDecision ? "Exportar depois da adulteração" : "Registrar adulteração";
+}

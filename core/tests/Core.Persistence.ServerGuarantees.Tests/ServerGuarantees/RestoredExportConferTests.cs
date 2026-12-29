@@ -1,5 +1,7 @@
 using System.Text.Json.Nodes;
+using Core.Persistence.Content;
 using Core.Persistence.Content.Campaigning;
+using Core.Persistence.Content.Emptying;
 using Core.Persistence.Content.Exporting;
 using Core.Persistence.Migrations;
 using Core.Persistence.ServerGuarantees;
@@ -8,7 +10,7 @@ using Core.Persistence.Tests.Fixtures;
 
 namespace Core.Persistence.Tests.ServerGuarantees;
 
-/// <summary>The load of a restore confers each request to export, decision on it, production of it and release in it with the event the chain has of it, and names the table that does not confer, never a value.</summary>
+/// <summary>The load of a restore confers each request to export, decision on it, production of it and release in it, and its delivery, with the event the chain has of it, and names the table that does not confer, never a value.</summary>
 [Trait("Category", "Database")]
 public sealed class RestoredExportConferTests(RestoredExportSource source) : IClassFixture<RestoredExportSource>
 {
@@ -16,6 +18,7 @@ public sealed class RestoredExportConferTests(RestoredExportSource source) : ICl
     private const string Decision = "content.export_decision";
     private const string Run = "content.export_run";
     private const string Finding = "content.export_finding";
+    private const string Delivery = "content.export_delivery";
     private const string Window = "SELECT string_agg(state || ':' || coalesce(approved::text, '-'), ',' ORDER BY state) FROM public.restore_window";
 
     [DatabaseTheory]
@@ -40,6 +43,12 @@ public sealed class RestoredExportConferTests(RestoredExportSource source) : ICl
     [InlineData(Finding, 0, """{"released_by":2}""")]
     [InlineData(Finding, 0, """{"released_by":null,"released_at":null,"reason":null}""")]
     [InlineData(Finding, 1, """{"released_by":3,"released_at":"2026-12-29T12:00:00+00:00","reason":"amount"}""")]
+    [InlineData(Delivery, 0, """{"delivered_by":2}""")]
+    [InlineData(Delivery, 0, """{"run_id":2}""")]
+    [InlineData(Delivery, 0, """{"mark":"BCDFGHJKLMNQ"}""")]
+    [InlineData(Delivery, 0, """{"condition":"zqx_outro"}""")]
+    [InlineData(Delivery, 0, """{"content_digest":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"}""")]
+    [InlineData(Delivery, 0, """{"archive_digest":"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"}""")]
     public async Task RowThatIsNotAsItsEventTellsIsRefusedNamingTheTable(string table, int row, string change)
     {
         var refused = await LoadedAsync(copy => copy.Rewrite(table, rows =>
@@ -61,9 +70,18 @@ public sealed class RestoredExportConferTests(RestoredExportSource source) : ICl
     [InlineData(Run, 0)]
     [InlineData(Run, 1)]
     [InlineData(Finding, 2)]
+    [InlineData(Delivery, 0)]
     public async Task EventWithoutItsRowIsRefusedNamingTheTable(string table, int row)
     {
-        var refused = await LoadedAsync(copy => copy.Rewrite(table, rows => rows.Where((_, at) => at != row)));
+        var refused = await LoadedAsync(copy =>
+        {
+            copy.Rewrite(table, rows => rows.Where((_, at) => at != row));
+            if (table == Run && row == 0)
+            {
+                // The delivery is of the first production, and the database would refuse it before the rows are conferred.
+                copy.Rewrite(Delivery, _ => []);
+            }
+        });
 
         AssertRefused(table, refused);
     }
@@ -81,8 +99,28 @@ public sealed class RestoredExportConferTests(RestoredExportSource source) : ICl
     }
 
     [DatabaseFact]
+    public async Task ReleaseWithoutItsRowIsRefusedWhenTheItemEmptiedIsOfAnotherCampaign()
+    {
+        await using var world = await FidelityWorld.CreateAsync();
+        var token = TestContext.Current.CancellationToken;
+        await RestoredExportRequestTests.AskedAsync(world);
+        var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of("texto bruto sintetico zqx"), token);
+        await SeededCampaigns.CoverAsync(world.DataSource.ConnectionString, 1);
+        await SeededCampaigns.CloseAsync(world.DataSource.ConnectionString, 1);
+        var emptying = new ItemEmptying(ContentActor.Person(1), 1, item, EmptyingMotive.ContractRequirement, "PROT-2026/0042");
+        Assert.Equal(EmptyingOutcome.Emptied, (await new ContentEmptier(world.DataSource).EmptyAsync(emptying, token)).Outcome);
+        const string Campaigns = "SELECT count(*) || '|' || count(*) FILTER (WHERE campaign_id IN (SELECT campaign_id FROM content.export_request)) FROM content.campaign_item";
+        Assert.Equal("1|0", await FidelityWorld.InSystemScopeAsync(world.DataSource, 1, Campaigns));
+
+        var refused = await LoadedAsync(world, copy => copy.Rewrite(Finding, rows => rows.Skip(1)));
+
+        AssertRefused(Finding, refused);
+    }
+
+    [DatabaseFact]
     public async Task WholeCopyWithAnItemEmptiedAndAnApprovalThatRanOutComesBack()
     {
+        Assert.Equal(1L, await FidelityWorld.InSystemScopeAsync(source.World.DataSource, 1, "SELECT count(*) FROM content.export_delivery"));
         Assert.Equal(3L, await FidelityWorld.InSystemScopeAsync(source.World.DataSource, 1, "SELECT count(*) FROM content.export_finding"));
         Assert.Equal(1L, await FidelityWorld.InSystemScopeAsync(source.World.DataSource, 1, "SELECT count(*) FROM content.export_decision WHERE valid_until <= clock_timestamp()"));
 

@@ -484,6 +484,16 @@ public sealed class ContentColumnsTests
                 new ClearColumn("export_finding", "released_by", ClearKind.Identifier),
                 new ClearColumn("export_finding", "released_at", ClearKind.Moment),
                 new ClearColumn("export_finding", "reason", ClearKind.Motive),
+                new ClearColumn("export_delivery", "id", ClearKind.Identifier),
+                new ClearColumn("export_delivery", "domain_id", ClearKind.Domain),
+                new ClearColumn("export_delivery", "request_id", ClearKind.Identifier),
+                new ClearColumn("export_delivery", "run_id", ClearKind.Identifier),
+                new ClearColumn("export_delivery", "delivered_by", ClearKind.Identifier),
+                new ClearColumn("export_delivery", "mark", ClearKind.Motive),
+                new ClearColumn("export_delivery", "condition", ClearKind.Motive),
+                new ClearColumn("export_delivery", "content_digest", ClearKind.Motive),
+                new ClearColumn("export_delivery", "archive_digest", ClearKind.Motive),
+                new ClearColumn("export_delivery", "delivered_at", ClearKind.Moment),
             ],
             ContentColumns.Clear);
 

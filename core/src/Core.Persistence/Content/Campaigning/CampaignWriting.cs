@@ -65,5 +65,21 @@ internal sealed class CampaignWriting
         {
             return new CampaignResult(CampaignOutcome.NotApprover);
         }
+        catch (PostgresException failed) when (failed.ConstraintName == "export_delivery_by_who_asked")
+        {
+            return new CampaignResult(CampaignOutcome.NotRequester);
+        }
+        catch (PostgresException failed) when (failed.ConstraintName == "export_delivery_approved")
+        {
+            return new CampaignResult(CampaignOutcome.NotApproved);
+        }
+        catch (PostgresException failed) when (failed.ConstraintName == "export_delivery_as_produced")
+        {
+            return new CampaignResult(CampaignOutcome.Outdated);
+        }
+        catch (PostgresException failed) when (failed.ConstraintName == "export_delivery_once")
+        {
+            return new CampaignResult(CampaignOutcome.AlreadyDelivered);
+        }
     }
 }

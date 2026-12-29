@@ -64,7 +64,7 @@ public sealed class ReleaseDeliveryRenderTests
     [Fact]
     public async Task ConfirmationWaitsInWordsAndDeliveryShowsItsMark()
     {
-        var form = (await PageAsync(Deliveries["entrega"])).QuerySelector<IHtmlFormElement>("form")!;
+        var form = (await PageAsync(Deliveries["entrega"])).QuerySelector("form")!;
         var delivered = await PageAsync(Deliveries["entrega-feita"]);
 
         Assert.Equal(ScreenPaths.ReleaseOf(ScreenPaths.ReleaseRetrieve, 12), form.GetAttribute("action"));

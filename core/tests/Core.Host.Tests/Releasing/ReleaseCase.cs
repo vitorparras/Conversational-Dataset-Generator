@@ -221,14 +221,14 @@ internal static class ReleaseCase
     /// <summary>What the page of a delivery takes.</summary>
     internal static Dictionary<string, object?> Delivering(
         ExportParties? parties = null, ReleaseHandoverOutcome? refusal = null, AskedExport? request = null, bool isOwn = true, bool isTampered = false) => new()
-    {
-        [nameof(ReleaseDeliveryScreen.Request)] = request ?? Approved,
-        [nameof(ReleaseDeliveryScreen.Requester)] = "zqx-curadora",
-        [nameof(ReleaseDeliveryScreen.Parties)] = parties,
-        [nameof(ReleaseDeliveryScreen.Refusal)] = refusal,
-        [nameof(ReleaseDeliveryScreen.IsOwn)] = isOwn,
-        [nameof(ReleaseDeliveryScreen.IsTampered)] = isTampered
-    };
+        {
+            [nameof(ReleaseDeliveryScreen.Request)] = request ?? Approved,
+            [nameof(ReleaseDeliveryScreen.Requester)] = "zqx-curadora",
+            [nameof(ReleaseDeliveryScreen.Parties)] = parties,
+            [nameof(ReleaseDeliveryScreen.Refusal)] = refusal,
+            [nameof(ReleaseDeliveryScreen.IsOwn)] = isOwn,
+            [nameof(ReleaseDeliveryScreen.IsTampered)] = isTampered
+        };
 
     /// <summary>What the list takes, read by a person who asked for none, with nothing to decide when none is given and every request measured now as the view given.</summary>
     internal static Dictionary<string, object?> Listing(ExportPage found, ExportPage? toDecide = null, long person = 9, ReleaseView? now = null) => new()

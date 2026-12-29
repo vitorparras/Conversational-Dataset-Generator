@@ -10,6 +10,9 @@ namespace Core.Persistence.Content.Reporting;
 /// <param name="State">Where it stands.</param>
 public sealed record PersonalDataReport(long Id, long ItemId, int Start, int End, ReportMotive Motive, DateTimeOffset ReportedAt, ReportState State)
 {
+    /// <summary>Who made it, who does not decide it.</summary>
+    public long ReportedBy { get; init; }
+
     /// <summary>Who decided it, by name; none while it is open.</summary>
     public string? DecidedBy { get; init; }
 

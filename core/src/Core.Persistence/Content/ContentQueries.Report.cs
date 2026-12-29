@@ -1,6 +1,6 @@
 namespace Core.Persistence.Content;
 
-/// <summary>The statements of the reports of personal data (requirement of the annotation screens): made by who annotates, listed and decided by who curates.</summary>
+/// <summary>The statements of the reports of personal data (requirement of the annotation screens): made by who annotates or approved an export, listed and decided by who curates.</summary>
 public static partial class ContentQueries
 {
     /// <summary>Records a report; no row when the same one is already open.</summary>
@@ -19,9 +19,9 @@ public static partial class ContentQueries
     /// <summary>How many reports of the domain declared stand in each state; no row for a state none is in.</summary>
     internal const string ReadPersonalDataReportCounts = "SELECT state, count(*) FROM content.personal_data_report GROUP BY state";
 
-    /// <summary>Closes an open report with the decision; no row when it was decided already or is not there.</summary>
+    /// <summary>Closes an open report with the decision; no row when it was decided already, is not there or was made by who decides.</summary>
     internal const string ClosePersonalDataReport =
-        "UPDATE content.personal_data_report SET state = @state, decided_by = @person WHERE id = @id AND state = 'open' RETURNING item_id";
+        "UPDATE content.personal_data_report SET state = @state, decided_by = @person WHERE id = @id AND state = 'open' AND reported_by <> @person RETURNING item_id";
 
     /// <summary>The open reports of the item, in the order of their spans.</summary>
     internal const string ReadOpenReportsOfItem =
@@ -50,7 +50,7 @@ public static partial class ContentQueries
 
     // The clearance is written again at each change of the text of the item: the limits still say the words reported only while it is the same.
     private const string ReportColumns =
-        "r.id, r.item_id, r.span_start, r.span_end, r.motive, r.reported_at, r.state, p.name, r.decided_at, c.id IS NOT NULL";
+        "r.id, r.item_id, r.span_start, r.span_end, r.motive, r.reported_at, r.state, p.name, r.decided_at, c.id IS NOT NULL, r.reported_by";
 
     // Says no table of the content: every statement over one is whole in a constant the list of queries shows.
     private const string ReportJoins =

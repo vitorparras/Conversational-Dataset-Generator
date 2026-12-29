@@ -14,6 +14,7 @@ using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Emptying;
 using Core.Persistence.Content.Measuring;
 using Core.Persistence.Content.Opinions;
+using Core.Persistence.Content.Reporting;
 using Core.Persistence.Domains;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
@@ -219,6 +220,7 @@ internal sealed class ReleaseWorld : IAsyncDisposable
                 return services
                     .AddSingleton(new ServiceCollection().AddSingleton(source).AddSingleton<IMasterKeySource>(key).BuildServiceProvider())
                     .AddSingleton<ILoggerProvider>(log).AddSingleton(TimeProvider.System).AddSingleton(StartupVersions.Of(Array.Empty<object>()))
+                    .AddSingleton(new PersonalDataReports(source, TimeProvider.System)).AddSingleton(new Annotations(source, TimeProvider.System, DivergenceReading.Compare))
                     .AddSingleton(provider => new OperatorAdministration(
                         new PersonRegistry(source), new PersonCredentials(source, new PasswordDerivation(1)), provider.GetRequiredService<SessionStore>(), new PersonNotices(source)))
                     .AddSingleton<DomainGrants>(new RegisteredDomainGrants(source)).AddSingleton(new DomainListing(source)).AddSingleton(world.Submissions.Taxonomies);

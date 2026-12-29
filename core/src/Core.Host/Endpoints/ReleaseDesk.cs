@@ -118,6 +118,7 @@ internal sealed class ReleaseDesk
             return new ReleaseStretch(null);
         }
 
+        string? itsText = null;
         if (finding is { Item: { } item, Place.File: DatasetWriter.ItemsName })
         {
             using var reading = await startup.GetRequiredService<IMasterKeySource>().ReadAsync(cancellationToken).ConfigureAwait(false);
@@ -133,10 +134,13 @@ internal sealed class ReleaseDesk
                 return new ReleaseStretch(null, opened.Outcome == ContentReadOutcome.NotRecorded);
             }
 
+            itsText = text;
             content = content with { Items = [.. content.Items.Select(one => one.Code == finding.Place.Code ? one with { Text = text } : one)] };
         }
 
-        return new ReleaseStretch(ReleaseAudit.StretchOf(DatasetWriter.Of(content), gathered.Names, finding.Place));
+        // The audit reads every field of the line of an item, and a report only says a place of its text.
+        var stretch = ReleaseAudit.StretchOf(DatasetWriter.Of(content), gathered.Names, finding.Place);
+        return new ReleaseStretch(stretch) { IsInText = stretch is not null && itsText is not null && ReleaseAudit.CutOf(itsText, finding.Place) == stretch };
     }
 
     /// <summary>The campaign of the domain that closed last, measured by what was asked; none when no campaign closed.</summary>

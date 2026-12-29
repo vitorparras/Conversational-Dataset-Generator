@@ -5,6 +5,9 @@ namespace Core.Host.Releasing;
 /// <param name="IsNotRecorded">Whether the chain did not take the reading or the release.</param>
 public sealed record ReleaseStretch(string? Text, bool IsNotRecorded = false)
 {
+    /// <summary>Whether it is in the text of an item, at the place of the finding, and so can be reported.</summary>
+    public bool IsInText { get; init; }
+
     /// <summary>Without the text, which goes to no log.</summary>
     public override string ToString() => $"ReleaseStretch {{ IsOpen = {Text is not null}, IsNotRecorded = {IsNotRecorded} }}";
 }

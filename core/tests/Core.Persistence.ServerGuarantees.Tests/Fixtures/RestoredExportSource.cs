@@ -10,7 +10,7 @@ namespace Core.Persistence.Tests.Fixtures;
 
 /// <summary>
 /// A database whose exports went through everything they may, by the flows of the system: a request approved, produced, stopped twice by findings and sent again, with a finding released before its item
-/// was emptied and one after, a request whose approval ran out and a request refused.
+/// was emptied and one after, a request whose approval ran out, a request refused and one of another domain.
 /// </summary>
 [SuppressMessage("Design", "CA1515", Justification = "xunit builds the class fixture and the public test classes take it in their constructors.")]
 public sealed class RestoredExportSource : IAsyncLifetime
@@ -49,6 +49,12 @@ public sealed class RestoredExportSource : IAsyncLifetime
         Assert.Equal(CampaignOutcome.Done, (await world.ExportDecisions.ApproveAsync(new CampaignAct(1, approver), expired, RestoredExportRequestTests.Selection, token)).Outcome);
         var refused = await RestoredExportRequestTests.RequestAsync(world, campaign, []);
         Assert.Equal(CampaignOutcome.Done, (await world.ExportDecisions.RefuseAsync(new CampaignAct(1, approver), refused, ExportRefusalReason.WrongSet, token)).Outcome);
+
+        await SeededAnnotations.VersionAsync(world.DataSource, 2);
+        await SeededCampaigns.CoverAsync(world.DataSource.ConnectionString, 2);
+        await SeededCampaigns.CloseAsync(world.DataSource.ConnectionString, 2);
+        var another = Assert.IsType<long>(await FidelityWorld.InSystemScopeAsync(world.DataSource, 2, "SELECT id FROM content.campaign"));
+        _ = await RestoredExportRequestTests.RequestAsync(world, another, [], domain: 2);
     }
 
     public async ValueTask DisposeAsync()

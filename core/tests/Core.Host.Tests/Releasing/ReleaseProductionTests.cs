@@ -359,7 +359,7 @@ public sealed class ReleaseProductionTests
             throw new InvalidOperationException("zqx");
         });
 
-        var made = await world.MakeAsync(progress: progress);
+        var made = await world.MakeAsync(isManual: true, progress);
         await closing;
 
         Assert.False(during!.IsPutOff);

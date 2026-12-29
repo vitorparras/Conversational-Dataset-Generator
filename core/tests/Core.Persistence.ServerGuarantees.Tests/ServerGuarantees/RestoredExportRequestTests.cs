@@ -65,7 +65,7 @@ public sealed class RestoredExportRequestTests
     }
 
     /// <summary>Asks for the set of the campaign in the name of the first person, with the items left out by reason, and checks it; answers the request.</summary>
-    internal static async Task<long> RequestAsync(FidelityWorld world, long campaign, Dictionary<string, int> leftOut)
+    internal static async Task<long> RequestAsync(FidelityWorld world, long campaign, Dictionary<string, int> leftOut, int domain = 1)
     {
         var draft = new ExportRequestDraft
         {
@@ -77,10 +77,10 @@ public sealed class RestoredExportRequestTests
             Contract = "zqx-referencia",
             Counts = new ExportRequestCounts { Items = 1, LeftOut = leftOut, Categories = leftOut, Floors = new Dictionary<string, decimal>() },
         };
-        Assert.Equal(CampaignOutcome.Done, (await world.ExportRequests.AskAsync(new CampaignAct(1, 1), draft, TestContext.Current.CancellationToken)).Outcome);
-        var request = Assert.IsType<long>(await FidelityWorld.InSystemScopeAsync(world.DataSource, 1, "SELECT max(id) FROM content.export_request"));
+        Assert.Equal(CampaignOutcome.Done, (await world.ExportRequests.AskAsync(new CampaignAct(domain, 1), draft, TestContext.Current.CancellationToken)).Outcome);
+        var request = Assert.IsType<long>(await FidelityWorld.InSystemScopeAsync(world.DataSource, domain, "SELECT max(id) FROM content.export_request"));
         var check = new ExportCheck(ExportCheckOutcome.Blocked) { Findings = [new ExportFinding(null, ResidueKind.Document)] };
-        await ExportChecks.CloseAsync(world.DataSource, 1, request, check, TestContext.Current.CancellationToken);
+        await ExportChecks.CloseAsync(world.DataSource, domain, request, check, TestContext.Current.CancellationToken);
         return request;
     }
 

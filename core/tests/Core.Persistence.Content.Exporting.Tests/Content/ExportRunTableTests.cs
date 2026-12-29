@@ -182,7 +182,9 @@ public sealed class ExportRunTableTests
         ];
 
         Assert.All(refused, one => Assert.Equal((CustodyStatements.BatchSqlState, Table), (one.SqlState, TableOf(one))));
-        Assert.Equal(5L, await world.ScalarAsync("SELECT count(*) FROM pg_trigger WHERE tgrelid = 'content.export_run'::regclass AND tgname LIKE 'export_run%' AND tgenabled = 'A'"));
+
+        // The sixth is export_run_waits_for_the_decision: a tampering not decided on closes no production.
+        Assert.Equal(6L, await world.ScalarAsync("SELECT count(*) FROM pg_trigger WHERE tgrelid = 'content.export_run'::regclass AND tgname LIKE 'export_run%' AND tgenabled = 'A'"));
     }
 
     [DatabaseFact]

@@ -18,6 +18,8 @@ public sealed class RestoredTamperingTests
         "ALTER TABLE public.custody_event DISABLE TRIGGER custody_event_never_changed; UPDATE public.custody_event SET occurred_at = occurred_at - interval '1 second' WHERE sequence = 1; "
         + "ALTER TABLE public.custody_event ENABLE ALWAYS TRIGGER custody_event_never_changed";
 
+    private static readonly string Selection = new('a', 64);
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [DatabaseFact]
@@ -28,9 +30,12 @@ public sealed class RestoredTamperingTests
         await using var restored = await RestoredCopy.LoadAsync(copied);
         var run = Assert.IsType<long>(await FidelityWorld.InSystemScopeAsync(restored.App, 1, LastRun));
 
+        var found = await copied.World.ExportRuns.CheckAsync(1, run, Selection, Token);
         var overTheBroken = await ProduceAsync(copied.World.ExportRuns, run);
+        var foundInTheGood = await RunsOf(restored).CheckAsync(1, run, Selection, Token);
         var overTheGood = await ProduceAsync(RunsOf(restored), run);
 
+        Assert.Equal((ExportRunCheck.Chain, null), (found?.StoppedAt, foundInTheGood));
         Assert.Equal((ExportRunOutcome.NotRecorded, CustodyOutcome.ChainBroken), (overTheBroken.Outcome, overTheBroken.Refusal?.Outcome));
         Assert.Equal(ExportRunOutcome.Ready, overTheGood.Outcome);
         Assert.Equal(0L, await FidelityWorld.InSystemScopeAsync(restored.App, 1, "SELECT count(*) FROM public.custody_event WHERE step IN ('tampering_recorded', 'tampering_decided')"));
@@ -66,5 +71,5 @@ public sealed class RestoredTamperingTests
     private static ExportRuns RunsOf(RestoredCopy restored) => new(restored.App, new CustodyVerifier(restored.App, TimeProvider.System), TimeProvider.System);
 
     private static Task<ExportRunResult> ProduceAsync(ExportRuns runs, long run) => runs.ProduceAsync(
-        1, run, new ExportRunDigests(_ => new string('a', 64), new string('b', 64)), new ExportRunVersions("0.1.0", new string('c', 64)), Token);
+        1, run, new ExportRunDigests(_ => Selection, new string('b', 64)), new ExportRunVersions("0.1.0", new string('c', 64)), Token);
 }

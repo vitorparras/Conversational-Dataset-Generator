@@ -36,13 +36,14 @@ public sealed class ExportTamperingTests
         var stillStopped = await world.ExportRuns.CheckAsync(1, run, Digest, Token);
         var freed = await records.PendingAsync(2, Token);
         var own = await records.DecideAsync(1, Curator, seen, Decision, Token);
+        var decided = await ReversalAsks.LastEventAsync(world);
         var checkedAgain = await world.ExportRuns.CheckAsync(1, run, Digest, Token);
 
         Assert.Equal((seen, Report, seen, Report), (stoppedInBoth.Item1!.Sequence, stoppedInBoth.Item1.Document, stoppedInBoth.Item2!.Sequence, stoppedInBoth.Item2.Document));
         Assert.Equal((TamperingOutcome.Recorded, TamperingOutcome.Recorded), (other, own));
         Assert.Equal((ExportRunCheck.Chain, null, null), (stillStopped?.StoppedAt, freed, checkedAgain));
         Assert.Null(await records.PendingAsync(1, Token));
-        Assert.Equal($"domain|1|tampering_decided|administrative_act|{Decision}|{Curator}", await ReversalAsks.LastEventAsync(world));
+        Assert.Equal($"domain|1|tampering_decided|administrative_act|{Decision}|{Curator}", decided);
     }
 
     [DatabaseFact]

@@ -292,4 +292,7 @@ public enum CustodyStep
 
     /// <summary>Who curates the domain decided that it exports again after the tampering recorded; the item is the domain, and the reference the document of the decision.</summary>
     TamperingDecided,
+
+    /// <summary>An export was delivered to who asked for it; the item is the request, and the reference the delivery, the production, the mark, the digests and the condition, never who receives it.</summary>
+    ExportDelivered,
 }

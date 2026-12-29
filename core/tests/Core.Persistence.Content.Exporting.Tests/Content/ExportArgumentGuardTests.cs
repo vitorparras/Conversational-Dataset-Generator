@@ -100,6 +100,25 @@ public sealed class ExportArgumentGuardTests
     }
 
     [Fact]
+    public async Task DeliveryNeedsWhoTakesItAndWhatIsHandedOver()
+    {
+        using var dataSource = Unreachable();
+        var verifier = new CustodyVerifier(dataSource, TimeProvider.System);
+        var deliveries = new ExportDeliveries(dataSource, verifier, TimeProvider.System);
+        var delivery = new ExportDelivery(_ => null, "BCDFGHJKLMNP", SeededExportRuns.Digests.Content, SeededExportRequests.Digest);
+
+        Assert.Equal(
+            ["dataSource", "verifier", "time", "act", "delivery"],
+            [
+                Assert.Throws<ArgumentNullException>(() => new ExportDeliveries(null!, verifier, TimeProvider.System)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new ExportDeliveries(dataSource, null!, TimeProvider.System)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new ExportDeliveries(dataSource, verifier, null!)).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => deliveries.DeliverAsync(null!, 1, delivery, Token))).ParamName,
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => deliveries.DeliverAsync(new CampaignAct(1, 1), 1, null!, Token))).ParamName,
+            ]);
+    }
+
+    [Fact]
     public async Task ProductionStoppedAtACheckThatClosesNoneSaysSo()
     {
         using var dataSource = Unreachable();

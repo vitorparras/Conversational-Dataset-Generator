@@ -2,6 +2,7 @@ using Core.Ingestion.Contracts.Residue;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Exporting;
 using Core.Persistence.Custody;
+using Core.Persistence.Custody.Tampering;
 using Core.Persistence.Custody.Verification;
 using Core.Persistence.Tests.Fixtures;
 using Core.Persistence.Tests.Reversal;
@@ -17,6 +18,9 @@ internal static class SeededExportRuns
 
     /// <summary>What every production here makes: the set of the request, and a content of its own.</summary>
     public static readonly ExportRunDigests Digests = new(_ => Digest, "1123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef");
+
+    /// <summary>What every delivery here hands over: the set of the request, the content of the production, and a mark and an archive of its own.</summary>
+    public static readonly ExportDelivery Delivery = new(_ => (Digest, "zqx_restrito"), "BCDFGHJKLMNP", Digests.Content, Digest);
 
     /// <summary>A document found in no item.</summary>
     public static readonly FoundStretch Outside = new("campanha.json", 1, 2, 4, 18, ResidueKind.Document);
@@ -70,6 +74,25 @@ internal static class SeededExportRuns
         var asked = await world.ExportRuns.AskAsync(new CampaignAct(1, Curator), request, Token);
         Assert.Equal(ExportRunAskOutcome.Asked, asked.Outcome);
         return asked.Run!.Value;
+    }
+
+    /// <summary>Asks for an export, approves it and produces it under a seal, and answers the request and its production.</summary>
+    /// <param name="world">The world.</param>
+    public static async Task<(long Request, long Run)> ProducedAsync(ContentWorld world)
+    {
+        var request = await ApprovedAsync(world);
+        _ = await SealAsync(world, CustodyAuthor.System);
+        var run = await SendAsync(world, request);
+        Assert.Equal(ExportRunOutcome.Ready, (await world.ExportRuns.ProduceAsync(1, run, Digests, Versions, Token)).Outcome);
+        return (request, run);
+    }
+
+    /// <summary>Records, by who keeps the installation, that the chain was tampered with, which no domain has decided on.</summary>
+    /// <param name="world">The world.</param>
+    public static async Task TamperedAsync(ContentWorld world)
+    {
+        var administrator = (long)(await world.ScalarAsync("INSERT INTO public.person (name, function_name) VALUES ('zqx-admin', 'Administração técnica') RETURNING id"))!;
+        Assert.Equal(TamperingOutcome.Recorded, await new TamperingRecords(world.DataSource, TimeProvider.System).RecordAsync(administrator, "zqx-laudo/1", Token));
     }
 
     /// <summary>Sends the export to be produced, has it stopped by what is found in the files of the digest given, and answers every finding kept of the request.</summary>

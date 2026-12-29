@@ -129,6 +129,7 @@ deliberada e justificada.
 | [0112](0112-pagina-que-se-atualiza-sozinha.md) | O que a camada de cliente faz, com a página que se atualiza sozinha | Decisão vigente |
 | [0113](0113-quem-aprovou-libera-o-trecho-acusado.md) | Quem aprovou libera o trecho que a auditoria acusou, um por vez | Decisão vigente |
 | [0114](0114-adulteracao-bloqueia-ate-a-curadoria-decidir.md) | Adulteração registrada bloqueia todos os domínios até a Curadoria de cada um decidir | Decisão vigente |
+| [0115](0115-a-cadeia-guarda-o-numero-da-entrega.md) | A cadeia guarda o número da entrega, e não a quem ela foi | Decisão vigente |
 
 ## Formato
 

@@ -33,7 +33,7 @@
         {
             <ReleaseObstacleTable View="view" />
         }
-        @if (OfThisRun is { Found.Count: > 0 } && (IsWaiting || (IsStanding && Note is not { Unchecked: > 0 })))
+        @if (OfThisRun is { Found.Count: > 0 } && (IsWaiting || (IsStanding && !IsTampered && Note is not { Unchecked: > 0 })))
         {
             <ReleaseKeptFindings Request="Request.Id" Kept="@(OfThisRun with { MayRelease = OfThisRun.MayRelease && IsStanding })" />
         }
@@ -141,7 +141,7 @@
         ExportRunCheck.Seal when Note is null => "a produção parou no selo. Peça à Administração técnica que confira o selo." + Next(" Depois, quem fez o pedido pode produzir de novo."),
         ExportRunCheck.Request when AtTheStop.IsChanged => "o conjunto mudou depois da aprovação. Faça outro pedido.",
         ExportRunCheck.Request when Request.Standing != ExportRequestStanding.Approved => "a aprovação não vale mais. Faça outro pedido.",
-        ExportRunCheck.Request when Note is null => $"a produção parou ao conferir a aprovação, que {(IsStanding ? "agora vale. Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica." : "não vale agora: veja no pedido o que fazer.")}",
+        ExportRunCheck.Request when Note is null => $"a produção parou ao conferir a aprovação, que {(IsStanding ? "agora vale." + Next(" Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.") : "não vale agora: veja no pedido o que fazer.")}",
         ExportRunCheck.Residue when Note is { Unchecked: > 0 } && !IsWaiting => "há registros que não puderam ser conferidos contra os nomes da própria conversa. Fale com a Administração técnica." + Next(),
         ExportRunCheck.Residue when OfThisRun is { Found.Count: > 0 } && !IsStanding => "há o que parece dado pessoal no que sairia, e a aprovação não vale agora: veja no pedido o que fazer.",
         ExportRunCheck.Residue when OfThisRun is { Found.Count: > 0 } =>
@@ -152,6 +152,11 @@
         _ => "esta conferência não pôde ser feita ou já não impede." + Next(" Quem fez o pedido pode produzir de novo; se repetir, fale com a Administração técnica.")
     };
 
-    // Producing again is only told while the approval holds: without it there is no button, and the database refuses.
-    private string Next(string whileItHolds = "") => IsStanding ? whileItHolds : " A aprovação não vale agora: veja no pedido o que fazer.";
+    // Producing again is only told while the approval holds and no tampering waits: otherwise there is no button, and the database refuses.
+    private string Next(string whileItHolds = "") => (IsStanding, IsTampered) switch
+    {
+        (false, _) => " A aprovação não vale agora: veja no pedido o que fazer.",
+        (_, true) => "",
+        _ => whileItHolds
+    };
 }

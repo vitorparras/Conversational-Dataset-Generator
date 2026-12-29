@@ -368,6 +368,34 @@ public sealed class ReleaseProductionRenderTests
     }
 
     [Fact]
+    public async Task TamperingToDecideOnIsToldTogetherWithWhatWasFound()
+    {
+        var given = Producing(StoppedAt(ExportRunCheck.Residue), kept: new KeptFindings([InItem], true));
+        given[nameof(ReleaseProductionScreen.IsTampered)] = true;
+
+        var page = await PageAsync(given);
+
+        Assert.Collection(
+            page.QuerySelectorAll("[role=alert]"),
+            tampering => Assert.Equal(ScreenPaths.TamperingDecision, tampering.QuerySelector("a")!.GetAttribute("href")),
+            found => Assert.Contains("há o que parece dado pessoal no que sairia.", found.TextContent, StringComparison.Ordinal));
+        Assert.NotNull(Assert.Single(page.QuerySelectorAll("li")).QuerySelector($"[href='{ScreenPaths.ReleaseFindingOf(12, InItem.Id)}']"));
+        Assert.Null(page.GetElementById("produzir"));
+    }
+
+    [Fact]
+    public async Task NobodyIsToldToProduceAgainWhileATamperingWaits()
+    {
+        foreach (var stop in Enum.GetValues<ExportRunCheck>())
+        {
+            var given = Producing(StoppedAt(stop), kept: new KeptFindings([InItem with { IsReleased = true }], true));
+            given[nameof(ReleaseProductionScreen.IsTampered)] = true;
+
+            Assert.DoesNotContain("produzir de novo", (await PageAsync(given)).Body!.TextContent, StringComparison.OrdinalIgnoreCase);
+        }
+    }
+
+    [Fact]
     public async Task ChainThatDoesNotHoldIsToldBeforeTheTampering()
     {
         var given = Producing(OpenRun, brokenAt: 41);

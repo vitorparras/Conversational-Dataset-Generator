@@ -5,6 +5,7 @@ using AngleSharp.Html.Parser;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
 using Core.Host.Tests.Submissions;
+using Core.Persistence.Content.Exporting;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
 
@@ -55,6 +56,33 @@ public sealed class TamperingRouteTests
         Assert.Equal((HttpStatusCode.ServiceUnavailable, "none"), (sent.Status, await world.StatesAsync()));
         Assert.Contains(ScreenPaths.TamperingDecision, sent.Page, StringComparison.Ordinal);
         Assert.DoesNotContain("a cadeia não confere", sent.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task StretchReleasedWhileTheDecisionWaitsLetsNothingBeProducedUntilIt()
+    {
+        await using var world = await ProductionWorld.SentAsync("zqx 000.000.000-01");
+        _ = await world.MakeAsync();
+        var (release, curator, second) = (world.Release, world.Release.Inner.Curator, world.Release.Inner.Second);
+        _ = await SendAsync(release, ScreenPaths.Tampering, await AdministratorAsync(release), Report);
+        var finding = ScreenPaths.ReleaseFindingOf(world.Request, long.Parse(await release.Inner.ScalarAsync("SELECT id::text FROM content.export_finding"), CultureInfo.InvariantCulture));
+
+        var listed = await ReadAsync(release, ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduction, world.Request), second);
+        var released = await ExportDecisionRoutes.SendAsync(release, finding, second, nameof(ExportReleaseReason.InventedExample));
+        var sent = await release.AnswerAsync(HttpMethod.Post, ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduce, world.Request), curator, []);
+        _ = await world.MakeAsync();
+        var held = await world.StatesAsync();
+        _ = await SendAsync(release, ScreenPaths.TamperingDecision, curator, Decision, SeenIn(await ReadAsync(release, ScreenPaths.TamperingDecision, curator)));
+        _ = await world.SendAgainAsync();
+        _ = await world.MakeAsync();
+
+        Assert.NotNull(listed.QuerySelector($"[role=alert] a[href='{ScreenPaths.TamperingDecision}']"));
+        Assert.NotNull(listed.QuerySelector($"li a[href='{finding}']"));
+        ReleaseWorld.AssertStatus(HttpStatusCode.SeeOther, released);
+        Assert.Equal("1", await release.Inner.ScalarAsync("SELECT count(*)::text FROM content.export_finding WHERE released_at IS NOT NULL"));
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, sent.Status);
+        Assert.Equal("blocked:10", held);
+        Assert.Equal("blocked:10,ready:made", await world.StatesAsync());
     }
 
     [DatabaseFact]

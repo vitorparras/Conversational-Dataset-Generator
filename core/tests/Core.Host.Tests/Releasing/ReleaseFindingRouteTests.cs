@@ -172,10 +172,15 @@ public sealed class ReleaseFindingRouteTests
         await world.Release.Inner.RefuseInTheChainAsync("reversal_entries_read");
 
         var opened = await world.Release.AnswerAsync(HttpMethod.Get, route, world.Release.Inner.Second);
+        var sent = await SendAsync(world.Release, route, world.Release.Inner.Second, nameof(ExportReleaseReason.Other));
 
-        ReleaseWorld.AssertStatus(HttpStatusCode.ServiceUnavailable, opened);
-        Assert.Contains("a cadeia de custódia não aceitou o registro", opened.Page, StringComparison.Ordinal);
-        Assert.DoesNotContain(ReversalScreensWorld.Original, opened.Page, StringComparison.Ordinal);
+        Assert.All([opened, sent], answer =>
+        {
+            ReleaseWorld.AssertStatus(HttpStatusCode.ServiceUnavailable, answer);
+            Assert.Contains("a cadeia de custódia não aceitou o registro", answer.Page, StringComparison.Ordinal);
+            Assert.DoesNotContain(ReversalScreensWorld.Original, answer.Page, StringComparison.Ordinal);
+        });
+        Assert.Equal("0", await world.Release.Inner.ScalarAsync(Released));
     }
 
     [DatabaseFact]
@@ -202,10 +207,15 @@ public sealed class ReleaseFindingRouteTests
         await world.Release.Inner.RefuseInTheChainAsync("pseudonymized_text_read");
 
         var opened = await world.Release.AnswerAsync(HttpMethod.Get, route, world.Release.Inner.Second);
+        var sent = await SendAsync(world.Release, route, world.Release.Inner.Second, nameof(ExportReleaseReason.Other));
 
-        ReleaseWorld.AssertStatus(HttpStatusCode.ServiceUnavailable, opened);
-        Assert.Contains("a cadeia de custódia não aceitou o registro", opened.Page, StringComparison.Ordinal);
-        Assert.DoesNotContain(Written, opened.Page, StringComparison.Ordinal);
+        Assert.All([opened, sent], answer =>
+        {
+            ReleaseWorld.AssertStatus(HttpStatusCode.ServiceUnavailable, answer);
+            Assert.Contains("a cadeia de custódia não aceitou o registro", answer.Page, StringComparison.Ordinal);
+            Assert.DoesNotContain(Written, answer.Page, StringComparison.Ordinal);
+        });
+        Assert.Equal("0", await world.Release.Inner.ScalarAsync(Released));
         AssertNotLogged(world);
     }
 

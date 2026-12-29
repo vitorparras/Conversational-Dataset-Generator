@@ -27,7 +27,7 @@ public sealed class CampaignToldTests
 
         // Four items, none read, then two read by both: with the limit of one nothing hides.
         Assert.Equal("{0,0,0,4,31,0,0,0}", first);
-        Assert.Equal("{2,0,2,4,31,0,0,0,0,0,0,4,31,0,0,0}", await ToldAsync(ready));
+        Assert.Equal("{2,0,2,4,1055,4,0,0,0,0,0,4,31,0,0,0}", await ToldAsync(ready));
     }
 
     [DatabaseFact]

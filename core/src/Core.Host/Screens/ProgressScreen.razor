@@ -16,6 +16,10 @@
             <CountRow Columns="CampaignColumns" Name="Com mais de uma leitura" Count="campaign.Twice.Parts[0]" Tail="@ShareOf(campaign)" />
         </tbody>
     </DataTable>
+    @if (campaign.Fell)
+    {
+        <Notice>O total desta campanha já foi maior: itens foram esvaziados.</Notice>
+    }
 }
 else
 {
@@ -106,5 +110,8 @@ else
     {
         /// <summary>When its counts were published; none when they were not read.</summary>
         public DateTimeOffset? PublishedAt { get; init; }
+
+        /// <summary>Whether its total had already been larger, which the rule that hides the counts takes as said.</summary>
+        public bool Fell { get; init; }
     }
 }

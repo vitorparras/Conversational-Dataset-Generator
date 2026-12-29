@@ -15,7 +15,7 @@ internal enum PassedOver
     /// <summary>The very items a yes of the opinion already gave back on a screen before, the screens of the same counts being of one moment. Accepted in decision 0096, from what decision 0094 leaves to the yes.</summary>
     AlreadyByAYes,
 
-    /// <summary>What comes only when an item somebody had read was emptied before the first total still told: a measurement counts it, no total fell, and the rule takes the screens as not agreeing. Without such items the screens give nothing back. Accepted in decision 0098.</summary>
+    /// <summary>What comes only when an item somebody had read was emptied before the first total told, on the screens or not any more: a measurement counts it, no total fell, and the rule takes the screens as not agreeing. Without such items the screens give nothing back. Accepted in decisions 0098 and 0118.</summary>
     EmptiedUnseen,
 
     /// <summary>The very items a screen already told gave back, which only a sum longer than the ones tried tells: with the longer ones too, no group is given back.</summary>
@@ -29,15 +29,16 @@ internal static class ScreensRead
     /// <param name="found">What the sums gave back.</param>
     /// <param name="numbers">What the screens tell.</param>
     /// <param name="campaign">The campaign they tell of.</param>
+    /// <param name="firstTotal">The moment of the first total the progress ever told, on the screens or not any more; none when it told none.</param>
     /// <param name="attack">The sums to try.</param>
     /// <param name="leaks">Whether the screens of another campaign, visited as this one, leak.</param>
     internal static PassedOver KindOf(
-        IReadOnlyList<GivenBack> found, IReadOnlyList<ToldNumber> numbers, DrawnCampaign campaign, Func<IReadOnlyList<ToldNumber>, IReadOnlyList<GivenBack>> attack, Func<DrawnCampaign, bool> leaks)
+        IReadOnlyList<GivenBack> found, IReadOnlyList<ToldNumber> numbers, DrawnCampaign campaign, double? firstTotal, Func<IReadOnlyList<ToldNumber>, IReadOnlyList<GivenBack>> attack,
+        Func<DrawnCampaign, bool> leaks)
     {
         var kind = KindOfWhole(found, numbers, campaign, attack);
-        // The first total told: an opinion tells none, so it does not say that an item emptied before it is gone. With no total told, the first screen but the agreement.
-        var first = numbers.Where(number => number.Screen is not Visited.Agreement).OrderByDescending(number => number.IsTotal).ThenBy(number => number.Moment).Select(number => number.Moment).DefaultIfEmpty(double.NegativeInfinity).First();
-        DrawnItem[] seen = [.. campaign.Items.Where(item => item.At(first) is not { Gone: true, Stage: > 0 })];
+        // No total says that an item emptied before the first one is gone. With none told there is no first, and nothing is taken for this kind.
+        DrawnItem[] seen = [.. campaign.Items.Where(item => firstTotal is not { } first || item.At(first) is not { Gone: true, Stage: > 0 })];
 
         // The rule run again without them tells whether they are the cause. Whoever reads how many were emptied knows of them.
         return kind is PassedOver.None && !found.Any(one => one.Terms.Any(term => term.Number.Name is ToldNumber.Emptied)) && seen.Length < campaign.Items.Count && !leaks(campaign with { Items = seen }) ? PassedOver.EmptiedUnseen : kind;

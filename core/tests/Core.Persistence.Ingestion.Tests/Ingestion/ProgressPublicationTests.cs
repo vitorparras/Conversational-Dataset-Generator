@@ -89,6 +89,34 @@ public sealed class ProgressPublicationTests
         Assert.EndsWith("," + told.TrimStart('{'), (string)(await world.AsSuperuserAsync(ToldOfTheCampaign))!, StringComparison.Ordinal);
     }
 
+    // Three items, one emptied, then another: with the limit of one each reading tells its total, and what the last says does not come from the two readings kept alone.
+    [DatabaseFact]
+    public async Task TotalThatFellIsSaidFromThatReadingOn()
+    {
+        await using var world = await IngestionWorld.CreateAsync();
+        var batch = await AcceptedBatchAsync(world, 3);
+        await SeededAssignments.EveryoneAsync(world.Database, IngestionWorld.Domain);
+        var reader = await world.PersonAsync("zqx-active");
+        var counts = new ProgressCounts(world.DataSource);
+        List<(long Items, long Highest, bool Says)> read = [];
+
+        await ReadAsync();
+        await EmptyItemsAsync(world, batch, 1);
+        await ReadAsync();
+        var left = (long)(await world.AsSuperuserAsync("SELECT max(id) FROM content.item_text"))!;
+        _ = await SeededAnnotations.RecordAsync(world.DataSource, IngestionWorld.Domain, reader, left);
+        await ReadAsync();
+        await ReadAsync();
+
+        Assert.Equal([(3, 0, false), (2, 3, true), (2, 3, true), (2, 3, true)], read);
+
+        async Task ReadAsync()
+        {
+            var told = (await counts.ReadAsync(reader, IngestionWorld.Domain, 1, Token)).Campaign!.Counts;
+            read.Add((told.Items, told.Highest, told.SaysFell));
+        }
+    }
+
     [DatabaseTheory]
     [InlineData("SELECT 1")]
     [InlineData("UPDATE content.published_count SET told = NULL WHERE campaign_id IS NOT NULL")]
@@ -146,7 +174,7 @@ public sealed class ProgressPublicationTests
     }
 
     private static (ProgressOutcome Outcome, int? Number, bool? Open, ToldCampaign? Counts) StateOf(ProgressRead read) =>
-        (read.Outcome, read.Campaign?.Number, read.Campaign?.Open, read.Campaign is { } campaign ? campaign.Counts with { Told = CampaignNumbers.None } : null);
+        (read.Outcome, read.Campaign?.Number, read.Campaign?.Open, read.Campaign is { } campaign ? campaign.Counts with { Told = CampaignNumbers.None, Highest = 0, Fallen = false } : null);
 
     private static async Task<long> AcceptedBatchAsync(BatchesWorld world, int items)
     {

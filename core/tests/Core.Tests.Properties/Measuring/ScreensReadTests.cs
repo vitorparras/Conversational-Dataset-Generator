@@ -21,7 +21,7 @@ public sealed class ScreensReadTests
     {
         Queue<long[]> tried = new([together, apart, byAYes]);
 
-        var read = ScreensRead.KindOf(GivenBackOf(found), Told, OpinionAlone, _ => GivenBackOf(tried.Dequeue()), NoneLeaks);
+        var read = ScreensRead.KindOf(GivenBackOf(found), Told, OpinionAlone, Moment, _ => GivenBackOf(tried.Dequeue()), NoneLeaks);
 
         Assert.Equal(kind, read.ToString());
     }
@@ -38,7 +38,7 @@ public sealed class ScreensReadTests
         GivenBack[] given = [OneOf(ofTwo: false)], found = [OneOf(ofTwo: others)];
         Queue<GivenBack[]> tried = new([[], found, given]);
 
-        var read = ScreensRead.KindOf(found, Told, new DrawnCampaign(items, EveryoneTwice: false, [(Moment, Visited.Opinion)]), _ => tried.Dequeue(), NoneLeaks);
+        var read = ScreensRead.KindOf(found, Told, new DrawnCampaign(items, EveryoneTwice: false, [(Moment, Visited.Opinion)]), Moment, _ => tried.Dequeue(), NoneLeaks);
 
         Assert.Equal(kind, read.ToString());
 
@@ -55,7 +55,7 @@ public sealed class ScreensReadTests
         List<IReadOnlyList<ToldNumber>> tried = [];
         ToldNumber yes = new("opinion open", Moment, item => item.Open, 0, Weighed: false) { IsYes = true, Settled = true, ToldBefore = before };
 
-        _ = ScreensRead.KindOf(GivenBackOf([1]), [yes], OpinionAlone, numbers =>
+        _ = ScreensRead.KindOf(GivenBackOf([1]), [yes], OpinionAlone, Moment, numbers =>
         {
             tried.Add(numbers);
             return tried.Count == 2 ? GivenBackOf([1]) : [];
@@ -70,7 +70,7 @@ public sealed class ScreensReadTests
     {
         List<IReadOnlyList<ToldNumber>> tried = [];
 
-        _ = ScreensRead.KindOf(GivenBackOf([1]), Told, OpinionAlone, numbers =>
+        _ = ScreensRead.KindOf(GivenBackOf([1]), Told, OpinionAlone, Moment, numbers =>
         {
             tried.Add(numbers);
             return [];
@@ -79,7 +79,22 @@ public sealed class ScreensReadTests
         Assert.Equal([("decided", 0d), ("opinion ready", 1d)], tried[1].Select(number => (number.Name, number.Moment)));
     }
 
-    // Read by one person and emptied before the opinion, the first total: it is the cause only when, without it, the screens leak nothing.
+    // Read by one person and emptied at half of the moment: only a first total told after it leaves it unseen.
+    [Theory]
+    [Trait("Kind", "Property")]
+    [InlineData(nameof(PassedOver.EmptiedUnseen), Moment)]
+    [InlineData(nameof(PassedOver.None), Moment / 4)]
+    [InlineData(nameof(PassedOver.None), null)]
+    public void ItemEmptiedIsUnseenOnlyBeforeTheFirstTotalTold(string kind, double? firstTotal)
+    {
+        var emptied = new DrawnItem(default, 0, 0, 0) { Emptied = Moment / 2 };
+
+        var known = ScreensRead.KindOf(GivenBackOf([2]), Told, OpinionAlone with { Items = [emptied] }, firstTotal, _ => [], NoneLeaks);
+
+        Assert.Equal(kind, known.ToString());
+    }
+
+    // Read by one person and emptied before the first total: it is the cause only when, without it, the screens leak nothing.
     [Theory]
     [Trait("Kind", "Property")]
     [InlineData(nameof(PassedOver.EmptiedUnseen), false)]
@@ -89,7 +104,7 @@ public sealed class ScreensReadTests
         var read = new DrawnItem(default, 0, 0, 0);
         List<DrawnItem> left = [];
 
-        var known = ScreensRead.KindOf(GivenBackOf([2]), Told, OpinionAlone with { Items = [read, read with { Emptied = Moment / 2 }] }, _ => [], without =>
+        var known = ScreensRead.KindOf(GivenBackOf([2]), Told, OpinionAlone with { Items = [read, read with { Emptied = Moment / 2 }] }, Moment, _ => [], without =>
         {
             left.AddRange(without.Items);
             return leaksWithoutIt;

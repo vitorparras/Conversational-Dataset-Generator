@@ -225,7 +225,7 @@ public sealed class CampaignProgressTests
     private static (int Number, bool Open, ToldCampaign Counts) StateOf(ProgressRead read)
     {
         var campaign = Assert.IsType<ProgressCampaign>(read.Campaign);
-        return (campaign.Number, campaign.Open, campaign.Counts with { Told = CampaignNumbers.None });
+        return (campaign.Number, campaign.Open, campaign.Counts with { Told = CampaignNumbers.None, Highest = 0, Fallen = false });
     }
 
     /// <summary>What is kept of the campaign counts published, the parts or what the screens told, read by the superuser, whom the row policy does not hold to a domain declared.</summary>

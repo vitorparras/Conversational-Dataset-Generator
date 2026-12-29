@@ -56,25 +56,16 @@ public sealed class CampaignScreensPropertyTests
     public void ScreensGiveNoSmallGroupBackWhenItemsAreEmptiedBetweenThem(int limit) =>
         Weighs(Gen.OneOf(DrawnCampaign.Emptied(DrawnCampaign.Drawn), DrawnCampaign.Emptied(DrawnCampaign.Judged), DrawnCampaign.Emptied(DrawnCampaign.Closing), DrawnCampaign.Emptied(DrawnCampaign.Closing, afterClosed: true)), limit, terms: 4);
 
-    // Drawn once each, with the items emptied written from a on. In the fourth, 61 items less 53 decided and 7 of the rest are 1 waiting. In the last, 3 were emptied between the two opinions, which tell
+    // Drawn once each, with the items emptied written from a on. In the second, 61 items less 53 decided and 7 of the rest are 1 waiting. In the last, 3 were emptied between the two opinions, which tell
     // no total: the first one told, only the last opinion's, comes after them.
     [Theory]
     [Trait("Kind", "Property")]
-    [InlineData(
-        2, double.PositiveInfinity, "Progress@0.307554855418545 Agreement@0.7833398860823628 Progress@0.7833398860823628 Progress@1.4366425618413354 Agreement@1.4366425618413354",
-        "9x20:002 18x20:022 17x20:222 1x2d0:133 1x2dr0:133 1x2u1:022 4x20:122 1x2d1:033 2x2d0:033 1x2d0:023 1x2d0:333 2x2d0:003 1x2r0:022 1x2d1:003 75x10:011 28x10:001 33x10:111 2x10:1bb 1x10:0aa")]
-    [InlineData(
-        2, double.PositiveInfinity, "Progress@0.6894319348321158 Progress@0.8008815522817704 Agreement@0.8480697498183556 Agreement@0.8673597218462514 Progress@0.8673597218462514",
-        "13x20:2222 3x2d0:1111 3x20:0000 5x20:1222 2x20:0022 3x2d0:1333 2x2d0:3333 3x20:0111 2x20:0122 1x2d0:1233 1x2d0:2233 1x20:1ccc 2x20:0011 1x2d0:1223 3x20:1122 1x2d2:0111 1x2d0:0011 1x20:1111 1x20:2ccc 39x10:1111 2x10:0000 1x10:0bbb 6x10:0111 1x10:0011")]
     [InlineData(
         5, double.PositiveInfinity, "Progress@0.4261550965491808 Agreement@0.4261550965491808 Progress@0.4261550965491808 Agreement@0.4261550965491808 Progress@0.4261550965491808",
         "4x20:2 34x20:0 15x20:1 7x2d0:0 1x2d0:3 3x2d1:0 2x2r0:1 8x20:a 2x2d0:1 2x2d2:1 1x2r0:0 1x2d2:b 2x20:c 1x2d0:a 1x2dr0:0 40x10:1 37x10:0 4x10:b 3x10:a")]
     [InlineData(
         3, double.PositiveInfinity, "Agreement@0.2614426314314364 Agreement@0.7771005577559383 Progress@0.8907528925244093 Progress@1.2593266563010308 Progress@1.5444236313345234",
         "1x20:0bbbb 1x2d0:13333 2x2d0:03333 2x20:01222 1x20:00022 2x20:02222 1x2d1:0dddd 3x20:00222 2x2d0:0aaaa 2x20:0aaaa 1x2u1:01222 1x2d2:03333 1x2u1:00022 1x20:1cccc 1x2u1:02222 1x2ud2:0dddd 1x2d1:03333 1x2u1:0aaaa 1x20:2cccc 1x2d0:00133 1x2d0:33333 11x10:0bbbb 25x10:01111 8x10:11111 3x10:00011 2x11:00011 8x10:1bbbb 2x10:0aaaa 4x10:00111 1x11:01111")]
-    [InlineData(
-        2, 0.23854246704068893, "Agreement@0.27247075797412584 Opinion@0.3878101454072139 Opinion@0.657812187676934 Progress@1.0185851840068376",
-        "2x20:00aa 2x20:11bb 3x20:1111 1x2d0:11bb 2x20:111b 5x20:2222 2x2d1:1111 1x2d0:2333 5x20:000a")]
     [InlineData(
         10, 0.2506759702677319, "Agreement@0.24997728780371758 Opinion@0.32300941947784606 Progress@0.32300941947784606 Agreement@0.5049132795685316 Progress@0.5110830843528997 Opinion@0.6313634781778451",
         "4x20:11111 10x20:22222 2x2d0:0aaaa 6x2d0:00000 1x2d1:0aaaa 1x2d0:11111 9x20:0aaaa 1x2d0:22222 27x20:00000 1x20:2cccc 3x2u1:00000 1x2u1:0aaaa 1x2d1:00000 2x2u2:00000 36x10:00000 10x10:0aaaa 10x10:1bbbb 10x10:11111 1x12:00000 1x11:0aaaa 1x10:0bbbb")]
@@ -89,6 +80,21 @@ public sealed class CampaignScreensPropertyTests
 
         Assert.Equal([PassedOver.EmptiedUnseen], kinds);
     }
+
+    // Drawn once each. Some total was told before the first still on the screens, and the progress says that it fell: the counts no longer have to add up, and give nothing back.
+    [Theory]
+    [Trait("Kind", "Property")]
+    [InlineData(
+        2, double.PositiveInfinity, "Progress@0.307554855418545 Agreement@0.7833398860823628 Progress@0.7833398860823628 Progress@1.4366425618413354 Agreement@1.4366425618413354",
+        "9x20:002 18x20:022 17x20:222 1x2d0:133 1x2dr0:133 1x2u1:022 4x20:122 1x2d1:033 2x2d0:033 1x2d0:023 1x2d0:333 2x2d0:003 1x2r0:022 1x2d1:003 75x10:011 28x10:001 33x10:111 2x10:1bb 1x10:0aa")]
+    [InlineData(
+        2, double.PositiveInfinity, "Progress@0.6894319348321158 Progress@0.8008815522817704 Agreement@0.8480697498183556 Agreement@0.8673597218462514 Progress@0.8673597218462514",
+        "13x20:2222 3x2d0:1111 3x20:0000 5x20:1222 2x20:0022 3x2d0:1333 2x2d0:3333 3x20:0111 2x20:0122 1x2d0:1233 1x2d0:2233 1x20:1ccc 2x20:0011 1x2d0:1223 3x20:1122 1x2d2:0111 1x2d0:0011 1x20:1111 1x20:2ccc 39x10:1111 2x10:0000 1x10:0bbb 6x10:0111 1x10:0011")]
+    [InlineData(
+        2, 0.23854246704068893, "Agreement@0.27247075797412584 Opinion@0.3878101454072139 Opinion@0.657812187676934 Progress@1.0185851840068376",
+        "2x20:00aa 2x20:11bb 3x20:1111 1x2d0:11bb 2x20:111b 5x20:2222 2x2d1:1111 1x2d0:2333 5x20:000a")]
+    public void FallTheProgressSaysLeavesNothingGivenBack(int limit, double closed, string screens, string items) =>
+        Assert.Empty(KindsOf(WrittenCampaign.Read(closed, screens, items), limit, terms: Terms));
 
     // Drawn once: 126 less 72 missing are 54 read, 59 less 24 waiting are 35 of them of one person, and of the 19 of two people 17 are measured, so 2 are not. The yes of the opinion before gives the same 2, and the opinion does not say them.
     [Theory]
@@ -182,12 +188,12 @@ public sealed class CampaignScreensPropertyTests
     }
 
     // Drawn once: 162 items less the 116 of one reading and the 27 measured are 19 nobody had read, and less the 17 of the rest told with the last opinion, 2 read since. With 5 emptied in each of two of its
-    // groups, and not 1, the limit 5 gave them too.
+    // groups, and not 1, the limit 5 gave them too. Where the progress says that the total fell, the ones gone may be among the 143 and the 17 give nothing back: they are told.
     [Theory]
-    [InlineData(3, 1, "84 decided, 17 waiting, 13 read twice, 61 rest, 162 items, 128 decided, 28 read twice, 162 items, 27 measured, 2 diverged, 116 of one reading, 0 undecided, 0 repeated, 28 measured, 2 diverged, 0 undecided, 0 repeated, 0 opinion open")]
+    [InlineData(3, 1, "84 decided, 17 waiting, 13 read twice, 61 rest, 162 items, 128 decided, 17 waiting, 28 read twice, 17 rest, 162 items, 27 measured, 2 diverged, 116 of one reading, 0 undecided, 0 repeated, 28 measured, 2 diverged, 0 undecided, 0 repeated, 0 opinion open")]
     [InlineData(5, 1, "33 decided, 13 waiting, 119 rest, 165 items, 27 measured, 2 diverged, 116 of one reading, 0 undecided, 0 repeated, 28 measured, 2 diverged, 0 undecided, 0 repeated, 0 opinion open")]
-    [InlineData(5, 5, "84 decided, 17 waiting, 13 read twice, 61 rest, 162 items, 128 decided, 28 read twice, 162 items, 27 measured, 2 diverged, 116 of one reading, 0 undecided, 0 repeated, 28 measured, 2 diverged, 0 undecided, 0 repeated, 0 opinion open")]
-    public void FewReadBetweenTheMeasurementAndTheLastOpinionAreNotTold(int limit, int emptied, string told)
+    [InlineData(5, 5, "84 decided, 17 waiting, 13 read twice, 61 rest, 162 items, 128 decided, 17 waiting, 28 read twice, 17 rest, 162 items, 27 measured, 2 diverged, 116 of one reading, 0 undecided, 0 repeated, 28 measured, 2 diverged, 0 undecided, 0 repeated, 0 opinion open")]
+    public void FewReadBetweenTheMeasurementAndTheLastOpinionAreNotGivenBack(int limit, int emptied, string told)
     {
         var campaign = WrittenCampaign.Read(
             0.8864011382626569,
@@ -446,9 +452,35 @@ public sealed class CampaignScreensPropertyTests
     // Of 200 campaigns a round. Drawn 22,277 closed and 29,609 open, by a rule that hid no more than this one, what came the most, always with the limit 3: StillTheSameFew in 2 of
     // 5,097 closed, so three in a round come by chance less than once in 10,000 rounds, and two would come three times in 1,000. AlreadyByAYes in 1 of the same. MomentsMixed came once, in 1,446 with
     // the limit 2, and never with the limits of these tests. SameByALongerSum came in none of 180,000.
-    // EmptiedUnseen came in 5 of 24,000 with items emptied with the limit 3, in 6 of 18,000 with 5 and in none of 18,000 with 10 (decision 0117). The count starts again at each limit, so two come
-    // about once in 1,000 with the limit 3 and twice in 1,000 with 5: a run of the test, which takes the three limits, fails by chance about three times in 1,000.
-    private static int MostPassedOver(PassedOver kind) => kind is PassedOver.StillTheSameFew ? 2 : 1;
+    // EmptiedUnseen is the only other that may come twice (decision 0118): the count starts again at each limit, and a run of the test, which takes the three, has three of one limit by chance about twice
+    // in 100,000, and 33 at most (95%).
+    private static int MostPassedOver(PassedOver kind) => kind is PassedOver.StillTheSameFew or PassedOver.EmptiedUnseen ? 2 : 1;
+
+    [Theory]
+    [Trait("Kind", "Property")]
+    [InlineData(nameof(PassedOver.StillTheSameFew), 2)]
+    [InlineData(nameof(PassedOver.EmptiedUnseen), 2)]
+    [InlineData(nameof(PassedOver.MomentsMixed), 1)]
+    [InlineData(nameof(PassedOver.AlreadyByAYes), 1)]
+    [InlineData(nameof(PassedOver.SameByALongerSum), 1)]
+    public void KindThatComesMoreOftenThanItWasMeasuredToFails(string kind, int most)
+    {
+        (PassedOver, string)[] Of(int count) => [.. Enumerable.Range(0, count).Select(one => (Enum.Parse<PassedOver>(kind), $"zqx-{one}"))];
+
+        PassesNoMoreThanMeasured(Of(most), limit: 3);
+
+        Assert.Throws<Xunit.Sdk.TrueException>(() => PassesNoMoreThanMeasured(Of(most + 1), limit: 3));
+    }
+
+    private static void PassesNoMoreThanMeasured(IEnumerable<(PassedOver Kind, string Campaign)> passed, int limit)
+    {
+        foreach (var alike in passed.Distinct().GroupBy(one => one.Kind, one => one.Campaign))
+        {
+            var said = $"{alike.Key} passed over with the limit {limit}, {alike.Count()} of at most {MostPassedOver(alike.Key)}:\n{string.Join('\n', alike)}";
+            TestContext.Current.SendDiagnosticMessage(said);
+            Assert.True(alike.Count() <= MostPassedOver(alike.Key), said);
+        }
+    }
 
     /// <summary>Fails when the screens of a drawn campaign give a small group back, save the kinds the rule is known not to hide, and when one of them comes more often than it was measured to.</summary>
     private static void Weighs(Gen<DrawnCampaign> drawn, int limit, int terms, Action<DrawnCampaign>? also = null)
@@ -472,12 +504,7 @@ public sealed class CampaignScreensPropertyTests
                 WrittenCampaign.Of);
         }
 
-        foreach (var alike in passed.Distinct().GroupBy(one => one.Kind, one => one.Campaign))
-        {
-            var said = $"{alike.Key} passed over with the limit {limit}, {alike.Count()} of at most {MostPassedOver(alike.Key)}:\n{string.Join('\n', alike)}";
-            TestContext.Current.SendDiagnosticMessage(said);
-            Assert.True(alike.Count() <= MostPassedOver(alike.Key), said);
-        }
+        PassesNoMoreThanMeasured(passed, limit);
     }
 
     // Of 101 items 60 were measured, with no total told; then 1 nobody had read was emptied, and 2 were read: the 62 decided of 100 less the 60 are the 2.
@@ -559,9 +586,13 @@ public sealed class CampaignScreensPropertyTests
     {
         HashSet<(string, double)> told = [];
         var byAnswers = false;
+        double? firstTotal = null;
         foreach (var (visit, all) in new WatchedCampaign(campaign, hiding ? limit : 1).Visits().Index())
         {
             ToldNumber[] numbers = [.. all.Where(heard ?? (_ => true)).Select(number => number with { ToldBefore = told.Contains((number.Name, number.Moment)) })];
+
+            // It may leave the screens, and is still the first.
+            firstTotal ??= numbers.Where(number => number.IsTotal).Select(number => (double?)number.Moment).Min();
 
             // Told by fewer terms, a group the agreement gives back alone may look like another: what the shorter sums find is tried again with all of them.
             IReadOnlyList<GivenBack> Attack(IReadOnlyList<ToldNumber> given)
@@ -574,7 +605,7 @@ public sealed class CampaignScreensPropertyTests
 
             var settling = Settling(withTheYes: true);
             GivenBack[] found = [.. Attack(settling).Where(one => one.IsTrueOf(campaign))];
-            var kind = passes is null || found is [] ? PassedOver.None : ScreensRead.KindOf(found, settling, campaign, Attack, Leaks);
+            var kind = passes is null || found is [] ? PassedOver.None : ScreensRead.KindOf(found, settling, campaign, firstTotal, Attack, Leaks);
             var said = string.Join('\n', found.Select(one => one.Said));
 
             // What nothing explains may be a group already given back that only a longer sum tells to be the same. It passes only when the longer sums find no group at all.

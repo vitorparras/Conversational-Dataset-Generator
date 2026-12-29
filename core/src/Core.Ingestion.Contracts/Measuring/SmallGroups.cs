@@ -62,7 +62,7 @@ public sealed class SmallGroups
 
     // Whoever reads the screens knows the total fell only by two they told. Without the fall the counts may not add up, and give nothing back: they are weighed with it too.
     private bool GivenBackBy(CampaignScreen[] screens, int[] moments, CampaignScreen last) =>
-        new[] { FallsBetween(screens, _ => true), FallsBetween(screens, TellsTheTotal) }.DistinctBy(fewer => string.Join(',', fewer)).Any(fewer => GivenBackBy(screens, moments, last, fewer));
+        new[] { FallsBetween(screens, _ => true), FallsBetween(screens, TellsTheTotal) }.DistinctBy(fewer => string.Join(',', fewer)).Any(fewer => GivenBackBy(screens, moments, last, [.. fewer.Union(SaidToFall(screens)).Order()]));
 
     private bool GivenBackBy(CampaignScreen[] screens, int[] moments, CampaignScreen last, int[] fewer)
     {
@@ -111,6 +111,14 @@ public sealed class SmallGroups
         return [.. totals.Zip(totals.Skip(1)).Where(pair => screens[pair.Second].At.Items < screens[pair.First].At.Items).SelectMany(pair => Enumerable.Range(pair.First + 1, pair.Second - pair.First))];
     }
 
+    // A reading that says the total had fallen leaves open every moment until it, unless the total of the reading before is still there to say when.
+    private static IEnumerable<int> SaidToFall(CampaignScreen[] screens)
+    {
+        int[] readings = [.. Enumerable.Range(0, screens.Length).Where(at => KindOf(screens[at]) == (false, false))];
+        var says = Array.FindIndex(readings, at => screens[at].At.SaysFell);
+        return says < 0 || (says > 0 && TellsTheTotal(screens[readings[says - 1]])) ? [] : Enumerable.Range(0, readings[says] + 1);
+    }
+
     /// <summary>The small groups some counts give back, each by its ways, the ways left open and whether a count is left that no group explains. No item went the ways of a group of none.</summary>
     private Weighing Weigh(double[][] rows)
     {
@@ -135,7 +143,7 @@ public sealed class SmallGroups
 
     private bool IsSmall(double value) => !IsZero(value) && Math.Abs(value) < Limit - Close;
 
-    private static ToldCampaign MomentOf(CampaignScreen screen) => screen.At with { Told = CampaignNumbers.None, Open = 0, Resolved = 0, LeftOut = 0 };
+    private static ToldCampaign MomentOf(CampaignScreen screen) => screen.At with { Told = CampaignNumbers.None, Open = 0, Resolved = 0, LeftOut = 0, Highest = 0, Fallen = false };
 
     /// <summary>The rows reduced to one leading column each, and the counts left by the ones the rows before them already gave: the order of the ways changes neither.</summary>
     private static (double[][] Basis, double[] Left) Reduced(double[][] rows)

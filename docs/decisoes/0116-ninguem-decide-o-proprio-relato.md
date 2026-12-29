@@ -46,7 +46,8 @@ O relato já aberto fica como está. Se quem relatou hoje cura o domínio, ele e
 
 O que piora: um domínio com uma só pessoa na Curadoria não decide os relatos dela, e a exportação
 que depende deles fica parada até haver outra. Confirmado o relato, o texto muda, e é preciso fazer
-outro pedido de exportação.
+outro pedido de exportação. Duas pessoas da Curadoria, cada uma com um relato aberto no mesmo item,
+precisam de uma terceira para confirmar.
 
 O achado fora do texto dos itens não se relata: corrige-se na origem.
 

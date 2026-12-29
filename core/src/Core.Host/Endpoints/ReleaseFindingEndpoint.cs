@@ -28,12 +28,12 @@ internal static class ReleaseFindingEndpoint
 
     /// <summary>Releases for a reason of the list, and leads back to the production, which tells what is still to be released; or reports, from the other form of the page.</summary>
     private static Task<IResult> ReleaseAsync(
-        HttpContext context, long id, long finding, [FromServices] ReleaseDesk? desk, [FromServices] PersonalDataReports? reports, [FromServices] Annotations? annotations) => WithAsync(context, desk, id, finding, async step =>
+        HttpContext context, long id, long finding, [FromServices] ReleaseDesk? desk, [FromServices] PersonalDataReports? reports, [FromServices] Annotations? store) => WithAsync(context, desk, id, finding, async step =>
     {
         var form = await RequestReader.FormAsync(context) ?? FormCollection.Empty;
         if (form.ContainsKey(ReleaseFindingScreen.ReportField))
         {
-            return reports is null || annotations is null ? ScreenResult.Unavailable(context) : await ReportAsync(step, reports, annotations);
+            return reports is null || store is null ? ScreenResult.Unavailable(context) : await ReportAsync(step, reports, store);
         }
 
         var typed = form[ReleaseDecisionEndpoint.ReasonField].ToString();
@@ -57,12 +57,12 @@ internal static class ReleaseFindingEndpoint
     });
 
     /// <summary>Reports the place of the finding, never what is written there, for someone else of the curation to decide; only while the audit still finds it in the text of the item.</summary>
-    private static async Task<IResult> ReportAsync(Step step, PersonalDataReports reports, Annotations annotations)
+    private static async Task<IResult> ReportAsync(Step step, PersonalDataReports reports, Annotations store)
     {
         var (act, place, gone) = (step.Act, step.Finding.Place, step.Context.RequestAborted);
 
         // The clearance before the text: one written again in between is another, and the report is refused.
-        if (step.Finding.Item is not { } item || await annotations.ClearanceOfAsync(act.PersonId, act.DomainId, item, gone) is not { } clearance
+        if (step.Finding.Item is not { } item || await store.ClearanceOfAsync(act.PersonId, act.DomainId, item, gone) is not { } clearance
             || await step.Desk.StretchAsync(act, step.Request, step.Finding, gone) is not { IsInText: true })
         {
             return await OpenedAsync(step, StatusCodes.Status409Conflict);

@@ -24,7 +24,7 @@ public sealed class RestoredReportsTests
         var source = (string?)await FidelityWorld.InSystemScopeAsync(copied.World.DataSource, 1, Rows);
         var lines = await File.ReadAllLinesAsync(Path.Combine(copied.Folder, "content.personal_data_report.jsonl"), TestContext.Current.CancellationToken);
         Assert.Equal(2, lines.Length);
-        Assert.Contains(":rejected:1:", source, StringComparison.Ordinal);
+        Assert.Contains($":rejected:{await CuratorAsync(copied.World)}:", source, StringComparison.Ordinal);
         Assert.Equal(source, (string?)await FidelityWorld.InSystemScopeAsync(restored.App, 1, Rows));
     }
 
@@ -33,7 +33,7 @@ public sealed class RestoredReportsTests
     {
         var token = TestContext.Current.CancellationToken;
         await world.RunAsOwnerAsync(["INSERT INTO public.person (name, function_name) VALUES ('zqx-curator', '" + PersonFunctions.Curation + "')", .. SeededGrants.FollowingTheRegistry]);
-        var curator = long.Parse(Assert.Single(await world.OwnerColumnAsync("SELECT id::text FROM public.person WHERE name = 'zqx-curator'")), CultureInfo.InvariantCulture);
+        var curator = await CuratorAsync(world);
         var item = await world.Writer.AddPseudonymizedItemAsync(1, ItemTexts.PseudonymizedItem("texto bruto zqx", "texto sanitizado zqx", "texto pseudonimizado zqx"), token);
         await world.AssignAsync(1);
         var clearance = Assert.NotNull(await new Annotations(world.DataSource, TimeProvider.System, SeededAnnotations.Alike).ClearanceOfAsync(1, 1, item, token));
@@ -44,4 +44,7 @@ public sealed class RestoredReportsTests
         Assert.Equal(ReportDecisionOutcome.Decided, await reports.RejectAsync(curator, 1, 1, token));
         await world.RunAsOwnerAsync("UPDATE public.domain_grant SET revoked_at = now() WHERE revoked_at IS NULL");
     }
+
+    private static async Task<long> CuratorAsync(FidelityWorld world) =>
+        long.Parse(Assert.Single(await world.OwnerColumnAsync("SELECT id::text FROM public.person WHERE name = 'zqx-curator'")), CultureInfo.InvariantCulture);
 }

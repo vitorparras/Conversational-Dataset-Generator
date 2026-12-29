@@ -8,18 +8,24 @@ public static partial class ContentQueries
 
     // Each part of the filter counts only when given, and a request that was delivered stands in no other way.
     private const string KeptByTheFilter =
-        " WHERE (@start::timestamptz IS NULL OR r.requested_at >= @start) AND (@end::timestamptz IS NULL OR r.requested_at < @end) AND (@mark::text IS NULL OR v.mark = @mark) "
+        " WHERE r.requested_at >= coalesce(@start::timestamptz, '-infinity') AND r.requested_at < coalesce(@end::timestamptz, 'infinity') AND (@mark::text IS NULL OR v.mark = @mark) "
         + "AND (@standing::text IS NULL OR @standing = CASE WHEN v.id IS NOT NULL THEN 'Delivered' WHEN d.id IS NULL THEN 'Waiting' WHEN d.valid_until IS NULL THEN 'Refused' "
         + "WHEN d.valid_until > pg_catalog.clock_timestamp() THEN 'Approved' ELSE 'Expired' END)";
 
-    private const string FromEveryExportRequest =
-        " FROM content.export_request r LEFT JOIN content.export_decision d ON d.request_id = r.id LEFT JOIN content.export_delivery v ON v.request_id = r.id";
-
-    /// <summary>A page of the requests of the domain declared that the filter keeps, the newest first.</summary>
-    internal const string ReadExportRequests = ReadEveryExportRequest + KeptByTheFilter + " ORDER BY r.id DESC LIMIT @size OFFSET @skip";
+    /// <summary>A page of the requests of the domain declared that the filter keeps, the newest first, each with the production delivered, or the last one, and the delivery.</summary>
+    internal const string ReadExportRequests =
+        RequestAndDecision
+        + "ARRAY(SELECT t.id FROM content.item_text t WHERE t.emptied_at IS NOT NULL AND t.id IN (SELECT NULLIF(pg_catalog.split_part(f.found, ':', 1), '')::bigint "
+        + "FROM pg_catalog.unnest(pg_catalog.string_to_array(r.check_findings, ',')) AS f (found))), "
+        + "u.id, u.ended_at, u.stopped_at, u.content_digest, u.seal_sequence, v.mark, v.delivered_at, v.archive_digest "
+        + "FROM content.export_request r LEFT JOIN content.export_decision d ON d.request_id = r.id LEFT JOIN content.export_delivery v ON v.request_id = r.id "
+        + "LEFT JOIN content.export_run u ON u.id = coalesce(v.run_id, (SELECT pg_catalog.max(l.id) FROM content.export_run l WHERE l.request_id = r.id))"
+        + KeptByTheFilter + " ORDER BY r.id DESC LIMIT @size OFFSET @skip";
 
     /// <summary>How many requests of the domain declared the filter keeps; no row when it keeps none, as with no domain declared.</summary>
-    internal const string ReadExportRequestTotal = "SELECT pg_catalog.count(*)" + FromEveryExportRequest + KeptByTheFilter + " HAVING pg_catalog.count(*) > 0";
+    internal const string ReadExportRequestTotal =
+        "SELECT pg_catalog.count(*) FROM content.export_request r LEFT JOIN content.export_decision d ON d.request_id = r.id LEFT JOIN content.export_delivery v ON v.request_id = r.id"
+        + KeptByTheFilter + " HAVING pg_catalog.count(*) > 0";
 
     /// <summary>The requests of the domain declared that nobody decided and that the person did not make, the oldest first.</summary>
     internal const string ReadExportRequestsToDecide = ReadEveryExportRequest + " WHERE d.id IS NULL AND r.requested_by <> @person ORDER BY r.id LIMIT @size";
@@ -40,13 +46,14 @@ public static partial class ContentQueries
     /// <summary>Every decision of the domain declared, as it is stored, for the copy.</summary>
     internal const string ReadCopyExportDecision = "SELECT pg_catalog.to_jsonb(t)::text FROM content.export_decision t ORDER BY id";
 
-    /// <summary>Every request of the domain declared with nothing that is sealed: its check, which of the items it names were emptied since, what was decided on it, whether an approval still holds by the clock of the database, the production delivered or the last one, and the delivery.</summary>
+    /// <summary>Every request of the domain declared with nothing that is sealed: its check, which of the items it names were emptied since, what was decided on it, and whether an approval still holds by the clock of the database.</summary>
     internal const string ReadEveryExportRequest =
-        "SELECT r.id, r.campaign_id, r.condition, r.leaves_out, r.selection_digest, r.counts, r.requested_by, r.requested_at, d.reason, d.valid_until, "
-        + "coalesce(d.valid_until > pg_catalog.clock_timestamp(), false), d.id IS NOT NULL, r.check_outcome, r.check_findings, "
+        RequestAndDecision
         + "ARRAY(SELECT t.id FROM content.item_text t WHERE t.emptied_at IS NOT NULL AND t.id IN (SELECT NULLIF(pg_catalog.split_part(f.found, ':', 1), '')::bigint "
-        + "FROM pg_catalog.unnest(pg_catalog.string_to_array(r.check_findings, ',')) AS f (found))), "
-        + "u.id, u.ended_at, u.stopped_at, u.content_digest, u.seal_sequence, v.mark, v.delivered_at, v.archive_digest"
-        + FromEveryExportRequest
-        + " LEFT JOIN content.export_run u ON u.id = coalesce(v.run_id, (SELECT pg_catalog.max(l.id) FROM content.export_run l WHERE l.request_id = r.id))";
+        + "FROM pg_catalog.unnest(pg_catalog.string_to_array(r.check_findings, ',')) AS f (found))) "
+        + "FROM content.export_request r LEFT JOIN content.export_decision d ON d.request_id = r.id";
+
+    private const string RequestAndDecision =
+        "SELECT r.id, r.campaign_id, r.condition, r.leaves_out, r.selection_digest, r.counts, r.requested_by, r.requested_at, d.reason, d.valid_until, "
+        + "coalesce(d.valid_until > pg_catalog.clock_timestamp(), false), d.id IS NOT NULL, r.check_outcome, r.check_findings, ";
 }

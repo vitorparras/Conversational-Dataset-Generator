@@ -38,7 +38,7 @@ public sealed class SessionRoutesInventoryTests
             "GET /configuracao/alteracoes", "GET /criterios",
             "GET /custodia", "GET /custodia/adulteracao", "GET /custodia/selo", "GET /custodia/verificar", "GET /custody/verification", "GET /dominios", "GET /estado-do-sistema", "GET /esvaziamento",
             "GET /esvaziamento/confirmar", "GET /exportacoes", "GET /exportacoes/adulteracao", "GET /exportacoes/nova", "GET /exportacoes/{id:long}", "GET /exportacoes/{id:long}/aprovacao",
-            "GET /exportacoes/{id:long}/aprovar", "GET /exportacoes/{id:long}/liberar/{finding:long}", "GET /exportacoes/{id:long}/recusar", "GET /glossario", "GET /lista", "GET /lotes", "GET /lotes/novo",
+            "GET /exportacoes/{id:long}/aprovar", "GET /exportacoes/{id:long}/historico", "GET /exportacoes/{id:long}/liberar/{finding:long}", "GET /exportacoes/{id:long}/recusar", "GET /glossario", "GET /lista", "GET /lotes", "GET /lotes/novo",
             "GET /lotes/{id:long}", "GET /lotes/{id:long}/revisao", "GET /lotes/{id:long}/revisao/itens/{place:int}/achado",
             "GET /lotes/{id:long}/revisao/itens/{place:int}/retido", "GET /lotes/{id:long}/revisao/itens/{place:int}/sem-pseudonimizado",
             "GET /minha-conta", "GET /minha-conta/email", "GET /minha-conta/senha",

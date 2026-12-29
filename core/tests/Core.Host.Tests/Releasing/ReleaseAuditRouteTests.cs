@@ -30,7 +30,7 @@ public sealed class ReleaseAuditRouteTests
             ["Fez ou mandou produzir o", "Leu quem recebe e o contrato do", "Aprovou o"],
             act => Assert.Contains(told, line => line.Contains($"{act} pedido de exportação {request}", StringComparison.Ordinal)));
         AssertUntold(world, events.Page);
-        foreach (var route in new[] { ScreenPaths.Releases, PageOf(request) })
+        foreach (var route in new[] { ScreenPaths.Releases, PageOf(request), ScreenPaths.ReleaseOf(ScreenPaths.ReleaseHistory, request) })
         {
             ReleaseWorld.AssertStatus(HttpStatusCode.NotFound, await world.AnswerAsync(HttpMethod.Get, route, auditor));
         }

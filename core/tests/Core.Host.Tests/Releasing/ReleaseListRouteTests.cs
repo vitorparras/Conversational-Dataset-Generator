@@ -46,6 +46,23 @@ public sealed class ReleaseListRouteTests
     }
 
     [DatabaseFact]
+    public async Task FilterInUseLeavesOutWhatIsToBeDecided()
+    {
+        await using var world = await ReleaseWorld.StartAsync();
+        _ = await AskedAsync(world);
+
+        var whole = await world.AnswerAsync(HttpMethod.Get, ScreenPaths.Releases, world.Inner.Second);
+        var filtered = await world.AnswerAsync(HttpMethod.Get, $"{ScreenPaths.Releases}?situacao=Waiting", world.Inner.Second);
+
+        Assert.All([(whole, true), (filtered, false)], answered =>
+        {
+            var page = new HtmlParser().ParseDocument(answered.Item1.Page);
+            Assert.Equal(answered.Item2, page.QuerySelector("[aria-labelledby='decidir-legenda']") is not null);
+            Assert.NotNull(page.QuerySelector("[aria-labelledby='pedidos-legenda']"));
+        });
+    }
+
+    [DatabaseFact]
     public async Task MarkFindsItsDelivery()
     {
         await using var world = await DeliveredAsync();
@@ -73,7 +90,7 @@ public sealed class ReleaseListRouteTests
     }
 
     // The export of the first request, made and taken by who asked for it, under the mark of the case.
-    private static async Task<ProductionWorld> DeliveredAsync()
+    internal static async Task<ProductionWorld> DeliveredAsync()
     {
         var world = await ProductionWorld.SentAsync();
         Assert.True(await world.MakeAsync());

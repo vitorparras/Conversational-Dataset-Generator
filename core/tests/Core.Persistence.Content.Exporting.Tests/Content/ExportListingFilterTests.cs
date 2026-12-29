@@ -107,6 +107,37 @@ public sealed class ExportListingFilterTests
     }
 
     [DatabaseFact]
+    public async Task ProductionToldOfTheOneDeliveredIsTheOneDeliveredEvenAfterAnother()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var (request, run) = await ProducedAsync(world);
+        Assert.Equal(CampaignOutcome.Done, (await world.ExportDeliveries.DeliverAsync(Act, request, Delivery, Token)).Outcome);
+        var again = await SendAsync(world, request);
+
+        var told = Assert.Single((await ListAsync(world, Act, new ExportFilter())).Requests);
+
+        Assert.True(again > run);
+        Assert.Equal((run, Digests.Content, Delivery.Mark), (told.Run!.Id, told.Run.Content, told.Handover!.Mark));
+    }
+
+    [DatabaseFact]
+    public async Task HistoryHasTheActsOfItsRequestAloneAndOnlyInItsDomain()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var (request, run) = await ProducedAsync(world);
+        var other = await AskOfAsync(world, await CampaignAsync(world));
+
+        var told = await ExportListing.HistoryAsync(world.DataSource, Act, request, Token);
+
+        Assert.Equal((request, run), (told!.Id, told.Run!.Id));
+        Assert.Equal([CustodyStep.ExportRequested, CustodyStep.ExportApproved, CustodyStep.ExportRequested, CustodyStep.ExportProduced], told.Acts.Select(act => act.Step));
+        Assert.Equal([false, false, false, true], told.Acts.Select(act => act.Person is null));
+        Assert.Single((await ExportListing.HistoryAsync(world.DataSource, Act, other, Token))!.Acts);
+        Assert.Null(await ExportListing.HistoryAsync(world.DataSource, new CampaignAct(2, Curator), request, Token));
+        Assert.Null(await ExportListing.HistoryAsync(world.DataSource, Act, other + 1000, Token));
+    }
+
+    [DatabaseFact]
     public async Task PagesAndTotalAreOfWhatTheFilterKeeps()
     {
         await using var world = await ContentWorld.CreateAsync();

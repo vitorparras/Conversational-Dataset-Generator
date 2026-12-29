@@ -34,7 +34,7 @@
 <details id="filtro" class="panel filter-box" open="@Filter.IsInUse">
     <summary class="filter-box__summary">Filtrar@(Filter.IsInUse ? " (filtro em uso)" : null)</summary>
     <form class="filter" method="get" action="@ScreenPaths.Releases">
-        <Field Id="pedidos-de" Name="@ReleaseFilter.FromKey" Caption="De" Type="date" Value="@Filter.From" Error="@(Filter.Problem == EventsScreen.Problem.Start ? EventsScreen.NotADay : null)" />
+        <Field Id="pedidos-de" Name="@ReleaseFilter.FromKey" Caption="De" Type="date" Value="@Filter.From" Error="@(Filter.Problem == EventsScreen.Problem.Start ? EventsScreen.NotADay : null)" Hint="Os dias são em UTC." />
         <Field Id="pedidos-ate" Name="@ReleaseFilter.UntilKey" Caption="Até" Type="date" Value="@Filter.Until" Error="@EventsScreen.UntilErrorOf(Filter.Problem)" />
         <Field Id="pedidos-situacao" Name="@ReleaseFilter.StandingKey" Caption="Situação" Options="Standings" Value="@Filter.Standing" />
         <Field Id="pedidos-marca" Name="@ReleaseFilter.MarkKey" Caption="Marca da entrega" Value="@Filter.Mark" Hint="As 12 letras no manifesto de uma cópia encontrada fora." Spellcheck="false" />
@@ -66,26 +66,14 @@ else if (Found.Requests.Count == 0)
 }
 else
 {
-    <DataTable Id="pedidos" Caption="Pedidos" Headers="Columns">
+    <DataTable Id="pedidos" Caption="Pedidos, o mais novo no alto. Dias em UTC." Headers="Columns">
         <tbody role="rowgroup">
             @foreach (var request in Found.Requests)
             {
                 <tr role="row">
                     <th data-header="@Columns[0]" scope="row" role="rowheader" class="data-table__plain">@Link(request)</th>
                     <td data-header="@Columns[1]" role="cell">
-                        @if (request.Handover is { } handover)
-                        {
-                            <StateMark Kind="StateMark.Tone.Good">Entregue em @ReversalMark.DayOf(handover.At)</StateMark>
-                        }
-                        else if (request.Standing == ExportRequestStanding.Approved)
-                        {
-                            <StateMark Kind="StateMark.Tone.Good">Aprovado</StateMark>
-                            <p>Vence em @ReversalMark.DayOf(request.ValidUntil), ou antes se o conjunto mudar. Abra o pedido para ver se ainda vale.</p>
-                        }
-                        else
-                        {
-                            <ReleaseStandingMark Request="request" />
-                        }
+                        @SituationOf(request)
                         @if (request.RequestedBy == Actor)
                         {
                             <p>Você pediu</p>
@@ -95,6 +83,7 @@ else
                     <td data-header="@Columns[3]" role="cell">@CampaignFacts.Number(request.Totals.Items)</td>
                     <td data-header="@Columns[4]" role="cell">@ReversalMark.DayOf(request.RequestedAt)</td>
                     <td data-header="@Columns[5]" role="cell">@FileOf(request.Run)</td>
+                    <td data-header="@Columns[6]" role="cell"><a href="@ScreenPaths.ReleaseOf(ScreenPaths.ReleaseHistory, request.Id)">Abrir<span class="visually-hidden"> o histórico da exportação @request.Id.ToString(CultureInfo.InvariantCulture)</span></a></td>
                 </tr>
             }
         </tbody>
@@ -111,7 +100,7 @@ else
     /// <summary>The mark in the address of a request just sent.</summary>
     internal const string SentKey = "enviado";
 
-    private static readonly string[] Columns = ["Pedido", "Situação", "Conferência", "Itens", "Pedido em", "Manifesto"];
+    private static readonly string[] Columns = ["Pedido", "Situação", "Conferência", "Itens", "Pedido em", "Manifesto", "Histórico"];
     private static readonly Field.Option[] Standings =
     [
         new("", "Todas"), new(nameof(ExportRequestStanding.Waiting), "À espera de aprovação"), new(nameof(ExportRequestStanding.Approved), "Aprovado, sem entrega"),
@@ -151,8 +140,17 @@ else
 
     private int Pages => Math.Max(1, (Found.Total + ExportPage.Size - 1) / ExportPage.Size);
 
+    /// <summary>How a request stands, whose delivery comes before whatever became of its approval.</summary>
+    internal static RenderFragment SituationOf(AskedExport request) => request switch
+    {
+        { Handover: { } handover } => @<StateMark Kind="StateMark.Tone.Good">Entregue em @ReversalMark.DayOf(handover.At)</StateMark>,
+        { Standing: ExportRequestStanding.Approved } => @<text><StateMark Kind="StateMark.Tone.Good">Aprovado</StateMark>
+            <p>Vence em @ReversalMark.DayOf(request.ValidUntil), ou antes se o conjunto mudar. Abra o pedido para ver se ainda vale.</p></text>,
+        _ => @<ReleaseStandingMark Request="request" />,
+    };
+
     /// <summary>The manifest of the production of a request, by the first of the digest of its content, or why there is none.</summary>
-    private static RenderFragment FileOf(ExportRunStanding? run) => run switch
+    internal static RenderFragment FileOf(ExportRunStanding? run) => run switch
     {
         null => @<text>Ainda não produzido</text>,
         { Content: { } content } => @<text>Conteúdo <code>@content[..12]</code></text>,

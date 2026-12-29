@@ -4,6 +4,7 @@ using Core.Host.Screens;
 using Core.Ingestion.Contracts.Residue;
 using Core.Persistence.Content.Exporting;
 using Core.Persistence.Content.Reading;
+using Core.Persistence.Custody;
 
 namespace Core.Host.Tests.Releasing;
 
@@ -72,6 +73,19 @@ internal static class ReleaseCase
     {
         Run = new ExportRunStanding(5, Day, null, $"abcdef012345{new string('6', 52)}", 41),
         Handover = new ExportHandover(Mark, Day.AddDays(1), new string('7', 64))
+    };
+
+    /// <summary>What the chain keeps of the one delivered, with two items whose text was taken away.</summary>
+    internal static readonly AskedExport Told = Delivered with
+    {
+        Totals = new ExportTotals(1186, 40, 2),
+        Acts =
+        [
+            new ExportEvent(CustodyStep.ExportRequested, "zqx-pessoa-a", Day.AddDays(-1)), new ExportEvent(CustodyStep.ExportApproved, "zqx-pessoa-b", Day.AddHours(-5)),
+            new ExportEvent(CustodyStep.ExportRequested, "zqx-pessoa-a", Day.AddHours(-4)), new ExportEvent(CustodyStep.ExportBlocked, null, Day.AddHours(-3)),
+            new ExportEvent(CustodyStep.ExportRequested, "zqx-pessoa-a", Day.AddHours(-2)), new ExportEvent(CustodyStep.ExportProduced, null, Day.AddHours(-1)),
+            new ExportEvent(CustodyStep.ExportDelivered, "zqx-pessoa-a", Day.AddDays(1))
+        ]
     };
 
     internal static readonly AskedExport Refused = Asked with { Standing = ExportRequestStanding.Refused, Reason = ExportRefusalReason.WrongRecipient };
@@ -209,6 +223,10 @@ internal static class ReleaseCase
         [nameof(ReleaseListScreen.Actor)] = person,
         [nameof(ReleaseListScreen.Now)] = found.Requests.Concat(toDecide?.Requests ?? []).DistinctBy(request => request.Id).ToDictionary(request => request.Id, _ => now)
     };
+
+    /// <summary>What the history of a request is given.</summary>
+    internal static Dictionary<string, object?> History(AskedExport request, ExportParties parties) =>
+        new() { [nameof(ReleaseHistoryScreen.Request)] = request, [nameof(ReleaseHistoryScreen.Parties)] = parties };
 
     private static ExportItem Item(int number, string category, string condition) =>
         new($"ZQX{(char)('A' + number)}", condition) { TextDigest = $"texto-{number}", ReadingsDigest = $"leituras-{number}", Categories = [category], Labels = [category] };

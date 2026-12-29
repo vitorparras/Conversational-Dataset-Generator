@@ -90,7 +90,8 @@ o que sobra do nome, a conferência da exportação acha quando ele está no map
 
 O nome que a entrada reconheceu naquela mensagem sai inteiro com o endereço. O risco é o que ela não
 reconheceu ali. Se outra mensagem da conversa pôs o nome no mapa, a conferência da exportação
-bloqueia o começo dele logo antes de "[contato]" e o fim logo depois
+bloqueia o que ficou dele logo antes de "[contato]", sem a última palavra, ou logo depois, sem a
+primeira
 ([010](010-modulo-exportacao.md#a-auditoria-lê-o-que-sairia)); se nenhuma pôs, o que sobra passa.
 Colado antes do endereço por sinal que não faz parte dele, como em "Zqx Zqw/zqx@exemplo.invalid", o
 nome fica inteiro, e ela o acha.

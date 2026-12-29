@@ -11,8 +11,9 @@ internal sealed class NameIndex
     private static readonly HashSet<string> Particles = new(["de", "da", "do", "das", "dos"], StringComparer.Ordinal);
 
     private readonly Dictionary<string, int> wordsOf = new(StringComparer.Ordinal);
-    private readonly HashSet<string> beginnings = new(StringComparer.Ordinal);
-    private readonly HashSet<string> ends = new(StringComparer.Ordinal);
+    private readonly HashSet<string> notLast = new(StringComparer.Ordinal);
+    private readonly HashSet<string> notFirst = new(StringComparer.Ordinal);
+    private readonly HashSet<(string Word, string Next)> neighbours = [];
     private readonly int longest;
     private readonly int mostWords;
 
@@ -28,10 +29,11 @@ internal sealed class NameIndex
                 var count = words.Count(word => word.Spaced || word.Text.Any(char.IsLetter));
                 wordsOf[joined] = Math.Max(count, wordsOf.GetValueOrDefault(joined));
                 longest = Math.Max(longest, joined.Length);
-                for (var cut = 1; count > 1 && cut < words.Count; cut++)
+                for (var next = 1; count > 1 && next < words.Count; next++)
                 {
-                    Keep(beginnings, words.Take(cut));
-                    Keep(ends, words.Skip(cut));
+                    _ = notLast.Add(words[next - 1].Text);
+                    _ = notFirst.Add(words[next].Text);
+                    _ = neighbours.Add((words[next - 1].Text, words[next].Text));
                 }
 
                 mostWords = Math.Max(mostWords, words.Count - 1);
@@ -59,31 +61,31 @@ internal sealed class NameIndex
         }
     }
 
-    /// <summary>Keeps a part of a name when some word of it is more than a particle, a letter or a number: those stand beside a contact in any text.</summary>
-    private static void Keep(HashSet<string> parts, IEnumerable<ResidueWord> part)
-    {
-        string[] texts = [.. part.Select(word => word.Text)];
-        if (Array.Exists(texts, text => text.Count(char.IsLetter) > 1 && !Particles.Contains(text)))
-        {
-            _ = parts.Add(string.Join(' ', texts));
-        }
-    }
+    /// <summary>Whether a word tells of somebody beside a contact: a particle, a letter or a number stands there in any text.</summary>
+    private static bool Tells(string word) => word.Count(char.IsLetter) > 1 && !Particles.Contains(word);
 
     /// <summary>
-    /// The longest part of a name that starts at the word: the beginning of one, right before the marker of a contact, or the end of one, right after it. The cleaning takes the other words with the
-    /// address, so that only the beginning is left before it and only the end after it.
+    /// The longest run that starts at the word, of words that follow one another in the names of the map, right before the marker of a contact and not ending in the last word of a name, or right after
+    /// it and not starting in the first. The address takes the words it touches, so that the cleaning leaves neither there. A run may go on from a name into another that shares a word with it.
     /// </summary>
     private ResidueSpan? PartAt(IReadOnlyList<ResidueWord> words, int first)
     {
-        var (found, read) = (default(ResidueSpan), string.Empty);
-        for (var (at, isCut) = (first, false); at < words.Count && at - first < mostWords && !isCut; at++)
+        var (found, tells, word) = (default(ResidueSpan), false, words[first]);
+        var isAfter = word.IsAfterContact && notFirst.Contains(word.Text);
+        for (var at = first; at - first < mostWords; at++)
         {
-            read = at == first ? words[at].Text : $"{read} {words[at].Text}";
-            isCut = words[at].IsBeforeContact;
-            if ((isCut && beginnings.Contains(read)) || (words[first].IsAfterContact && ends.Contains(read)))
+            tells |= Tells(word.Text);
+            if (tells && (isAfter || (word.IsBeforeContact && notLast.Contains(word.Text))))
             {
-                found = new ResidueSpan(words[first].Start, words[at].End, ResidueKind.MapName);
+                found = new ResidueSpan(words[first].Start, word.End, ResidueKind.MapName);
             }
+
+            if (word.IsBeforeContact || at + 1 == words.Count || !neighbours.Contains((word.Text, words[at + 1].Text)))
+            {
+                break;
+            }
+
+            word = words[at + 1];
         }
 
         return found;

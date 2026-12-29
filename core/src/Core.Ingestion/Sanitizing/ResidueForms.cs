@@ -55,7 +55,7 @@ public sealed class ResidueForms : IResidueForms
     {
         ArgumentNullException.ThrowIfNull(text);
         var contact = SanitizationMarkers.Text(SanitizationMarker.Contact);
-        var points = boundaries.CodePoints(Blanked(Written, Blanked(Drawn, text).Replace(contact, string.Concat(Enumerable.Repeat(ContactBlank, contact.Length)), StringComparison.Ordinal)));
+        var points = boundaries.CodePoints(Blanked(Written, Blanked(Drawn, text.Replace(Blank, "?", StringComparison.Ordinal).Replace(ContactBlank, "?", StringComparison.Ordinal)).Replace(contact, string.Concat(Enumerable.Repeat(ContactBlank, contact.Length)), StringComparison.Ordinal)));
         var (words, at, spaced) = (new List<ResidueWord>(), 0, true);
         while (at < points.Count)
         {

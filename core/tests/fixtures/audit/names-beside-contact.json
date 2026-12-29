@@ -1,5 +1,5 @@
 {
-  "about": "Texto comum com uma palavra solta de um nome de duas ao lado de um contato, escrito para contar o que a auditoria bloqueia por parte de nome (issue 1651). O nome no mapa é Zqx Zqw. \"bloqueia\" é o que a regra manda, decidido ao escrever. É contagem num conjunto escrito para isto, não frequência em conversa real.",
+  "about": "Texto comum com uma palavra solta de um nome ao lado de um contato, escrito para contar o que a auditoria bloqueia por parte de nome (issue 1651). O nome no mapa é Zqx Zqw, ou o do campo nome, para a palavra do meio de um nome de três. \"bloqueia\" é o que a regra manda, decidido ao escrever. É contagem num conjunto escrito para isto, não frequência em conversa real.",
   "textos": [
     {"categoria": "primeiro nome antes, com espaço", "texto": "Zqx (00) 90000-0000", "bloqueia": true},
     {"categoria": "primeiro nome antes, com espaço", "texto": "zqx (00) 90000-0000", "bloqueia": true},
@@ -40,6 +40,26 @@
     {"categoria": "último nome depois, com palavra no meio", "texto": "zqk@exemplo.invalid fala com zqw", "bloqueia": false},
     {"categoria": "último nome depois, com palavra no meio", "texto": "zqk@exemplo.invalid é do Zqw", "bloqueia": false},
     {"categoria": "primeiro nome longe do contato", "texto": "Zqx, me liga depois. Pode ser no (00) 90000-0000", "bloqueia": false},
-    {"categoria": "primeiro nome longe do contato", "texto": "meu contato é zqk@exemplo.invalid, avisa a Zqx", "bloqueia": false}
+    {"categoria": "primeiro nome longe do contato", "texto": "meu contato é zqk@exemplo.invalid, avisa a Zqx", "bloqueia": false},
+    {"categoria": "nome do meio, antes", "texto": "Zqw (00) 90000-0000", "bloqueia": true, "nome": "Zqx Zqw Zqy"},
+    {"categoria": "nome do meio, antes", "texto": "fala com a zqw (00) 90000-0000", "bloqueia": true, "nome": "Zqx Zqw Zqy"},
+    {"categoria": "nome do meio, antes", "texto": "o contato da Zqw zqk@exemplo.invalid", "bloqueia": true, "nome": "Zqx Zqw Zqy"},
+    {"categoria": "nome do meio, antes", "texto": "ZQW zqk@exemplo.invalid pode chamar", "bloqueia": true, "nome": "Zqx Zqw Zqy"},
+    {"categoria": "nome do meio, antes", "texto": "Zqw: (00) 90000-0000", "bloqueia": true, "nome": "Zqx Zqw Zqy"},
+    {"categoria": "nome do meio, antes", "texto": "zqw, zqk@exemplo.invalid", "bloqueia": true, "nome": "Zqx Zqw Zqy"},
+    {"categoria": "nome do meio, antes", "texto": "Zqw - (00) 90000-0000", "bloqueia": true, "nome": "Zqx Zqw Zqy"},
+    {"categoria": "nome do meio, antes", "texto": "falei com a Zqw. zqk@exemplo.invalid é o novo", "bloqueia": true, "nome": "Zqx Zqw Zqy"},
+    {"categoria": "nome do meio, depois", "texto": "(00) 90000-0000 Zqw", "bloqueia": true, "nome": "Zqx Zqw Zqy"},
+    {"categoria": "nome do meio, depois", "texto": "(00) 90000-0000 - zqw", "bloqueia": true, "nome": "Zqx Zqw Zqy"},
+    {"categoria": "nome do meio, depois", "texto": "zqk@exemplo.invalid, Zqw", "bloqueia": true, "nome": "Zqx Zqw Zqy"},
+    {"categoria": "nome do meio, depois", "texto": "zqk@exemplo.invalid (zqw)", "bloqueia": true, "nome": "Zqx Zqw Zqy"},
+    {"categoria": "nome do meio, depois", "texto": "zqk@exemplo.invalid\nZqw", "bloqueia": true, "nome": "Zqx Zqw Zqy"},
+    {"categoria": "nome do meio, depois", "texto": "anota (00) 90000-0000: Zqw", "bloqueia": true, "nome": "Zqx Zqw Zqy"},
+    {"categoria": "nome do meio, com palavra no meio", "texto": "chama a Zqw no (00) 90000-0000", "bloqueia": false, "nome": "Zqx Zqw Zqy"},
+    {"categoria": "nome do meio, com palavra no meio", "texto": "zqw me passou zqk@exemplo.invalid", "bloqueia": false, "nome": "Zqx Zqw Zqy"},
+    {"categoria": "nome do meio, com palavra no meio", "texto": "(00) 90000-0000 da Zqw", "bloqueia": false, "nome": "Zqx Zqw Zqy"},
+    {"categoria": "nome do meio, com palavra no meio", "texto": "zqk@exemplo.invalid fala com zqw", "bloqueia": false, "nome": "Zqx Zqw Zqy"},
+    {"categoria": "nome do meio, longe do contato", "texto": "Zqw, me liga depois. Pode ser no (00) 90000-0000", "bloqueia": false, "nome": "Zqx Zqw Zqy"},
+    {"categoria": "nome do meio, longe do contato", "texto": "meu contato é zqk@exemplo.invalid, avisa a Zqw", "bloqueia": false, "nome": "Zqx Zqw Zqy"}
   ]
 }

@@ -96,6 +96,8 @@ public sealed class ResidueFormsTests
     [InlineData("zqx [contato] zqw", true, false, false, true)]
     [InlineData("zqx[contato]zqw", true, false, false, true)]
     [InlineData("zqx\u200B, [contato]\n\u2014\U0001F602zqw", true, false, false, true)]
+    [InlineData("zqx \uFFFD [contato] \uFFFD zqw", true, false, false, true)]
+    [InlineData("zqx \uFFFE zqw", false, false, false, false)]
     [InlineData("[contato] zqx zqw [contato]", false, true, true, false)]
     [InlineData("zqx [data] [contato] [data] zqw", false, false, false, false)]
     [InlineData("zqx PESSOA_12345678 zqw", false, false, false, false)]

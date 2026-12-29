@@ -38,6 +38,11 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   próprio total, que perde o item esvaziado. Os lotes por estado não apontam item e não entram na
   regra. Também ficaram fora do sorteio da 0106: contam lotes, e só diriam quantos itens há se cada
   lote tivesse um item.
+- Quando o total à vista é menor que um que o andamento já disse, a tela avisa logo abaixo dos
+  números da campanha: "O total desta campanha já foi maior: itens foram esvaziados." O aviso não
+  diz quantos nem quando, continua nas leituras seguintes, e a regra abaixo conta com ele
+  ([0118](../decisoes/0118-aviso-de-que-o-total-ja-foi-maior.md)). Exemplo: de 40 itens para 30, a
+  tela mostra 30 e o aviso. Com o total escondido, ele não nasce.
 - Com o total da campanha à vista, a parte escondida leva junto a menor seguinte,
   com todas as iguais a ela, até a soma das escondidas não dizer nenhuma. O aviso no lugar delas é o
   mesmo, "Escondido para não revelar poucos itens": outro aviso diria qual delas é a pequena, e a
@@ -58,7 +63,8 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   antes. O que ainda sobra está na
   [0098](../decisoes/0098-item-esvaziado-e-proporcao-no-andamento.md), na
   [0106](../decisoes/0106-esvaziados-fora-do-parecer-e-do-andamento.md) e na
-  [0117](../decisoes/0117-residuo-do-item-esvaziado.md).
+  [0117](../decisoes/0117-residuo-do-item-esvaziado.md), e a
+  [0118](../decisoes/0118-aviso-de-que-o-total-ja-foi-maior.md) o aceita.
 - A tela que publica por último esconde o seu número. O andamento escolhe o que mostra quando
   publica, contra a sua publicação anterior, as duas últimas medições que a concordância mostra e os
   dois últimos pareceres, e guarda a escolha com as contagens até publicar de novo. Procura manter

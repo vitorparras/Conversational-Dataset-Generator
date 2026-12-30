@@ -33,7 +33,10 @@ public sealed class ReleaseSelectionsTests
         var drawn = await GatherAsync(source, ask);
 
         Assert.All([undrawn, drawn], gathering => Assert.Contains(gathering.Refusals, refusal => refusal.Kind == ExportRefusalKind.WithoutOpinion));
+        Assert.Equal((true, false), (IsNotDrawn(undrawn), IsNotDrawn(drawn)));
         Assert.Equal((null, null), (undrawn.Content, drawn.Content));
+
+        static bool IsNotDrawn(ReleaseGathering gathering) => gathering.Refusals.Any(refusal => refusal.Kind == ExportRefusalKind.ShiftNotDrawn);
     }
 
     [DatabaseFact]

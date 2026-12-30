@@ -46,7 +46,7 @@ internal static class DatasetMeasuresFile
         yield return Unsustained("concordancia_da_fronteira_do_trecho", null, "o conjunto traz os trechos de apoio de cada leitura, e não o trecho anotado");
         if (read.HasSuggestion)
         {
-            const string Unknown = "o conjunto diz se a pessoa viu uma sugestão, e não se a aceitou";
+            const string Unknown = "o conjunto diz se o rótulo veio de uma sugestão, e não se ela foi aceita ou corrigida";
             yield return Unsustained("concordancia_sem_as_sugestoes_aceitas", null, Unknown);
             yield return Unsustained("destino_das_sugestoes", null, Unknown);
         }

@@ -45,4 +45,21 @@ public sealed class EventsScreenTests(BrowserFixture browser, EventsHostFixture 
         await RealBackgroundContrast.AssertAaAsync(tab.Page);
         await ModeCapture.SaveAsync(tab.Page, slug, "eventos-e-acessos");
     }
+
+    [Theory]
+    [InlineData("de")]
+    [InlineData("ate")]
+    public async Task FieldRefusedStaysOnTheLineOfTheOthers(string refused)
+    {
+        await using var tab = await ScreenSession.SignedInAsync(browser, fixture.Host, fixture.Host.Auditor);
+        await tab.Page.SetViewportSizeAsync(1366, 768);
+        _ = await tab.Page.GotoAsync($"{Route}?{refused}=zqx");
+        await Expect(tab.Page.Locator($"#eventos-{refused}-erro")).ToBeVisibleAsync();
+
+        var from = await tab.Page.Locator("#eventos-de").BoundingBoxAsync();
+        var until = await tab.Page.Locator("#eventos-ate").BoundingBoxAsync();
+
+        Assert.True(from!.X + from.Width <= until!.X, "The two fields are not side by side.");
+        Assert.Equal(from.Y + from.Height, until.Y + until.Height, tolerance: 1);
+    }
 }

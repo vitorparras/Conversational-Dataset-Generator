@@ -154,6 +154,16 @@ public sealed class IdentifierStepCostTests
     }
 
     [Fact]
+    public void GrowthJustAboveTheCeilingAsksForAnotherRound()
+    {
+        var longs = new Queue<double>([405, 80]);
+
+        var growth = Growth(() => 10, longs.Dequeue);
+
+        Assert.Equal((8.0, 0), (growth, longs.Count));
+    }
+
+    [Fact]
     public void LinearGrowthStopsAtTheFirstRoundWithinTheCeiling()
     {
         var longs = new Queue<double>([80, 80]);
@@ -194,10 +204,11 @@ public sealed class IdentifierStepCostTests
         Assert.Equal((40.0, 1), (growth, longs.Count));
     }
 
+    /// <summary>The reading left out is shorter than all, and the shortest of its round is not the first.</summary>
     [Fact]
     public void TheShortestShortReadingOfAllRoundsIsTheOneThatCounts()
     {
-        var shorts = new Queue<double>([10, 10, 25, 25, .. Enumerable.Repeat(16.0, 3 * (Rounds - 1))]);
+        var shorts = new Queue<double>([5, 25, 10, 25, .. Enumerable.Repeat(16.0, 3 * (Rounds - 1))]);
 
         var growth = Growth(shorts.Dequeue, () => 640);
 

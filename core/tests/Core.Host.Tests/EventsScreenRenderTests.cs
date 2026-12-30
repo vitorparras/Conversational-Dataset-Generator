@@ -21,6 +21,18 @@ public sealed class EventsScreenRenderTests
         Assert.Contains("7", said, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData(EventsScreen.Problem.None, false)]
+    [InlineData(EventsScreen.Problem.Start, true)]
+    [InlineData(EventsScreen.Problem.End, true)]
+    [InlineData(EventsScreen.Problem.Reversed, true)]
+    public async Task FilterIsOpenWhenOneOfItsDaysIsRefused(EventsScreen.Problem error, bool open)
+    {
+        var page = await ScreenPattern.DocumentAsync(typeof(EventsScreen), new Dictionary<string, object?> { [nameof(EventsScreen.Error)] = error });
+
+        Assert.Equal(open, page.GetElementById("filtro")!.HasAttribute("open"));
+    }
+
     [Fact]
     public async Task ReadingOfWhoReceivesAnExportSaysWhichRequest()
     {

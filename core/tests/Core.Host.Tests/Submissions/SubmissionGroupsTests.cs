@@ -20,7 +20,7 @@ namespace Core.Host.Tests.Submissions;
 public sealed class SubmissionGroupsTests
 {
     /// <summary>More items than one group holds, and fewer than two.</summary>
-    private const int MoreThanAGroup = SubmissionSwapping.GroupSize + 5;
+    private const int MoreThanAGroup = SubmissionSwapping.GroupSize + 1;
 
     /// <summary>For each batch, whether its events are of its items in their order, one for each, and how many.</summary>
     private const string EventsOfTheItems =
@@ -65,7 +65,7 @@ public sealed class SubmissionGroupsTests
         var intake = SubmissionWorld.Intake(
             1_000_000, OriginConditions.Of([SubmissionWorld.Strictest, "zqx_media", SubmissionWorld.Loosest]), world.Content, world.DataSource, recognizer: new FakeRecognizer());
 
-        var outcome = await new SubmissionService(intake, world.Batches, world.DataSource, log).SubmitAsync(Conversation(Texts(MoreThanAGroup)), Token);
+        var outcome = await new SubmissionService(intake, world.Batches, world.DataSource, log).SubmitAsync(Conversation(Texts(Position + 1)), Token);
 
         var detail = await world.Service.DetailAsync(ContentActor.Of(SystemWork.GuaranteeCheck), [SubmissionWorld.Domain], outcome.Batch!.Value, Token);
         var left = Assert.Single(await world.StoredAsync(Left));
@@ -134,13 +134,21 @@ public sealed class SubmissionGroupsTests
         var (batch, _) = await FallenBetweenTwoGroupsAsync(world);
         await world.Database.ExecuteAsSuperuserAsync("DROP TRIGGER zqx_fall ON content.item_text");
 
+        await world.Database.RunAsOwnerAsync("INSERT INTO public.person (name, function_name) VALUES ('zqx-curadora', 'Curadoria do acervo')");
+        var curator = long.Parse(Assert.Single(await world.StoredAsync("SELECT id::text FROM public.person WHERE name = 'zqx-curadora'")), CultureInfo.InvariantCulture);
+        await SeededGrants.GrantAsync(world.Database, curator, SubmissionWorld.NameOf(SubmissionWorld.Domain), "Curadoria do acervo");
+        var held = Assert.Single(await world.StoredAsync(HeldBy(batch)));
+
         var again = await world.SubmitAsync(Conversation(Texts(MoreThanAGroup)));
         var drawn = await new BatchReviews(world.DataSource, 3).DrawAsync(new BatchSampling(SubmissionWorld.Domain, batch, SubmissionWorld.Person), Token);
-        var closing = new BatchClosing(SubmissionWorld.Domain, batch, CustodyAuthor.Person(SubmissionWorld.Person));
+        var closing = new BatchClosing(SubmissionWorld.Domain, batch, CustodyAuthor.Person(curator));
         var rejected = await world.Batches.RejectAsync(closing, BatchMotives.SubmissionInterrupted, Token);
 
         Assert.Equal((SubmissionKind.Done, BatchReviewOutcome.Unfinished, BatchOutcome.Rejected), (again.Kind, drawn.Outcome, rejected.Outcome));
         Assert.Equal([string.Create(CultureInfo.InvariantCulture, $"{again.Batch}:{MoreThanAGroup}")], await world.StoredAsync("SELECT batch_id || ':' || count(*) FROM content.item_text GROUP BY batch_id"));
+        Assert.Equal(string.Create(CultureInfo.InvariantCulture, $"{SubmissionSwapping.GroupSize},true"), held);
+        Assert.Equal(["0,false"], await world.StoredAsync(HeldBy(batch)));
+        Assert.Equal(["0"], await world.StoredAsync("SELECT count(*)::text FROM content.item_marker m WHERE NOT EXISTS (SELECT 1 FROM content.item_text i WHERE i.id = m.item_id)"));
     }
 
     [DatabaseFact]
@@ -181,6 +189,12 @@ public sealed class SubmissionGroupsTests
 
         return (outcome.Batch!.Value, log);
     }
+
+    /// <summary>How many maps the batch holds, and whether any marker of its items is in use.</summary>
+    private static string HeldBy(long batch) => string.Create(
+        CultureInfo.InvariantCulture,
+        $"SELECT (SELECT count(*) FROM content.reversal_map WHERE batch_id = {batch}) || ',' || "
+        + $"EXISTS (SELECT 1 FROM content.item_marker m JOIN content.item_text i ON i.id = m.item_id WHERE i.batch_id = {batch})");
 
     private static string[] Texts(int count) => [.. Enumerable.Range(0, count).Select(at => string.Create(CultureInfo.InvariantCulture, $"ZQX-FAKE-PERSON-1 viu {at}"))];
 

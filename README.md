@@ -40,8 +40,9 @@ This README states only what the code and `docs/` prove today; anything else is 
 
 - **Export is proved only with synthetic material:** automated tests, the whole path on the screens
   in a browser, and a separate program that reads nothing but the exported file and reached the same
-  measures in three of them. Still missing: the fix, checked on an exported file, for the item whose
-  arbitration chose a reading with no decision, which must leave the item list (#1681).
+  measures in three of them. Still missing: two fixes checked on an exported file. An item whose
+  arbitration chose a reading with no decision must leave the item list (#1681), and the swap of a
+  name inside an e-mail address must take the whole address (#1683).
 - **The machine suggests, a person decides.** Automatic recognition can miss or mistake a name, and
   a suggestion never counts as a person's decision
   ([requirement 010](docs/requisitos/010-sugestao-nao-e-anotacao.md)).

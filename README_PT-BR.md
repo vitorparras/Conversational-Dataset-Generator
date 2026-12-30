@@ -39,8 +39,9 @@ Este README diz só o que o código e `docs/` provam hoje; o resto é plano.
 
 - **A exportação só está provada com material sintético:** testes automáticos, o caminho inteiro
   pelas telas, no navegador, e um programa separado que não lê nada além do arquivo exportado e
-  chegou às mesmas medidas em três deles. Falta o conserto, conferido num arquivo exportado, do item
-  em que a arbitragem escolheu uma leitura sem decisão: ele tem de sair da lista de itens (#1681).
+  chegou às mesmas medidas em três deles. Falta conferir dois consertos num arquivo exportado: o
+  item em que a arbitragem escolheu uma leitura sem decisão tem de sair da lista de itens (#1681), e
+  a troca de um nome dentro de um endereço eletrônico tem de levar o endereço inteiro (#1683).
 - **A máquina sugere, a pessoa decide.** O reconhecimento automático pode deixar passar ou errar um
   nome, e a sugestão nunca conta como decisão de pessoa
   ([requisito 010](docs/requisitos/010-sugestao-nao-e-anotacao.md)).

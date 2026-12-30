@@ -94,7 +94,7 @@ deliberada e justificada.
 | [0077](0077-exclusoes-de-analisador-no-editorconfig.md) | A lista das exclusões de analisador é o `.editorconfig` | Decisão vigente |
 | [0078](0078-exemplo-da-0018-com-identificador-sintetico.md) | O exemplo da 0018 usa identificador sintético | Decisão vigente |
 | [0079](0079-reposicao-por-link.md) | A reposição de senha emite um link de uso único | Decisão vigente |
-| [0080](0080-supressao-complementar-do-recorte-pequeno.md) | O recorte pequeno esconde também o que permite recalculá-lo | Decisão vigente |
+| [0080](0080-supressao-complementar-do-recorte-pequeno.md) | O recorte pequeno esconde também o que permite recalculá-lo | Substituída por 0106 nos itens por condição do andamento |
 | [0081](0081-um-dominio-por-agora.md) | O projeto entrega um domínio, por agora | Decisão vigente |
 | [0082](0082-mutacao-so-do-modulo-inteiro.md) | A mutação muta só o módulo inteiro | Substituída por 0095 quanto ao corte das partes de Content |
 | [0083](0083-principal-derivada-gravada-como-valor.md) | A principal derivada do empate é gravada como valor | Decisão vigente |
@@ -102,7 +102,7 @@ deliberada e justificada.
 | [0085](0085-a-curadoria-decide-o-relato.md) | A Curadoria decide o relato de dado pessoal | Substituída por 0116 quanto a quem relatou poder decidir o próprio relato |
 | [0086](0086-cookie-do-ultimo-envio-do-rascunho.md) | O que a camada de cliente faz, com o cookie do último envio do rascunho | Substituída por 0087 quanto ao rascunho único da pessoa no item e por 0112 na lista do que a camada faz |
 | [0087](0087-rascunho-por-nivel.md) | O rascunho da anotação é um por pessoa, item e nível | Substituída por 0091 quanto ao que a tela diz do rascunho do outro nível |
-| [0088](0088-contagem-escondida-entre-leituras.md) | A contagem escondida segue escondida entre leituras em momentos diferentes | Substituída por 0093 entre medições seguidas da mesma campanha, por 0094 nas respostas do parecer, e por 0096 na medição final da campanha encerrada e em casos raros das telas somadas |
+| [0088](0088-contagem-escondida-entre-leituras.md) | A contagem escondida segue escondida entre leituras em momentos diferentes | Substituída por 0093 entre medições seguidas da mesma campanha, por 0094 nas respostas do parecer, por 0096 na medição final da campanha encerrada e em casos raros das telas somadas, e por 0106 nos itens por condição do andamento |
 | [0089](0089-primeira-dobra-em-formulario-longo.md) | Em formulário longo, a ação principal pode ficar depois da primeira dobra | Decisão vigente |
 | [0090](0090-conferencia-dos-exemplos-le-lote-em-revisao.md) | A conferência dos exemplos lê também o lote em revisão | Decisão vigente |
 | [0091](0091-aviso-das-marcas-no-outro-nivel.md) | O formulário avisa que há marcas no outro nível e leva até elas | Decisão vigente |
@@ -118,7 +118,7 @@ deliberada e justificada.
 | [0101](0101-data-escrita-vira-marcador.md) | A data escrita no texto vira `[data]` na sanitização | Decisão vigente |
 | [0102](0102-so-saem-instantes-das-mensagens.md) | Do sistema não sai instante nenhum: só os das mensagens, deslocados | Decisão vigente |
 | [0103](0103-nao-decidivel-sai-so-pelas-leituras.md) | O não decidível sai só pelas leituras, e o esvaziado não sai | Decisão vigente |
-| [0104](0104-formato-do-conjunto-exportado.md) | O conjunto exportado é um ZIP com JSON | Decisão vigente |
+| [0104](0104-formato-do-conjunto-exportado.md) | O conjunto exportado é um ZIP com JSON | Substituída por 0120 nos tipos de arquivo que o ZIP leva |
 | [0105](0105-medidas-do-conjunto-exportado.md) | O conjunto publica toda medida que os arquivos dele sustentam | Decisão vigente |
 | [0106](0106-esvaziados-fora-do-parecer-e-do-andamento.md) | O número de itens esvaziados sai do parecer e, na #1629, do andamento | Decisão vigente, completada por 0117 no que ainda sobra com o item esvaziado |
 | [0107](0107-partes-da-mutacao-de-core-ingestion.md) | A mutação de `Core.Ingestion` se reparte pelo tempo medido, em 21 partes | Decisão vigente |
@@ -133,6 +133,7 @@ deliberada e justificada.
 | [0116](0116-ninguem-decide-o-proprio-relato.md) | Ninguém decide o próprio relato | Decisão vigente |
 | [0117](0117-residuo-do-item-esvaziado.md) | O que o item esvaziado antes do primeiro total ainda devolve, medido de novo | Substituída por 0118 em de qual total a sobra é contada, em quantos casos o teste aceita e no grupo de 9 itens |
 | [0118](0118-aviso-de-que-o-total-ja-foi-maior.md) | O andamento avisa que o total já foi maior, e a sobra do item esvaziado fica aceita | Decisão vigente |
+| [0120](0120-ficha-do-conjunto-em-markdown.md) | O ZIP do conjunto leva também a ficha, em Markdown | Decisão vigente |
 
 ## Formato
 

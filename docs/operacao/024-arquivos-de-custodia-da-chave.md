@@ -46,6 +46,10 @@ cópia, e sem isso a partida recusa e nomeia o que falta:
 O sistema não verifica a declaração (002). A data sai na linha de partida do registro, e o nome é
 apagado dele. A demonstração não declara nada disso.
 
+Numa instalação nova ainda não houve ensaio. Declare o dia em que se conferiu que a cópia de guarda
+abre e, depois do passo 6 da [057](057-abrir-o-envio-numa-instalacao-nova.md), troque pela data do
+ensaio. Quem abre o envio é o ensaio registrado, nunca essa data ([035](035-registro-do-ensaio.md)).
+
 ## Na instalação com o compose
 
 Os três arquivos ficam na pasta de `CORE_FILES_DIR`

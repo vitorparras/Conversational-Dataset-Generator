@@ -1,6 +1,8 @@
 # 0080 — O recorte pequeno esconde também o que permite recalculá-lo
 
-> Decisão vigente. 2026-12-13. Completa a decisão 0037 e o requisito 029.
+> Decisão substituída por [0106](0106-esvaziados-fora-do-parecer-e-do-andamento.md) só quanto aos
+> itens por condição no andamento, do domínio e de cada lote. 2026-12-13. Completa a decisão 0037 e
+> o requisito 029.
 
 ## Contexto
 

@@ -66,6 +66,10 @@ SonarCloud estão zerados nesse commit. A
   execução manual citada acima.
 - Medir e emitir parecer fecharam a fase sem limite de repetições. O limite veio na fase 9 (#1563) e
   está no [modelo de ameaça](../arquitetura/023-modelo-de-ameaca.md).
+- ASVS nível 2: a fase não acrescentou item à
+  [lista ASVS](../arquitetura/024-lista-asvs-nivel-2.md). Os que ela tocou e a
+  revisão de segurança conferiu continuam cobertos: V2.3.3, V2.3.4, V8.2.1, V8.2.2, V8.2.3, V8.3.1,
+  V8.4.1, V15.3.3, V16.3.2 e V16.5.3.
 - Números que as telas somadas devolviam: corrigidos quatro casos (#1561). O item esvaziado (#1550),
   as poucas divergências ainda abertas (#1549) e a repetida que divergiu e já fora resolvida (#1558)
   passam a se esconder. O andamento deixa de mostrar a proporção declarada (#1554). O custo e o que

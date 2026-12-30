@@ -1,6 +1,6 @@
 # 010 — Módulo de exportação
 
-> Descrição. 2026-12-29.
+> Descrição. 2026-12-30.
 > Estado no código: `core/src/Core.Export` diz o que sairia de uma campanha e tudo o que impede a
 > saída, sobre o que `core/src/Core.Persistence/Content/Exporting/` lê, escreve os arquivos do
 > conjunto a partir de registros e tem a regra da auditoria de resíduo. A mesma pasta lê o conteúdo
@@ -11,9 +11,11 @@
 > guardado em `content.export_request`, à espera de outra pessoa, e o serviço
 > `core/src/Core.Host/ReleaseCheckService.cs` o confere em segundo plano. A decisão da outra pessoa
 > fica em `content.export_decision`: o banco recusa a de quem pediu, a de quem não é da Curadoria, a
-> segunda e a aprovação do que a conferência não liberou, e a cadeia de custódia leva as duas
-> pessoas; abrir quem recebe e o contrato também entra na cadeia, sem o valor. A decisão é tomada em
-> `/exportacoes/{id}/aprovacao`, que refaz a seleção e só deixa aprovar o conjunto que foi pedido.
+> segunda e a aprovação do pedido que ainda não foi conferido, que mudou ou que não pôde ser lido. O
+> pedido em que a conferência achou resíduo pode ser aprovado, e quem para é a produção. A cadeia de
+> custódia leva as duas pessoas; abrir quem recebe e o contrato também entra na cadeia, sem o valor.
+> A decisão é tomada em `/exportacoes/{id}/aprovacao`, que refaz a seleção e só deixa aprovar o
+> conjunto que foi pedido.
 > Pedido recusado, vencido, já retirado, que mudou depois de aprovado, cujo conjunto não pode mais
 > ser selecionado como foi pedido ou cujo impedimento não se resolve nele leva a `/exportacoes/nova`
 > já preenchida: a condição vem para qualquer pessoa da Curadoria; quem recebe e o contrato, só para

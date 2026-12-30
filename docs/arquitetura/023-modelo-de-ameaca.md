@@ -1,6 +1,6 @@
 # 023 — Modelo de ameaça
 
-> Descrição. 2026-12-18.
+> Descrição. 2026-12-30.
 > Estado no código: as defesas existem; os testes estão em `core/tests` e `language-service/tests`.
 
 O que se protege é o material e o que se deriva dele: o bruto, o sanitizado, o mapa de reversão, o
@@ -208,8 +208,6 @@ com o limiar, na [0060](../decisoes/0060-correferencia-na-resposta-da-fronteira.
   servidor antes de `TransportSecurity` e não traz os cabeçalhos. Não leva conteúdo, e o 400 não é
   guardado por cache sem ordem explícita
   ([RFC 9110, seção 15.1](https://www.rfc-editor.org/rfc/rfc9110.html#section-15.1)).
-- **Exportação.** O deslocamento de datas é aplicado ao escrever os arquivos do conjunto; declarar a
-  unidade é da fase de exportação.
 - **Ator declarado pela aplicação.** O banco confere a concessão da pessoa que a aplicação declara
   como ator da transação; quem é a pessoa, prova a sessão na aplicação, não o banco.
 - **Selo marcado como enviado.** O banco guarda a marca, mas não confere o envio: quem tem a
@@ -224,9 +222,12 @@ com o limiar, na [0060](../decisoes/0060-correferencia-na-resposta-da-fronteira.
   os valores possíveis e concluir qual deles faria o número sumir. O teste
   `NoSumOrDifferenceOfTheScreensGivesASmallGroupBack` confere a conta com os números que aparecem,
   e não essa dedução.
-- **Classificação da quebra.** Com a cadeia quebrada a gravação é recusada, mas separar acidente
-  de adulteração, como manda a [verificação](../privacidade/005-verificacao-da-custodia.md),
-  ainda não existe no código.
+- **Classificação da quebra.** Com a cadeia quebrada a gravação é recusada, mas o sistema não separa
+  acidente de adulteração: quem conclui é uma pessoa, como manda a
+  [verificação](../privacidade/005-verificacao-da-custodia.md). A adulteração registrada para a
+  exportação de cada domínio até a Curadoria dele decidir
+  ([0114](../decisoes/0114-adulteracao-bloqueia-ate-a-curadoria-decidir.md),
+  `TamperingStopsEveryDomainAndEachDecisionFreesItsOwnAlone`).
 
 Ver [custódia](012-modulo-custodia.md), [privacidade](../privacidade/README.md), a
 [lista ASVS](024-lista-asvs-nivel-2.md) e a

@@ -9,6 +9,10 @@ Servir outro assunto não entra: é trabalho futuro pela decisão
 [0081](../decisoes/0081-um-dominio-por-agora.md). O segundo domínio desta fase existe para o teste,
 com material sintético; não é um segundo assunto.
 
+Entra também a tela de marcar o trecho (#1474), que ficou da [fase 7](007-anotacao.md). Até ela
+existir, a medição guardada deixa as anotações de trecho fora, contadas
+([fase 8](008-concordancia.md)).
+
 ## O que precisa estar pronto antes
 
 Todas as fases anteriores.

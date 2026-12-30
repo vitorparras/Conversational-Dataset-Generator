@@ -1,6 +1,7 @@
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Tests.Fixtures;
 using Core.Persistence.Tests.Reversal;
+using Npgsql;
 using static Core.Persistence.Tests.Content.SeededExportRequests;
 
 namespace Core.Persistence.Tests.Content;
@@ -55,5 +56,31 @@ public sealed class ExportRefusedByTheTableTests
         var approved = await world.ExportDecisions.ApproveAsync(act, request, Digest, Token);
 
         Assert.Equal((CampaignOutcome.AlreadyDecided, "0|0"), (approved.Outcome, await world.AsSuperuserInDomainAsync(1, Decided)));
+    }
+
+    // Each line is what a table refuses, by the name of the constraint, and what the campaigns say of it.
+    [DatabaseFact]
+    public async Task WhatTheTablesOfTheFindingAndOfTheDeliveryRefuseIsSaidByItsName()
+    {
+        (string Constraint, CampaignOutcome Said)[] refusals =
+        [
+            ("export_finding_by_who_approved", CampaignOutcome.NotApprover),
+            ("export_delivery_by_who_asked", CampaignOutcome.NotRequester),
+            ("export_delivery_approved", CampaignOutcome.NotApproved),
+            ("export_delivery_as_produced", CampaignOutcome.Outdated),
+            ("export_delivery_once", CampaignOutcome.AlreadyDelivered),
+            ("export_delivery_mark_once", CampaignOutcome.MarkTaken),
+        ];
+        await using var world = await ContentWorld.CreateAsync();
+        var writing = new CampaignWriting(world.DataSource, TimeProvider.System);
+        var said = new List<(string, CampaignOutcome)>();
+
+        foreach (var (constraint, _) in refusals)
+        {
+            var refused = new PostgresException("zqx", "ERROR", "ERROR", "CE007", constraintName: constraint);
+            said.Add((constraint, (await writing.RunAsync(new CampaignAct(1, Curator), _ => throw refused, () => new CampaignResult(CampaignOutcome.Done), Token)).Outcome));
+        }
+
+        Assert.Equal(refusals, said);
     }
 }

@@ -6,10 +6,11 @@
 > decidir e depois todos os pedidos, com a situação, o resultado da conferência, o começo do resumo
 > do conteúdo produzido e o dia da entrega. O filtro por período, situação e marca da entrega e a
 > página são do servidor; com o filtro em uso, só a segunda lista aparece. Marca que não existe e
-> marca de outro domínio têm a mesma resposta. Essa lista é a parte da X5 que existe. A X3 é
-> `/exportacoes/{id}` e a X4 é `/exportacoes/{id}/entrega`, que confirma a retirada e depois mostra
-> a marca. A decisão depois de uma adulteração é `/exportacoes/adulteracao`, e o registro dela,
-> `/custodia/adulteracao`. As outras não existem. As rotas estão em `core/src/Core.Host/Endpoints/`.
+> marca de outro domínio têm a mesma resposta. A X5 é essa lista, com dias em UTC, e
+> `/exportacoes/{id}/historico`, que cada linha abre. A X3 é `/exportacoes/{id}` e a X4 é
+> `/exportacoes/{id}/entrega`, que confirma a retirada e depois mostra a marca. A decisão depois de
+> uma adulteração é `/exportacoes/adulteracao`, e o registro dela, `/custodia/adulteracao`. As
+> outras não existem. As rotas estão em `core/src/Core.Host/Endpoints/`.
 
 Exportação é ato de duas pessoas distintas (requisito 030) e sai sem identidade (requisito 015).
 A comparação entre domínios é trabalho futuro ([0081](../decisoes/0081-um-dominio-por-agora.md)).
@@ -46,7 +47,11 @@ A comparação entre domínios é trabalho futuro ([0081](../decisoes/0081-um-do
 - Com adulteração registrada, a X3 diz que nada sai e leva à página em que a Curadoria decide
   ([0114](../decisoes/0114-adulteracao-bloqueia-ate-a-curadoria-decidir.md)).
 - A entrega registra a marca no manifesto ([0038](../decisoes/0038-marca-da-entrega-no-manifesto.md)).
-- O que ficou retido por esvaziamento aparece no histórico, sem o texto.
+- O histórico de um pedido junta os atos da cadeia, com quem fez cada um, os totais, os resumos do
+  conteúdo e do arquivo e a marca. Não diz o que ficou fora por motivo nem por categoria.
+- Quem recebe só aparece no histórico, na aprovação e no pedido refeito, e cada abertura entra antes
+  na cadeia. Se o registro falha, o histórico abre sem quem recebe e diz por quê.
+- O que ficou retido por esvaziamento aparece no histórico, em número de itens e sem o texto.
 - A exportação desloca datas ([0020](../decisoes/0020-exportacao-desloca-datas.md)) e a X1 mostra
   o deslocamento antes do envio.
 - A X6 não cria recorte novo: compara os dois, cada um no seu domínio.

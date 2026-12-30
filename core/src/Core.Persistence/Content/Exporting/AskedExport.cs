@@ -54,6 +54,9 @@ public sealed record AskedExport
     /// <summary>The delivery of its file; none while nobody took it. The requests to decide on come without it.</summary>
     public ExportHandover? Handover { get; init; }
 
+    /// <summary>What the chain keeps of it, in its order. Only the history reads it.</summary>
+    public IReadOnlyList<ExportEvent> Acts { get; init; } = [];
+
     /// <summary>Whether the set of the digest given can leave: the request was approved, the approval has not run out, and it was given to this set.</summary>
     /// <param name="digest">The digest of the set as it is now.</param>
     public bool HoldsFor(string digest) => Standing == ExportRequestStanding.Approved && string.Equals(Digest, digest, StringComparison.Ordinal);

@@ -150,9 +150,10 @@ public sealed class ExportScreensRenderTests
         var page = await ListAsync(new ExportPage([Asked with { Check = null, Totals = new ExportTotals(1240, 0, 0) }], 1), sent: true);
 
         var row = Assert.Single(RowsOf(page, "pedidos"));
-        Assert.Equal(["Exportação 12", "À espera de aprovação", "1.240", "20/12/2026", "Ainda não produzido"], row.Where((_, column) => column != 2));
+        Assert.Equal(["Exportação 12", "À espera de aprovação", "1.240", "20/12/2026", "Ainda não produzido", "Abrir o histórico da exportação 12"], row.Where((_, column) => column != 2));
         Assert.StartsWith("Conferindo", row[2], StringComparison.Ordinal);
-        Assert.Equal("/exportacoes/12/aprovacao", Assert.Single(page.QuerySelectorAll("[aria-labelledby='pedidos-legenda'] a")).GetAttribute("href"));
+        Assert.Equal(
+            ["/exportacoes/12/aprovacao", "/exportacoes/12/historico"], page.QuerySelectorAll("[aria-labelledby='pedidos-legenda'] a").Select(link => link.GetAttribute("href")));
         Assert.Contains("Falta outra pessoa da Curadoria aprovar.", Assert.Single(page.QuerySelectorAll(".notice")).TextContent, StringComparison.Ordinal);
     }
 

@@ -68,6 +68,34 @@ public sealed class AccessSeriesTests
     }
 
     [DatabaseFact]
+    public async Task EveryActOnARequestToExportIsAnAccessOfTheSeries()
+    {
+        const string Set = "campanha=1;itens=3;fora=0;conjunto=' || repeat('a', 64) || '";
+        const string Versions = ";nucleo=1.0;sanitizacao=' || repeat('b', 64)";
+        await using var database = await WorldAsync();
+        await database.RunAsOwnerAsync(
+            [
+                Act("export_requested", $"'{Set}'"),
+                Act("export_approved", $"'{Set};pediu=1;ate=20261231T000000Z'"),
+                Act("export_refused", $"'{Set};pediu=1;motivo=wrong_set'"),
+                Act("export_produced", $"'producao=1;conteudo=' || repeat('c', 64) || ';selo=1{Versions}", byTheSystem: true),
+                Act("export_blocked", $"'producao=1;conferencia=2{Versions}", byTheSystem: true),
+                Act("export_released", "'achado=1;motivo=amount'"),
+                Act("export_delivered", "'entrega=1;producao=1;marca=BCDFGHJKLMNP;conteudo=' || repeat('c', 64) || ';arquivo=' || repeat('d', 64) || ';condicao=zqx_aberta'"),
+            ]);
+
+        var page = await PageAsync(database, Day with { Take = 7 });
+
+        Assert.Equal(
+            [
+                (CustodyStep.ExportDelivered, Person), (CustodyStep.ExportReleased, Person), (CustodyStep.ExportBlocked, null), (CustodyStep.ExportProduced, null),
+                (CustodyStep.ExportRefused, Person), (CustodyStep.ExportApproved, Person), (CustodyStep.ExportRequested, Person),
+            ],
+            page.Select(line => (line.Step, line.Person)));
+        Assert.All(page, line => Assert.Equal((new CustodyItem(CustodyItemKind.ExportRequest, 7), null, null), (line.Item, line.Route, line.Term)));
+    }
+
+    [DatabaseFact]
     public async Task RefusalsAloneKeepOnlyTheRouteRefused()
     {
         await using var database = await WorldAsync();
@@ -122,6 +150,10 @@ public sealed class AccessSeriesTests
         await using var source = NpgsqlDataSource.Create(database.AppConnectionString);
         return await new AccessSeries(source).PageAsync(filter, Token);
     }
+
+    private static string Act(string step, string reference, bool byTheSystem = false) =>
+        "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason, reference) "
+        + $"SELECT {(byTheSystem ? "NULL, true" : "id, false")}, 'export_request', 7, '{step}', 'administrative_act', {reference} FROM public.person WHERE name = '{Person}'";
 
     private static async Task<(long Person, long Grant)> IdentifiersAsync(ScratchDatabase database)
     {

@@ -76,6 +76,9 @@ internal static class ScreenPaths
 
     /// <summary>The production of an export as it stands, and the address that sends it to be produced.</summary>
     internal const string ReleaseProduction = "/exportacoes/{id:long}";
+
+    /// <summary>An export from the asking to the delivery.</summary>
+    internal const string ReleaseHistory = "/exportacoes/{id:long}/historico";
     internal const string ReleaseProduce = "/exportacoes/{id:long}/produzir";
 
     /// <summary>The delivery of an export, before and after it, and the address that hands the file over.</summary>

@@ -71,6 +71,8 @@ internal sealed class ReleaseDesk
     internal Task<AskedExport?> RequestAsync(CampaignAct act, long id, CancellationToken cancellationToken) =>
         ExportListing.RequestAsync(source, ContentActor.Person(act.PersonId), act.DomainId, id, cancellationToken);
 
+    internal Task<AskedExport?> HistoryAsync(CampaignAct act, long id, CancellationToken cancellationToken) => ExportListing.HistoryAsync(source, act, id, cancellationToken);
+
     /// <summary>The name of who asked, whom the request keeps on record.</summary>
     internal async Task<string> NameOfAsync(long id, CancellationToken cancellationToken) =>
         (await registry.NamesOfAsync([id], cancellationToken).ConfigureAwait(false))[id];

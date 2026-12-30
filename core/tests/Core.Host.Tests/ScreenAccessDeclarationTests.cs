@@ -120,7 +120,7 @@ public sealed class ScreenAccessDeclarationTests
 
         Assert.Equal(
             [
-                "GET /exportacoes", "GET /exportacoes/adulteracao", "GET /exportacoes/nova", "GET /exportacoes/{id:long}", "GET /exportacoes/{id:long}/aprovacao", "GET /exportacoes/{id:long}/aprovar", "GET /exportacoes/{id:long}/entrega", "GET /exportacoes/{id:long}/liberar/{finding:long}", "GET /exportacoes/{id:long}/recusar",
+                "GET /exportacoes", "GET /exportacoes/adulteracao", "GET /exportacoes/nova", "GET /exportacoes/{id:long}", "GET /exportacoes/{id:long}/aprovacao", "GET /exportacoes/{id:long}/aprovar", "GET /exportacoes/{id:long}/entrega", "GET /exportacoes/{id:long}/historico", "GET /exportacoes/{id:long}/liberar/{finding:long}", "GET /exportacoes/{id:long}/recusar",
                 "POST /exportacoes/adulteracao", "POST /exportacoes/nova", "POST /exportacoes/{id:long}/aprovar", "POST /exportacoes/{id:long}/liberar/{finding:long}", "POST /exportacoes/{id:long}/produzir", "POST /exportacoes/{id:long}/recusar", "POST /exportacoes/{id:long}/retirar"
             ],
             declared.Select(route => route.ToString()).Order(StringComparer.Ordinal));

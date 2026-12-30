@@ -9,6 +9,7 @@ public static partial class ContentQueries
     // Each part of the filter counts only when given, and a request that was delivered stands in no other way.
     private const string KeptByTheFilter =
         " WHERE r.requested_at >= coalesce(@start::timestamptz, '-infinity') AND r.requested_at < coalesce(@end::timestamptz, 'infinity') AND (@mark::text IS NULL OR v.mark = @mark) "
+        + "AND (@request::bigint IS NULL OR r.id = @request) "
         + "AND (@standing::text IS NULL OR @standing = CASE WHEN v.id IS NOT NULL THEN 'Delivered' WHEN d.id IS NULL THEN 'Waiting' WHEN d.valid_until IS NULL THEN 'Refused' "
         + "WHEN d.valid_until > pg_catalog.clock_timestamp() THEN 'Approved' ELSE 'Expired' END)";
 
@@ -21,6 +22,12 @@ public static partial class ContentQueries
         + "FROM content.export_request r LEFT JOIN content.export_decision d ON d.request_id = r.id LEFT JOIN content.export_delivery v ON v.request_id = r.id "
         + "LEFT JOIN content.export_run u ON u.id = coalesce(v.run_id, (SELECT pg_catalog.max(l.id) FROM content.export_run l WHERE l.request_id = r.id))"
         + KeptByTheFilter + " ORDER BY r.id DESC LIMIT @size OFFSET @skip";
+
+    /// <summary>What the chain keeps of a request of the domain declared, in its order, with the name of who did it: the asking, the decision, each production and the delivery.</summary>
+    internal const string ReadExportEvents =
+        "SELECT e.step, p.name, e.occurred_at FROM content.export_request r JOIN public.custody_event e ON e.item_kind = 'export_request' AND e.item_id = r.id "
+        + "AND e.step IN ('export_requested', 'export_approved', 'export_refused', 'export_produced', 'export_blocked', 'export_delivered') "
+        + "LEFT JOIN public.person p ON p.id = e.actor_person_id WHERE r.id = @id ORDER BY e.sequence";
 
     /// <summary>How many requests of the domain declared the filter keeps; no row when it keeps none, as with no domain declared.</summary>
     internal const string ReadExportRequestTotal =

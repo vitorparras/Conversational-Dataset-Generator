@@ -66,6 +66,23 @@ public sealed class ReleaseFilterTests
     }
 
     [Theory]
+    [InlineData("?de=2026-12-01")]
+    [InlineData("?ate=2026-12-01")]
+    [InlineData("?situacao=Refused")]
+    [InlineData("?marca=ZXWVTSRQPNML")]
+    [InlineData("?de=zqx")]
+    public void EachPartAlonePutsTheFilterInUse(string address) => Assert.True(Read(address).IsInUse);
+
+    [Fact]
+    public async Task ListSaysItsDaysAreInUniversalTime()
+    {
+        var page = await ListAsync(new ExportPage([Delivered], 1));
+
+        Assert.Contains("UTC", page.QuerySelector("#pedidos-legenda")!.TextContent, StringComparison.Ordinal);
+        Assert.Contains("UTC", page.QuerySelector("#pedidos-de-dica")!.TextContent, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("?marca=ZXWVTSRQPNML", "Nenhuma exportação com esta marca.")]
     [InlineData("?situacao=Refused", "Nenhum pedido com este filtro.")]
     [InlineData("", "Nenhum pedido de exportação.")]

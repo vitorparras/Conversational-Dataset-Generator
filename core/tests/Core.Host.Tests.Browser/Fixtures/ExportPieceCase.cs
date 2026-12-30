@@ -4,9 +4,11 @@ using Core.Host.Releasing;
 using Core.Host.Screens;
 using Core.Host.Tests.Releasing;
 using Core.Persistence.Content.Exporting;
+using Core.Persistence.Content.Reading;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.AspNetCore.WebUtilities;
 
 namespace Core.Host.Tests.Browser.Fixtures;
 
@@ -19,6 +21,20 @@ internal static class ExportPieceCase
     /// <summary>The list with two requests, beside the states of the form.</summary>
     internal const string List = "lista";
 
+    /// <summary>The list with its filter in use, and with a period that cannot be, by what each asks for.</summary>
+    internal static readonly IReadOnlyDictionary<string, string> Filtered = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        ["lista-filtro"] = $"?{ReleaseFilter.FromKey}=2026-12-01&{ReleaseFilter.UntilKey}=2026-12-31&{ReleaseFilter.StandingKey}={ReleaseFilter.Delivered}&{ReleaseFilter.MarkKey}={ReleaseCase.Mark}",
+        ["lista-data-errada"] = $"?{ReleaseFilter.FromKey}=2026-12-31&{ReleaseFilter.UntilKey}=2026-12-01"
+    };
+
+    /// <summary>The history of an export delivered, and the same when who receives it was not opened.</summary>
+    internal static readonly IReadOnlyDictionary<string, ExportParties> Histories = new Dictionary<string, ExportParties>(StringComparer.Ordinal)
+    {
+        ["historico"] = ReleaseCase.Opened,
+        ["historico-sem-registro"] = new ExportParties(ContentReadOutcome.NotRecorded)
+    };
+
     /// <summary>The confirmations: of an approval, and of a refusal sent without a reason.</summary>
     internal const string Approve = "confirmar-aprovacao";
     internal const string Refuse = "confirmar-recusa";
@@ -27,7 +43,7 @@ internal static class ExportPieceCase
     internal const string Finding = "liberar-trecho";
 
     /// <summary>Every state of the screens, by the name of its address.</summary>
-    internal static IEnumerable<string> Slugs => [.. ReleaseCase.States.Keys, List, .. ReleaseCase.Decisions.Keys, Approve, Refuse, Finding, .. ReleaseCase.Productions.Keys, .. ReleaseCase.Deliveries.Keys];
+    internal static IEnumerable<string> Slugs => [.. ReleaseCase.States.Keys, List, .. Filtered.Keys, .. Histories.Keys, .. ReleaseCase.Decisions.Keys, Approve, Refuse, Finding, .. ReleaseCase.Productions.Keys, .. ReleaseCase.Deliveries.Keys];
 
     internal static ScreenParts Parts() => new() { Screens = Map };
 
@@ -41,6 +57,18 @@ internal static class ExportPieceCase
         }
 
         _ = routes.MapGet(AddressOf(List), (HttpContext context) => Listed(context, sent: false)).WithMetadata(ScreenAccess.Everyone);
+        foreach (var (slug, asked) in Filtered)
+        {
+            _ = routes.MapGet(AddressOf(slug), (HttpContext context) => Listed(context, sent: false, new QueryCollection(QueryHelpers.ParseQuery(asked)))).WithMetadata(ScreenAccess.Everyone);
+        }
+
+        foreach (var (slug, parties) in Histories)
+        {
+            _ = routes.MapGet(AddressOf(slug), (HttpContext context) => ScreenResult.Of(
+                context, typeof(ReleaseHistoryScreen), ReleaseHistoryScreen.TitleOf(ReleaseCase.Told.Id), new Dictionary<string, object?>(ReleaseCase.History(ReleaseCase.Told, parties), StringComparer.Ordinal)))
+                .WithMetadata(ScreenAccess.Everyone);
+        }
+
         foreach (var (slug, given) in ReleaseCase.Decisions)
         {
             _ = routes.MapGet(AddressOf(slug), (HttpContext context) => Decision(context, given)).WithMetadata(ScreenAccess.Everyone);
@@ -113,11 +141,11 @@ internal static class ExportPieceCase
         });
 
     // The person reads their own requests, one of them changed since, and the ones of others, one of which waits for them.
-    private static IResult Listed(HttpContext context, bool sent)
+    private static IResult Listed(HttpContext context, bool sent, IQueryCollection? asked = null)
     {
         var own = ReleaseCase.Refused with { Id = 13, RequestedBy = 9 };
         var changed = ReleaseCase.Asked with { Id = 14, RequestedBy = 9, Check = ExportCheckOutcome.Changed };
-        var filter = ReleaseFilter.Of(context.Request.Query);
+        var filter = ReleaseFilter.Of(asked ?? context.Request.Query);
         AskedExport[] kept = [changed, own, ReleaseCase.Stopped, ReleaseCase.Approved with { Id = 11 }, ReleaseCase.Delivered with { Id = 10 }];
         kept = filter.Kept.Mark is { } mark ? [.. kept.Where(request => request.Handover?.Mark == mark)] : kept;
         var found = new ExportPage(kept, kept.Length);

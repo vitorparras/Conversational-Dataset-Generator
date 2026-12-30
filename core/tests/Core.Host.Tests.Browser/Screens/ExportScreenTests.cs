@@ -267,7 +267,7 @@ public sealed class ExportScreenTests(BrowserFixture browser, ExportHostFixture 
         await using var tab = await ScreenSession.SignedInAsync(browser, fixture.Host, fixture.Host.Curator);
         _ = await tab.Page.GotoAsync(ScreenPaths.Releases);
         var row = tab.Page.GetByRole(AriaRole.Row, new() { Name = "Exportação 14" });
-        await row.GetByRole(AriaRole.Link, new() { Name = "Exportação 14" }).FocusAsync();
+        await row.GetByRole(AriaRole.Link, new() { Name = "Exportação 14", Exact = true }).FocusAsync();
 
         foreach (var (name, where) in new[] { (ReportsScreen.Title, ScreenPaths.Reports), (RerunScreen.Title, ScreenPaths.Rerun), (OpinionScreen.Title, ScreenPaths.Opinion) })
         {

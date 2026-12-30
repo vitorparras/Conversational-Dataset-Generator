@@ -31,6 +31,8 @@ public sealed class ReleaseHistoryRouteTests
             [ReleaseCase.Recipient, ReleaseCase.Contract, ReleaseCase.Mark, await inner.ScalarAsync("SELECT content_digest FROM content.export_run")],
             told => Assert.Contains(told, answer.Page, StringComparison.Ordinal));
         Assert.Equal((opened + 1).ToString(CultureInfo.InvariantCulture), await inner.ScalarAsync(Opened));
+        ReleaseWorld.AssertStatus(HttpStatusCode.OK, await world.Release.AnswerAsync(HttpMethod.Get, HistoryOf(world.Request), inner.Curator));
+        Assert.Equal((opened + 2).ToString(CultureInfo.InvariantCulture), await inner.ScalarAsync(Opened));
         AssertUntold(world.Release);
     }
 

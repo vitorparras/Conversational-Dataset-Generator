@@ -237,6 +237,8 @@ deixam pedaço da data no texto, sem aviso:
   vira "[contato]/03";
 - a data colada que se estende por mais de 32 caracteres, contados os invisíveis.
 
+O algarismo circulado ou sobrescrito depois da moeda conta como algarismo.
+
 O que tem a forma de endereço sai mesmo sem ser um, como o nome de arquivo ou de pacote escrito
 depois da arroba, em "zqx@foto.mp3" e "zqx@zqx.rc1".
 

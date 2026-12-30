@@ -23,9 +23,9 @@ public sealed record ReleaseDecision(AskedExport Request, ReleaseView? Now)
     /// <summary>Whether what stops an approval now stops it for good.</summary>
     internal bool IsLost => Request.Standing == ExportRequestStanding.Approved && Now is { } view && !ReleaseObstacles.CanBeMended(view);
 
-    /// <summary>Whether the request is over without going out, so that only another one takes its place.</summary>
+    /// <summary>Whether the request is over without going out, so that only another one takes its place; an approved one has to be selected again before, and one that cannot be is over too.</summary>
     internal bool IsToAskAgain => Request.Standing is ExportRequestStanding.Expired or ExportRequestStanding.Refused
-        || (Request.Standing == ExportRequestStanding.Approved && (IsChanged || IsLost));
+        || (Request.Standing == ExportRequestStanding.Approved && (Now is null || IsChanged || IsLost));
 
     /// <summary>The totals of what it would take now.</summary>
     internal ExportTotals? Totals => Now is null

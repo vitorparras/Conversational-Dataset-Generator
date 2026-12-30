@@ -25,9 +25,10 @@
     </form>
     @if (Stretch.IsInText)
     {
-        <form method="post" action="@ScreenPaths.ReleaseFindingOf(Request, Finding.Id)">
+        <form method="post" action="@ScreenPaths.ReleaseFindingOf(Request, Finding.Id)" data-wait="relatar-espera">
             <PageDomain />
             <input type="hidden" name="@ReportField" value="1" />
+            <WaitNotice Id="relatar-espera" Text="Gravando o relato; a resposta pode levar alguns segundos." />
             <div class="actions"><Button Id="relatar" Kind="Button.Look.Secondary">É dado pessoal: relatar</Button></div>
         </form>
     }
@@ -70,6 +71,7 @@ else
 
     private string Unopened => (Stretch.IsNotRecorded, IsTampered) switch
     {
+        _ when Stretch.IsReplaced => "o texto deste item mudou enquanto o relato era gravado, e nada foi relatado. Volte: a produção diz se é preciso fazer outro pedido.",
         (true, _) => "a cadeia de custódia não aceitou o registro, e nada foi aberto, liberado nem relatado; tente de novo em instantes.",
         (_, true) => "este trecho não pôde ser aberto, e nada foi liberado. Antes de qualquer produção, espera-se a decisão da Curadoria sobre a adulteração.",
         _ => "este trecho não pôde ser aberto, e nada foi liberado. Quem fez o pedido manda produzir de novo; se repetir, fale com a Administração técnica."

@@ -226,6 +226,26 @@ public sealed class ExportReleasesTests
     }
 
     [DatabaseFact]
+    public async Task FilesBackToWhatTheyWereAreReadOnceTheLaterOnesWereReleased()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var request = await ApprovedAsync(world);
+        var approver = await world.PersonAsync("zqx-curator-2");
+        var later = Outside with { Part = 7 };
+        _ = await BlockedAsync(world, request, Digest, Outside);
+        var released = (await BlockedAsync(world, request, Digests.Content, later))[^1];
+        _ = await ReleaseAsync(world, approver, request, released);
+
+        var before = await FindingsAsync(world, approver, request);
+        var kept = await BlockedAsync(world, request, Digest, Outside);
+        var back = await FindingsAsync(world, approver, request);
+
+        Assert.Equal(2, kept.Length);
+        Assert.Equal([(later, true)], before.Found.Select(found => (found.Place, found.IsReleased)));
+        Assert.Equal([(Outside, false)], back.Found.Select(found => (found.Place, found.IsReleased)));
+    }
+
+    [DatabaseFact]
     public async Task ProductionAlreadyClosedKeepsNoFinding()
     {
         await using var world = await ContentWorld.CreateAsync();

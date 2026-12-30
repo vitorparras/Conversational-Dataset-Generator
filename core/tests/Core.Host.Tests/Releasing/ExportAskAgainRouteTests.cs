@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using AngleSharp.Dom;
 using AngleSharp.Html.Dom;
@@ -36,9 +37,14 @@ public sealed class ExportAskAgainRouteTests
         Assert.Equal($"{curator}:{request}", await world.Inner.ScalarAsync(OpenedBy));
         Assert.Equal("1", await world.Inner.ScalarAsync("SELECT count(*)::text FROM content.export_request"));
 
-        var sent = await world.AnswerAsync(HttpMethod.Post, ScreenPaths.ReleaseNew, curator, await ExportRouteTests.FormAsync(world));
+        var sent = await world.AnswerAsync(HttpMethod.Post, ScreenPaths.ReleaseNew, curator, FieldsOf(page));
         ReleaseWorld.AssertStatus(HttpStatusCode.SeeOther, sent);
+        var again = long.Parse(await world.Inner.ScalarAsync("SELECT max(id)::text FROM content.export_request"), CultureInfo.InvariantCulture);
+        var shown = await world.AnswerAsync(HttpMethod.Get, PageOf(again), world.Inner.Second);
+
         Assert.Equal("2", await world.Inner.ScalarAsync("SELECT count(*)::text FROM content.export_request"));
+        Assert.Equal($"{TestConditions.Strictest}|true", await world.Inner.ScalarAsync($"SELECT concat_ws('|', condition, leaves_out::text) FROM content.export_request WHERE id = {again}"));
+        Assert.All([ReleaseCase.Recipient, ReleaseCase.Contract], typed => Assert.Contains(typed, shown.Page, StringComparison.Ordinal));
         AssertUntold(world);
     }
 
@@ -88,6 +94,43 @@ public sealed class ExportAskAgainRouteTests
         Assert.Contains("só são copiados para quem fez o pedido", filled.Page, StringComparison.Ordinal);
         Assert.Equal("0", await world.Inner.ScalarAsync(Opened));
         AssertUntold(world, filled.Page);
+    }
+
+    // The key is read after the earlier request was found and before who receives it is opened, which is when the function is taken.
+    [DatabaseFact]
+    public async Task FunctionTakenDuringTheReadingOpensNothing()
+    {
+        await using var world = await ReleaseWorld.StartAsync();
+        var (database, curator) = (world.Inner.Submissions.Database, world.Inner.Curator);
+        var request = await RefusedAsync(world);
+        world.Key.BeforeNextReading = () => SeededGrants.RevokeAsync(database, curator, SubmissionWorld.NameOf(SubmissionWorld.Domain));
+
+        var answer = await world.AnswerAsync(HttpMethod.Get, AgainOf(request), curator);
+
+        ReleaseWorld.AssertStatus(HttpStatusCode.NotFound, answer);
+        Assert.Null(world.Key.BeforeNextReading);
+        Assert.Equal("0", await world.Inner.ScalarAsync(Opened));
+        AssertUntold(world, answer.Page);
+    }
+
+    // What stops the first is not mended in it, and the condition of the second is not declared anymore: the set of both is still the one approved.
+    [DatabaseTheory]
+    [InlineData(TestConditions.Middle, TestConditions.Middle)]
+    [InlineData("zqx_retirada", null)]
+    public async Task ApprovalThatNothingBringsBackLeadsToTheFormFilled(string condition, string? chosen)
+    {
+        await using var world = await ReleaseWorld.StartAsync();
+        var curator = world.Inner.Curator;
+        var request = await AskedAsync(world);
+        ReleaseWorld.AssertStatus(HttpStatusCode.SeeOther, await SendAsync(world, ApproveOf(request), world.Inner.Second));
+        await RewriteAsync(world, $"condition = '{condition}'");
+
+        var led = Parsed(await world.AnswerAsync(HttpMethod.Get, PageOf(request), curator)).GetElementById("pedir")!.GetAttribute("href")!;
+        var filled = Parsed(await world.AnswerAsync(HttpMethod.Get, led, curator));
+
+        Assert.Equal(AgainOf(request), led);
+        Assert.Equal((ReleaseCase.Recipient, ReleaseCase.Contract), PartiesOf(filled));
+        Assert.Equal(chosen, filled.QuerySelector<IHtmlInputElement>($"[name={ReleaseAsked.ConditionField}]:checked")?.Value);
     }
 
     [DatabaseFact]
@@ -195,6 +238,11 @@ public sealed class ExportAskAgainRouteTests
         $"ALTER TABLE content.export_request DISABLE TRIGGER USER; UPDATE content.export_request SET {change}; ALTER TABLE content.export_request ENABLE TRIGGER USER");
 
     private static IHtmlDocument Parsed(Reply answer) => new HtmlParser().ParseDocument(answer.Page);
+
+    /// <summary>What the form of the page sends as it is.</summary>
+    private static Dictionary<string, string> FieldsOf(IHtmlDocument page) => page.QuerySelectorAll<IHtmlInputElement>("form.form input[name]")
+        .Where(field => field.Type is not ("radio" or "checkbox") || field.IsChecked)
+        .ToDictionary(field => field.Name!, field => field.Value);
 
     private static (string Recipient, string Contract) PartiesOf(IHtmlDocument page) =>
         (page.QuerySelector<IHtmlInputElement>($"#{ReleaseAsked.RecipientField}")!.Value, page.QuerySelector<IHtmlInputElement>($"#{ReleaseAsked.ContractField}")!.Value);

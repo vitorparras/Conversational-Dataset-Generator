@@ -8,6 +8,9 @@ public sealed record ReleaseStretch(string? Text, bool IsNotRecorded = false)
     /// <summary>Whether it is in the text of an item, at the place of the finding, and so can be reported.</summary>
     public bool IsInText { get; init; }
 
+    /// <summary>Whether the text of the item was written again while the report was sent, and so nothing was reported.</summary>
+    public bool IsReplaced { get; init; }
+
     /// <summary>Without the text, which goes to no log.</summary>
     public override string ToString() => $"ReleaseStretch {{ IsOpen = {Text is not null}, IsNotRecorded = {IsNotRecorded} }}";
 }

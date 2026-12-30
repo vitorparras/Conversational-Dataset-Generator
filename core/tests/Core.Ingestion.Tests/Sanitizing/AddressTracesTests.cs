@@ -368,7 +368,7 @@ public sealed class AddressTracesTests
     [InlineData("vers\u00E3o", 8, 2)]
     [InlineData("pre\u00E7o", 8, 0)]
     [InlineData("lugar", 8, 2)]
-    [InlineData("data", 8, 0)]
+    [InlineData("data", 7, 0)]
     [InlineData("arroba no lugar da vogal", 7, 1)]
     [InlineData("palavra com h\u00EDfen", 8, 6)]
     [InlineData("men\u00E7\u00E3o", 8, 0)]
@@ -381,7 +381,7 @@ public sealed class AddressTracesTests
     [InlineData("sinal antes da arroba", 8, 0)]
     [InlineData("final com algarismo no meio ou curto", 8, 2)]
     [InlineData("outra escrita", 8, 4)]
-    [InlineData("data colada que sai sozinha", 8, 4)]
+    [InlineData("data colada que sai sozinha", 7, 3)]
     [InlineData("provoca\u00E7\u00E3o: sinal", 11, 0)]
     [InlineData("provoca\u00E7\u00E3o: tra\u00E7o", 10, 0)]
     [InlineData("provoca\u00E7\u00E3o: pontos", 10, 0)]
@@ -393,11 +393,11 @@ public sealed class AddressTracesTests
         Assert.Equal((held, found), (left.Count, left.Count(text => Accused(text).Count > 0)));
     }
 
-    /// <summary>The rate the decision 0119 declares: the common texts the audit takes for an address and the addresses it finds.</summary>
+    /// <summary>The rate the decision 0119 declares, less the address the step now takes whole with the date in it: the common texts the audit takes for an address and the addresses it finds.</summary>
     [Theory]
     [InlineData("at-signs.json", false, 64, 14)]
     [InlineData("at-signs-provoked.json", false, 42, 0)]
-    [InlineData("at-signs.json", true, 72, 34)]
+    [InlineData("at-signs.json", true, 72, 33)]
     public void WhatTheAuditFindsInEachSetIsCounted(string file, bool isAddress, int texts, int found)
     {
         var left = Read(file).Where(labelled => labelled.Endereco == isAddress).Select(labelled => Left(labelled.Texto)).ToList();

@@ -1,7 +1,7 @@
 namespace Core.Ingestion.Sanitizing;
 
 /// <summary>
-/// Finds, for the swap and for the replacement of a span a person reported, every stretch between spaces that holds an electronic address of any form: a letter or a digit before the at sign and a dot after it with a letter or a digit past it.
+/// Finds, for the removal, for the swap and for the replacement of a span a person reported, every stretch between spaces that holds an electronic address of any form: a letter or a digit before the at sign and, after it, a dot with a letter or a digit past it, or the marker a step left there.
 /// It is wider than <c>AddressTraces</c>, which holds the whole production when it is wrong: this one only widens what was already to become a marker.
 /// </summary>
 public static class AddressStretches
@@ -46,8 +46,9 @@ public static class AddressStretches
     private static bool HoldsAddress(ReadOnlySpan<string> stretch)
     {
         var (hasName, hasAt, hasDot) = (false, false, false);
-        foreach (var point in stretch)
+        for (var index = 0; index < stretch.Length; index++)
         {
+            var point = stretch[index];
             if (!IdentifierPoints.IsInvisible(point) && IdentifierPoints.IsWord(point))
             {
                 if (hasDot)
@@ -59,7 +60,7 @@ public static class AddressStretches
             }
 
             hasAt |= hasName && IdentifierWords.IsAt(point);
-            hasDot |= hasAt && IdentifierWords.IsAnyDot(point);
+            hasDot |= hasAt && (IdentifierWords.IsAnyDot(point) || SanitizationMarkers.WidthAtStart(stretch[index..]) > 0);
         }
 
         return false;

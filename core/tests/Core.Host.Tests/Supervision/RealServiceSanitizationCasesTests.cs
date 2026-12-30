@@ -58,6 +58,25 @@ public sealed class RealServiceSanitizationCasesTests : IDisposable
         Assert.Equal($"{swapped.Entries[0].Marker.Text} deu erro no ensaio", swapped.Text);
     }
 
+    /// <summary>What the service finds in the text is no proper name and covers only a piece of the address, and the removal takes the whole of it.</summary>
+    [Fact]
+    public async Task NothingStaysOfAnAddressTheRealServiceCutsAndThePolicyRemoves()
+    {
+        const string raw = "zqx@exemplo.invalid2-zqx deu erro no ensaio";
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var container = await StartedAsync(cancellationToken);
+
+        var outcome = await container.GetRequiredService<IRecognizer>().RecognizeAsync(new AnalysisRequest(raw, "pt", "ZQX-REF-1687", ContractVersion.Current), cancellationToken);
+
+        Assert.Null(outcome.Reason);
+        var decided = Assert.Single(outcome.Response!.Occurrences.Select(each => new DecidedOccurrence(each, DestinationPolicy.Of(each))));
+        Assert.Equal(Destination.Remove, decided.Destination);
+        Assert.InRange(decided.Occurrence.End, 1, "zqx@exemplo.invalid2-zqx".Length - 1);
+        var clean = new Sanitizer(CompositionRoot.StepsOf(), new TextBoundaries()).Sanitize(raw, [decided]).Sanitized!;
+        Assert.Equal("[dado] deu erro no ensaio", clean.Text);
+        Assert.Empty(clean.Pseudonyms);
+    }
+
     public void Dispose() => harness.Dispose();
 
     private async Task<ServiceProvider> StartedAsync(CancellationToken cancellationToken)

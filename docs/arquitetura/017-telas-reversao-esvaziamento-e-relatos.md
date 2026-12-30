@@ -40,8 +40,8 @@ esvaziar um item e decidir um relato de dado pessoal. A reversão é ato de duas
   pede o tipo do marcador ou a rejeição. Só o trecho relatado é trocado, no pseudonimizado, com o
   endereço eletrônico inteiro quando toca um ([006](006-modulo-sanitizacao.md)), e a página mostra o
   que sai. Com dois relatos no mesmo endereço, confirmar um tira o endereço inteiro, mesmo que o
-  outro seja rejeitado. A página diz antes quantas anotações de trecho ficam desatualizadas. Relato novo
-  ou texto mudado no meio recusa o envio, e a lista volta atualizada.
+  outro seja rejeitado. A página diz antes quantas anotações de trecho ficam desatualizadas. Relato
+  novo ou texto mudado no meio recusa o envio, e a lista volta atualizada.
 - A lista dos confirmados traz os casos acumulados por motivo, em número e sem trecho.
 - Item com relato confirmado é recusado na reexecução, com motivo próprio no progresso: o bruto
   ainda tem o trecho, e refazer o texto o traria de volta.

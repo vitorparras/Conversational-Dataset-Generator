@@ -21,20 +21,14 @@ internal static class ReleaseAudit
         return [.. files, DatasetManifest.Of(content, files, cut, new DatasetDelivery(string.Empty, 0, string.Empty))];
     }
 
-    /// <summary>The models the items of the set were read by, as they are kept with them.</summary>
-    /// <param name="content">What the files are written from.</param>
-    internal static IReadOnlyCollection<string> ModelsOf(DatasetContent content) => [.. content.Items.Select(item => item.ModelVersion).OfType<string>().Distinct()];
-
     /// <summary>What the audit says of the files, without what only the language service would suspect, which stops nothing.</summary>
     /// <param name="files">The files, already written.</param>
     /// <param name="names">What the reversal maps say was in the texts, by the code of each item.</param>
     /// <param name="released">Where somebody released what was found in these very files.</param>
-    /// <param name="models">The models kept with the items; without them, the one the manifest declares is found as any address is.</param>
-    internal static ResidueReport Of(
-        IReadOnlyList<DatasetFile> files, IReadOnlyDictionary<string, IReadOnlyCollection<string>> names, IReadOnlyList<FoundStretch> released, IReadOnlyCollection<string>? models = null) =>
+    internal static ResidueReport Of(IReadOnlyList<DatasetFile> files, IReadOnlyDictionary<string, IReadOnlyCollection<string>> names, IReadOnlyList<FoundStretch> released) =>
         CompositionRoot.ResidueAuditOf().Find(
             [.. files.Select(Audited)],
-            new AuditKnowledge(names, new Dictionary<string, IReadOnlyList<Occurrence>>(), released.Count == 0 ? [] : [.. released.Select(StretchesOf(files))]) { Models = models ?? [] });
+            new AuditKnowledge(names, new Dictionary<string, IReadOnlyList<Occurrence>>(), released.Count == 0 ? [] : [.. released.Select(StretchesOf(files))]));
 
     /// <summary>The texts something that stops the files was found in, whole; for what decides, and never to be shown.</summary>
     internal static IReadOnlyCollection<string> TextsStoppedIn(IReadOnlyList<DatasetFile> files, ResidueReport report)

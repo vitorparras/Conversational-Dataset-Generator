@@ -8,9 +8,6 @@ namespace Core.Export.Auditing;
 /// <param name="Text">The text.</param>
 public sealed record AuditedText(string File, int Record, int Part, string? Code, string Text)
 {
-    /// <summary>Whether it is a model the manifest declares, in the field of the models and in no other.</summary>
-    public bool IsModel { get; init; }
-
     /// <summary>The place only: the text may hold what should not leave.</summary>
     public override string ToString() => $"AuditedText {{ File = {File}, Record = {Record}, Part = {Part} }}";
 }

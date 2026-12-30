@@ -60,8 +60,8 @@ public sealed class ReleaseCheckTests
 
     [Theory]
     [InlineData("pt_core_news_md@3.8.0", "pt_core_news_md@3.7.0", ExportCheckOutcome.Clear)]
-    [InlineData("pt_core_news_md@3.8.0", "zqx@192.0.2.1", ExportCheckOutcome.Blocked)]
-    public void ModelsTheItemsWereReadByStopNothingWhenTheyAreOfThreeNumbers(string first, string second, ExportCheckOutcome expected)
+    [InlineData("pt_core_news_md@3.8.0", "zqx@exemplo.invalid", ExportCheckOutcome.Blocked)]
+    public void ModelsTheItemsWereReadByStopNothingAndAnAddressInTheirPlaceDoes(string first, string second, ExportCheckOutcome expected)
     {
         var check = ReleaseCheck.Of(new ReleaseGathering { Content = ReadBy(first, second), Cut = Cut, Names = Names(None) });
 

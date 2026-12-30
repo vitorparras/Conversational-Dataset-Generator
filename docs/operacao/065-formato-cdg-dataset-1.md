@@ -342,6 +342,21 @@ Um item conta em **itens_sem_modelo_declarado** quando não há versão gravada,
 versão antiga dele tinha um hífen depois do número, como `nome-3.8.0-dev1`: a passagem para a forma
 `nome@versão` não separa o nome dela, e a deixa sem valor.
 
+**por_categoria** traz toda categoria da taxonomia, na ordem dela, e se refaz com os arquivos. Só
+contam os itens de **itens.jsonl** e, de cada um, as leituras de **alvo** `item` com
+**segunda_passagem** falsa:
+
+- **O item está em arbitragens.jsonl:** conta nas categorias da leitura da pessoa em
+  **leitura_escolhida**, e só nelas.
+- **O item não está lá:** conta em cada categoria que alguma dessas leituras traz. Não há voto de
+  maioria.
+
+O item conta uma vez em cada categoria, seja ela a principal ou não. A que fica dentro de outra
+conta só nela mesma, e não na de cima.
+
+Em **suficiencia**, o **medido** de **itens_por_categoria** é o da categoria com menos itens, e o da
+razão é o da maior dividido por ele, com até seis casas.
+
 **Um conjunto contém o outro** quando três coisas valem:
 
 1. os dois têm a mesma **campanha**;

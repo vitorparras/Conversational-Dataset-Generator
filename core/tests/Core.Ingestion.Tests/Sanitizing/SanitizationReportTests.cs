@@ -13,7 +13,7 @@ public sealed class SanitizationReportTests
 
         var sanitized = Sanitized(Sanitizer(FixedStep.Nothing("vazio"), new DestinationsStep()), raw, Data(3, 7), Data(11, 15));
 
-        Assert.Equal([("vazio", 1, 0), ("destinos", 1, 2)], sanitized.Report.Select(step => (step.Name, step.Version, step.Count)));
+        Assert.Equal([("vazio", 1, 0), ("destinos", 2, 2)], sanitized.Report.Select(step => (step.Name, step.Version, step.Count)));
         Assert.Equal(
             [new SanitizationEdit(3, 7, SanitizationMarker.Data), new SanitizationEdit(11, 15, SanitizationMarker.Data)],
             sanitized.Report[1].Edits);

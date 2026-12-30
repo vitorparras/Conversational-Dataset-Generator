@@ -7,8 +7,8 @@ namespace Core.Ingestion.Sanitizing;
 /// <summary>
 /// Runs the declared steps over a text whose occurrences were decided, in their order, each over the text the step before it left, and records the version of the list in what it
 /// returns (decision 0015). A step returns edits and never the text; the sanitizer applies them, writing the typed marker in the place of what was removed, a removal reaching
-/// over the whole of an occurrence it touches, and carries every occurrence to the positions of the new text, over what a step wrote in it, so that the pseudonymized can be
-/// resolved and reversed through the trail (decision 0012). A material whose destinations were not decided is refused, since nothing then says what may stay.
+/// over the whole of an occurrence it touches and of the electronic address that occurrence is in, and carries every occurrence to the positions of the new text, over what a step
+/// wrote in it, so that the pseudonymized can be resolved and reversed through the trail (decision 0012). A material whose destinations were not decided is refused, since nothing then says what may stay.
 /// </summary>
 public sealed class Sanitizer
 {
@@ -79,7 +79,7 @@ public sealed class Sanitizer
             }
 
             var given = TrailStep.Of(length, edits);
-            return (TrailStep.Of(length, WholeRemovals.Widened(given.Edits, input.Occurrences)), step.Untreated(input));
+            return (TrailStep.Of(length, WholeRemovals.Widened(given.Edits, input.Occurrences, () => IdentifierPoints.Of(boundaries.CodePoints(input.Text)))), step.Untreated(input));
         }
         catch (Exception failure) when (failure is not OperationCanceledException)
         {

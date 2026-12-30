@@ -19,7 +19,7 @@ public sealed class SanitizationStepsTests
 
         Assert.Equal("ab [dado] cd", sanitized.Text);
         Assert.Equal(steps.Version, sanitized.Version);
-        Assert.Equal([new StepIdentity("primeiro", 3), new StepIdentity("destinos", 1)], sanitized.Order);
+        Assert.Equal([new StepIdentity("primeiro", 3), new StepIdentity("destinos", 2)], sanitized.Order);
     }
 
     public static TheoryData<string?, string?> Undeclared => new()

@@ -1,6 +1,5 @@
 using Core.Persistence.Migrations;
 using Core.Persistence.Tests.Fixtures;
-using Npgsql;
 
 namespace Core.Persistence.Tests.Migrations;
 
@@ -28,19 +27,11 @@ public sealed class GlossaryCheckStepTests
         var result = await database.MigrateAsync(EmbeddedMigrations.Load());
 
         Assert.Equal((MigrationOutcome.Applied, true), (result.Outcome, result.Applied.Contains(Step)));
-        Assert.Equal("1:holds:0,2:holds:0", await ReadAsync(database, "SELECT string_agg(concat_ws(':', id, state, checked_items), ',' ORDER BY id) FROM content.glossary_entry"));
+        Assert.Equal("1:holds:0,2:holds:0", await SuperuserReading.TextAsync(database, "SELECT string_agg(concat_ws(':', id, state, checked_items), ',' ORDER BY id) FROM content.glossary_entry"));
         Assert.Equal(
             "'checking'::text",
-            await ReadAsync(
+            await SuperuserReading.TextAsync(
                 database,
                 "SELECT column_default::text FROM information_schema.columns WHERE table_schema = 'content' AND table_name = 'glossary_entry' AND column_name = 'state'"));
-    }
-
-    // Read as the superuser, past the row policy of each domain.
-    private static async Task<string?> ReadAsync(ScratchDatabase database, string statement)
-    {
-        await using var connection = await Sql.OpenAsync(database.SuperuserConnectionString);
-        await using var command = new NpgsqlCommand(statement, connection);
-        return await command.ExecuteScalarAsync(TestContext.Current.CancellationToken) as string;
     }
 }

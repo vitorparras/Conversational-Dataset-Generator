@@ -1,6 +1,5 @@
 using Core.Persistence.Migrations;
 using Core.Persistence.Tests.Fixtures;
-using Npgsql;
 
 namespace Core.Persistence.Tests.Migrations;
 
@@ -24,21 +23,14 @@ public sealed class ChainTamperingStepTests
         await using var database = await ScratchDatabase.CreateAsync();
         _ = await database.MigrateAsync([.. EmbeddedMigrations.Load().Where(step => step.Version < Adding.Version)]);
         await database.ExecuteAsSuperuserAsync(Written);
-        var before = await ReadAsync(database, Before);
+        var before = await SuperuserReading.TextAsync(database, Before);
 
         var result = await database.MigrateAsync(EmbeddedMigrations.Load());
 
         Assert.Equal((MigrationOutcome.Applied, true), (result.Outcome, result.Applied.Contains(Step)));
-        Assert.Equal((Assert.IsType<string>(before), "false"), (await ReadAsync(database, Before), await ReadAsync(database, Pending)));
+        Assert.Equal((Assert.IsType<string>(before), "false"), (await SuperuserReading.TextAsync(database, Before), await SuperuserReading.TextAsync(database, Pending)));
         await database.ExecuteAsSuperuserAsync(
             "INSERT INTO public.custody_event (actor_person_id, item_kind, item_id, step, reason, reference) VALUES (1, 'custody_chain', 0, 'tampering_recorded', 'administrative_act', 'zqx-laudo/1')");
-        Assert.Equal("true", await ReadAsync(database, Pending));
-    }
-
-    private static async Task<string?> ReadAsync(ScratchDatabase database, string statement)
-    {
-        await using var connection = await Sql.OpenAsync(database.SuperuserConnectionString);
-        await using var command = new NpgsqlCommand(statement, connection);
-        return await command.ExecuteScalarAsync(TestContext.Current.CancellationToken) as string;
+        Assert.Equal("true", await SuperuserReading.TextAsync(database, Pending));
     }
 }

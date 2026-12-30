@@ -1,6 +1,5 @@
 using Core.Persistence.Migrations;
 using Core.Persistence.Tests.Fixtures;
-using Npgsql;
 
 namespace Core.Persistence.Tests.Migrations;
 
@@ -36,18 +35,10 @@ public sealed class ModelVersionFormStepTests
         var result = await database.MigrateAsync(EmbeddedMigrations.Load());
 
         Assert.Equal((MigrationOutcome.Applied, true), (result.Outcome, result.Applied.Contains(Step)));
-        Assert.Equal("7:zqx_model@3.8.0,8:zqx-model@7,9:-,10:-", await ReadAsync(database, VersionsIn("content.item_text")));
-        Assert.Equal("17:zqx_model@3.8.0,18:zqx-model@7,19:-,20:-", await ReadAsync(database, VersionsIn("content.sanitization_rerun_item")));
-        Assert.Equal("A", await ReadAsync(database, "SELECT tgenabled::text FROM pg_trigger WHERE tgname = 'item_versions_are_never_changed'"));
+        Assert.Equal("7:zqx_model@3.8.0,8:zqx-model@7,9:-,10:-", await SuperuserReading.TextAsync(database, VersionsIn("content.item_text")));
+        Assert.Equal("17:zqx_model@3.8.0,18:zqx-model@7,19:-,20:-", await SuperuserReading.TextAsync(database, VersionsIn("content.sanitization_rerun_item")));
+        Assert.Equal("A", await SuperuserReading.TextAsync(database, "SELECT tgenabled::text FROM pg_trigger WHERE tgname = 'item_versions_are_never_changed'"));
     }
 
     private static string VersionsIn(string table) => $"SELECT string_agg(id || ':' || coalesce(model_version, '-'), ',' ORDER BY id) FROM {table}";
-
-    // Read as the superuser, past the row policy of each domain.
-    private static async Task<string?> ReadAsync(ScratchDatabase database, string statement)
-    {
-        await using var connection = await Sql.OpenAsync(database.SuperuserConnectionString);
-        await using var command = new NpgsqlCommand(statement, connection);
-        return await command.ExecuteScalarAsync(TestContext.Current.CancellationToken) as string;
-    }
 }

@@ -26,10 +26,11 @@ public sealed class DatasetMeasuresTests
     public void EveryMeasureSaysHowItCounted()
     {
         var measures = MeasuresOf(MeasuredCase.Content);
+        string[] ways = ["uma_vez", "todas", "sem_repetidas"];
 
         Assert.All(measures, measure =>
         {
-            Assert.Contains((string)measure["contagem"]!, new[] { "uma_vez", "todas", "sem_repetidas" });
+            Assert.Contains((string)measure["contagem"]!, ways);
             Assert.Equal(("zqx-dominio", "ensaio-1", "item"), ((string?)measure["dominio"], (string?)measure["taxonomia"], (string?)measure["unidade"]));
             Assert.Equal((int)measure["itens"]!, measure["pessoas_por_item"]!.AsArray().Sum(people => (int)people!["itens"]!));
         });

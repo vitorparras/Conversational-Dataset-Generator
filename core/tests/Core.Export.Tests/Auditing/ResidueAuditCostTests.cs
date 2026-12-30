@@ -79,12 +79,12 @@ public sealed class ResidueAuditCostTests
     {
         var tally = new Tally();
         _ = new ResidueAudit(new CountedForms(new ResidueForms(new CountedBoundaries(tally)), tally), new TextBoundaries()).Find(files, knowledge);
-        return tally.Asked;
+        return tally.Total;
     }
 
     private sealed class Tally
     {
-        internal long Asked { get; set; }
+        internal long Total { get; set; }
     }
 
     /// <summary>A list that counts each element asked for, by its place or in order.</summary>
@@ -96,7 +96,7 @@ public sealed class ResidueAuditCostTests
         {
             get
             {
-                tally.Asked++;
+                tally.Total++;
                 return items[index];
             }
         }

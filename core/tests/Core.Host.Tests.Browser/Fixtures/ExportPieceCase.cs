@@ -7,6 +7,7 @@ using Core.Persistence.Content.Exporting;
 using Core.Persistence.Content.Reading;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.AspNetCore.WebUtilities;
 
@@ -102,22 +103,22 @@ internal static class ExportPieceCase
         }).WithMetadata(ScreenAccess.Everyone);
     }
 
-    private static IResult Form(HttpContext context, ReleaseView? view, ReleaseAsked? asked) => ScreenResult.Of(
+    private static RazorComponentResult<ScreenFrame> Form(HttpContext context, ReleaseView? view, ReleaseAsked? asked) => ScreenResult.Of(
         context,
         typeof(ReleaseRequestScreen),
         ReleaseRequestScreen.Title,
         new Dictionary<string, object?>(StringComparer.Ordinal) { [nameof(ReleaseRequestScreen.View)] = view, [nameof(ReleaseRequestScreen.Asked)] = asked });
 
-    private static IResult Decision(HttpContext context, IDictionary<string, object?> given) =>
+    private static RazorComponentResult<ScreenFrame> Decision(HttpContext context, IDictionary<string, object?> given) =>
         ScreenResult.Of(context, typeof(ReleaseDecisionScreen), ReleaseDecisionScreen.TitleOf(ReleaseCase.Asked, isToDecide: true), new Dictionary<string, object?>(given, StringComparer.Ordinal));
 
-    private static IResult Production(HttpContext context, IDictionary<string, object?> given) =>
+    private static RazorComponentResult<ScreenFrame> Production(HttpContext context, IDictionary<string, object?> given) =>
         ScreenResult.Of(context, typeof(ReleaseProductionScreen), ReleaseProductionScreen.TitleOf(ReleaseCase.Approved.Id), new Dictionary<string, object?>(given, StringComparer.Ordinal));
 
-    private static IResult Delivery(HttpContext context, IDictionary<string, object?> given) =>
+    private static RazorComponentResult<ScreenFrame> Delivery(HttpContext context, IDictionary<string, object?> given) =>
         ScreenResult.Of(context, typeof(ReleaseDeliveryScreen), ReleaseDeliveryScreen.TitleOf(ReleaseCase.Approved.Id), new Dictionary<string, object?>(given, StringComparer.Ordinal));
 
-    private static IResult Confirmation(HttpContext context, AskedExport request, ExportParties? parties) => ScreenResult.Of(
+    private static RazorComponentResult<ScreenFrame> Confirmation(HttpContext context, AskedExport request, ExportParties? parties) => ScreenResult.Of(
         context,
         typeof(ReleaseConfirmScreen),
         ReleaseConfirmScreen.TitleOf(request.Id, refuses: parties is null),
@@ -128,7 +129,7 @@ internal static class ExportPieceCase
             [nameof(ReleaseConfirmScreen.IsMissing)] = parties is null
         });
 
-    private static IResult Release(HttpContext context) => ScreenResult.Of(
+    private static RazorComponentResult<ScreenFrame> Release(HttpContext context) => ScreenResult.Of(
         context,
         typeof(ReleaseFindingScreen),
         ReleaseFindingScreen.Title,
@@ -141,7 +142,7 @@ internal static class ExportPieceCase
         });
 
     // The person reads their own requests, one of them changed since, and the ones of others, one of which waits for them.
-    private static IResult Listed(HttpContext context, bool sent, IQueryCollection? asked = null)
+    private static RazorComponentResult<ScreenFrame> Listed(HttpContext context, bool sent, IQueryCollection? asked = null)
     {
         var own = ReleaseCase.Refused with { Id = 13, RequestedBy = 9 };
         var changed = ReleaseCase.Asked with { Id = 14, RequestedBy = 9, Check = ExportCheckOutcome.Changed };

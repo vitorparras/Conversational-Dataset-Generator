@@ -63,7 +63,7 @@ public sealed class DatasetArchiveTests
         Assert.Equal(
             ["manifesto.json", "RESUMOS", "anotacoes.jsonl", "arbitragens.jsonl", "campanha.json", "ficha.md", "fora.jsonl", "itens.jsonl", "medidas.json", "sanitizacao.jsonl", "taxonomia.json"],
             archive.Entries.Select(entry => entry.FullName));
-        Assert.All(archive.Entries, entry => Assert.Equal(new DateTime(1980, 1, 1), entry.LastWriteTime.DateTime));
+        Assert.All(archive.Entries, entry => Assert.Equal(new DateTime(1980, 1, 1, 0, 0, 0, DateTimeKind.Unspecified), entry.LastWriteTime.DateTime));
     }
 
     [Fact]

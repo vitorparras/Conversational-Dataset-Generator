@@ -171,6 +171,7 @@ internal sealed class ReversalCase : IAsyncDisposable
         var checking = new GlossaryChecking(source, content, CompositionRoot.ExampleCheckOf(source, content));
         while (await checking.StepAsync(1, CancellationToken.None) is not null)
         {
+            // Each step checks one entry; nothing else is left to do with it.
         }
     }
 

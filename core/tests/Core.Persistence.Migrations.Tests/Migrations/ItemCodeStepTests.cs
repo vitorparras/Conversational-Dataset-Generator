@@ -1,6 +1,5 @@
 using Core.Persistence.Migrations;
 using Core.Persistence.Tests.Fixtures;
-using Npgsql;
 
 namespace Core.Persistence.Tests.Migrations;
 
@@ -39,20 +38,12 @@ public sealed class ItemCodeStepTests
         Assert.Equal((MigrationOutcome.Applied, true), (result.Outcome, result.Applied.Contains(Step)));
         Assert.Equal(
             "3:3:true",
-            await ReadAsync(
+            await SuperuserReading.TextAsync(
                 database,
                 "SELECT count(*) || ':' || count(DISTINCT t.code) || ':' || bool_and(t.code ~ '^[A-HJ-NP-Z2-9]{16}$') "
                 + "FROM content.item_text t JOIN content.item_listing l ON l.item_id = t.id AND l.code = t.code"));
-        Assert.Equal("number", await ReadAsync(database, "SELECT string_agg(drawn_by, ',') FROM content.campaign"));
-        Assert.Null(await ReadAsync(
+        Assert.Equal("number", await SuperuserReading.TextAsync(database, "SELECT string_agg(drawn_by, ',') FROM content.campaign"));
+        Assert.Null(await SuperuserReading.TextAsync(
             database, "SELECT column_default::text FROM information_schema.columns WHERE table_schema = 'content' AND table_name = 'campaign' AND column_name = 'drawn_by'"));
-    }
-
-    // Read as the superuser, past the row policy of each domain.
-    private static async Task<string?> ReadAsync(ScratchDatabase database, string statement)
-    {
-        await using var connection = await Sql.OpenAsync(database.SuperuserConnectionString);
-        await using var command = new NpgsqlCommand(statement, connection);
-        return await command.ExecuteScalarAsync(TestContext.Current.CancellationToken) as string;
     }
 }

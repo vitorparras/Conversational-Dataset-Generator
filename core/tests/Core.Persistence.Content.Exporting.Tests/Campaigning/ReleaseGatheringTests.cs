@@ -11,8 +11,6 @@ public sealed class ReleaseGatheringTests
 {
     private const string TextsRead = "SELECT count(*)::text FROM public.custody_event WHERE step = 'pseudonymized_text_read'";
 
-    private static CancellationToken Token => TestContext.Current.CancellationToken;
-
     [DatabaseFact]
     public async Task AskedAndCollectedMustMatch()
     {

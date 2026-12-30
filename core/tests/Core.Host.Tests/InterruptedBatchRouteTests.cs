@@ -161,7 +161,7 @@ public sealed class InterruptedBatchRouteTests
     {
         var submissions = world.Submissions;
         var conditions = OriginConditions.Of([SubmissionWorld.Strictest, "zqx_media", SubmissionWorld.Loosest]);
-        var intake = SubmissionWorld.Intake(1_000_000, conditions, submissions.Content, submissions.DataSource, recognizer: held, running: running ?? world.Running);
+        var intake = SubmissionWorld.Intake(1_000_000, conditions, submissions.Content, submissions.DataSource, recognizer: held) with { Running = running ?? world.Running };
         return new SubmissionService(intake, submissions.Batches, submissions.DataSource, submissions.Log)
             .SubmitAsync(SubmissionWorld.Request(SubmissionWorld.Messages(("ZQXANA", "ZQXOUTROTEXTO"))), Token);
     }

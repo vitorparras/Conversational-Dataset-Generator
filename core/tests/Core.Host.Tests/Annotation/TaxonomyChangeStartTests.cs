@@ -144,8 +144,8 @@ public sealed class TaxonomyChangeStartTests : IDisposable
         Assert.Equal(CheckStatus.Passed, check.Status);
         var kept = await world.ReadAsync("SELECT document FROM content.taxonomy_version ORDER BY id");
         Assert.Equal([first, await File.ReadAllTextAsync(Path.Combine(folder, "zqx-domain-a.json"), Token)], kept);
-        Assert.Equal(JsonNode.Parse(first)!["categories"]![0]!["definition"]!.GetValue<string>(), DefinitionIn(kept[0]!));
-        Assert.Equal("Outra definição sintética de ensaio, mais estreita.", DefinitionIn(kept[1]!));
+        Assert.Equal(JsonNode.Parse(first)!["categories"]![0]!["definition"]!.GetValue<string>(), DefinitionIn(kept[0]));
+        Assert.Equal("Outra definição sintética de ensaio, mais estreita.", DefinitionIn(kept[1]));
 
         static string DefinitionIn(string document) => TaxonomyFile.Read(Encoding.UTF8.GetBytes(document)).Taxonomy!.Categories[0].Definition;
     }

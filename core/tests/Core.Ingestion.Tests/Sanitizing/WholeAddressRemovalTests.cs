@@ -1,5 +1,11 @@
+using System.Text.RegularExpressions;
+using Core.Boundary.Contracts;
 using Core.Ingestion.Deciding;
+using Core.Ingestion.Pseudonymizing;
 using Core.Ingestion.Sanitizing;
+using Core.Ingestion.Tests.Pseudonymizing;
+using Core.Tests.Support.Harness;
+using CsCheck;
 using static Core.Ingestion.Tests.Sanitizing.Sanitizing;
 
 namespace Core.Ingestion.Tests.Sanitizing;
@@ -78,7 +84,7 @@ public sealed class WholeAddressRemovalTests
     }
 
     [Fact]
-    public void AddressWithADateGluedLeavesWithTheMarkerOfTheDate()
+    public void AddressWithADateGluedLeavesWholeWithTheDate()
     {
         var clean = Sanitized(InForce(), "zqx@exemplo.invalid7mar2024 fim", Data(0, 12));
 
@@ -121,6 +127,107 @@ public sealed class WholeAddressRemovalTests
 
         Assert.Equal((false, "[dado] fim"), (rerun.Identical, rerun.Result.Sanitized?.Text));
     }
+
+    /// <summary>The number and the date a step takes from an address it does not find take the whole of it when they touch an occurrence.</summary>
+    [Theory]
+    [InlineData("frase com zqx.98765-4321@exemplo..invalid no ensaio", 10, 24, "frase com [contato] no ensaio")]
+    [InlineData("frase com zqx@98765-4321..invalid no ensaio", 10, 24, "frase com [contato] no ensaio")]
+    [InlineData("98765-4321@exemplo..invalid deu erro no ensaio", 0, 18, "[contato] deu erro no ensaio")]
+    [InlineData("frase com zqx-12.05.2024@exemplo..invalid no ensaio", 10, 32, "frase com [data] no ensaio")]
+    [InlineData("12.05.2024@exemplo..invalid deu erro no ensaio", 0, 18, "[data] deu erro no ensaio")]
+    [InlineData("98765-4321@exemplo..invalid deu erro no ensaio", 20, 27, "[contato] deu erro no ensaio")]
+    [InlineData("zqx@exemplo_zqx.invalid7mar2024, fim", 16, 31, "[data] fim")]
+    public void NumberOrDateThatTouchesAnOccurrenceTakesTheWholeAddress(string raw, int start, int end, string expected)
+    {
+        Assert.Equal(expected, Sanitized(InForce(), raw, Preserved(start, end)).Text);
+        Assert.Equal(expected, Sanitized(InForce(), raw, Data(start, end)).Text);
+    }
+
+    [Fact]
+    public void OccurrenceInAnAddressAnEarlierStepCutLeavesWithTheRestOfIt()
+    {
+        Assert.Equal("oi [dado] fim", Sanitized(InForce(), "oi zqx@exemplo.12.05.2024 fim", Data(3, 7)).Text);
+    }
+
+    /// <summary>The address the step finds by its form ends where the step says: what is glued to it stays, with an occurrence in it or not.</summary>
+    [Theory]
+    [InlineData("zqx@exemplo.invalid, ok", 0, 3, "[contato], ok")]
+    [InlineData("zqx@exemplo.invalid,zqw ok", 0, 19, "[contato],zqw ok")]
+    [InlineData("valeu!zqx@exemplo.invalid ok", 6, 9, "valeu![contato] ok")]
+    [InlineData("(zqx@exemplo.invalid) ok", 1, 4, "([contato]) ok")]
+    [InlineData("ver zqx@exemplo.invalid. Depois", 4, 23, "ver [contato]. Depois")]
+    [InlineData("zqx@exemplo.invalid14h30 ok", 4, 11, "[contato]14h30 ok")]
+    [InlineData("98765-4321/zqx@exemplo.invalid ok", 11, 14, "[contato]/[contato] ok")]
+    public void AddressTheStepFindsDoesNotStretchOverWhatIsGluedToIt(string raw, int start, int end, string expected)
+    {
+        Assert.Equal(expected, Sanitized(InForce(), raw).Text);
+        Assert.Equal(expected, Sanitized(InForce(), raw, Data(start, end)).Text);
+        Assert.Equal(expected, Sanitized(InForce(), raw, Pseudonymized(start, end)).Text);
+    }
+
+    /// <summary>With no occurrence, a number or a date takes the whole address, unless no letter and no digit of it comes after: then what stays is the address itself.</summary>
+    [Theory]
+    [InlineData("frase com zqx.98765-4321@exemplo..invalid no ensaio", "frase com [contato] no ensaio")]
+    [InlineData("frase com zqx@98765-4321..invalid no ensaio", "frase com [contato] no ensaio")]
+    [InlineData("frase com 98765-4321.zqx@exemplo..invalid no ensaio", "frase com [contato] no ensaio")]
+    [InlineData("frase com zqx-12.05.2024@exemplo..invalid no ensaio", "frase com [data] no ensaio")]
+    [InlineData("98765-4321@exemplo..invalid deu erro no ensaio", "[contato] deu erro no ensaio")]
+    [InlineData("12.05.2024@exemplo..invalid deu erro no ensaio", "[data] deu erro no ensaio")]
+    [InlineData("frase com zqx.123.456@789.01 no ensaio", "frase com [documento] no ensaio")]
+    [InlineData("frase com zqx.11@98765.4321 no ensaio", "frase com [contato] no ensaio")]
+    [InlineData("zqx@exemplo_zqx.invalid12mar24 ok", "[data] ok")]
+    [InlineData("aula@3.mar-abr, confere", "[data] confere")]
+    [InlineData("zqx@exemplo_zqx.invalid7mar2024 fim", "zqx@exemplo_zqx.invalid[data] fim")]
+    [InlineData("(zqx@exemplo_zqx.invalid7mar2024), fim", "(zqx@exemplo_zqx.invalid[data]), fim")]
+    [InlineData("zqx@exemplo_zqx.invalid7mar2024[data] fim", "zqx@exemplo_zqx.invalid[data][data] fim")]
+    [InlineData("zqx@exemplo_zqx.invalid7mar2024;8mar2024 fim", "zqx@exemplo_zqx.invalid[data];[data] fim")]
+    public void NumberOrDateLeavesTheAddressOnlyFromItsEnd(string raw, string expected)
+    {
+        Assert.Equal(expected, Sanitized(InForce(), raw).Text);
+    }
+
+    /// <summary>
+    /// With a number or a date anywhere in an address the step does not find, and occurrences anywhere in it, what is to be removed or swapped leaves whole, and every piece that stays has its at
+    /// sign.
+    /// </summary>
+    [Fact]
+    [Trait("Kind", "Property")]
+    public void NoPieceOfAnAddressStaysWithoutItsAtSign()
+    {
+        var address = Gen.OneOf<string>([.. AddressTracesTests.Unseen, Address, "zqx@exemplo_zqx.invalid", "zqx@exemplo.invalid2x"]);
+        var inserted = Gen.OneOf("", "12.05.2024", "7mar2024", "12/03", "98765-4321", "123.456.789-09", "12345678");
+        var parted = Gen.Select(address, inserted, Gen.Int[0, 99]).Select((form, piece, at) => form.Insert(at % (form.Length + 1), piece));
+        var holdingTheSign = Gen.Select(Gen.OneOf("zqx.", "zqx_zqw.", "zqx!", "zqx"), Gen.OneOf("123.456@789.01", "11@98765.4321")).Select((name, number) => name + number);
+        var text = Gen.Select(Gen.Int[0, 3], parted, holdingTheSign).Select((pick, one, other) => pick == 0 ? other : one);
+        var spot = Gen.Select(Gen.Int[0, 99], Gen.Int[1, 12], Gen.Enum<Destination>());
+
+        PropertyRunner.FromProcess().Check(Gen.Select(text, spot.Array[0, 2]), generated =>
+        {
+            var (written, spots) = generated;
+            if (IdentifierWords.Find(IdentifierPoints.Of(Boundaries.CodePoints(written))).Any(found => found.Marker == SanitizationMarker.Contact))
+            {
+                return; // the step finds this one by its form, and what is glued to it is not the address
+            }
+
+            var decided = spots.Select(one => Spot(written.Length, one.Item1, one.Item2, one.Item3)).ToArray();
+            var clean = Sanitized(InForce(), $"oi {written} fim", decided);
+            var swapped = Swap().Swap(new SwapRequest { Sanitized = clean.Text, Occurrences = [.. clean.Pseudonyms.Select(one => new ReferredOccurrence(one, Referent.Group(1)))] }, _ => false).Text;
+
+            var left = Regex.Replace(swapped["oi ".Length..^" fim".Length], @"\[(contato|documento|data|dado)\]|PESSOA_\d{8}", " ");
+            var pieces = left.Split(' ').Where(one => one.Any(char.IsLetterOrDigit)).ToArray();
+            Assert.True(pieces.All(one => one.Contains('@', StringComparison.Ordinal)), $"{written} -> {swapped}");
+            Assert.True(pieces.All(one => pieces.Length == 1 && written.StartsWith(one, StringComparison.Ordinal)), $"{written} -> {swapped}");
+            Assert.True(pieces.Length == 0 || decided.All(one => one.Destination == Destination.Preserve), $"{written} -> {swapped}");
+        });
+    }
+
+    private static DecidedOccurrence Spot(int length, int start, int width, Destination destination)
+    {
+        var first = start % length;
+        return new(new Occurrence(3 + first, 3 + Math.Min(length, first + width), OccurrenceKinds.Person, "PROPN", "obj"), destination);
+    }
+
+    private static PseudonymSwap Swap() => new(Boundaries, (inUseElsewhere, known) => new ConversationMarkers(Draws.Of(11, 22), inUseElsewhere, known));
 
     private static Sanitizer InForce() => Sanitizer(new IdentifierStep(Boundaries), new WrittenDateStep(Boundaries), new DestinationsStep());
 }

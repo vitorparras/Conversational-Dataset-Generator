@@ -10,7 +10,7 @@ namespace Core.Ingestion.Sanitizing;
 /// </summary>
 public sealed class IdentifierStep : ISanitizationStep
 {
-    private const int CurrentVersion = 5;
+    private const int CurrentVersion = 6;
 
     private readonly ITextBoundaries boundaries;
 
@@ -31,8 +31,8 @@ public sealed class IdentifierStep : ISanitizationStep
     /// <inheritdoc />
     public StepScope? Scope { get; } = new(
         "troca por [documento] o número de documento, a conta bancária, a placa e o identificador de aparelho, e por [contato] o telefone e o endereço eletrônico, mesmo partidos por "
-            + "caractere invisível ou separador incomum, com os separadores e a ocorrência que os toca",
-        "o valor em moeda, a quantidade com unidade, a data, a hora, o número de menos de oito dígitos e todo o texto fora do identificador");
+            + "caractere invisível ou separador incomum, com os separadores, a ocorrência que os toca e o endereço eletrônico que não ficaria inteiro",
+        "o valor em moeda, a quantidade com unidade, a data, a hora, o número de menos de oito dígitos e todo o texto fora desses trechos");
 
     /// <inheritdoc />
     public IReadOnlyList<SanitizationEdit> Edits(StepInput input)

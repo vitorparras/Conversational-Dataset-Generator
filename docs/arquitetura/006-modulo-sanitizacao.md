@@ -54,9 +54,8 @@ passa está na lista mais abaixo:
 - o endereço com outro sinal logo antes da arroba, como em "zqx!@exemplo.invalid";
 - o final que não começa por duas letras, como em "zqx@exemplo.c0m".
 
-Com data colada, só ela sai, e o endereço que fica é acusado ou passa como se ela não estivesse ali:
-"zqx@exemplo_zqx.invalid7mar2024" fica "zqx@exemplo_zqx.invalid[data]", que é acusado, e
-"zqx!@exemplo.invalid7mar2024" fica "zqx!@exemplo.invalid[data]", que passa.
+Com data ou número que um passo tira, o endereço sai inteiro ou fica inteiro, como diz
+[a regra mais abaixo](#a-remoção-e-a-troca-não-deixam-pedaço-de-endereço).
 
 **O endereço sai inteiro também quando um sinal o parte**, porque o pedaço sem arroba não seria
 acusado:
@@ -146,30 +145,54 @@ Além delas:
 O endereço entre aspas com domínio de nome, como em `"zqx)zqw"@exemplo.invalid`, fica com a arroba e
 também passa, porque a aspa antes dela está fora da regra.
 
-**O endereço que fica sai inteiro quando um trecho a remover ou a trocar o toca**, na entrada, no
-reprocessamento e no relato confirmado. O reconhecimento, ou a pessoa que relata, pode marcar só um
-pedaço dele, e o resto ficaria no texto sem a arroba. A remoção e a troca
-([007](007-modulo-pseudonimizacao.md)) põem um marcador só no lugar de todo o trecho entre espaços
-que tem letra ou algarismo antes da arroba e, depois dela, um ponto seguido de letra ou algarismo,
-as 38 formas da tabela entre eles. A regra é mais larga que a da auditoria: a auditoria barra a
-exportação, e esta só age no que já ia virar marcador. O que ela alcança e o que não alcança:
+### A remoção e a troca não deixam pedaço de endereço
 
-- o que está colado ao endereço sem espaço sai com ele, seja sinal, palavra ou outro endereço:
-  "zqx@exemplo_zqx.invalid,zqw@exemplo_zqx.invalid" vira um marcador só. No relato, isso inclui um
-  marcador antigo colado ao endereço, que sai do texto e continua no mapa;
+**A regra:** o que um passo tira só deixa o resto do endereço quando o resto ainda é o endereço
+todo, com a arroba. Endereço, aqui, é todo o trecho entre espaços que tem letra ou algarismo antes
+da arroba e, depois dela, um ponto seguido de letra ou algarismo, ou o marcador que um passo já pôs
+ali. As 38 formas da tabela entram. É mais larga que a regra da auditoria: a auditoria barra a
+exportação, e esta só age onde já ia entrar um marcador.
+
+- **Trecho reconhecido ou relatado, a remover ou a trocar, que toca o endereço:** leva o endereço
+  inteiro, sob um marcador só, na entrada, no reprocessamento e no relato confirmado. O
+  reconhecimento, ou a pessoa que relata, pode marcar só um pedaço dele.
+- **Número ou data que toca um trecho reconhecido no endereço:** leva o endereço inteiro, seja qual
+  for o destino do trecho.
+- **Número ou data no começo ou no meio, ou que contém a arroba, sem trecho reconhecido:** também
+  leva o endereço inteiro.
+- **A ponta final:** quando depois do número ou da data não há letra nem algarismo, e a arroba fica,
+  sai só ele, e o endereço que resta é acusado ou passa como se ele não estivesse ali.
+  "zqx@exemplo_zqx.invalid7mar2024" fica "zqx@exemplo_zqx.invalid[data]", que é acusado, e
+  "zqx!@exemplo.invalid7mar2024" fica "zqx!@exemplo.invalid[data]", que passa.
+- **A exceção:** o endereço que o passo de identificadores acha pela forma sai só até onde o passo o
+  lê, mesmo com trecho reconhecido em cima. A vírgula e a palavra coladas ficam, porque não se
+  distinguem do texto comum: "zqx@exemplo.invalid, ok" fica "[contato], ok". Por isso ficam também
+  os pedaços das formas que o passo tira só em parte, na lista acima, como "zqx/[contato]" e
+  "[contato].c0m".
+
+A data que o passo lê só em parte também leva o endereço inteiro: de
+"zqx@exemplo_zqx.invalid12mar24" sobrava o endereço com "[data]24", e agora sai tudo. Por isso, dos
+72 endereços dos conjuntos da auditoria, ela hoje acusa 33, e não os 34 medidos na
+[0119](../decisoes/0119-auditoria-acusa-pela-regra-estreita.md); a lista das 38 formas não mudou.
+O custo é o texto comum com arroba, ponto e data colados, que perde junto a palavra e o sinal
+colados: "aula@3.mar-abr, confere" fica "[data] confere".
+
+O que mais decorre da regra:
+
+- fora da exceção, o que está colado ao endereço sem espaço sai com ele, seja sinal, palavra ou
+  outro endereço: "zqx@exemplo_zqx.invalid,zqw@exemplo_zqx.invalid" vira um marcador só. No relato,
+  isso inclui um marcador antigo colado ao endereço, que sai do texto e continua no mapa;
 - duas marcas ou mais no mesmo endereço dão um marcador só: o da remoção, quando uma delas é a
   remover, e a troca da outra deixa de existir; sem remoção, o da que começa primeiro;
-- a data ou o número que um passo tira de dentro do pedaço marcado leva o endereço inteiro, sob o
-  marcador desse passo; fora do pedaço marcado, sai só a data ou o número;
 - a menção sem nada antes da arroba, como "@zqx" e "@zqx.zqw", sai só no pedaço marcado, para a
   mesma pessoa não ter dois marcadores;
-- o ponto que só fecha a frase não faz domínio: em "zqx@casa.", com "zqx" marcado, fica "@casa.";
-- o endereço que nenhum trecho a remover ou a trocar toca fica como está.
+- o ponto que só fecha a frase não faz domínio: em "zqx@casa.", com "zqx" marcado, fica "@casa.".
 
 O mapa guarda o trecho inteiro que a troca tirou, a não ser no relato, que não muda o mapa. No texto
-que já entrou, o reprocessamento refaz a remoção com esta regra. A troca só é refeita quando ele
-muda o texto sanitizado, e então mantém o marcador que tinha; quando não muda, o texto trocado fica
-como estava, com o pedaço que uma troca antiga tenha deixado.
+que já entrou, o reprocessamento refaz a remoção com esta regra. A troca
+([007](007-modulo-pseudonimizacao.md)) só é refeita quando ele muda o texto sanitizado, e então
+mantém o marcador que tinha; quando não muda, o texto trocado fica como estava, com o pedaço que uma
+troca antiga tenha deixado.
 
 O contato acusado barra a produção inteira, e a conferência nomeia o item sem mostrar o trecho.
 O relato confirmado o troca por um marcador; o que não é dado pessoal, quem aprovou o pedido libera

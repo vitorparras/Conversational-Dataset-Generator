@@ -8,7 +8,7 @@ namespace Core.Ingestion.Sanitizing;
 /// </summary>
 public sealed class WrittenDateStep : ISanitizationStep
 {
-    private const int CurrentVersion = 2;
+    private const int CurrentVersion = 3;
 
     private readonly ITextBoundaries boundaries;
 
@@ -28,8 +28,9 @@ public sealed class WrittenDateStep : ISanitizationStep
 
     /// <inheritdoc />
     public StepScope? Scope { get; } = new(
-        "troca por [data] o dia e mês, com ou sem ano, e o mês e ano, em número ou por extenso, mesmo partidos por caractere invisível ou separador incomum",
-        "o dia da semana, a hora, o ano, o dia ou o mês sozinho, o valor em moeda, o \"24/7\" e todo o texto fora da data");
+        "troca por [data] o dia e mês, com ou sem ano, e o mês e ano, em número ou por extenso, mesmo partidos por caractere invisível ou separador incomum, "
+            + "com a ocorrência que os toca e o endereço eletrônico que não ficaria inteiro",
+        "o dia da semana, a hora, o ano, o dia ou o mês sozinho, o valor em moeda, o \"24/7\" e todo o texto fora desses trechos");
 
     /// <inheritdoc />
     public IReadOnlyList<SanitizationEdit> Edits(StepInput input)

@@ -20,7 +20,7 @@ public sealed class ReleaseStandingTests
     [Fact]
     public void ItemWhoseChosenReadingDidNotDecideIsUndecidableForTheReasonOfThatReading()
     {
-        var selection = Of(Loose, Settled(1, CategoryA), Settled(2, CategoryB), Arbitrated(3, Reason));
+        var selection = Of(Loose, Settled(1, CategoryA), Settled(2, CategoryB), Arbitrated(3, Reason, CategoryB));
 
         Assert.Equal(["ZQX1", "ZQX2"], selection.Items);
         Assert.Equal(["ZQX3"], selection.Undecidable);
@@ -49,7 +49,7 @@ public sealed class ReleaseStandingTests
         ExportedItem[] settled = [Settled(1, CategoryA), Settled(2, CategoryA), Settled(3, CategoryB)];
 
         Assert.DoesNotContain(expected, KindsOf(Of(floors, [.. settled, Arbitrated(4, null, CategoryB)])));
-        Assert.Contains(expected, KindsOf(Of(floors, [.. settled, Arbitrated(4, Reason)])));
+        Assert.Contains(expected, KindsOf(Of(floors, [.. settled, Arbitrated(4, Reason, CategoryB)])));
     }
 
     [Fact]

@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Exporting;
 using Core.Persistence.Content.Opinions;
 using Core.Persistence.Tests.Fixtures;
 
@@ -121,6 +122,9 @@ public sealed class ReleaseFilesTests
         var chosen = Assert.Single(apart, line => (string?)line["motivo_de_nao_decidir"] == "contexto-insuficiente");
         Assert.Equal((string?)chosen["pessoa"], (string?)resolutions[codes[3]]["leitura_escolhida"]);
         Assert.Contains(codes[3], files["campanha.json"], StringComparison.Ordinal);
+
+        var facts = Assert.IsType<ExportFacts>(await ExportReading.ReadAsync(ready.World.Content.DataSource, 1, campaign, Token));
+        Assert.Empty(facts.Items.Single(item => item.Code == codes[3]).Categories);
     }
 
     [DatabaseFact]

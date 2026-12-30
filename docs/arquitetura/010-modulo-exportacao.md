@@ -166,8 +166,9 @@ cima de outro marcador que esteja entre as palavras do nome, como a do nome inte
 Ficam fora, e passam sem aviso: o nome na ordem trocada ao lado do contato, porque a última palavra
 não conta antes do marcador nem a primeira depois dele; a parte longe de "[contato]", com outra
 palavra, algarismo ou marcador entre os dois, ou ao lado de outro marcador; a parte soletrada letra
-a letra ou partida no meio da palavra; e a que é só partícula ("de", "da", "do", "das", "dos", "e"),
-letra ou número.
+a letra; a palavra do nome partida no meio, embora as palavras inteiras entre ela e o contato ainda
+bloqueiem; a palavra do nome colada a uma palavra comum, que juntas são outra palavra; e a que é só
+partícula ("de", "da", "do", "das", "dos", "e"), letra ou número.
 
 Quem escreve só uma dessas partes ao lado de um contato, como em "Zqx 11 98765-4321", também é
 bloqueado: depois da limpeza, os dois casos são iguais.

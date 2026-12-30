@@ -25,7 +25,7 @@
   com o tempo nos testes dos mutantes; com 18, repartidas pelos tokens, a 8 passou dos 20 min
   (runs 52151642296 e 52180410855) e a 7 também, no primeiro; com 21, repartidas pelo tempo medido,
   a maior prevista levava 13,6 min na máquina mediana (decisão 0107) e, com os tempos medidos de
-  novo, leva 16,0 min (run 52845770873, #1691).
+  novo, leva 16,0 min (runs 52845423178, 52845770873 e 52826929197, #1691).
   Mutantes equivalentes: em `PseudonymSwap.Original`, a condição sempre falsa, porque com larguras
   iguais o trecho é o mesmo e os dois cortes dão o mesmo texto, e a soma no lugar da diferença entre
   o fim e o começo, porque ela só iguala a largura da ocorrência quando o trecho é o dela e começa

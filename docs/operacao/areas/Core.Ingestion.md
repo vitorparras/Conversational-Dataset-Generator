@@ -24,4 +24,16 @@
   depois a 8 levou 19,1 min (run 49150507450) e passou dos 20 min (20,4 min, run 49207111326),
   com o tempo nos testes dos mutantes; com 18, repartidas pelos tokens, a 8 passou dos 20 min
   (runs 52151642296 e 52180410855) e a 7 também, no primeiro; com 21, repartidas pelo tempo medido,
-  a maior prevista leva 13,6 min na máquina mediana (decisão 0107).
+  a maior prevista levava 13,6 min na máquina mediana (decisão 0107) e, com os tempos medidos de
+  novo, leva 16,0 min (run 52845770873, #1691).
+  Mutantes equivalentes: em `PseudonymSwap.Original`, a condição sempre falsa, porque com larguras
+  iguais o trecho é o mesmo e os dois cortes dão o mesmo texto, e a soma no lugar da diferença entre
+  o fim e o começo, porque ela só iguala a largura da ocorrência quando o trecho é o dela e começa
+  em zero; em `AddressStretches.Whole`, o começo e o fim do trecho postos antes dos outros, e não
+  depois, porque o menor e o maior não dependem da ordem; em `WholeRemovals.Parted`, a comparação
+  com o igual entre o começo da remoção e o fim do endereço, porque a remoção que começa ali só é
+  achada quando nenhuma outra o toca, e o resultado é falso do mesmo jeito; em
+  `SanitizationMarkers.WidthAtStart`, o bloco vazio no retorno antecipado, porque todo marcador
+  começa por colchete e a busca devolve zero do mesmo jeito; em `SanitizedText.Version`, outro valor
+  inicial, porque quem cria o texto sempre preenche a versão; e em `WrittenDateStep.Scope`, vazia a
+  segunda parte da frase do que o passo altera, porque o produto só confere se a frase existe.

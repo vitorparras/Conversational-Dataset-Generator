@@ -193,14 +193,15 @@ public sealed class ContentArgumentGuardTests
     }
 
     [Fact]
-    public async Task PageOfTheDivergencesThatIsMissingOrTakesNothingIsRefused()
+    public async Task PageOrResolutionOfTheDivergencesThatIsMissingOrTakesNothingIsRefused()
     {
         using var dataSource = Unreachable();
         var divergences = new Divergences(dataSource, TimeProvider.System);
 
         Assert.Equal(
-            ["asked", "asked.Take"],
+            ["resolution", "asked", "asked.Take"],
             [
+                (await Assert.ThrowsAsync<ArgumentNullException>(() => divergences.ResolveAsync(null!, Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentNullException>(() => divergences.QueueAsync(1, 1, null!, Token))).ParamName,
                 (await Assert.ThrowsAsync<ArgumentOutOfRangeException>(() => divergences.QueueAsync(1, 1, new DivergenceRequest(1, 0), Token))).ParamName,
             ]);

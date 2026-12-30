@@ -3,6 +3,8 @@ using Core.Ingestion.Contracts.Dating;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Dating;
 using Core.Persistence.Content.Rotation;
+using Core.Persistence.Custody;
+using Core.Persistence.Custody.Chain;
 using Core.Persistence.Tests.Fixtures;
 using Core.Platform.Keys;
 using Npgsql;
@@ -153,6 +155,35 @@ public sealed class DateShiftStorageTests
         Assert.Equal(
             (DateShiftOutcome.Lost, null, 1L, drawn.Shift!.Days),
             (lost.Outcome, lost.Shift, (long)(await world.OwnerInDomainAsync(1, Rows))!, (await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Token)).Shift?.Days));
+    }
+
+    // The label is loaded and the row opens, so only the declaration in the chain tells.
+    [DatabaseFact]
+    public async Task ShiftWhoseKeyWasDeclaredLostIsLostAndNothingIsDrawnOverIt()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        _ = await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Token);
+        Assert.True(KeyLossScope.TryRead("deslocamento-datas/1/v1", out var scope));
+        Assert.Equal(CustodyOutcome.Appended, (await new CustodyChain(world.DataSource).AppendAsync(CustodyEvent.KeyLossDeclared(scope!, KeyLossAttempts.SafekeepingCopy), Token)).Outcome);
+
+        var lost = await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Token);
+
+        Assert.Equal((DateShiftOutcome.Lost, null, 1L, 1L), (lost.Outcome, lost.Shift, (long)(await world.OwnerInDomainAsync(1, Rows))!, (long)(await world.OwnerInDomainAsync(1, Draws))!));
+    }
+
+    [DatabaseFact]
+    public async Task ShiftThatIsMissingAfterAnExportWasProducedIsLostAndNoneIsDrawnInItsPlace()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var request = await SeededExportRequests.AskAsync(world);
+        await world.Database.ExecuteAsSuperuserAsync(
+            "ALTER TABLE content.export_run DISABLE TRIGGER USER; "
+            + "INSERT INTO content.export_run (domain_id, request_id, asked_by, state, started_at, content_digest, seal_sequence, core_version, sanitization_version, ended_at) "
+            + $"VALUES (1, {request}, {SeededExportRequests.Curator}, 'ready', now(), repeat('a', 64), 1, 'zqx', repeat('b', 64), now())");
+
+        var lost = await world.DateShifts.EstablishAsync(ContentActor.Of(SystemWork.GuaranteeCheck), 1, Token);
+
+        Assert.Equal((DateShiftOutcome.Lost, null, 0L, 0L), (lost.Outcome, lost.Shift, (long)(await world.OwnerInDomainAsync(1, Rows))!, (long)(await world.OwnerInDomainAsync(1, Draws))!));
     }
 
     [DatabaseFact]

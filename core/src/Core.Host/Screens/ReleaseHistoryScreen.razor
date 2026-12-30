@@ -66,10 +66,10 @@
 
     internal static string TitleOf(long id) => string.Create(CultureInfo.InvariantCulture, $"Histórico da exportação {id}");
 
-    /// <summary>What was done; the chain writes the sending to production with the same step as the asking, which is always the first.</summary>
-    private string ActOf(ExportEvent act) => act.Step switch
+    /// <summary>What was done.</summary>
+    private static string ActOf(ExportEvent act) => act.Step switch
     {
-        CustodyStep.ExportRequested => act == Request.Acts[0] ? "Pediu" : "Mandou produzir",
+        CustodyStep.ExportRequested => "Pediu",
         CustodyStep.ExportApproved => "Aprovou",
         CustodyStep.ExportRefused => "Recusou",
         CustodyStep.ExportProduced => "Produção pronta",

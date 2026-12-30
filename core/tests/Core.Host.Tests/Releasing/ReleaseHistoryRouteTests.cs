@@ -25,7 +25,7 @@ public sealed class ReleaseHistoryRouteTests
 
         ReleaseWorld.AssertStatus(HttpStatusCode.OK, answer);
         Assert.Equal(
-            [("Pediu", asker), ("Aprovou", approver), ("Mandou produzir", asker), ("Produção pronta", "Sistema"), ("Retirou o arquivo", asker)],
+            [("Pediu", asker), ("Aprovou", approver), ("Produção pronta", "Sistema"), ("Retirou o arquivo", asker)],
             ScreenPattern.RowsOf(new HtmlParser().ParseDocument(answer.Page)).Select(row => (row[0], row[1])));
         Assert.All(
             [ReleaseCase.Recipient, ReleaseCase.Contract, ReleaseCase.Mark, await inner.ScalarAsync("SELECT content_digest FROM content.export_run")],

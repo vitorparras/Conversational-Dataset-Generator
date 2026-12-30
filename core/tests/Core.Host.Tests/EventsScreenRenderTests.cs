@@ -33,7 +33,7 @@ public sealed class EventsScreenRenderTests
     }
 
     [Theory]
-    [InlineData(CustodyStep.ExportRequested, "Fez ou mandou produzir")]
+    [InlineData(CustodyStep.ExportRequested, "Fez o pedido")]
     [InlineData(CustodyStep.ExportApproved, "Aprovou")]
     [InlineData(CustodyStep.ExportRefused, "Recusou")]
     [InlineData(CustodyStep.ExportProduced, "Produziu")]

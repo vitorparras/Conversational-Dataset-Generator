@@ -27,7 +27,7 @@ telas da função estão no documento 015, listadas abaixo.
 - A U1 mostra a pessoa pelo nome de uso a quem audita. A consulta de quem é um código da campanha
   aparece com quem consultou, quando e em que campanha; a tela não diz de quem era o código, que
   fica só na referência do evento.
-- Da exportação, a U1 mostra cada ato da cadeia: pedir ou mandar produzir, aprovar, recusar,
+- Da exportação, a U1 mostra cada ato da cadeia: pedir, aprovar, recusar,
   produzir, parar na conferência, liberar um achado, retirar e abrir quem recebe. A linha diz quem
   agiu e o número do pedido. Quem recebe não está na cadeia e não aparece; as telas da exportação
   são da curadoria.

@@ -130,8 +130,8 @@ public sealed class ExportListingFilterTests
         var told = await ExportListing.HistoryAsync(world.DataSource, Act, request, Token);
 
         Assert.Equal((request, run), (told!.Id, told.Run!.Id));
-        Assert.Equal([CustodyStep.ExportRequested, CustodyStep.ExportApproved, CustodyStep.ExportRequested, CustodyStep.ExportProduced], told.Acts.Select(act => act.Step));
-        Assert.Equal([false, false, false, true], told.Acts.Select(act => act.Person is null));
+        Assert.Equal([CustodyStep.ExportRequested, CustodyStep.ExportApproved, CustodyStep.ExportProduced], told.Acts.Select(act => act.Step));
+        Assert.Equal([false, false, true], told.Acts.Select(act => act.Person is null));
         Assert.Single((await ExportListing.HistoryAsync(world.DataSource, Act, other, Token))!.Acts);
         Assert.Null(await ExportListing.HistoryAsync(world.DataSource, new CampaignAct(2, Curator), request, Token));
         Assert.Null(await ExportListing.HistoryAsync(world.DataSource, Act, other + 1000, Token));

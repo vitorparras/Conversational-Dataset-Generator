@@ -207,7 +207,7 @@
         CustodyStep.ReportRejected => @<text>Rejeitou o relato @Number(row.Item.Id), do item @ReportedItemOf(row)</text>,
         CustodyStep.CampaignLabelRead => @<text>Consultou quem é o código @(row.Label ?? None) da campanha @Number(row.Item.Id)</text>,
         CustodyStep.ExportRequestRead => @<text>Leu quem recebe e o contrato do pedido de exportação @Number(row.Item.Id)</text>,
-        CustodyStep.ExportRequested => @<text>Fez ou mandou produzir o pedido de exportação @Number(row.Item.Id)</text>,
+        CustodyStep.ExportRequested => @<text>Fez o pedido de exportação @Number(row.Item.Id)</text>,
         CustodyStep.ExportApproved => @<text>Aprovou o pedido de exportação @Number(row.Item.Id)</text>,
         CustodyStep.ExportRefused => @<text>Recusou o pedido de exportação @Number(row.Item.Id)</text>,
         CustodyStep.ExportProduced => @<text>Produziu o arquivo do pedido de exportação @Number(row.Item.Id)</text>,

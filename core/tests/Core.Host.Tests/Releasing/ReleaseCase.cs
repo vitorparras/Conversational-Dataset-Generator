@@ -82,8 +82,8 @@ internal static class ReleaseCase
         Acts =
         [
             new ExportEvent(CustodyStep.ExportRequested, "zqx-pessoa-a", Day.AddDays(-1)), new ExportEvent(CustodyStep.ExportApproved, "zqx-pessoa-b", Day.AddHours(-5)),
-            new ExportEvent(CustodyStep.ExportRequested, "zqx-pessoa-a", Day.AddHours(-4)), new ExportEvent(CustodyStep.ExportBlocked, null, Day.AddHours(-3)),
-            new ExportEvent(CustodyStep.ExportRequested, "zqx-pessoa-a", Day.AddHours(-2)), new ExportEvent(CustodyStep.ExportProduced, null, Day.AddHours(-1)),
+            new ExportEvent(CustodyStep.ExportBlocked, null, Day.AddHours(-3)),
+            new ExportEvent(CustodyStep.ExportProduced, null, Day.AddHours(-1)),
             new ExportEvent(CustodyStep.ExportDelivered, "zqx-pessoa-a", Day.AddDays(1))
         ]
     };

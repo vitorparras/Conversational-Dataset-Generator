@@ -143,10 +143,14 @@ public sealed class WholeAddressRemovalTests
         Assert.Equal(expected, Sanitized(InForce(), raw, Data(start, end)).Text);
     }
 
-    [Fact]
-    public void OccurrenceInAnAddressAnEarlierStepCutLeavesWithTheRestOfIt()
+    [Theory]
+    [InlineData("oi zqx@exemplo.12.05.2024 fim", 3, 7)]
+    [InlineData("oi zqxzqw@12.05.2024 fim", 3, 6)]
+    [InlineData("oi zqxzqw@123.456.789-09 fim", 3, 6)]
+    [InlineData("oi zqxzqw@98765-4321 fim", 3, 6)]
+    public void OccurrenceInAnAddressAnEarlierStepCutLeavesWithTheRestOfIt(string raw, int start, int end)
     {
-        Assert.Equal("oi [dado] fim", Sanitized(InForce(), "oi zqx@exemplo.12.05.2024 fim", Data(3, 7)).Text);
+        Assert.Equal("oi [dado] fim", Sanitized(InForce(), raw, Data(start, end)).Text);
     }
 
     /// <summary>The address the step finds by its form ends where the step says: what is glued to it stays, with an occurrence in it or not.</summary>

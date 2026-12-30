@@ -1,7 +1,7 @@
 # 0110 — A auditoria acusa tudo o que tem cara de endereço eletrônico
 
-> Decisão vigente. 2026-12-28. Vale para a auditoria de resíduo da exportação. A sanitização não
-> muda.
+> Decisão substituída por [0119](0119-auditoria-acusa-pela-regra-estreita.md). 2026-12-28. Vale para
+> a auditoria de resíduo da exportação. A sanitização não muda.
 
 ## Contexto
 

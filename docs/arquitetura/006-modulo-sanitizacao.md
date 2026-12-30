@@ -37,9 +37,9 @@ A ordem entre passos importa e é declarada. Reordená-los é mudança de compor
 
 O endereço é achado pela forma: algo antes da arroba e, depois dela, um domínio com ponto, cujo
 final tem duas letras ou mais, com ou sem algarismos depois delas. O passo só tira o que sabe onde
-termina, e as formas abaixo ficam no texto. **A auditoria de resíduo as acusa**, por uma regra só
-dela: algo, uma arroba e, antes de qualquer espaço, um ponto seguido de letra ou algarismo
-([0110](../decisoes/0110-auditoria-acusa-o-endereco-que-fica.md)):
+termina, e as formas abaixo ficam no texto. **A auditoria de resíduo acusa só parte delas**, por uma
+regra estreita que a [0119](../decisoes/0119-auditoria-acusa-pela-regra-estreita.md) descreve; o que
+passa está na lista mais abaixo:
 
 - o final com letra, "º" ou "ª" depois do algarismo ou do traço, quando os dois não formam hora,
   preço ou medida que os detectores de data e de número leem, como em "zqx@exemplo.invalid2x",
@@ -54,8 +54,9 @@ dela: algo, uma arroba e, antes de qualquer espaço, um ponto seguido de letra o
 - o endereço com outro sinal logo antes da arroba, como em "zqx!@exemplo.invalid";
 - o final que não começa por duas letras, como em "zqx@exemplo.c0m".
 
-Com data colada, só ela sai, e o endereço que fica também é acusado: "zqx!@exemplo.invalid7mar2024"
-fica "zqx!@exemplo.invalid[data]".
+Com data colada, só ela sai, e o endereço que fica é acusado ou passa como se ela não estivesse ali:
+"zqx@exemplo_zqx.invalid7mar2024" fica "zqx@exemplo_zqx.invalid[data]", que é acusado, e
+"zqx!@exemplo.invalid7mar2024" fica "zqx!@exemplo.invalid[data]", que passa.
 
 **O endereço sai inteiro também quando um sinal o parte**, porque o pedaço sem arroba não seria
 acusado:
@@ -74,7 +75,7 @@ acusado:
 
 **O custo é a palavra comum colada a um contato, que sai com ele:** "p'zqx@exemplo.invalid" vira
 "[contato]" e "zqx@exemplo.invalid.segunda-feira" vira "[contato]-feira". Nos 106 textos comuns da
-0110 nada mais saiu, mas nenhum deles tem palavra colada assim; os 72 endereços deles também ficaram
+0119 nada mais saiu, mas nenhum deles tem palavra colada assim; os 72 endereços deles também ficaram
 como antes. Em 40 textos comuns escritos para a palavra colada por sinal, 16 perderam um pedaço,
 sempre junto de um contato ou de uma menção que já saía. Não é frequência em conversa real.
 
@@ -100,7 +101,19 @@ O telefone sai inteiro, mas com o endereço, sob um marcador só: "11 98765-4321
 fica "[contato]". A data com o mês por nome depois de "_" ou de traço perde o dia e o mês:
 "zqx@exemplo.invalid_12.mar.1980" fica "[contato].1980", e a auditoria acusa o ano.
 
-**Estas passam sem aviso:**
+**Estas passam sem aviso.** Primeiro, as 38 formas dos 72 endereços do conjunto de teste que a regra
+não acusa, cada uma fixada em teste, como ficam depois da limpeza:
+
+| Grupo | Formas |
+|---|---|
+| Número no início do domínio, com "zqx@" antes (8) | `123.invalid2x`, `360.invalid-zqx`, `v2.invalid2x`, `192.0.2.1`, `24.invalid14`, `v8.invalid220V`, `99.exemplo.invalid2-zqx`, `1.invalid2mais` |
+| Pontos seguidos ou no começo do domínio, com "zqx@" antes (8) | `exemplo..invalid`, `zqx..exemplo.invalid`, `exemplo...invalid`, `..exemplo.invalid`, `exemplo..invalid2x`, `exemplo..invalid,`, `.exemplo.invalid`, e `zqx.zqx@exemplo..invalid` inteiro |
+| Outro sinal antes da arroba (8) | `zqx!@exemplo.invalid`, `zqx#@exemplo.invalid`, `(zqx)@exemplo.invalid`, `"zqx"@exemplo.invalid`, `zqx*@exemplo.invalid`, `zqx'@exemplo.invalid`, `zqx~@exemplo.invalid2x`, `zqx$@exemplo.invalid` |
+| Final que não começa por duas letras (6) | `zqx@exemplo.c0m`, `zqx@exemplo.1nvalid`, `zqx@exemplo.x2`, `zqx@exemplo.i`, `zqx@exemplo.n3t`, `zqx@exemplo.i14h30` |
+| Outro traço ou outro ponto no domínio (4) | `zqx@exemplo–zqx.invalid`, `zqx@zqx—exemplo.invalid`, `zqx@exemplo‐zqx.invalid2x`, `zqx@exemplo。invalid` |
+| Uma dessas formas, com data colada (4) | `zqx!@exemplo.invalid[data]`, `zqx#@exemplo.invalid[data]`, `zqx@exemplo..invalid[data]`, `zqx@exemplo–zqx.invalid[data]` |
+
+Além delas:
 
 - a arroba ou o ponto por extenso ou trocado por outra escrita, como em "zqx arroba exemplo ponto
   invalid" e "zqx(at)exemplo.invalid";
@@ -127,20 +140,16 @@ fica "[contato]". A data com o mês por nome depois de "_" ou de traço perde o 
   "zqx@zqw@exemplo.invalid" fica "zqx@[contato]" e "@zqw'zqx@exemplo.invalid" fica "@zqw'[contato]".
 
 O endereço entre aspas com domínio de nome, como em `"zqx)zqw"@exemplo.invalid`, fica com a arroba e
-é acusado.
+também passa, porque a aspa antes dela está fora da regra.
 
 O contato acusado barra a produção inteira, e a conferência nomeia o item sem mostrar o trecho.
 O relato confirmado o troca por um marcador; o que não é dado pessoal, quem aprovou o pedido libera
-a partir da tela da produção, um por vez ([010](010-modulo-exportacao.md)). **Texto comum com cara
-de endereço também é acusado**, como o preço "3@8.50", a versão "zqx@1.0.rc1", a sala
-"sala@bloco.b2" e "tod@s" colado a reticências. Em 106 textos comuns fabricados para provocar esse
-engano, a regra acusou 86: 46 de 64 num conjunto e 40 de 42 no outro. Não é frequência em conversa
-real.
-
-O nome do modelo de linguagem, "pt_core_news_md@3.8.0", tem essa forma. Ele só está no manifesto, o
-arquivo de descrição do conjunto, e ali não barra, com a exceção que a
-[0110](../decisoes/0110-auditoria-acusa-o-endereco-que-fica.md) descreve e o
-[010](010-modulo-exportacao.md) detalha.
+a partir da tela da produção, um por vez ([010](010-modulo-exportacao.md)). **Algum texto comum
+também é acusado**, quando a palavra depois do ponto começa por duas letras e segue com traço ou
+algarismo, como em "tod@s" colado a ".guarda-chuva" e "tela@1x.png2x". Em 106 textos comuns
+fabricados para provocar esse engano, a regra acusou 14 de 64 num conjunto e nenhum de 42 no outro.
+Não é frequência em conversa real. O preço "3@8.50", a versão "zqx@1.0.rc1" e o nome do modelo de
+linguagem, "pt_core_news_md@3.8.0", não são acusados.
 
 O algarismo colado às letras do final faz parte do endereço, a não ser que comece uma data, uma
 hora, um preço, uma medida ou uma fração: "zqx@exemplo.invalid14:30" vira "[contato]14:30",

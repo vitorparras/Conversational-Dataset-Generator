@@ -64,7 +64,7 @@
     <div class="actions">
         @if (Request.Handover is not null || Run?.Content is not null)
         {
-            <Button Id="entrega" Href="@ScreenPaths.ReleaseOf(ScreenPaths.ReleaseDelivery, Request.Id)" Kind="@(IsOwn && Request.Handover is null ? Button.Look.Primary : Button.Look.Secondary)">@(IsOwn && Request.Handover is null ? "Retirar o arquivo" : "Ver a entrega")</Button>
+            <Button Id="entrega" Href="@ScreenPaths.ReleaseOf(ScreenPaths.ReleaseDelivery, Request.Id)" Kind="@(IsToTake ? Button.Look.Primary : Button.Look.Secondary)">@(IsToTake ? "Retirar o arquivo" : "Ver a entrega")</Button>
         }
         else if (!IsTampered && !IsOpen && IsOwn && IsStanding)
         {
@@ -113,6 +113,8 @@
     private AskedExport Request => Decision.Request;
 
     private bool IsOpen => Run is { EndedAt: null };
+
+    private bool IsToTake => IsOwn && Request.Handover is null && Request.Standing == ExportRequestStanding.Approved;
 
     private bool IsPutOff => IsOpen && (IsTampered || Note is { IsPutOff: true });
 

@@ -21,6 +21,7 @@ namespace Core.Host.Tests.Releasing;
 public sealed class ReleaseDeliveryRouteTests
 {
     private const string Kept = "SELECT (SELECT count(*) FROM content.export_delivery) || '|' || (SELECT count(*) FROM public.custody_event WHERE step = 'export_delivered')";
+    private const string BeforeTheDelivery = "SELECT sequence || ':' || encode(digest, 'hex') FROM public.custody_event WHERE sequence < (SELECT max(sequence) FROM public.custody_event WHERE step = 'export_delivered') ORDER BY sequence DESC LIMIT 1";
     private const string LastReference = "SELECT reference FROM public.custody_event WHERE step = 'export_delivered' ORDER BY sequence DESC LIMIT 1";
     private const string Document = "000.000.000-01";
 
@@ -45,6 +46,7 @@ public sealed class ReleaseDeliveryRouteTests
         Assert.Equal(chain["conteudo"], Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(files[DatasetArchive.SumsName]))));
         Assert.Equal(await release.Inner.ScalarAsync("SELECT content_digest FROM content.export_run"), chain["conteudo"]);
         Assert.Equal((chain["marca"], chain["condicao"]), ((string?)manifest["marca"], (string?)manifest["condicao_de_uso"]));
+        Assert.Equal(await release.Inner.ScalarAsync(BeforeTheDelivery), $"{manifest["topo_da_cadeia"]!["sequencia"]}:{manifest["topo_da_cadeia"]!["resumo"]}");
         Assert.Equal(SealProtection.InTheManifest(SealSituation.Manual), (string?)manifest["selo"]);
         Assert.All([chain["marca"], chain["conteudo"], chain["arquivo"]], said => Assert.Contains(said, after.Page, StringComparison.Ordinal));
         AssertUntold(release, [after.Page, .. files.Values]);

@@ -31,6 +31,9 @@ public sealed class ReleaseDeliveryRenderTests
     [InlineData("entrega-sem-registro", "tentar")]
     [InlineData("entrega-nao-aberta", null)]
     [InlineData("entrega-adulterada", null)]
+    [InlineData("entrega-feita-de-outra", null)]
+    [InlineData("entrega-adulterada-atualizada", null)]
+    [InlineData("entrega-adulterada-sem-registro", null)]
     public async Task EachStateOffersItsOwnWayOutAndTheRequest(string slug, string? offered)
     {
         var page = await PageAsync(Deliveries[slug]);
@@ -48,6 +51,10 @@ public sealed class ReleaseDeliveryRenderTests
     [InlineData("entrega-adulterada", "Nada sai deste domínio até a Curadoria decidir.")]
     public async Task WhatKeepsTheFileIsSaidWithWhatToDo(string slug, string said) =>
         Assert.Contains(said, Assert.Single((await PageAsync(Deliveries[slug])).QuerySelectorAll(".notice:not([hidden])")).TextContent, StringComparison.Ordinal);
+
+    [Fact]
+    public async Task WhatToDoWithoutTheFileIsToldOnlyToWhoTookIt() =>
+        Assert.Empty((await PageAsync(Deliveries["entrega-feita-de-outra"])).QuerySelectorAll(".notice:not([hidden])"));
 
     [Fact]
     public async Task WhoReceivesItIsOnlyInTheConfirmation()
@@ -73,12 +80,14 @@ public sealed class ReleaseDeliveryRenderTests
     }
 
     [Theory]
-    [InlineData(true, false, "Retirar o arquivo")]
-    [InlineData(false, false, "Ver a entrega")]
-    [InlineData(true, true, "Ver a entrega")]
-    public async Task ProductionThatEndedLeadsToTheDelivery(bool isOwn, bool isDelivered, string said)
+    [InlineData(true, "Approved", "Retirar o arquivo")]
+    [InlineData(false, "Approved", "Ver a entrega")]
+    [InlineData(true, "Expired", "Ver a entrega")]
+    [InlineData(true, "Delivered", "Ver a entrega")]
+    public async Task ProductionThatEndedLeadsToTheDelivery(bool isOwn, string standing, string said)
     {
-        var page = await ScreenPattern.DocumentAsync(typeof(ReleaseProductionScreen), Producing(MadeRun, isOwn: isOwn, request: isDelivered ? Delivered : null));
+        var request = standing == nameof(Delivered) ? Delivered : Approved with { Standing = Enum.Parse<ExportRequestStanding>(standing) };
+        var page = await ScreenPattern.DocumentAsync(typeof(ReleaseProductionScreen), Producing(MadeRun, isOwn: isOwn, request: request));
 
         var button = page.GetElementById("entrega")!;
         Assert.Equal((said, ScreenPaths.ReleaseOf(ScreenPaths.ReleaseDelivery, 12)), (button.TextContent.Trim(), button.GetAttribute("href")));
@@ -118,14 +127,23 @@ public sealed class ReleaseDeliveryRenderTests
     [Fact]
     public void MarkAndAnotherTextFoundTogetherStop() => Assert.Equal(ReleaseHandoverOutcome.Stopped, StopOf(Its, Mark, "zqx-nome-inventado"));
 
-    private static ReleaseHandoverOutcome? StopOf(DatasetDelivery its, params string[] names)
+    [Fact]
+    public void SequenceOfTheChainThatIsANameIsOfThisDeliveryAlone() =>
+        Assert.Equal(ReleaseHandoverOutcome.Coincided, StopOf(Its with { ChainSequence = 1234567890123 }, "1234567890123"));
+
+    [Fact]
+    public void ItemWithoutItsNamesStopsEvenWhenOnlyTheMarkIsFound() => Assert.Equal(ReleaseHandoverOutcome.Stopped, StopOf(Its, new Dictionary<string, IReadOnlyCollection<string>> { ["ZQX2"] = [Mark] }));
+
+    private static ReleaseHandoverOutcome? StopOf(DatasetDelivery its, params string[] names) => StopOf(its, new Dictionary<string, IReadOnlyCollection<string>> { ["ZQX1"] = names });
+
+    // The year in the item only warns, and is not to count as what stops the files.
+    private static ReleaseHandoverOutcome? StopOf(DatasetDelivery its, Dictionary<string, IReadOnlyCollection<string>> known)
     {
         DatasetFile[] files =
         [
-            new(DatasetWriter.ItemsName, Encoding.UTF8.GetBytes("{\"codigo\":\"ZQX1\",\"texto\":\"zqx-nome-inventado\"}\n")),
+            new(DatasetWriter.ItemsName, Encoding.UTF8.GetBytes("{\"codigo\":\"ZQX1\",\"texto\":\"zqx-nome-inventado em 2024\"}\n")),
             new(DatasetManifest.Name, Encoding.UTF8.GetBytes(string.Create(CultureInfo.InvariantCulture, $$$"""{"marca":"{{{its.Mark}}}","topo_da_cadeia":{"sequencia":{{{its.ChainSequence}}},"resumo":"{{{its.ChainDigest}}}"}}""")))
         ];
-        var known = new Dictionary<string, IReadOnlyCollection<string>> { ["ZQX1"] = names };
         return ReleaseHandover.StopOf(files, ReleaseAudit.Of(files, known, []), its);
     }
 

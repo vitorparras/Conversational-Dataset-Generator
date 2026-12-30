@@ -82,4 +82,14 @@ public sealed class WholeRemovalsTests
 
         Assert.Equal("zqx@casa.[dado] fim", clean.Text);
     }
+
+    [Fact]
+    public void WordBetweenTwoRemovalsTakesTheWholeAddress()
+    {
+        var cutting = new FixedStep("zqx_partes", _ => [new SanitizationEdit(4, 8, SanitizationMarker.Data), new SanitizationEdit(13, 16, SanitizationMarker.Data)]);
+
+        var clean = Sanitized(Sanitizer(cutting), "zqx@casa.zqx.zqw fim");
+
+        Assert.Equal("[dado] fim", clean.Text);
+    }
 }

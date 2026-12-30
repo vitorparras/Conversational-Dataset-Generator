@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.RegularExpressions;
 using Core.Host.Screens;
 using Core.Host.Supervision;
@@ -231,6 +232,29 @@ public sealed class SystemStateScreenTests(BrowserFixture browser, SystemHostFix
         Assert.True(await tab.Page.EvaluateAsync<bool>("() => window.zqxSamePage === true"), "The link loaded the page again.");
         await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Light, "estado-do-sistema-religando");
         await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Dark, "estado-do-sistema-religando");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RefreshingLeavesWhatHappenedAsThePersonLeftIt(bool unfolded)
+    {
+        await using var back = await SystemCase.StartAsync(TestContext.Current.CancellationToken, RecognizerKind.Http);
+        // The process of the test stands in for the one of the service: it is alive for as long as the screen is read.
+        back.Watch.Watch(new RunningService(Process.GetCurrentProcess(), port: 0), static _ => { });
+        back.Watch.Tell(new LastRestart(DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddMinutes(1), 1));
+        await using var tab = await OpenAsync(back.Host, back.Host.Administrator);
+        var happened = tab.Page.Locator($"#{SystemStateScreen.NowId} details.more");
+        if (unfolded)
+        {
+            await happened.Locator("summary").ClickAsync();
+        }
+
+        back.Watch.Tell(new LastRestart(DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddMinutes(1), 2));
+        await tab.Page.Locator($"#{SystemStateScreen.RefreshId}").ClickAsync();
+
+        await Expect(happened).ToContainTextAsync("na tentativa 2.");
+        Assert.Equal(unfolded, await happened.EvaluateAsync<bool>("folded => folded.open"));
     }
 
     /// <summary>The message of a check as the page says it: with the first letter in capital.</summary>

@@ -42,6 +42,9 @@ public sealed class ProtectedContent
         return new ItemSealing { Created = keys.Create(label.Text), Label = label };
     }
 
+    /// <summary>Fails as <see cref="Begin"/> would when the domain has no label loaded for the purpose of the column, before any row is at stake.</summary>
+    internal void RequireLabel(ProtectedColumn column, int domainId) => _ = NewestLabel(column.Purpose, domainId);
+
     /// <summary>
     /// The text of a value read from the column of the domain, with the key its row keeps; a value or a key that is not of this purpose and domain,
     /// or does not authenticate, is refused, never read as empty.

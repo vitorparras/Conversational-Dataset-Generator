@@ -1,6 +1,7 @@
 using System.Net;
 using Core.Host.Submissions;
 using Core.Host.Tests.Submissions;
+using Core.Persistence.Content;
 using Core.Persistence.Custody;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
@@ -111,6 +112,31 @@ public sealed class InterruptedBatchRouteTests
 
         Assert.NotEqual(SubmissionKind.Done, outcome.Kind);
         Assert.Equal(($"rejected,submission_interrupted,-,{world.Curator}", 0L), (await StateAsync(world, batch), await ItemsAsync(world, batch)));
+    }
+
+    // The end of the submission is written and not yet committed when the route reads the batch: the rejection waits for it at the chain and reads the batch again.
+    [DatabaseFact]
+    public async Task ABatchWhoseSubmissionEndsWhileItIsRejectedStaysOpenAndThePersonIsTakenToIt()
+    {
+        await using var world = await SampleReviewWorld.StartAsync();
+        var (batch, _) = await SubmissionGroupsTests.FallenBetweenTwoGroupsAsync(world.Submissions);
+        Task<Reply> rejecting;
+        await using (var ending = await ContentTransaction.BeginAsync(world.Submissions.DataSource, ContentActor.Of(SystemWork.GuaranteeCheck), SubmissionWorld.Domain, Token))
+        {
+            await using var ended = ending.CreateCommand(
+                "INSERT INTO public.custody_event (actor_system, item_kind, item_id, step, reason, reference) "
+                + "VALUES (true, 'ingestion_batch', @batch, 'batch_sanitized', 'administrative_act', repeat('0', 64))");
+            _ = ended.Parameters.AddWithValue("batch", batch);
+            _ = await ended.ExecuteNonQueryAsync(Token);
+            rejecting = world.PostAsync(RouteOf(batch), world.Curator);
+            await world.WaitingForTheTurnAsync(1);
+            await ending.CommitAsync(Token);
+        }
+
+        var answered = await rejecting;
+
+        Assert.Equal((HttpStatusCode.SeeOther, $"/lotes/{batch}", "open,-,-,-"), (answered.Status, answered.Location, await StateAsync(world, batch)));
+        Assert.Equal((long)SubmissionSwapping.GroupSize, await ItemsAsync(world, batch));
     }
 
     /// <summary>Draws the first item of the batch as it could be drawn before the database refused it.</summary>

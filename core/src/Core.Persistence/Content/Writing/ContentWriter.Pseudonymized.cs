@@ -30,6 +30,9 @@ public sealed partial class ContentWriter
     {
         ArgumentNullException.ThrowIfNull(writer);
         ArgumentNullException.ThrowIfNull(group);
+        group.At(null);
+        protectedContent.RequireLabel(ContentColumns.ItemKey, domainId);
+        protectedContent.RequireLabel(ContentColumns.MapKey, domainId);
         List<PendingItem> pending = [];
         foreach (var item in group.Items)
         {

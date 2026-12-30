@@ -17,7 +17,7 @@ public sealed class SystemStateScreenTextTests
     private static readonly DateTimeOffset At = new(2026, 12, 1, 14, 30, 0, TimeSpan.Zero);
 
     private const string Happened = "O que aconteceu";
-    private const string NotBack = "não voltou";
+    private const string NotBack = "tentativas de religar acabaram";
 
     [Fact]
     public async Task TheSealIsThePrimaryActionAndTheScreenHasNoPanel()
@@ -58,7 +58,7 @@ public sealed class SystemStateScreenTextTests
     {
         var page = await ScreenPattern.DocumentAsync(typeof(SystemStateScreen), Given(ServiceState.Unavailable, null, new LastRestart(At, BackAt: null, 3)));
 
-        const string Told = "O serviço de linguagem não voltou em 3 tentativas. Reinicie o núcleo.";
+        const string Told = "O serviço de linguagem caiu e as 3 tentativas de religar acabaram. Reinicie o núcleo.";
         var region = page.QuerySelector($"#{SystemStateScreen.NowId}")!;
         Assert.EndsWith(Told, region.QuerySelector(".notice--error p")!.TextContent, StringComparison.Ordinal);
         Assert.Empty(region.QuerySelectorAll("[role=alert], [role=status], [aria-live], [data-live]"));
@@ -98,6 +98,7 @@ public sealed class SystemStateScreenTextTests
         var refresh = region.QuerySelector($"a#{SystemStateScreen.RefreshId}")!;
         Assert.Equal((ScreenPaths.State, SystemStateScreen.NowId, $"#{SystemStateScreen.RefreshId}"), (refresh.GetAttribute("href"), refresh.GetAttribute("data-swap"), region.GetAttribute("data-focus")));
         Assert.NotNull(region.QuerySelector("#agora-titulo"));
+        Assert.NotNull(region.QuerySelector("#versoes-titulo"));
         Assert.Null(region.QuerySelector("[data-live]"));
         Assert.Equal("Serviço de linguagem: Religando, tentativa 2 de 3.", page.QuerySelector($"#{SystemStateScreen.LiveId}[data-live][role=status]")!.TextContent);
     }

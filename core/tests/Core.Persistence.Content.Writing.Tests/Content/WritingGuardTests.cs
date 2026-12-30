@@ -70,7 +70,7 @@ public sealed class WritingGuardTests
     }
 
     [Fact]
-    public async Task AGroupTellsEachItemBeforeItIsSealedAndNoneOnceTheDatabaseIsAskedForAConnection()
+    public async Task AGroupTellsNoItemFirstThenEachBeforeItIsSealedAndNoneOnceTheDatabaseIsAskedForAConnection()
     {
         await using var dataSource = Unreachable();
         using var custody = SyntheticCustody.Holding(ContentWorld.Labels);
@@ -80,7 +80,7 @@ public sealed class WritingGuardTests
         _ = await Assert.ThrowsAsync<NpgsqlException>(() => new ContentWriter(dataSource, custody.Content).AddPseudonymizedItemsAsync(
             ContentActor.Person(1), 1, group, TestContext.Current.CancellationToken));
 
-        Assert.Equal([0, 1, 2, null], told);
+        Assert.Equal([null, 0, 1, 2, null], told);
     }
 
     /// <summary>A database no one answers for.</summary>

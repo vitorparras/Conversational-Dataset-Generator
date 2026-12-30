@@ -29,6 +29,19 @@ public sealed partial class ProgressScreensRouteTests
     private const int Limit = 5;
     private const string MetricsEvents = "SELECT count(*)::text FROM public.custody_event WHERE step = 'metrics_read'";
 
+    /// <summary>Two batches open and three rejected in the first domain, whose events are of no interest here, so that no state holds as many as another.</summary>
+    private static readonly string[] BatchesOfTheOtherStates =
+    [
+        "ALTER TABLE content.ingestion_batch DISABLE TRIGGER batch_is_born_open",
+        "ALTER TABLE content.ingestion_batch DISABLE TRIGGER batch_open_needs_event",
+        "SELECT set_config('app.actor', 'system:copy', true), set_config('app.domain', '1', true)",
+        "INSERT INTO content.ingestion_batch (domain_id, state, opened_by, condition) SELECT 1, 'open', (SELECT min(id) FROM public.person), 'restrita' FROM generate_series(1, 2)",
+        "INSERT INTO content.ingestion_batch (domain_id, state, motive, opened_by, condition, closed_at) "
+        + "SELECT 1, 'rejected', 'invalid_rows', (SELECT min(id) FROM public.person), 'restrita', now() FROM generate_series(1, 3)",
+        "ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER batch_is_born_open",
+        "ALTER TABLE content.ingestion_batch ENABLE ALWAYS TRIGGER batch_open_needs_event",
+    ];
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [DatabaseFact]
@@ -94,6 +107,7 @@ public sealed partial class ProgressScreensRouteTests
     {
         await using var world = await EmptyingWorld.CreateAsync();
         await world.AddItemsAsync(Limit);
+        await world.RunAsOwnerAsync(BatchesOfTheOtherStates);
         Assert.Equal(EmptyingOutcome.Emptied, (await world.EmptyAsync(world.Curator, EmptyingMotive.ContractRequirement, "PROT-2026/0623")).Outcome);
         var evaluator = await world.EvaluatorAsync("zqx-avaliadora", EmptyingWorld.FirstDomain);
         await using var host = await StartAsync(world);
@@ -102,7 +116,7 @@ public sealed partial class ProgressScreensRouteTests
         var page = WebUtility.HtmlDecode(System.Text.Encoding.UTF8.GetString(domain));
 
         Assert.Equal(HttpStatusCode.OK, status);
-        Assert.Equal([("Aberto", "0"), ("Aceito", "1"), ("Rejeitado", "0"), ("Total", "1")], CellsOf(page));
+        Assert.Equal([("Aberto", "2"), ("Aceito", "1"), ("Rejeitado", "3"), ("Total", "6")], CellsOf(page));
         Assert.All(["Itens por condição", "Com texto", "Esvaziado", "Com pedido de reversão"], said => Assert.DoesNotContain(said, page, StringComparison.OrdinalIgnoreCase));
         Assert.Contains("Aviso:</span> Nenhuma campanha neste domínio. O número de lotes abaixo é do acervo.", page, StringComparison.Ordinal);
 

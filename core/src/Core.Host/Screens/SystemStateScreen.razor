@@ -47,42 +47,42 @@
         </FactList>
         @if (Status.LanguageService == ServiceState.Available && Ended is { BackAt: { } back } ended)
         {
-            <details class="more">
+            <details class="more" id="estado-queda">
                 <summary>O que aconteceu</summary>
                 <p>O serviço de linguagem caiu em <Moment At="ended.LostAt" /> e voltou em <Moment At="back" />, na tentativa @ended.Attempt.</p>
             </details>
         }
         <div class="actions"><Button Id="@RefreshId" Href="@ScreenPaths.State" Swap="@NowId" Kind="Button.Look.Secondary">Atualizar</Button></div>
     </section>
+    <section aria-labelledby="conferencias-titulo">
+        <h2 id="conferencias-titulo">Conferências ao iniciar</h2>
+        <p>@(Status.Checks.Count - Failed) de @Status.Checks.Count passaram, em <Moment At="Status.CheckedAt" />.</p>
+        <DataTable Id="conferencias-tabela" Caption="Uma conferência por linha." Headers="Columns">
+            <tbody role="rowgroup">
+                @foreach (var check in Status.Checks)
+                {
+                    <tr role="row" id="@(IsFirstFailed(check) ? FirstFailedId : null)" tabindex="@(IsFirstFailed(check) ? "-1" : null)" aria-current="@(IsFirstFailed(check) ? "true" : null)">
+                        <th data-header="@Columns[0]" scope="row" role="rowheader">@check.Name</th>
+                        <td data-header="@Columns[1]" role="cell">@(check.Status == CheckStatus.Passed ? Mark(StateMark.Tone.Good, "Passou") : Mark(StateMark.Tone.Bad, "Falhou"))</td>
+                        <td data-header="@Columns[2]" role="cell">@Sentence(check.Message)@(check.Observed is { } observed ? $". Encontrado: {observed}" : "")</td>
+                        <td data-header="@Columns[3]" role="cell"><code>@check.ExpectedSource</code></td>
+                    </tr>
+                }
+            </tbody>
+        </DataTable>
+    </section>
+    <section aria-labelledby="versoes-titulo">
+        <h2 id="versoes-titulo">Versões</h2>
+        <FactList>
+            <Fact Term="Núcleo">@Shown(Versions.CoreVersion), commit @Shown(Versions.Commit)@(Versions.WorkingTree == WorkingTree.Dirty ? ", com alterações fora do commit" : "")</Fact>
+            <Fact Term="Serviço de linguagem">@Shown(Versions.LanguageServiceVersion)</Fact>
+            <Fact Term="Contrato do serviço">@Shown(Versions.ContractVersion)</Fact>
+            <Fact Term="Modelo">@Shown(Versions.ModelVersion)</Fact>
+            <Fact Term="Esquema do banco">@Shown(Versions.SchemaVersion)</Fact>
+        </FactList>
+    </section>
 </Region>
 <p id="@LiveId" class="visually-hidden" role="status" data-live>Serviço de linguagem: @(Service.Text).@(Exhausted ? $" {NotBack}" : null)</p>
-<section aria-labelledby="conferencias-titulo">
-    <h2 id="conferencias-titulo">Conferências ao iniciar</h2>
-    <p>@(Status.Checks.Count - Failed) de @Status.Checks.Count passaram, em <Moment At="Status.CheckedAt" />.</p>
-    <DataTable Id="conferencias-tabela" Caption="Uma conferência por linha." Headers="Columns">
-        <tbody role="rowgroup">
-            @foreach (var check in Status.Checks)
-            {
-                <tr role="row" id="@(IsFirstFailed(check) ? FirstFailedId : null)" tabindex="@(IsFirstFailed(check) ? "-1" : null)" aria-current="@(IsFirstFailed(check) ? "true" : null)">
-                    <th data-header="@Columns[0]" scope="row" role="rowheader">@check.Name</th>
-                    <td data-header="@Columns[1]" role="cell">@(check.Status == CheckStatus.Passed ? Mark(StateMark.Tone.Good, "Passou") : Mark(StateMark.Tone.Bad, "Falhou"))</td>
-                    <td data-header="@Columns[2]" role="cell">@Sentence(check.Message)@(check.Observed is { } observed ? $". Encontrado: {observed}" : "")</td>
-                    <td data-header="@Columns[3]" role="cell"><code>@check.ExpectedSource</code></td>
-                </tr>
-            }
-        </tbody>
-    </DataTable>
-</section>
-<section aria-labelledby="versoes-titulo">
-    <h2 id="versoes-titulo">Versões</h2>
-    <FactList>
-        <Fact Term="Núcleo">@Shown(Versions.CoreVersion), commit @Shown(Versions.Commit)@(Versions.WorkingTree == WorkingTree.Dirty ? ", com alterações fora do commit" : "")</Fact>
-        <Fact Term="Serviço de linguagem">@Shown(Versions.LanguageServiceVersion)</Fact>
-        <Fact Term="Contrato do serviço">@Shown(Versions.ContractVersion)</Fact>
-        <Fact Term="Modelo">@Shown(Versions.ModelVersion)</Fact>
-        <Fact Term="Esquema do banco">@Shown(Versions.SchemaVersion)</Fact>
-    </FactList>
-</section>
 <details class="more">
     <summary>Como funciona</summary>
     <p>As conferências são as feitas quando o sistema iniciou.</p>
@@ -93,7 +93,7 @@
     /// <summary>The title of the page and of its entry in the menu.</summary>
     internal const string Title = "Estado do sistema";
 
-    /// <summary>The region of the situation of now, which <see cref="RefreshId"/> asks again without loading the page.</summary>
+    /// <summary>The region of the situation of now, the checks and the versions, which <see cref="RefreshId"/> asks again without loading the page.</summary>
     internal const string NowId = "estado-agora";
 
     internal const string RefreshId = "estado-atualizar";
@@ -127,7 +127,7 @@
 
     private bool Exhausted => Status.LanguageService == ServiceState.Unavailable && Ended is { BackAt: null };
 
-    private static string NotBack => $"O serviço de linguagem não voltou em {ServiceRestarter.Attempts} tentativas. Reinicie o núcleo.";
+    private static string NotBack => $"O serviço de linguagem caiu e as {ServiceRestarter.Attempts} tentativas de religar acabaram. Reinicie o núcleo.";
 
     private const string FirstFailedId = "conferencia-que-falhou";
 

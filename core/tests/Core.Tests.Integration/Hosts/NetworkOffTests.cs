@@ -124,6 +124,8 @@ public sealed class NetworkOffTests
 
         _ = await curator.StepAsync("/exportacoes/nova", ("campanha", First), ("recebe", "zqx-recebe"), ("contrato", "zqx-contrato"), ("condicao", "restrita"));
         await approver.WaitAsync(async () => (await approver.StepAsync($"/exportacoes/{First}/aprovar")).EndsWith("?decidido", StringComparison.Ordinal), $"/exportacoes/{First}/aprovacao");
+        var issued = await administrator.AskAsync("/custodia/selo/emitir");
+        _ = await administrator.StepAsync("/custodia/selo/confirmar", ("selo-guardado", ScreenVisitor.Find(issued, "(CDG-SELO-[^<]+)<").Single()));
         _ = await curator.StepAsync($"/exportacoes/{First}/produzir");
         await curator.WaitAsync(async () => await curator.StatusAsync($"/exportacoes/{First}/entrega") == HttpStatusCode.OK, $"/exportacoes/{First}");
         using var taken = await curator.SendAsync(HttpMethod.Post, $"/exportacoes/{First}/retirar");
@@ -149,10 +151,8 @@ public sealed class NetworkOffTests
         using var form = new MultipartFormDataContent
         {
             { new StringContent(First), "domain" }, { new StringContent("restrita"), "condition" },
-            { new StringContent("conversation"), "declaredForm" },
-            { new StringContent("cdg-conversa/1"), "sourceFormat" },
-            { new StringContent("true"), "originUnknown" },
-            { new ByteArrayContent(Encoding.UTF8.GetBytes(Material)), "file", "conversa.json" },
+            { new StringContent("conversation"), "declaredForm" }, { new StringContent("cdg-conversa/1"), "sourceFormat" },
+            { new StringContent("true"), "originUnknown" }, { new ByteArrayContent(Encoding.UTF8.GetBytes(Material)), "file", "conversa.json" },
         };
         var batch = await curator.StepAsync("/lotes/novo", form);
         string[] steps = ["amostra", "revisao/itens/1/revisado", "revisao/itens/2/revisado", "revisao/itens/3/revisado", "revisao/aprovar"];

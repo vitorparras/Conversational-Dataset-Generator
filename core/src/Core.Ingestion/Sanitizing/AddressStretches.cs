@@ -1,7 +1,7 @@
 namespace Core.Ingestion.Sanitizing;
 
 /// <summary>
-/// Finds, for the swap and for the replacement of a span a person reported, every stretch between spaces that holds an electronic address of any form: a letter or a digit before the at sign and a dot after it with a letter or a digit past it.
+/// Finds, for the removal, for the swap and for the replacement of a span a person reported, every stretch between spaces that holds an electronic address of any form: a letter or a digit before the at sign and a dot after it with a letter or a digit past it.
 /// It is wider than <c>AddressTraces</c>, which holds the whole production when it is wrong: this one only widens what was already to become a marker.
 /// </summary>
 public static class AddressStretches

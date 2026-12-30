@@ -5,7 +5,7 @@ namespace Core.Ingestion.Sanitizing;
 /// <summary>
 /// Applies the destination already decided for each occurrence. What the policy removes becomes [dado]; the pseudonymized stays as it
 /// is, for the pseudonymization to replace later, and the preserved stays as it came (decision 0012). Occurrences that overlap leave as one span: when any of them is removed, the
-/// whole span is, under one marker, so that no part of a removed value survives beside it.
+/// whole span is, under one marker, so that no part of a removed value survives beside it. The sanitizer widens each removal over the electronic address its occurrence is in.
 /// </summary>
 public sealed class DestinationsStep : ISanitizationStep
 {
@@ -13,12 +13,12 @@ public sealed class DestinationsStep : ISanitizationStep
     public string Name => "destinos";
 
     /// <inheritdoc />
-    public int Version => 1;
+    public int Version => 2;
 
     /// <inheritdoc />
     public StepScope? Scope { get; } = new(
-        "troca cada ocorrência que a política remove pelo marcador [dado]",
-        "o pseudonimizado e o preservado, que ficam como vieram, e o texto fora das ocorrências");
+        "troca cada ocorrência que a política remove, com o endereço eletrônico em que ela está, pelo marcador [dado]",
+        "o pseudonimizado e o preservado fora desses trechos, que ficam como vieram, e o resto do texto");
 
     /// <inheritdoc />
     public IReadOnlyList<SanitizationEdit> Edits(StepInput input)

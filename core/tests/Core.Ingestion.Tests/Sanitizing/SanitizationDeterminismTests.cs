@@ -9,7 +9,7 @@ namespace Core.Ingestion.Tests.Sanitizing;
 /// <summary>The same material and the same version of the steps give the same sanitized text, in this process or any other (issue 87, CA-4).</summary>
 public sealed class SanitizationDeterminismTests
 {
-    private const string DestinationsOnly = "c3625e9d4b7d4cb5c5a90960ac5f08a23b74c0d7915975fdcd329095d04911ec";
+    private const string DestinationsOnly = "8fe75d152cd839a63e9e5bbc48e600a557235f8b96a05d4543047b7ec4aa52e2";
 
     private static readonly Gen<string> Pieces = Gen.OneOf("Qz", "\u00E9", "e\u0301", "\U0001F600", "\U0001F468\u200D\U0001F469", " ", "7");
 
@@ -48,11 +48,11 @@ public sealed class SanitizationDeterminismTests
     public void TheVersionIsDerivedFromTheDeclaredStepsAloneAndNotFromTheProcess() =>
         Assert.Equal(DestinationsOnly, new SanitizationSteps([new DestinationsStep()]).Version);
 
-    /// <summary>The digest of "primeiro@1", a line break and "destinos@1": each step stands on its own line.</summary>
+    /// <summary>The digest of "primeiro@1", a line break and "destinos@2": each step stands on its own line.</summary>
     [Fact]
     public void TheVersionOfTwoStepsReadsEachOnItsOwnLine() =>
         Assert.Equal(
-            "0dc649b4a32385724d9aa536ef6056722191318a9ca1266413f794ef02b5fc3b",
+            "03c53638ae87bc043b2f8787f62031a3cdc1297feafdd9495489fd1bdc0a3640",
             new SanitizationSteps([FixedStep.Nothing("primeiro"), new DestinationsStep()]).Version);
 
     private static DecidedOccurrence Of(int kind, int start, int end) => kind switch

@@ -16,6 +16,7 @@ public sealed class ExportRouteWithoutDatabaseTests
     [InlineData("/exportacoes/1")]
     [InlineData("/exportacoes/1/aprovacao")]
     [InlineData("/exportacoes/1/aprovar")]
+    [InlineData("/exportacoes/1/historico")]
     [InlineData("/exportacoes/1/recusar")]
     public async Task HostSaysItCannot(string route)
     {

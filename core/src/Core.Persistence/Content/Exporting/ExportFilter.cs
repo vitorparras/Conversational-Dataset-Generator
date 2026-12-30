@@ -15,6 +15,9 @@ public sealed record ExportFilter
     /// <summary>Whether only those delivered are kept, whatever the standing given.</summary>
     public bool IsDelivered { get; init; }
 
+    /// <summary>The only one kept.</summary>
+    public long? Request { get; init; }
+
     /// <summary>The mark of the file delivered, as the database keeps it.</summary>
     public string? Mark { get; init; }
 }

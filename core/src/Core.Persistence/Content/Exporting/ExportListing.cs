@@ -1,4 +1,5 @@
 using Core.Persistence.Content.Campaigning;
+using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
 using Npgsql;
 using NpgsqlTypes;
@@ -51,7 +52,7 @@ public static class ExportListing
         Bound[] kept =
         [
             new("start", NpgsqlDbType.TimestampTz, filter.Start?.UtcDateTime), new("end", NpgsqlDbType.TimestampTz, filter.End?.UtcDateTime),
-            new("mark", NpgsqlDbType.Text, filter.Mark), new("standing", NpgsqlDbType.Text, filter.IsDelivered ? "Delivered" : filter.Standing?.ToString())
+            new("request", NpgsqlDbType.Bigint, filter.Request), new("mark", NpgsqlDbType.Text, filter.Mark), new("standing", NpgsqlDbType.Text, filter.IsDelivered ? "Delivered" : filter.Standing?.ToString())
         ];
         return await PageAsync(
             dataSource,
@@ -87,6 +88,23 @@ public static class ExportListing
     /// <param name="cancellationToken">Cancels the reading.</param>
     public static Task<AskedExport?> RequestAsync(NpgsqlDataSource dataSource, ContentActor actor, int domainId, long requestId, CancellationToken cancellationToken) =>
         InDomainAsync(dataSource, actor, domainId, scope => AskedExport.ReadAsync(scope, requestId, cancellationToken), cancellationToken);
+
+    /// <summary>The request with its production, its delivery and what the chain keeps of it; none when the domain holds no such request or who reads does not curate it.</summary>
+    /// <param name="dataSource">The source with the credential of the application.</param>
+    /// <param name="act">Who reads, and in which domain.</param>
+    /// <param name="requestId">The request.</param>
+    /// <param name="cancellationToken">Cancels the reading.</param>
+    public static async Task<AskedExport?> HistoryAsync(NpgsqlDataSource dataSource, CampaignAct act, long requestId, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(act);
+        var found = await RequestsAsync(dataSource, act, new ExportFilter { Request = requestId }, page: 1, cancellationToken).ConfigureAwait(false);
+        return found.Requests is [var request] ? request with { Acts = await InDomainAsync(dataSource, ContentActor.Person(act.PersonId), act.DomainId, ActsAsync, cancellationToken).ConfigureAwait(false) } : null;
+
+        Task<List<ExportEvent>> ActsAsync(CustodyScope scope) => RowsAsync(scope, ContentQueries.ReadExportEvents, [new("id", NpgsqlDbType.Bigint, requestId)], EventOf, cancellationToken);
+    }
+
+    private static ExportEvent EventOf(NpgsqlDataReader row) => new(
+        Enum.GetValues<CustodyStep>().Single(step => CustodyNames.Of(step) == row.GetString(0)), row.IsDBNull(1) ? null : row.GetString(1), row.GetFieldValue<DateTimeOffset>(2));
 
     private static Task<ExportPage> PageAsync(
         NpgsqlDataSource dataSource, CampaignAct act, (string Text, Bound[] Values) requests, (string Text, Bound[] Values) total, Func<NpgsqlDataReader, AskedExport> read,

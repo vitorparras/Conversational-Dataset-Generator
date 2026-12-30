@@ -126,7 +126,7 @@ public sealed class AddressTracesTests
         Assert.Empty(Accused(address));
     }
 
-    /// <summary>The apostrophes and "&amp;", which addresses in use hold, do not split the part before the at sign (#1646).</summary>
+    /// <summary>The apostrophes and "&amp;", which addresses in use hold, do not split the part before the at sign.</summary>
     [Theory]
     [InlineData("&")]
     [InlineData("'")]
@@ -167,7 +167,7 @@ public sealed class AddressTracesTests
         Assert.Empty(Accused(left));
     }
 
-    /// <summary>What goes on from a name already complete, and is a domain too, leaves with it (#1646).</summary>
+    /// <summary>What goes on from a name already complete, and is a domain too, leaves with it.</summary>
     [Theory]
     [InlineData("zqx@sub.exemplo_zqx.invalid", "[contato]")]
     [InlineData("zqx@sub.exemplo__zqx.invalid2", "[contato]")]
@@ -314,15 +314,33 @@ public sealed class AddressTracesTests
     /// <summary>In what the step leaves, the audit finds the stretches that are of the rule, read here part by part, and no other.</summary>
     [Fact]
     [Trait("Kind", "Property")]
-    public void OnlyWhatIsOfTheRuleIsFound()
+    public void OnlyWhatIsOfTheRuleIsFound() => FindsOnlyWhatIsOfTheRule(PropertyRunner.FromProcess());
+
+    /// <summary>The draw that put a character nobody sees at the edge of a stretch, replayed.</summary>
+    [Fact]
+    public void DrawWithACharacterNobodySeesAtTheEdgeIsReplayed() =>
+        FindsOnlyWhatIsOfTheRule(new PropertyRunner(name => name == PropertyRunner.SeedVariable ? "5_DyEXsHiaTa" : null, PropertyBudget.Declared with { Cases = 1 }, _ => { }));
+
+    /// <summary>What is found covers the address from the first to the last character seen: one nobody sees stays out of it at the edge, and in it in the middle.</summary>
+    [Theory]
+    [InlineData("_ \u200Bab@_17aab.ab", "ab@_17aab.ab")]
+    [InlineData("_ ab@_17aab.ab\u200B", "ab@_17aab.ab")]
+    [InlineData("_ \u200B\u200Bab@_17\u200Baab.ab\u200B _", "ab@_17\u200Baab.ab")]
+    public void CharacterNobodySeesAtTheEdgeIsOutOfWhatIsFound(string text, string found)
+    {
+        Assert.Equal(text, Left(text));
+        Assert.Equal([found], Accused(text));
+    }
+
+    private static void FindsOnlyWhatIsOfTheRule(PropertyRunner runner)
     {
         var piece = Gen.OneOf("a", "\u00E9", "7a", "ab", "1", "v", "@", "@", "\uFF20", "\uFE6B", ".", ".", "\uFF0E", " ", "\n", "-", "_", "!", "\u2013", "\u200B");
 
-        PropertyRunner.FromProcess().Check(piece.Array[0, 12].Select(string.Concat), text =>
+        runner.Check(piece.Array[0, 12].Select(string.Concat), text =>
         {
             var left = Left(text);
 
-            Assert.Equal(left.Split([" ", "\n"], StringSplitOptions.None).Where(IsOfTheRule), Accused(left));
+            Assert.Equal(left.Split([" ", "\n"], StringSplitOptions.None).Where(IsOfTheRule).Select(stretch => stretch.Trim('\u200B')), Accused(left));
         });
     }
 

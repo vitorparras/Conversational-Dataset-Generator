@@ -8,7 +8,7 @@ using Core.Ingestion.Tests.Sanitizing;
 namespace Core.Ingestion.Tests.Pseudonymizing;
 
 /// <summary>
-/// An occurrence that touches an electronic address is swapped with the whole address, under one marker, so that no piece of it stays in the text without its at sign (issue 1683);
+/// An occurrence that touches an electronic address is swapped with the whole address, under one marker, so that no piece of it stays in the text without its at sign;
 /// a mention, which has nothing before the at sign, and a name out of an address are swapped as they are.
 /// </summary>
 public sealed class PseudonymSwapAddressTests
@@ -32,6 +32,20 @@ public sealed class PseudonymSwapAddressTests
 
         Assert.Equal($"{Before}PESSOA_00000011 hoje", swapped.Text);
         Assert.Equal([("PESSOA_00000011", Address)], swapped.Entries.Select(entry => (entry.Marker.Text, entry.Original)));
+    }
+
+    /// <summary>A character nobody sees, glued to the address, does not keep it from leaving whole: the occurrence covers only "zqx", "invalid" or "@".</summary>
+    [Theory]
+    [InlineData("\u200Bzqx@exemplo_zqx.invalid", 1, 4)]
+    [InlineData("\u200Bzqx@exemplo_zqx.invalid", 17, 24)]
+    [InlineData("zqx@exemplo_zqx.invalid\u200B", 0, 3)]
+    [InlineData("zqx@exemplo_zqx.invalid\u200B", 16, 23)]
+    [InlineData("\u00AD\u200Bzqx@exemplo_zqx.invalid\u200B\u00AD", 5, 6)]
+    public void CharacterNobodySeesGluedToTheAddressLeavesWithIt(string address, int start, int end)
+    {
+        var swapped = Swapped($"oi {address} fim", Person(3 + start, 3 + end, 1));
+
+        Assert.Equal("oi PESSOA_00000011 fim", swapped.Text);
     }
 
     /// <summary>The spans the recognizer in use gave these texts, fixed here so that the test does not depend on the model.</summary>
@@ -161,6 +175,14 @@ public sealed class PseudonymSwapAddressTests
         var swapped = Swapped($"ZQXA {Address}", Person(0, 5, 1));
 
         Assert.Equal($"PESSOA_00000011{Address}", swapped.Text);
+    }
+
+    [Fact]
+    public void OccurrenceThatStartsWhereTheAddressEndsDoesNotTouchIt()
+    {
+        var swapped = Swapped($"{Address} ZQXA", Person(Address.Length, Address.Length + 5, 1));
+
+        Assert.Equal($"{Address}PESSOA_00000011", swapped.Text);
     }
 
     [Fact]

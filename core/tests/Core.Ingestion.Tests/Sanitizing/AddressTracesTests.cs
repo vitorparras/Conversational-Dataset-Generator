@@ -12,6 +12,17 @@ public sealed class AddressTracesTests
 {
     private static readonly Lazy<IReadOnlyList<Labelled>> Set = new(() => [.. Read("at-signs.json"), .. Read("at-signs-provoked.json")]);
 
+    /// <summary>The addresses of the sets the audit lets go, as the decision 0119 and the architecture 006 list them.</summary>
+    internal static readonly string[] Unseen =
+    [
+        "zqx@123.invalid2x", "zqx@360.invalid-zqx", "zqx@v2.invalid2x", "zqx@192.0.2.1", "zqx@24.invalid14", "zqx@v8.invalid220V", "zqx@99.exemplo.invalid2-zqx", "zqx@1.invalid2mais",
+        "zqx@exemplo..invalid", "zqx@zqx..exemplo.invalid", "zqx@exemplo...invalid", "zqx@..exemplo.invalid", "zqx@exemplo..invalid2x", "zqx@exemplo..invalid,", "zqx.zqx@exemplo..invalid", "zqx@.exemplo.invalid",
+        "zqx!@exemplo.invalid", "zqx#@exemplo.invalid", "(zqx)@exemplo.invalid", "\"zqx\"@exemplo.invalid", "zqx*@exemplo.invalid", "zqx'@exemplo.invalid", "zqx~@exemplo.invalid2x", "zqx$@exemplo.invalid",
+        "zqx@exemplo.c0m", "zqx@exemplo.1nvalid", "zqx@exemplo.x2", "zqx@exemplo.i", "zqx@exemplo.n3t", "zqx@exemplo.i14h30",
+        "zqx@exemplo\u2013zqx.invalid", "zqx@zqx\u2014exemplo.invalid", "zqx@exemplo\u2010zqx.invalid2x", "zqx@exemplo\u3002invalid",
+        "zqx!@exemplo.invalid[data]", "zqx#@exemplo.invalid[data]", "zqx@exemplo..invalid[data]", "zqx@exemplo\u2013zqx.invalid[data]"
+    ];
+
     private static readonly Gen<string> Few = Gen.OneOf("", "", "\u200B", "\u00AD");
 
     [Theory]
@@ -51,23 +62,13 @@ public sealed class AddressTracesTests
         Assert.Equal([address], Accused(text));
     }
 
-    /// <summary>The addresses of the sets the audit lets go, as the decision 0119 and the architecture 006 list them: these and no other, one by one.</summary>
+    /// <summary>The audit lets go the addresses listed, one by one, and no other of the sets.</summary>
     [Fact]
     public void AddressesOfTheSetsThatPassUnseenAreTheOnesListed()
     {
-        string[] listed =
-        [
-            "zqx@123.invalid2x", "zqx@360.invalid-zqx", "zqx@v2.invalid2x", "zqx@192.0.2.1", "zqx@24.invalid14", "zqx@v8.invalid220V", "zqx@99.exemplo.invalid2-zqx", "zqx@1.invalid2mais",
-            "zqx@exemplo..invalid", "zqx@zqx..exemplo.invalid", "zqx@exemplo...invalid", "zqx@..exemplo.invalid", "zqx@exemplo..invalid2x", "zqx@exemplo..invalid,", "zqx.zqx@exemplo..invalid", "zqx@.exemplo.invalid",
-            "zqx!@exemplo.invalid", "zqx#@exemplo.invalid", "(zqx)@exemplo.invalid", "\"zqx\"@exemplo.invalid", "zqx*@exemplo.invalid", "zqx'@exemplo.invalid", "zqx~@exemplo.invalid2x", "zqx$@exemplo.invalid",
-            "zqx@exemplo.c0m", "zqx@exemplo.1nvalid", "zqx@exemplo.x2", "zqx@exemplo.i", "zqx@exemplo.n3t", "zqx@exemplo.i14h30",
-            "zqx@exemplo\u2013zqx.invalid", "zqx@zqx\u2014exemplo.invalid", "zqx@exemplo\u2010zqx.invalid2x", "zqx@exemplo\u3002invalid",
-            "zqx!@exemplo.invalid[data]", "zqx#@exemplo.invalid[data]", "zqx@exemplo..invalid[data]", "zqx@exemplo\u2013zqx.invalid[data]"
-        ];
-
-        Assert.Equal(38, listed.Length);
-        Assert.Equal(listed.Order(StringComparer.Ordinal), StretchesOf(isAddress: true, isFound: false).Order(StringComparer.Ordinal));
-        Assert.All(listed, address => Assert.Empty(Accused($"foi {address} ok")));
+        Assert.Equal(38, Unseen.Length);
+        Assert.Equal(Unseen.Order(StringComparer.Ordinal), StretchesOf(isAddress: true, isFound: false).Order(StringComparer.Ordinal));
+        Assert.All(Unseen, address => Assert.Empty(Accused($"foi {address} ok")));
     }
 
     /// <summary>What the rule costs, as the decision 0119 declares: the common texts of the sets it takes for an address, these and no other.</summary>

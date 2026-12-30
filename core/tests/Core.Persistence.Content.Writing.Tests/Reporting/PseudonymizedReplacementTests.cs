@@ -29,6 +29,18 @@ public sealed class PseudonymizedReplacementTests
     }
 
     [DatabaseFact]
+    public async Task SpansStretchedOverTheSamePlaceGiveItToTheMarkerOfTheFirst()
+    {
+        await using var world = await ReportedWorld.CreateAsync();
+        _ = await world.ReportAsync(One, Two);
+        var replacement = ReplacementOver(world.People.Content.DataSource, world.People.Content.Content, (points, _) => 4..(points.Count - 1));
+
+        var outcome = await world.Items.DecideAsync(replacement, new ItemDecision(world.People.Curator, 1, world.Item, [Confirmed(Second, 2), Confirmed(First, 1)]), Token);
+
+        Assert.Equal((ItemDecisionOutcome.Decided, $"zqx {First}."), (outcome, await world.TextAsync()));
+    }
+
+    [DatabaseFact]
     public async Task TextWhoseKeyWasDeclaredLostIsNotReplaced()
     {
         await using var world = await ReportedWorld.CreateAsync();

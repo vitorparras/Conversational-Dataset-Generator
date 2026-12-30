@@ -33,6 +33,17 @@ public sealed class ReportConfirmationScreenTests
     }
 
     [Fact]
+    public async Task SpanThatTouchesAnAddressIsShownWithTheWholeAddress()
+    {
+        var values = Values(new OpenItemReports([Report], 0), ReportConfirmationScreen.Problem.None);
+        values[nameof(ReportConfirmationScreen.Text)] = "zq 😀 zqx@exemplo_zqx.invalid fim";
+
+        var page = await ScreenPattern.DocumentAsync(typeof(ReportConfirmationScreen), values);
+
+        Assert.Equal("zqx@exemplo_zqx.invalid", Assert.Single(page.QuerySelectorAll("mark")).TextContent);
+    }
+
+    [Fact]
     public async Task EachSpanOfTheItemIsAskedOnceWithTheRejectionAmongTheChoices()
     {
         var page = await AskedAsync(new OpenItemReports([Report, OfTheSameSpan, OfAnotherSpan], 1));

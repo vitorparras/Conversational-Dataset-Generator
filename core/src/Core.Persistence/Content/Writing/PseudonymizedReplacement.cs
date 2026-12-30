@@ -11,8 +11,9 @@ using static Core.Persistence.Content.Rerun.RerunRows;
 namespace Core.Persistence.Content.Writing;
 
 /// <summary>
-/// The replacement of spans of the pseudonymized text of an item, in the transaction of who decided it: the text is opened with the event of the system, each span gives its place to a
-/// marker no batch holds, and the text is sealed again under the key of the item and cleared. The raw and the sanitized texts and the map stay as they are.
+/// The replacement of spans of the pseudonymized text of an item, in the transaction of who decided it: the text is opened with the event of the system, each span, with the whole
+/// address it touches, gives its place to a marker no batch holds, and the text is sealed again under the key of the item and cleared. The raw and the sanitized texts and the map stay as
+/// they are.
 /// </summary>
 public sealed class PseudonymizedReplacement
 {
@@ -21,19 +22,24 @@ public sealed class PseudonymizedReplacement
     private readonly NpgsqlDataSource dataSource;
     private readonly ProtectedContent content;
     private readonly Func<string, IReadOnlyList<string>> codePoints;
+    private readonly Func<IReadOnlyList<string>, Range, Range> whole;
 
     /// <summary>The replacement over the content of one opening of the keys.</summary>
     /// <param name="dataSource">The source of the connections, with the application's credential.</param>
     /// <param name="content">Opens and seals the text with the key of the item.</param>
     /// <param name="codePoints">The code points of a text, in which the limits of a span are counted.</param>
-    public PseudonymizedReplacement(NpgsqlDataSource dataSource, ProtectedContent content, Func<string, IReadOnlyList<string>> codePoints)
+    /// <param name="whole">The span that leaves, of the code points of a text and a span of it: the span itself, or a longer one that holds it, as the whole address it touches.</param>
+    public PseudonymizedReplacement(
+        NpgsqlDataSource dataSource, ProtectedContent content, Func<string, IReadOnlyList<string>> codePoints, Func<IReadOnlyList<string>, Range, Range> whole)
     {
         ArgumentNullException.ThrowIfNull(dataSource);
         ArgumentNullException.ThrowIfNull(content);
         ArgumentNullException.ThrowIfNull(codePoints);
+        ArgumentNullException.ThrowIfNull(whole);
         this.dataSource = dataSource;
         this.content = content;
         this.codePoints = codePoints;
+        this.whole = whole;
     }
 
     /// <summary>The text of the item, sealed and held until the transaction ends; none when the item was emptied or holds none.</summary>
@@ -63,7 +69,7 @@ public sealed class PseudonymizedReplacement
         }
 
         var points = codePoints(content.Open(ContentColumns.PseudonymizedText, held.DomainId, held.Sealed, held.Key)).ToList();
-        foreach (var span in Outermost(spans).AsEnumerable().Reverse())
+        foreach (var span in Outermost(spans, points).AsEnumerable().Reverse())
         {
             points.RemoveRange(span.Start, span.End - span.Start);
             points.Insert(span.Start, await WonAsync(scope, held, span.DrawMarker, cancellationToken).ConfigureAwait(false));
@@ -72,19 +78,21 @@ public sealed class PseudonymizedReplacement
         return await WriteAsync(scope, held, string.Concat(points), cancellationToken).ConfigureAwait(false);
     }
 
-    /// <summary>The spans in order, without the ones inside another: what holds them gives its place whole.</summary>
-    private static List<SpanReplacement> Outermost(IEnumerable<SpanReplacement> spans)
+    /// <summary>The spans in order, stretched and without the ones inside another: what holds them gives its place whole, to the marker of the one that starts first.</summary>
+    private List<SpanReplacement> Outermost(IEnumerable<SpanReplacement> spans, List<string> points)
     {
         var outermost = new List<SpanReplacement>();
         foreach (var span in spans.OrderBy(span => span.Start).ThenByDescending(span => span.End))
         {
-            if (outermost is [.., var last] && span.Start < last.End)
+            var stretched = whole(points, span.Start..span.End);
+            var (start, end) = (stretched.Start.Value, stretched.End.Value);
+            if (outermost is [.., var last] && start < last.End)
             {
-                outermost[^1] = last with { End = Math.Max(last.End, span.End) };
+                outermost[^1] = last with { End = Math.Max(last.End, end) };
                 continue;
             }
 
-            outermost.Add(span);
+            outermost.Add(span with { Start = start, End = end });
         }
 
         return outermost;

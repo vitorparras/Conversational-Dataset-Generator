@@ -14,11 +14,14 @@ public sealed class ReplacementGuardTests
         using var custody = SyntheticCustody.Holding(ContentWorld.Labels);
 
         Assert.Equal(
-            ["dataSource", "content", "codePoints"],
+            ["dataSource", "content", "codePoints", "whole"],
             [
-                Assert.Throws<ArgumentNullException>(() => new PseudonymizedReplacement(null!, custody.Content, text => [text])).ParamName,
-                Assert.Throws<ArgumentNullException>(() => new PseudonymizedReplacement(dataSource, null!, text => [text])).ParamName,
-                Assert.Throws<ArgumentNullException>(() => new PseudonymizedReplacement(dataSource, custody.Content, null!)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new PseudonymizedReplacement(null!, custody.Content, text => [text], AsItIs)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new PseudonymizedReplacement(dataSource, null!, text => [text], AsItIs)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new PseudonymizedReplacement(dataSource, custody.Content, null!, AsItIs)).ParamName,
+                Assert.Throws<ArgumentNullException>(() => new PseudonymizedReplacement(dataSource, custody.Content, text => [text], null!)).ParamName,
             ]);
     }
+
+    private static Range AsItIs(IReadOnlyList<string> points, Range span) => span;
 }

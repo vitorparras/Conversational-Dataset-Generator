@@ -12,13 +12,12 @@ namespace Core.Tests.Integration.Hosts;
 /// </summary>
 internal sealed class IsolatedHost : IAsyncDisposable
 {
-    internal const string Password = "zqx-senha-de-ensaio-1";
     private static readonly string[] Programs = ["/usr", "/opt", "/home"];
-
     private readonly IContainer container;
 
     private IsolatedHost(IContainer container) => this.container = container;
 
+    internal static string Password { get; } = $"zqx-{Guid.NewGuid():N}";
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     /// <summary>Starts the container, where nothing runs yet, as the user of the tests, who alone reads the keys.</summary>
@@ -31,10 +30,10 @@ internal sealed class IsolatedHost : IAsyncDisposable
             .WithImagePullPolicy(_ => false)
             .WithEntrypoint("sleep", "infinity")
             .WithWorkingDirectory(AppContext.BaseDirectory)
-            .WithEnvironment("HOME", "/tmp")
+            .WithEnvironment("HOME", Path.GetTempPath())
             .WithEnvironment("DOTNET_ENVIRONMENT", "Development")
             .WithEnvironment("DOTNET_ROOT", Path.GetFullPath(Path.Combine(RuntimeEnvironment.GetRuntimeDirectory(), "..", "..", "..")))
-            .WithBindMount("/tmp", "/tmp", AccessMode.ReadWrite)
+            .WithBindMount(Path.GetTempPath(), Path.GetTempPath(), AccessMode.ReadWrite)
             .WithCreateParameterModifier(asked => (asked.User, asked.StopSignal, asked.HostConfig!.NetworkMode) = (user, "SIGKILL", network));
         builder = Programs.Aggregate(builder, (made, folder) => made.WithBindMount(folder, folder, AccessMode.ReadOnly));
         var host = new IsolatedHost((hidden is null ? builder : builder.WithTmpfsMount(hidden)).Build());

@@ -24,7 +24,6 @@ public sealed class NetworkOffTests
     private const string Administrator = "zqx-administracao";
     private const string First = "1";
     private const string Port = "5080";
-    private const string Chosen = "zqx-senha-escolhida-2";
     private const string Material = """
         {"formato":"cdg-conversa/1","mensagens":[
         {"id":"m1","remetente":"REMETENTE_A","instante":"2026-01-01T12:00:00Z","texto":"mande para zqxlote@exemplo.invalid quando puder"},
@@ -37,6 +36,7 @@ public sealed class NetworkOffTests
     private static readonly string[] Limits =
         ["--Ingestion:ReviewSampleSize=3", $"--Export:MinimumItems={Domain}=2", $"--Export:MinimumPerCategory={Domain}=1", $"--Export:LargestRatio={Domain}=5"];
 
+    private static string Chosen { get; } = $"zqx-{Guid.NewGuid():N}";
     private static string Service => $"--LanguageService:Executable={RealServiceGuard.Require(LanguageServiceInterpreter.Available)}";
 
     [DatabaseFact]
@@ -148,7 +148,7 @@ public sealed class NetworkOffTests
     {
         using var form = new MultipartFormDataContent
         {
-            { new StringContent(First), "domain" },
+            { new StringContent(First), "domain" }, { new StringContent("restrita"), "condition" },
             { new StringContent("conversation"), "declaredForm" },
             { new StringContent("cdg-conversa/1"), "sourceFormat" },
             { new StringContent("true"), "originUnknown" },

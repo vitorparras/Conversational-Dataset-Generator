@@ -7,6 +7,7 @@ namespace Core.Tests.Integration.Hosts;
 /// <summary>A person at the screens of the host, by a session of their own.</summary>
 internal sealed class ScreenVisitor
 {
+    private static readonly TimeSpan Limit = TimeSpan.FromSeconds(1);
     private readonly HttpClient client;
     private readonly string cookie;
 
@@ -52,7 +53,7 @@ internal sealed class ScreenVisitor
     /// <summary>What the pattern finds in the page, each once and in order; with nothing found, the page is told.</summary>
     internal static List<string> Find(string page, string pattern)
     {
-        List<string> found = [.. Regex.Matches(page, pattern).Select(match => WebUtility.HtmlDecode(match.Groups[1].Value)).Distinct(StringComparer.Ordinal)];
+        List<string> found = [.. Regex.Matches(page, pattern, RegexOptions.None, Limit).Select(match => WebUtility.HtmlDecode(match.Groups[1].Value)).Distinct(StringComparer.Ordinal)];
         Assert.True(found.Count > 0, $"No {pattern} in: {Words(page)}");
         return found;
     }
@@ -81,5 +82,5 @@ internal sealed class ScreenVisitor
 
     private static FormUrlEncodedContent FormOf((string Name, string Value)[] fields) => new(fields.Select(field => KeyValuePair.Create(field.Name, field.Value)));
 
-    private static string Words(string page) => Regex.Replace(page, @"(<[^>]*>|\s)+", " ");
+    private static string Words(string page) => Regex.Replace(page, @"(<[^>]*>|\s)+", " ", RegexOptions.None, Limit);
 }

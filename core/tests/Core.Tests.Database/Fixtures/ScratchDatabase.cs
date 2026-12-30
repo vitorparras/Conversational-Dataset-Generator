@@ -54,7 +54,12 @@ internal sealed class ScratchDatabase : IAsyncDisposable
         var model = await CreateAsync(null);
         try
         {
-            _ = await model.MigrateAsync(EmbeddedMigrations.Load());
+            var migrated = await model.MigrateAsync(EmbeddedMigrations.Load());
+            if (migrated.Outcome != MigrationOutcome.Applied)
+            {
+                throw new InvalidOperationException($"The model was not migrated: {migrated.Outcome}, step {migrated.Step}, SQLSTATE {migrated.SqlState}.");
+            }
+
             await ExecuteAsync(model.superuserConnectionString, $"ALTER DATABASE {model.name} WITH ALLOW_CONNECTIONS false");
             return model;
         }

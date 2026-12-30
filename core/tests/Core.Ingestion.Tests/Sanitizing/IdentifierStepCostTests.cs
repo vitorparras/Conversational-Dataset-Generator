@@ -88,6 +88,7 @@ public sealed class IdentifierStepCostTests
     [InlineData("a@b.invalid14h30 ", "", 100)]
     [InlineData("a@b", ".invalid12x", 500)]
     [InlineData("a@b.invalid", ".12", 2_000)]
+    [InlineData("a@b", ".1c", 1_500)]
     [InlineData("a@b.invalid", "_c.invalid", 500)]
     [InlineData("a@b.invalid", "_", 5_000)]
     [InlineData("a", "@[", 2_500)]
@@ -117,6 +118,7 @@ public sealed class IdentifierStepCostTests
     [InlineData("a@b.invalid ", 450)]
     [InlineData("a@b.invalid2x ", 400)]
     [InlineData("a@b.2c", 850)]
+    [InlineData("a@b_c.invalid,", 400)]
     [InlineData("a@", 2_500)]
     [InlineData("@.", 2_500)]
     [InlineData("3, ", 4_000)]
@@ -151,6 +153,16 @@ public sealed class IdentifierStepCostTests
         var growth = Growth(shorts.Dequeue, () => 640);
 
         Assert.Equal((64.0, 0), (growth, shorts.Count));
+    }
+
+    [Fact]
+    public void GrowthJustAboveTheCeilingAsksForAnotherRound()
+    {
+        var longs = new Queue<double>([405, 80]);
+
+        var growth = Growth(() => 10, longs.Dequeue);
+
+        Assert.Equal((8.0, 0), (growth, longs.Count));
     }
 
     [Fact]
@@ -194,10 +206,11 @@ public sealed class IdentifierStepCostTests
         Assert.Equal((40.0, 1), (growth, longs.Count));
     }
 
+    /// <summary>The reading left out is shorter than all, and the shortest of its round is not the first.</summary>
     [Fact]
     public void TheShortestShortReadingOfAllRoundsIsTheOneThatCounts()
     {
-        var shorts = new Queue<double>([10, 10, 25, 25, .. Enumerable.Repeat(16.0, 3 * (Rounds - 1))]);
+        var shorts = new Queue<double>([5, 25, 10, 25, .. Enumerable.Repeat(16.0, 3 * (Rounds - 1))]);
 
         var growth = Growth(shorts.Dequeue, () => 640);
 

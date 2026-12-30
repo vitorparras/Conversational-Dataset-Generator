@@ -93,6 +93,21 @@ public sealed class RegionAddressTests(BrowserFixture browser)
     }
 
     [Fact]
+    public async Task ASwapThatAsksForTheAddressThePageHasAddsNothingToTheHistory()
+    {
+        await using var tab = await browser.OpenAsync($"{TrialRoutes.List}?filtro=ZQX-igual");
+        await MarkTheDocumentAsync(tab.Page);
+        var history = await tab.Page.EvaluateAsync<int>("() => history.length");
+
+        await tab.Page.Locator("#filtrar").ClickAsync();
+
+        await Expect(tab.Page.Locator("[data-page]")).ToBeFocusedAsync();
+        await Expect(tab.Page).ToHaveURLAsync(Ending(@"\?filtro=ZQX-igual"));
+        Assert.Equal(history, await tab.Page.EvaluateAsync<int>("() => history.length"));
+        Assert.True(await tab.Page.EvaluateAsync<bool>(SameDocument), "The page was loaded again instead of the region being swapped.");
+    }
+
+    [Fact]
     public async Task ALinkWhoseSwapGetsNoAnswerIsFollowedAsAPlainLoad()
     {
         await using var tab = await browser.OpenAsync(TrialRoutes.List);

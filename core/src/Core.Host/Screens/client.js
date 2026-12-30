@@ -91,6 +91,11 @@
         if (!region || !current) {
             return false;
         }
+        // What the person unfolded stays unfolded; the box of a filter is not of these, since its address says whether it is open.
+        region.querySelectorAll("details.more[id]").forEach(function (folded) {
+            var before = document.getElementById(folded.id);
+            folded.open = folded.open || Boolean(before && before.open);
+        });
         current.replaceWith(document.adoptNode(region));
         draft.page += 1;
         focusIn(region);
@@ -125,6 +130,8 @@
                     }
                     sayInPlace(received);
                 } else if (region) {
+                    // The page is on its way out, and another turn would only start its load again.
+                    left = 1;
                     location.reload();
                 }
             }).finally(function () { follow(left - 1); }).catch(function () { /* The next turn asks again. */ });
@@ -144,12 +151,14 @@
     }
 
     // A swap a GET made changes what the page shows, so the address takes it (decision 0051): going back, and sharing the address, give the same region.
-    // The entry the page was loaded on is marked with its region as well, so that going back to it restores the region as it was.
+    // The address the page already has adds no entry. The entry the page was loaded on is marked with its region as well, so that going back to it restores the region as it was.
     function remember(id, url) {
         if (!history.state) {
             history.replaceState({ swap: id }, "", location.href);
         }
-        history.pushState({ swap: id }, "", url);
+        if (new URL(url, location.href).href !== location.href) {
+            history.pushState({ swap: id }, "", url);
+        }
     }
 
     // The address asked names the form the page has, so that what is opened next counts for it; the one in the history never does.

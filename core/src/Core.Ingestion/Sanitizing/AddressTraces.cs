@@ -1,45 +1,35 @@
+using System.Text.RegularExpressions;
 using Core.Ingestion.Contracts.Residue;
 
 namespace Core.Ingestion.Sanitizing;
 
 /// <summary>
-/// Finds, for the audit alone, whatever looks like an electronic address: something, an at sign and, before any space, a dot followed by a letter or digit (decision 0110). It takes common text too,
-/// as "3@8.50": what it takes by mistake only holds the production, and the address it would let go does not come back.
+/// Finds, for the audit alone, the electronic address the step leaves, by the narrow rule of the decision 0119: what it takes by mistake holds the whole production, so it lets go the forms common text
+/// is also written in, as "3@8.50" and "valeu!@zqx.oficial", which the architecture 006 lists.
 /// </summary>
 internal static class AddressTraces
 {
-    /// <summary>In one pass, since an expression would read again, from each at sign, a text of nothing but them. What is found is the whole stretch between spaces.</summary>
+    private const char Letter = 'x';
+
+    // Not a generated expression and no time limit, for the reasons WrittenDates gives: it starts only where a stretch does, and no domain is read twice, since none holds an at sign.
+    private static readonly Regex Traces = new(
+        @"(?<!\S)\S*?[\p{L}0-9._%+-]@(?![vV]?[0-9]+\.)(?:[\p{L}0-9_-]+\.)+\p{L}{2}\S*", RegexOptions.CultureInvariant | RegexOptions.Compiled, Regex.InfiniteMatchTimeout);
+
+    /// <summary>What is found is the whole stretch between spaces, so that no piece of the address stays when it is replaced.</summary>
     internal static IEnumerable<ResidueSpan> Find(string[] text)
     {
-        var (start, end, before) = (0, 0, string.Empty);
-        var (hasAt, isFound) = (false, false);
-        for (var at = 0; at < text.Length; at++)
-        {
-            if (IdentifierPoints.IsInvisible(text[at]))
-            {
-                continue;
-            }
-
-            if (char.IsWhiteSpace(text[at], 0))
-            {
-                if (isFound)
-                {
-                    yield return new ResidueSpan(start, end, ResidueKind.Contact);
-                }
-
-                (before, hasAt, isFound) = (string.Empty, false, false);
-                continue;
-            }
-
-            start = before.Length == 0 ? at : start;
-            isFound |= hasAt && IdentifierWords.IsDot(before) && IdentifierPoints.IsWord(text[at]);
-            hasAt |= before.Length > 0 && IdentifierWords.IsAt(text[at]);
-            (end, before) = (at + 1, text[at]);
-        }
-
-        if (isFound)
-        {
-            yield return new ResidueSpan(start, end, ResidueKind.Contact);
-        }
+        List<int> positions = [.. Enumerable.Range(0, text.Length).Where(at => !IdentifierPoints.IsInvisible(text[at]))];
+        var plain = string.Concat(positions.Select(at => PlainOf(text[at])));
+        return Traces.Matches(plain).Select(match => new ResidueSpan(positions[match.Index], positions[match.Index + match.Length - 1] + 1, ResidueKind.Contact));
     }
+
+    /// <summary>One character for each code point, so that a place in what the expression reads is a place in the text.</summary>
+    private static char PlainOf(string point) => point switch
+    {
+        _ when IdentifierWords.IsAt(point) => '@',
+        _ when IdentifierWords.IsDot(point) => '.',
+        _ when IdentifierPoints.IsDigit(point) => '0',
+        _ when point.Length > 1 && IdentifierPoints.IsWord(point) => Letter,
+        _ => point[0],
+    };
 }

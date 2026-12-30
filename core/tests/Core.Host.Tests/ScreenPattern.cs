@@ -99,8 +99,9 @@ internal static class ScreenPattern
     /// <summary>The text is shown only inside the folded part that the summary names, never in front.</summary>
     public static void IsFoldedUnder(string page, string summary, string text)
     {
-        var start = page.IndexOf($"<details class=\"more\"><summary>{summary}</summary>", StringComparison.Ordinal);
-        Assert.True(start >= 0, $"The page has no folded \"{summary}\".");
+        var folded = new Regex($"""<details class="more"(?: id="[^"]+")?><summary>{Regex.Escape(summary)}</summary>""", RegexOptions.None, TimeSpan.FromSeconds(1)).Match(page);
+        Assert.True(folded.Success, $"The page has no folded \"{summary}\".");
+        var start = folded.Index;
         var end = page.IndexOf("</details>", start, StringComparison.Ordinal);
         var at = page.IndexOf(text, StringComparison.Ordinal);
 

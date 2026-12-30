@@ -51,6 +51,27 @@ public sealed class ReadinessGuardsTests
             await ready.World.RefusalAsync(ContentActor.Person(ready.Evaluator), Keeping(campaign, ready.Evaluator, opinion, digit)));
     }
 
+    // The counts of an opinion, small ones among them, are answered to who evaluates, who curates and the work of the system, and to nobody else of the domain.
+    [DatabaseFact]
+    public async Task OpinionIsAnsweredOnlyToWhoEvaluatesWhoCuratesAndTheSystem()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        Assert.Equal(OpinionOutcome.Done, await ready.IssueAsync((await ready.OpenAsync()).Id));
+        ContentActor[] actors =
+        [
+            ContentActor.Person(ready.Evaluator), ContentActor.Person(ready.World.Curator), ContentActor.Of(SystemWork.Assignment),
+            ContentActor.Person(ready.World.First), ContentActor.Person(ready.World.Arbiter),
+        ];
+
+        List<object?> read = [];
+        foreach (var actor in actors)
+        {
+            read.Add(await ready.World.AsAsync(actor, "SELECT count(*) FROM content.readiness_opinion"));
+        }
+
+        Assert.Equal([1L, 1L, 1L, 0L, 0L], read);
+    }
+
     private static string Keeping(long campaign, long person, string opinion = "{}", string digit = "0") => string.Create(
         CultureInfo.InvariantCulture,
         $"INSERT INTO content.readiness_opinion (domain_id, campaign_id, opinion, set_digest, issued_by) VALUES (1, {campaign}, '{opinion}', repeat('{digit}', 64), {person})");

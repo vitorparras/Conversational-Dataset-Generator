@@ -212,6 +212,14 @@ As de **detalhe**:
 Quando um item de **fora.jsonl** tem **conteudo_repetido**, os arquivos não dizem de qual item é o
 conteúdo. A medida de contagem **uma_vez** que mudaria com isso vai para **nao_publicadas**.
 
+Três nomes só aparecem em **nao_publicadas**, com **contagem** nula, porque nenhum conjunto deste
+formato os sustenta:
+
+| Nome | Quando aparece | Por que não sai |
+|---|---|---|
+| **concordancia_da_fronteira_do_trecho** | Sempre | O conjunto traz os trechos de apoio de cada leitura, e não o trecho anotado |
+| **concordancia_sem_as_sugestoes_aceitas** e **destino_das_sugestoes** | Quando **com_sugestao** é verdadeiro nas **regras** da campanha | O conjunto diz se o rótulo veio de uma sugestão, e não se ela foi aceita ou corrigida |
+
 ## A ficha
 
 **ficha.md** só tem frases fixas, contas feitas sobre os outros arquivos, o nome do domínio, a

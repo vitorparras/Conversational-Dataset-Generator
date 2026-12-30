@@ -12,7 +12,7 @@ namespace Core.Host.Tests.Releasing;
 [Trait("Category", "Database")]
 public sealed class ReleaseManifestTests
 {
-    private const string Address = "zqx@192.0.2.1";
+    private const string Address = "zqx@exemplo.invalid";
     private const string Deliveries = "SELECT (SELECT count(*) FROM content.export_delivery) || '|' || (SELECT count(*) FROM public.custody_event WHERE step = 'export_delivered')";
     private const string FilesOfFindings = "SELECT string_agg(file || ':' || kind || ':' || (released_at IS NOT NULL), ',' ORDER BY id) FROM content.export_finding";
     private const string IsOfTheSetAlone =

@@ -238,7 +238,8 @@ internal sealed class SampleReviewWorld : IAsyncDisposable
     internal Task<IReadOnlyList<string>> StepsAsync(string kind) => Submissions.Database.FirstColumnAsOwnerAsync(
         $"SELECT coalesce(actor_person_id::text, '-') || ',' || step || ',' || reason FROM public.custody_event WHERE item_kind = '{kind}' ORDER BY sequence");
 
-    private async Task WaitingForTheTurnAsync(int waiting)
+    /// <summary>Returns once as many requests as given wait in the database for what another transaction holds, and fails if they do not.</summary>
+    internal async Task WaitingForTheTurnAsync(int waiting)
     {
         await using var connection = new NpgsqlConnection(Submissions.Database.SuperuserConnectionString);
         await connection.OpenAsync(Token);

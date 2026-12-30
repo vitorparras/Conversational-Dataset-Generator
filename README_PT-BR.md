@@ -19,8 +19,9 @@ que estão nelas, e quem opera essa instalação, anota e audita.
 O [roadmap](docs/roadmap/README.md) tem dez fases. As fases 1 e 2 estão concluídas: o núcleo em
 .NET, o serviço de linguagem em Python, a cifra feita pela aplicação e a cadeia de custódia
 imutável. Ingestão, sanitização e pseudonimização (fases 3 a 5) estão no código. O controle de
-acesso, a anotação e a concordância (fases 6 a 8) estão concluídos. A exportação (fase 9) ainda não
-existe.
+acesso, a anotação e a concordância (fases 6 a 8) estão concluídos. A exportação (fase 9) funciona
+do pedido à retirada única do arquivo, com a aprovação de uma segunda pessoa, mas a fase não está
+concluída. Os limites da exportação estão abaixo.
 
 O que vale no `main` hoje:
 - O núcleo só serve por HTTPS, e a conexão dele com o banco é cifrada, com o certificado do
@@ -36,8 +37,12 @@ O que vale no `main` hoje:
 
 Este README diz só o que o código e `docs/` provam hoje; o resto é plano.
 
-- **Ainda não sai dataset.** Sem exportação, a ferramenta recebe, limpa e pseudonimiza o material,
-  grava a anotação dele, mede a concordância, e para aí.
+- **A exportação só está provada com material sintético:** testes automáticos, o caminho inteiro
+  pelas telas, no navegador, e um programa separado que não lê nada além do arquivo exportado e
+  chegou às mesmas medidas em sete deles. Esses arquivos mostram também três consertos: o item
+  em que a arbitragem escolheu uma leitura sem decisão sai da lista de itens (#1681), e o nome
+  trocado (#1683) ou a remoção (#1687) que toca um endereço eletrônico leva o endereço inteiro, com
+  os limites que a [006](docs/arquitetura/006-modulo-sanitizacao.md) declara.
 - **A máquina sugere, a pessoa decide.** O reconhecimento automático pode deixar passar ou errar um
   nome, e a sugestão nunca conta como decisão de pessoa
   ([requisito 010](docs/requisitos/010-sugestao-nao-e-anotacao.md)).

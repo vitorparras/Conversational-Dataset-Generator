@@ -1,6 +1,6 @@
 # 009 — Módulo de validação e métricas
 
-> Descrição. 2026-10-04.
+> Descrição. 2026-12-30.
 > Estado no código: `core/src/Core.Agreement` calcula a concordância observada, por dimensão e de
 > fronteira, o kappa de cada par de pessoas e o alfa da campanha. O sorteio da dupla, também dele,
 > roda ao abrir a campanha, e a regra da divergência, ao gravar a segunda leitura.
@@ -8,8 +8,8 @@
 > `content.measurement`, sem a fronteira. `core/src/Core.Persistence/Content/Opinions` emite o
 > parecer e o guarda em `content.readiness_opinion`, pela regra de `core/src/Core.Agreement`. As
 > telas são a [concordância e o parecer](019-telas-campanha-avaliacao-e-parecer.md).
-> A tela de marcar o trecho, sem a qual a fronteira fica fora do que se guarda, vem com a
-> [exportação](../roadmap/009-exportacao.md).
+> A tela de marcar o trecho, sem a qual a fronteira fica fora do que se guarda, vem na
+> [fase 10](../roadmap/010-isolamento-e-maquina-nova.md).
 
 Este módulo responde a uma pergunta: este recorte de anotação está bom o suficiente para sair? Ele
 não melhora nada — mede, aponta divergência, e deixa a decisão para quem tem autoridade sobre o

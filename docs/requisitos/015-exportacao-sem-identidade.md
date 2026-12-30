@@ -27,9 +27,9 @@ tratar suspeita como bloqueio treina quem opera a ignorar o aviso.
 - Dado uma exportação bloqueada, quando alguém a repete sem corrigir a causa, então ela é bloqueada
   de novo, e liberar exige decisão registrada por quem tem autorização para isso.
 
-A prova é um teste que submete à exportação material semeado com resíduo em variações de grafia e
-separador, e falha se algum artefato for produzido, previsto em
-testes/privacidade/exportacao-sem-residuo e ainda inexistente.
+A prova é um teste que submete à exportação material semeado com resíduo e falha se algum artefato
+for produzido (`PlantedResidueProducesNothing`), mais os que semeiam as variações de grafia e
+separador na auditoria (`ResidueAuditTests`).
 
 ## O que não exige
 

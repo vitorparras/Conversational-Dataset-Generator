@@ -1,6 +1,7 @@
 # 0104 — O conjunto exportado é um ZIP com JSON
 
-> Decisão vigente. 2026-12-26.
+> Decisão substituída por [0120](0120-ficha-do-conjunto-em-markdown.md) só quanto aos tipos de
+> arquivo que o ZIP leva. 2026-12-26.
 
 ## Contexto
 

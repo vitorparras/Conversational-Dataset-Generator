@@ -19,7 +19,9 @@ people in them, and the people who run such an installation, annotate and audit 
 The [roadmap](docs/roadmap/README.md) has ten phases. Phases 1 and 2 are complete: the core in
 .NET, the language service in Python, encryption done by the application and an immutable custody
 chain. Ingestion, sanitization and pseudonymization (phases 3 to 5) are in the code. Access
-control, annotation and agreement (phases 6 to 8) are complete. Export (phase 9) does not exist yet.
+control, annotation and agreement (phases 6 to 8) are complete. Export (phase 9) works from the
+request to the single pickup of the file, with the approval of a second person, but the phase is
+not finished. The limits of the export are below.
 
 What holds on `main` today:
 - The core serves only over HTTPS, and its database connection is encrypted with the server
@@ -36,8 +38,12 @@ What holds on `main` today:
 
 This README states only what the code and `docs/` prove today; anything else is a plan.
 
-- **No dataset comes out of it yet.** Without export, the tool receives, cleans and pseudonymizes
-  material, records its annotation, measures the agreement, and stops there.
+- **Export is proved only with synthetic material:** automated tests, the whole path on the screens
+  in a browser, and a separate program that reads nothing but the exported file and reached the same
+  measures in seven of them. Those files also show three fixes at work: an item whose arbitration
+  chose a reading with no decision leaves the item list (#1681), and a swapped name (#1683) or a
+  removal (#1687) that touches an e-mail address takes the whole address, within the limits
+  [006](docs/arquitetura/006-modulo-sanitizacao.md) declares.
 - **The machine suggests, a person decides.** Automatic recognition can miss or mistake a name, and
   a suggestion never counts as a person's decision
   ([requirement 010](docs/requisitos/010-sugestao-nao-e-anotacao.md)).

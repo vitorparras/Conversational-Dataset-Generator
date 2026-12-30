@@ -1,6 +1,6 @@
 # 065 — O formato cdg-dataset/1 do conjunto exportado
 
-> Operacional. 2026-12-26.
+> Operacional. 2026-12-30.
 
 O conjunto exportado é um ZIP ([0104](../decisoes/0104-formato-do-conjunto-exportado.md)). Quem o
 escreve é o `DatasetWriter`, e este documento diz o que cada arquivo tem, para quem o recebe.
@@ -59,6 +59,16 @@ sem conversa entra na ordem pelo próprio código.
 
 ## As leituras
 
+```json
+{"alvo":"item","codigo":"K7QM2XW9ABCD3FGH","pessoa":"ZQA-222","segunda_passagem":false,"independente":true,"com_sugestao":false,"categorias":["categoria-a","categoria-b"],"principal":"categoria-b","principal_por_empate":false,"dimensoes":[{"eixo":"eixo-a","valor":"valor-1"}],"motivo_de_nao_decidir":null,"apoio":[{"codigo":"K7QM2XW9ABCD3FGH","inicio":0,"fim":7}],"apoio_no_todo":false,"escopo":{"primeiro":"K7QM2XW9ABCD3FGH","ultimo":"R4TN8YV6JKLM5PQS","vizinho_lido":false,"itens_lidos":4}}
+```
+
+As linhas de **fora.jsonl** têm as mesmas chaves. A de quem não decidiu traz as listas vazias:
+
+```json
+{"alvo":"item","codigo":"R4TN8YV6JKLM5PQS","pessoa":"ZQB-333","segunda_passagem":false,"independente":true,"com_sugestao":false,"categorias":[],"principal":null,"principal_por_empate":false,"dimensoes":[],"motivo_de_nao_decidir":"motivo-a","apoio":[],"apoio_no_todo":true,"escopo":{"primeiro":"K7QM2XW9ABCD3FGH","ultimo":"R4TN8YV6JKLM5PQS","vizinho_lido":false,"itens_lidos":4}}
+```
+
 - **alvo:** `item`, ou `conversa` para a conversa ou o documento inteiro. **pessoa** é o
   código dela na campanha, o mesmo em todas as leituras; nome não sai.
 - **codigo:** o do item, ou o do primeiro item da conversa que está no conjunto.
@@ -86,6 +96,10 @@ as outras em **leituras_do_todo_fora**.
 
 ## As arbitragens
 
+```json
+{"tipo":"arbitragem","codigo":"K7QM2XW9ABCD3FGH","leitura_escolhida":"ZQA-222","nao_decidivel":false,"motivo":"other_does_not_fit","motivo_de_nao_decidir":null}
+```
+
 **tipo** é sempre arbitragem, para que ninguém a conte como leitura; as leituras que divergiram
 continuam nos outros arquivos. **leitura_escolhida** é o código da pessoa, ou nulo quando
 **nao_decidivel**: a arbitragem não escolheu nenhuma. O **motivo** é um destes:
@@ -108,6 +122,12 @@ contam esse item como divergência resolvida (#1682), então o manifesto pode co
 decidíveis que eles.
 
 ## A campanha e o sorteio
+
+**campanha.json** é um objeto só:
+
+```json
+{"regras":{"forma":"conversation","porcentagem_em_par":50,"porcentagem_da_segunda_passagem":25,"dias_ate_a_segunda_passagem":7,"porcentagem_minima":70,"conta_categorias":true,"conta_principal":false,"conta_dimensoes":false,"tolerancia_de_limite":0,"credito_parcial":"jaccard","distancia":"nominal","arbitragem":"third_person_one_reading_or_undecidable_with_reason","com_sugestao":false,"parada":"all_decided"},"sorteios":[{"tipo":"inicial","semente":"0f1e2d3c4b5a69780f1e2d3c4b5a69780f1e2d3c4b5a69780f1e2d3c4b5a6978","refaz_so_com_o_arquivo":false,"motivo":"falta item sorteado"}],"pelo_codigo":true,"itens_sorteados":3,"itens_que_faltam":1,"faltam_por_motivo":[{"motivo":"sem conteúdo disponível","itens":1}],"pessoas":[{"codigo":"ZQA-222","saiu":false},{"codigo":"ZQB-333","saiu":true}],"itens":[{"codigo":"K7QM2XW9ABCD3FGH","ja_lido_por":["ZQB-333"],"conteudo_repetido":false},{"codigo":"R4TN8YV6JKLM5PQS","ja_lido_por":[],"conteudo_repetido":true}]}
+```
 
 As **regras** são as declaradas antes da primeira leitura:
 
@@ -158,14 +178,18 @@ Em **medidas.json**, **como** diz de onde os números vêm, **medidas** traz cad
 **nao_publicadas** nomeia os que os arquivos não sustentam, com **nome**, **de**, **contagem** e
 **motivo**. Toda medida tem as mesmas chaves:
 
+```json
+{"nome":"concordancia_principal","de":[],"contagem":"uma_vez","dominio":"DOMINIO_1","taxonomia":"exemplo-1","unidade":"item","funcao":"igualdade","valor":0.8,"numerador":4,"denominador":5,"denominador_de":"itens","itens":5,"pessoas_por_item":[{"pessoas":2,"itens":4},{"pessoas":3,"itens":1}],"fora":{"principal_escolhido_contra_empate":1},"detalhe":{"itens_com_empate":1}}
+```
+
 | Chave | O que diz |
 |---|---|
 | **nome** | Qual é: um dos nomes da tabela de contas |
 | **de** | Os códigos da categoria, da dimensão ou das pessoas; lista vazia se é do conjunto todo |
-| **contagem** | **uma_vez**: entre os itens de mesmo conteúdo, conta o de menor código entre os lidos por mais de uma pessoa. **todas**: cada item conta. **sem_repetidas**: item de **conteudo_repetido** não entra. Em **nao_publicadas**, é nula nas medidas que este formato nunca publica |
+| **contagem** | **uma_vez**: entre os itens de mesmo conteúdo, conta o de menor código entre os lidos por mais de uma pessoa. **todas**: cada item conta. **sem_repetidas**: item de **conteudo_repetido** não entra; é a única das três **consigo** e de **segunda_leitura_que_faltou**, e as outras medidas têm **uma_vez** e **todas**. Em **nao_publicadas**, é nula nas medidas que este formato nunca publica |
 | **dominio** e **taxonomia** | O nome do domínio e a versão da taxonomia a que ela se refere |
 | **unidade** | Sempre **item** |
-| **funcao** | O crédito de um par de leituras: **igualdade**, um ou zero; **jaccard**, as categorias em comum sobre as das duas juntas; nula quando só se conta |
+| **funcao** | O crédito de um par de leituras: **igualdade**, um ou zero; **jaccard**, as categorias em comum sobre as das duas juntas; nula quando só se conta. É **jaccard** em **concordancia_parcial**, **alfa_de_sobreposicao** e **consigo_parcial**, nula em **itens_medidos**, **troca_de_principal** e **segunda_leitura_que_faltou**, e **igualdade** em todas as outras |
 | **valor** | O número, com até seis casas e a metade arredondada para longe do zero; nulo quando não há o que comparar ou o acaso já explica tudo |
 | **numerador** | A soma dos créditos, ou a contagem, com o mesmo arredondamento; nulo nos alfas e no kappa, que não são uma divisão simples |
 | **denominador** | Por quanto se divide a soma; nos alfas, quantas leituras foram medidas, e no kappa, quantos itens as duas pessoas têm a comparar |
@@ -190,7 +214,19 @@ de um item é a média dos pares de leituras dele.
 | **concordancia_por_categoria** e **concordancia_por_pessoa_e_categoria** | Para cada leitura com a categoria, a parte das outras leituras do item que também a tem; a média delas |
 | **troca_de_principal** | Itens com ao menos um par de leituras de mesmo **principal_por_empate** em que as principais são as duas categorias de **de**, uma de cada pessoa, sobre os itens de **concordancia_principal** |
 | **consigo_total**, **consigo_parcial** e **consigo_principal** | As três primeiras concordâncias, entre a primeira leitura de uma pessoa e a **segunda_passagem** dela, com as leituras de **anotacoes.jsonl** e de **fora.jsonl**, nos itens sem **conteudo_repetido**. A primeira leitura só se compara quando **independente** é verdadeiro nela; as outras contam em **sem_a_primeira_leitura** |
-| **segunda_leitura_que_faltou** | Dos itens que o sorteio inicial mandou voltar para a pessoa, quantos não têm **segunda_passagem**. Só sai quando o sorteio se refaz |
+| **segunda_leitura_que_faltou** | Dos itens que o sorteio inicial mandou voltar para a pessoa, quantos não têm **segunda_passagem**. Só sai quando o sorteio se refaz. O item recebido numa **nova_divisao** nunca volta e não conta para quem o recebeu; o que a pessoa que saiu não releu conta para ela |
+
+Sem nada a comparar, a medida que sai tem **denominador** zero e **valor** nulo. Quais saem:
+
+| Medida | Quando sai |
+|---|---|
+| **itens_medidos**, **concordancia_total**, **concordancia_parcial**, **concordancia_principal** e os dois alfas | Sempre |
+| **concordancia_por_dimensao** e **concordancia_por_categoria** | Para cada dimensão e cada categoria da taxonomia, usada ou não |
+| **kappa_por_par** | Para cada par de pessoas com ao menos um item medido em comum, mesmo que em todos o **principal_por_empate** seja diferente entre elas |
+| **concordancia_por_pessoa_e_categoria** | Para cada categoria que a pessoa usou em item medido |
+| **troca_de_principal** | Para cada duas categorias trocadas em ao menos um item |
+| As três **consigo** | Para cada pessoa com ao menos uma **segunda_passagem** |
+| **segunda_leitura_que_faltou** | Para cada pessoa a quem o sorteio inicial mandou voltar algum item |
 
 As chaves de **fora** contam itens, salvo onde se diz outra coisa:
 
@@ -218,7 +254,18 @@ As de **detalhe**:
 | **kappa_por_par** | **peso_da_categoria_mais_usada** | Nos itens do **denominador**, juntas as principais das duas pessoas: quantas são da categoria mais usada, sobre o total delas, que é o dobro dos itens. Quanto maior, mais o acaso derruba o kappa; nulo quando não há item a comparar |
 
 Quando um item de **fora.jsonl** tem **conteudo_repetido**, os arquivos não dizem de qual item é o
-conteúdo. A medida de contagem **uma_vez** que mudaria com isso vai para **nao_publicadas**.
+conteúdo. A medida de contagem **uma_vez** que mudaria com isso vai para **nao_publicadas**. Para
+saber quais mudariam:
+
+1. Tome os itens de **conteudo_repetido** com duas ou mais leituras de **independente** verdadeiro e
+   junte os de mesmo conteúdo, que é o código em **repete** ou, sem ele, o do próprio item.
+2. Ponha os conteúdos na ordem do menor código entre os itens juntados. O primeiro da lista fica
+   sempre.
+3. Dos outros, ache o primeiro que é de um item de **fora.jsonl**; se o primeiro da lista já é,
+   comece no segundo. Tire todas as leituras dos itens desse conteúdo e dos seguintes. Se
+   nenhum é de lá, todas as medidas saem.
+4. Refaça as medidas. A que dá o mesmo em todas as chaves é publicada; a que muda, ou deixa de sair,
+   não é.
 
 Três nomes só aparecem em **nao_publicadas**, com **contagem** nula, porque nenhum conjunto deste
 formato os sustenta:
@@ -294,6 +341,21 @@ quem recebe **não a refaz**: ela depende do mapa de reversão, que nunca sai.
 Um item conta em **itens_sem_modelo_declarado** quando não há versão gravada, e também quando a
 versão antiga dele tinha um hífen depois do número, como `nome-3.8.0-dev1`: a passagem para a forma
 `nome@versão` não separa o nome dela, e a deixa sem valor.
+
+**por_categoria** traz toda categoria da taxonomia, na ordem dela, e se refaz com os arquivos. Só
+contam os itens de **itens.jsonl** e, de cada um, as leituras de **alvo** `item` com
+**segunda_passagem** falsa:
+
+- **O item está em arbitragens.jsonl:** conta nas categorias da leitura da pessoa em
+  **leitura_escolhida**, e só nelas.
+- **O item não está lá:** conta em cada categoria que alguma dessas leituras traz. Não há voto de
+  maioria.
+
+O item conta uma vez em cada categoria, seja ela a principal ou não. A que fica dentro de outra
+conta só nela mesma, e não na de cima.
+
+Em **suficiencia**, o **medido** de **itens_por_categoria** é o da categoria com menos itens, e o da
+razão é o da maior dividido por ele, com até seis casas.
 
 **Um conjunto contém o outro** quando três coisas valem:
 

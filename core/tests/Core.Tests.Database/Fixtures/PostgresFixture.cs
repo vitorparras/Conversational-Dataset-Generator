@@ -5,6 +5,7 @@ using DotNet.Testcontainers.Builders;
 using DotNet.Testcontainers.Configurations;
 using DotNet.Testcontainers.Containers;
 using DotNet.Testcontainers.Images;
+using DotNet.Testcontainers.Networks;
 using Npgsql;
 
 namespace Core.Persistence.Tests.Fixtures;
@@ -57,22 +58,10 @@ internal sealed class PostgresFixture
     private static async Task<PostgresFixture> StartAsync()
     {
         var reuse = DatabaseReuse.Token;
-        var image = PrebuiltImage.Name is { } named ? new DockerImage(named) : await BuildImageAsync(reuse);
         var superuserPassword = reuse is null ? NewPassword() : DatabaseReuse.Password(reuse, "postgres");
         var ownerPassword = reuse is null ? NewPassword() : DatabaseReuse.Password(reuse, "owner");
         var appPassword = reuse is null ? NewPassword() : DatabaseReuse.Password(reuse, "app");
-        var certificates = ServerCertificates.Issue();
-        var builder = new ContainerBuilder(image)
-            .WithImagePullPolicy(_ => false)
-            .WithCommand(DatabaseReuse.ServerCommand(reuse))
-            .WithEnvironment("POSTGRES_PASSWORD", superuserPassword)
-            .WithEnvironment("DATABASE_OWNER_PASSWORD", ownerPassword)
-            .WithEnvironment("DATABASE_APP_PASSWORD", appPassword)
-            .WithPortBinding(ServerPort, assignRandomHostPort: true)
-            .WithResourceMapping(Encoding.ASCII.GetBytes(certificates.CertificatePem), FilePath.Of(TlsDirectory + "server.crt"), ServerUser, ServerUser, Readable)
-            .WithResourceMapping(Encoding.ASCII.GetBytes(certificates.KeyPem), FilePath.Of(TlsDirectory + "server.key"), ServerUser, ServerUser, UnixFileModes.UserRead | UnixFileModes.UserWrite)
-            .WithResourceMapping(Encoding.ASCII.GetBytes(certificates.AuthorityPem), FilePath.Of(TlsDirectory + "root.crt"), ServerUser, ServerUser, Readable)
-            .WithWaitStrategy(Wait.ForUnixContainer().UntilContainerIsHealthy(waitStrategyModifier: wait => wait.WithTimeout(HealthyWithin)));
+        var builder = (await ServerAsync(ServerCertificates.Issue(), reuse, (superuserPassword, ownerPassword, appPassword))).WithPortBinding(ServerPort, assignRandomHostPort: true);
         if (reuse is not null)
         {
             builder = builder.WithName(DatabaseReuse.ContainerName(reuse)).WithReuse(_ => reuse);
@@ -97,6 +86,29 @@ internal sealed class PostgresFixture
 
         return fixture;
     }
+
+    /// <summary>A server of its own inside the network, with no port published and one password for every role; whoever starts it disposes of it.</summary>
+    internal static async Task<IContainer> StartApartAsync(INetwork network, ServerCertificates certificates, string password)
+    {
+        var server = (await ServerAsync(certificates, reuse: null, (password, password, password))).WithNetwork(network).Build();
+        await server.StartAsync(TestContext.Current.CancellationToken);
+        return server;
+    }
+
+    /// <summary>The image of the server: the one already built, or the one built from tools/database.</summary>
+    internal static async Task<IImage> ImageAsync(string? reuse = null) => PrebuiltImage.Name is { } named ? new DockerImage(named) : await BuildImageAsync(reuse);
+
+    private static async Task<ContainerBuilder> ServerAsync(ServerCertificates certificates, string? reuse, (string Superuser, string Owner, string App) passwords) =>
+        new ContainerBuilder(await ImageAsync(reuse))
+            .WithImagePullPolicy(_ => false)
+            .WithCommand(DatabaseReuse.ServerCommand(reuse))
+            .WithEnvironment("POSTGRES_PASSWORD", passwords.Superuser)
+            .WithEnvironment("DATABASE_OWNER_PASSWORD", passwords.Owner)
+            .WithEnvironment("DATABASE_APP_PASSWORD", passwords.App)
+            .WithResourceMapping(Encoding.ASCII.GetBytes(certificates.CertificatePem), FilePath.Of(TlsDirectory + "server.crt"), ServerUser, ServerUser, Readable)
+            .WithResourceMapping(Encoding.ASCII.GetBytes(certificates.KeyPem), FilePath.Of(TlsDirectory + "server.key"), ServerUser, ServerUser, UnixFileModes.UserRead | UnixFileModes.UserWrite)
+            .WithResourceMapping(Encoding.ASCII.GetBytes(certificates.AuthorityPem), FilePath.Of(TlsDirectory + "root.crt"), ServerUser, ServerUser, Readable)
+            .WithWaitStrategy(Wait.ForUnixContainer().UntilContainerIsHealthy(waitStrategyModifier: wait => wait.WithTimeout(HealthyWithin)));
 
     /// <summary>The image built from tools/database; named after the reuse token when the mutation step asked for one that outlives the run.</summary>
     private static async Task<IImage> BuildImageAsync(string? reuse)

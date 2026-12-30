@@ -70,7 +70,8 @@ public sealed class NewInstallationProcessTests
         return made.PersonId!.Value;
     }
 
-    private static string[] Custody(CustodyFiles files) =>
+    /// <summary>The files of the custody of the first domain.</summary>
+    internal static string[] Custody(CustodyFiles files) =>
     [
         $"--MasterKey:File={files.Write("key", Encoding.ASCII.GetBytes(Convert.ToBase64String(CustodyFiles.SyntheticKey()) + "\n"))}",
         $"--MasterKey:LabelsFile={files.WriteText("labels", string.Concat(DomainCreation.LabelsOf(1).Select(label => label + "\n")))}",
@@ -78,9 +79,12 @@ public sealed class NewInstallationProcessTests
     ];
 
     /// <summary>The configuration the service starts with, which the sample takes too; its port is never opened.</summary>
-    private static string[] Service() =>
+    private static string[] Service() => [.. Settings("https://127.0.0.1:5080"), "--Recognizer:Kind=fake", "--LanguageService:Executable=zqx-never-started-7731"];
+
+    /// <summary>What every start declares, but for the service that recognizes.</summary>
+    internal static string[] Settings(string address) =>
     [
-        "--Host:Urls=https://127.0.0.1:5080",
+        $"--Host:Urls={address}",
         "--Installation:Kind=demonstracao",
         "--Passwords:WorkFactor=1",
         "--Passwords:ResetLinkLifetime=01:00:00",
@@ -100,8 +104,6 @@ public sealed class NewInstallationProcessTests
         $"--Tls:KeyFile={SharedTlsMaterial.KeyPath}",
         $"--Audit:ServerLogDirectory={ServerLogFiles.Shared}",
         "--Audit:CompareInterval=01:00:00",
-        "--Recognizer:Kind=fake",
-        "--LanguageService:Executable=zqx-never-started-7731",
     ];
 
     /// <summary>Runs the host with the credential and the arguments, demands that it ended well and gives what it said.</summary>

@@ -129,6 +129,6 @@ internal sealed class ReleaseHandover
         CampaignOutcome.Changed => ReleaseHandoverOutcome.Changed,
         CampaignOutcome.Outdated => ReleaseHandoverOutcome.Outdated,
         CampaignOutcome.NotRecorded => ReleaseHandoverOutcome.NotRecorded,
-        _ => ReleaseHandoverOutcome.NotOfThisPerson
+        _ => ReleaseHandoverOutcome.NotAllowed
     };
 }

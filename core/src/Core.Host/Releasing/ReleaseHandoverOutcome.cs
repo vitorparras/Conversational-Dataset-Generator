@@ -31,5 +31,5 @@ public enum ReleaseHandoverOutcome
     NotRecorded,
 
     /// <summary>The person may not take it.</summary>
-    NotOfThisPerson,
+    NotAllowed,
 }

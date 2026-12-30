@@ -54,7 +54,7 @@ internal static class ReleaseDeliveryEndpoint
 
         var isTampered = await acting.Tampering.PendingAsync(act.DomainId, stopped) is not null;
         var parties = refusal is null && !isTampered && request.RequestedBy == act.PersonId ? await acting.PartiesAsync(act, id, stopped) : null;
-        if (refusal == ReleaseHandoverOutcome.NotOfThisPerson || parties?.Outcome == ContentReadOutcome.NotFound)
+        if (refusal == ReleaseHandoverOutcome.NotAllowed || parties?.Outcome == ContentReadOutcome.NotFound)
         {
             return ScreenResult.NotFound(context);
         }

@@ -49,6 +49,7 @@ public sealed class ReleaseDeliveryRenderTests
     [InlineData("entrega-coincidiu", "Os dois mudam a cada tentativa: retire de novo.")]
     [InlineData("entrega-feita", "Se a conexão caiu ou ele não chegou inteiro, faça outro pedido.")]
     [InlineData("entrega-adulterada", "Nada sai deste domínio até a Curadoria decidir.")]
+    [InlineData("entrega-adulterada-atualizada", "Nada sai deste domínio até a Curadoria decidir.")]
     public async Task WhatKeepsTheFileIsSaidWithWhatToDo(string slug, string said) =>
         Assert.Contains(said, Assert.Single((await PageAsync(Deliveries[slug])).QuerySelectorAll(".notice:not([hidden])")).TextContent, StringComparison.Ordinal);
 

@@ -86,7 +86,7 @@ public static class ExportListing
     /// <param name="requestId">The request.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
     public static Task<AskedExport?> RequestAsync(NpgsqlDataSource dataSource, ContentActor actor, int domainId, long requestId, CancellationToken cancellationToken) =>
-        InDomainAsync(dataSource, actor, domainId, scope => AskedExport.ReadAsync(scope, requestId, cancellationToken), cancellationToken);
+        InDomainAsync(dataSource, actor, domainId, scope => AskedExport.ReadWithDeliveryAsync(scope, requestId, cancellationToken), cancellationToken);
 
     private static Task<ExportPage> PageAsync(
         NpgsqlDataSource dataSource, CampaignAct act, (string Text, Bound[] Values) requests, (string Text, Bound[] Values) total, Func<NpgsqlDataReader, AskedExport> read,

@@ -165,6 +165,10 @@ public sealed class NamePartTests
     [InlineData("Zqa Zqb Zqc [contato]", 0, 11, "Zqb", "Zqa Zqb Zqc Zqd")]
     public void NameInsideALongerPartIsNotToldAgain(string text, int start, int end, params string[] names) => Assert.Equal([(start, end)], Blocking(text, names));
 
+    /// <summary>A name that goes past the end of the part is told whole.</summary>
+    [Fact]
+    public void NameThatOnlyOverlapsThePartIsStillTold() => Assert.Equal([(10, 17), (14, 21)], Blocking("[contato] Zqw Zqy Zqv", "Zqx Zqw Zqy", "Zqy Zqv"));
+
     /// <summary>The same letters come from two names, one of which writes as a single word what the other writes as two; the text is read by the one of more words, whichever comes last.</summary>
     [Theory]
     [InlineData("Zqx Zqw", 0, 7, "Zqx Zqw", "ZqxZqw")]

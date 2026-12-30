@@ -80,6 +80,7 @@ public sealed class IdentifierStepTests
     [InlineData("liga (00) 90000-0000 ou 0000-0000 hoje", "liga [contato] ou [contato] hoje")]
     [InlineData("escreve para zqx.teste@exemplo.invalid amanhã", "escreve para [contato] amanhã")]
     [InlineData("a placa ZQX-1234 e a ZQX1A23 sumiram", "a placa [documento] e a [documento] sumiram")]
+    [InlineData("a placa ZQX.1234 sumiu", "a placa [documento] sumiu")]
     [InlineData("o aparelho 0a-1b-2c-3d-4e-5f caiu", "o aparelho [documento] caiu")]
     [InlineData("liga 00 90000-0000 ok", "liga [contato] ok")]
     [InlineData("manda 10020030000@exemplo.invalid ok", "manda [contato] ok")]
@@ -99,6 +100,8 @@ public sealed class IdentifierStepTests
     [InlineData("manda zqx@exemplo.invalid\uFF0E\uFF0Eok", "manda [contato]\uFF0E\uFF0Eok")]
     [InlineData("manda zqx\uFF0Ezqx@exemplo\uFF0Einvalid\uFF0E ok", "manda [contato]\uFF0E ok")]
     [InlineData("manda zqx\uFF20exemplo.invalid e zqx\uFE6Bexemplo.invalid", "manda [contato] e [contato]")]
+    [InlineData("manda zqx@exemplo.invalid50 R$ \u2461\u2464 ok", "manda [contato] R$ \u2461\u2464 ok")]
+    [InlineData("manda zqx@exemplo.invalid50 R$ \u00B2\u2075 ok", "manda [contato] R$ \u00B2\u2075 ok")]
     public void ContactAndDeviceLeaveUnderTheirMarker(string raw, string expected) =>
         Assert.Equal(expected, Removed(raw).Text);
 
@@ -147,6 +150,7 @@ public sealed class IdentifierStepTests
     [InlineData("a reunião das 9 com 3 pessoas, sala 204, QZX7KW e kkkk @zqx #tbt")]
     [InlineData("nota 10, 9, 8, 7, 6, 5, 4, 3 e 1234567 e 2020-1 e zqx@local e ABC12")]
     [InlineData("código ZQXA5FC2B2D00453986F570ITEM e lote QZX12345678ZQX")]
+    [InlineData("9ZQX1234 ok")]
     [InlineData("zz:yy:xx:ww:vv:uu e manda @exemplo.invalid no dia 12//2024")]
     [InlineData("A12345678B em mar-2024 e JAN2019, zqx@exemplo..invalid e zqx@exemplo.c0m")]
     [InlineData("Página 1 de 3\n2\n3\n4\n5\n6\n7\n8\n9 e a\u200Bb e x@y.z")]

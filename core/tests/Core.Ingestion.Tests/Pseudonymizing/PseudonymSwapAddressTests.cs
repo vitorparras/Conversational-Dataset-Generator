@@ -193,6 +193,15 @@ public sealed class PseudonymSwapAddressTests
         Assert.Equal($"PESSOA_00000011 PESSOA_00000022 {Address}", swapped.Text);
     }
 
+    /// <summary>The occurrence is narrower than the address, though its start and its end add up to the width of it.</summary>
+    [Fact]
+    public void OriginalOfAPieceIsTheWholeAddress()
+    {
+        var original = Swap().Original("zqx@casa.zqx", new Occurrence(4, 8, OccurrenceKinds.Person, "PROPN", "obj"));
+
+        Assert.Equal("zqx@casa.zqx", original);
+    }
+
     /// <summary>The piece is met only in a map that holds it and not the whole address.</summary>
     [Theory]
     [InlineData("zqx", "zqx")]

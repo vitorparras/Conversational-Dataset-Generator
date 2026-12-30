@@ -264,11 +264,7 @@ public sealed class AddressTracesTests
     [Theory]
     [InlineData("\"zqx)zqw\"@exemplo.invalid", "\"zqx)zqw\"@exemplo.invalid")]
     [InlineData("\"zqx@zqw.zqx\"@exemplo.invalid", "\"[contato]\"@exemplo.invalid")]
-    public void QuotedAddressIsNotFound(string address, string left)
-    {
-        Assert.Equal(left, Left(address));
-        Assert.Empty(Accused(left));
-    }
+    public void QuotedAddressIsNotFound(string address, string left) => PieceOfAnAddressTheStepTakesInPartIsNotFound(address, left);
 
     /// <summary>The pieces that still pass unseen, as the architecture 006 declares.</summary>
     [Theory]
@@ -325,7 +321,7 @@ public sealed class AddressTracesTests
         {
             var left = Left(text);
 
-            Assert.Equal(left.Split([' ', '\n']).Where(IsOfTheRule), Accused(left));
+            Assert.Equal(left.Split([" ", "\n"], StringSplitOptions.None).Where(IsOfTheRule), Accused(left));
         });
     }
 

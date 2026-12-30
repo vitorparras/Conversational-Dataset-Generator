@@ -17,6 +17,9 @@ public sealed record ExportedItem(StandingItem Standing, string Code, string Con
     /// <summary>The digest of its readings and of its resolution.</summary>
     public required string ReadingsDigest { get; init; }
 
+    /// <summary>Why the reading the resolution chose did not decide, as a reason of the taxonomy; none when it decided or none was chosen.</summary>
+    public string? ChosenReason { get; init; }
+
     /// <summary>The categories it ended with.</summary>
     public IReadOnlyList<string> Categories { get; init; } = [];
 

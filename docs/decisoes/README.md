@@ -134,6 +134,7 @@ deliberada e justificada.
 | [0117](0117-residuo-do-item-esvaziado.md) | O que o item esvaziado antes do primeiro total ainda devolve, medido de novo | Substituída por 0118 em de qual total a sobra é contada, em quantos casos o teste aceita e no grupo de 9 itens |
 | [0118](0118-aviso-de-que-o-total-ja-foi-maior.md) | O andamento avisa que o total já foi maior, e a sobra do item esvaziado fica aceita | Decisão vigente |
 | [0119](0119-auditoria-acusa-pela-regra-estreita.md) | A auditoria acusa o endereço eletrônico por uma regra estreita | Decisão vigente |
+| [0121](0121-leitura-sem-decisao-escolhida-pela-arbitragem.md) | A arbitragem que escolhe a leitura sem decisão deixa o item não decidível no conjunto | Decisão vigente |
 
 ## Formato
 

@@ -6,7 +6,7 @@ public static class ExportComparison
     /// <summary>The items that leave.</summary>
     public const string Items = "items";
 
-    /// <summary>The items nobody could decide.</summary>
+    /// <summary>The items that ended with no decision.</summary>
     public const string Undecidable = "undecidable";
 
     /// <summary>The annotations of a span left behind by a new text.</summary>

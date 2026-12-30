@@ -156,7 +156,7 @@ public static class ExportRule
         }
     }
 
-    // The readings of an item nobody could decide leave without its text, so they and its condition are part of what the digest is of. One left out for its condition leaves nothing, and only its absence changes the digest.
+    // The readings of an item that ended with no decision leave without its text, so they and its condition are part of what the digest is of. One left out for its condition leaves nothing, and only its absence changes the digest.
     private static string DigestOf(IEnumerable<ExportItem> kept, ExportStanding standing, string strictest, ExportFloors floors)
     {
         var limits = string.Create(CultureInfo.InvariantCulture, $"{floors.Items}\t{floors.PerCategory}\t{floors.Ratio}");

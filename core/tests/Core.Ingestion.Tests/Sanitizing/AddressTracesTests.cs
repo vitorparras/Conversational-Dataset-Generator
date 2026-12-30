@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Text.RegularExpressions;
 using Core.Ingestion.Contracts.Residue;
 using Core.Ingestion.Sanitizing;
 using Core.Tests.Support.Harness;
@@ -8,7 +7,7 @@ using static Core.Ingestion.Tests.Sanitizing.Sanitizing;
 
 namespace Core.Ingestion.Tests.Sanitizing;
 
-/// <summary>The audit finds whatever looks like an electronic address in what the step leaves, and how much common text it takes for one is counted over two sets written for it (decision 0110).</summary>
+/// <summary>The audit finds by a narrow rule the electronic address the step leaves, and what it lets go and takes by mistake is counted over two sets written for it (decision 0119).</summary>
 public sealed class AddressTracesTests
 {
     private static readonly Lazy<IReadOnlyList<Labelled>> Set = new(() => [.. Read("at-signs.json"), .. Read("at-signs-provoked.json")]);
@@ -27,13 +26,15 @@ public sealed class AddressTracesTests
     [InlineData("zqx@zqx_zqx.exemplo.invalid2x")]
     [InlineData("zqx.zqx+zqx@v2zqx.invalid2x")]
     [InlineData("zqx@v.invalid2x")]
-    [InlineData("zqx@123.invalid2x")]
-    [InlineData("zqx@exemplo..invalid")]
-    [InlineData("zqx@.exemplo.invalid")]
-    [InlineData("zqx!@exemplo.invalid")]
-    [InlineData("zqx@exemplo\u2013zqx.invalid")]
-    [InlineData("zqx@exemplo.c0m")]
-    [InlineData("(zqx!@exemplo.invalid),")]
+    [InlineData("(zqx@exemplo_zqx.invalid),")]
+    [InlineData("valeu!zqx@exemplo_zqx.invalid..ok")]
+    [InlineData("zqx.@exemplo_zqx.invalid")]
+    [InlineData("zqx_@exemplo_zqx.invalid")]
+    [InlineData("zqx%@exemplo_zqx.invalid")]
+    [InlineData("zqx+@exemplo_zqx.invalid")]
+    [InlineData("zqx-@exemplo_zqx.invalid")]
+    [InlineData("zqx@2zqx.invalid2x")]
+    [InlineData("zqx@exemplo_zqx.1.invalid2x")]
     [InlineData("zqx\uFF20exemplo\uFF0Einvalid2x")]
     [InlineData("zqx@exemplo.in\u200Bvalid2x")]
     [InlineData("zqx@exemplo.\U00010400\U00010400invalid2x")]
@@ -45,18 +46,52 @@ public sealed class AddressTracesTests
         Assert.Equal([address], Accused(text));
     }
 
-    /// <summary>What the rule costs, as the decision 0110 declares: a price, a version, a room and a mention glued to a word have the form of an address.</summary>
+    /// <summary>The addresses of the sets the audit lets go, as the decision 0119 and the architecture 006 list them: these and no other, one by one.</summary>
+    [Fact]
+    public void AddressesOfTheSetsThatPassUnseenAreTheOnesListed()
+    {
+        string[] listed =
+        [
+            "zqx@123.invalid2x", "zqx@360.invalid-zqx", "zqx@v2.invalid2x", "zqx@192.0.2.1", "zqx@24.invalid14", "zqx@v8.invalid220V", "zqx@99.exemplo.invalid2-zqx", "zqx@1.invalid2mais",
+            "zqx@exemplo..invalid", "zqx@zqx..exemplo.invalid", "zqx@exemplo...invalid", "zqx@..exemplo.invalid", "zqx@exemplo..invalid2x", "zqx@exemplo..invalid,", "zqx.zqx@exemplo..invalid", "zqx@.exemplo.invalid",
+            "zqx!@exemplo.invalid", "zqx#@exemplo.invalid", "(zqx)@exemplo.invalid", "\"zqx\"@exemplo.invalid", "zqx*@exemplo.invalid", "zqx'@exemplo.invalid", "zqx~@exemplo.invalid2x", "zqx$@exemplo.invalid",
+            "zqx@exemplo.c0m", "zqx@exemplo.1nvalid", "zqx@exemplo.x2", "zqx@exemplo.i", "zqx@exemplo.n3t", "zqx@exemplo.i14h30",
+            "zqx@exemplo\u2013zqx.invalid", "zqx@zqx\u2014exemplo.invalid", "zqx@exemplo\u2010zqx.invalid2x", "zqx@exemplo\u3002invalid",
+            "zqx!@exemplo.invalid[data]", "zqx#@exemplo.invalid[data]", "zqx@exemplo..invalid[data]", "zqx@exemplo\u2013zqx.invalid[data]"
+        ];
+
+        Assert.Equal(38, listed.Length);
+        Assert.Equal(listed.Order(StringComparer.Ordinal), StretchesOf(isAddress: true, isFound: false).Order(StringComparer.Ordinal));
+        Assert.All(listed, address => Assert.Empty(Accused($"foi {address} ok")));
+    }
+
+    /// <summary>What the rule costs, as the decision 0119 declares: the common texts of the sets it takes for an address, these and no other.</summary>
+    [Fact]
+    public void CommonTextsOfTheSetsTakenForAnAddressAreTheOnesListed()
+    {
+        string[] listed =
+        [
+            "zqx@beta.rc1-x", "zqx@next.alpha2b", "plant\u00E3o@ala.norte-b", "prova@bloco.sul2b", "alun@s.vcs2a", "bem-vind@s.segunda-feira", "tod@s.guarda-chuva", "menin@s.sexta-feira",
+            "car@s.p\u00F3s-gradua\u00E7\u00E3o", "amig@s.bem-te-vi", "alun@s.quarta-feira", "logo@3x.mp4-final", "tela@1x.png2x", "fundo@tela.webp-novo"
+        ];
+
+        Assert.Equal(listed.Order(StringComparer.Ordinal), StretchesOf(isAddress: false, isFound: true).Order(StringComparer.Ordinal));
+        Assert.All(listed, text => Assert.Equal([text], Accused($"foi {text} ok")));
+    }
+
+    /// <summary>A price, a version, a room and a mention glued to a word stop nothing.</summary>
     [Theory]
     [InlineData("3@8.50")]
     [InlineData("zqx@1.0.rc1")]
+    [InlineData("zqx@V3.beta2")]
     [InlineData("sala@bloco.b2")]
     [InlineData("valeu!@zqx.oficial")]
     [InlineData("tod@s...vamos")]
     [InlineData("pt_core_news_md@3.8.0")]
-    public void CommonTextWithTheFormOfAnAddressIsFoundToo(string text)
+    public void CommonTextOutOfTheRuleIsNotFound(string text)
     {
         Assert.Equal(text, Left(text));
-        Assert.Equal([text], Accused($"foi {text} ok"));
+        Assert.Empty(Accused($"foi {text} ok"));
     }
 
     /// <summary>What still passes unseen, as the architecture 006 declares.</summary>
@@ -213,11 +248,15 @@ public sealed class AddressTracesTests
     [InlineData("@[192.0.2.1]", "@[192.0.2.1]")]
     public void AddressAtANumberedDomainLeavesWhole(string text, string left) => Assert.Equal(left, Left(text));
 
-    /// <summary>An address between quotation marks is valid too: it stays with its at sign and is found.</summary>
+    /// <summary>An address between quotation marks is valid too: its at sign comes after a sign out of the rule, so it stays and passes unseen, as the architecture 006 declares.</summary>
     [Theory]
-    [InlineData("\"zqx)zqw\"@exemplo.invalid")]
-    [InlineData("\"zqx@zqw.zqx\"@exemplo.invalid")]
-    public void QuotedAddressIsFound(string address) => Assert.Single(Accused(Left(address)));
+    [InlineData("\"zqx)zqw\"@exemplo.invalid", "\"zqx)zqw\"@exemplo.invalid")]
+    [InlineData("\"zqx@zqw.zqx\"@exemplo.invalid", "\"[contato]\"@exemplo.invalid")]
+    public void QuotedAddressIsNotFound(string address, string left)
+    {
+        Assert.Equal(left, Left(address));
+        Assert.Empty(Accused(left));
+    }
 
     /// <summary>The pieces that still pass unseen, as the architecture 006 declares.</summary>
     [Theory]
@@ -238,7 +277,7 @@ public sealed class AddressTracesTests
         Assert.Empty(Accused(left));
     }
 
-    /// <summary>With any sign that joins the local part and any dash or low line in the domain, the address leaves whole or stays whole and is found.</summary>
+    /// <summary>With any sign that joins the local part and any dash or low line in the domain, the address leaves whole or stays whole, and is found when it is of the rule.</summary>
     [Fact]
     [Trait("Kind", "Property")]
     public void NoPieceOfAnAddressStaysUnseen()
@@ -255,27 +294,36 @@ public sealed class AddressTracesTests
             var address = $"{generated.Item1}@{generated.Item2}";
             var left = Left($"foi {address}{generated.Item3} ok");
 
-            Assert.True(left.Contains(address, StringComparison.Ordinal) ? Accused(left).Exists(found => found.Contains(address, StringComparison.Ordinal)) : !Pieces.Any(piece => left.Contains(piece, StringComparison.Ordinal)), left);
+            Assert.True(
+                left.Contains(address, StringComparison.Ordinal)
+                    ? Accused(left).Exists(found => found.Contains(address, StringComparison.Ordinal)) == IsOfTheRule(address)
+                    : !Pieces.Any(piece => left.Contains(piece, StringComparison.Ordinal)),
+                left);
         });
     }
 
-    /// <summary>The one pass finds what the expression would, which is not used because it reads a run of at signs again from each.</summary>
+    /// <summary>In what the step leaves, the audit finds the stretches that are of the rule, read here part by part, and no other.</summary>
     [Fact]
     [Trait("Kind", "Property")]
-    public void OnePassFindsWhatTheExpressionDoes()
+    public void OnlyWhatIsOfTheRuleIsFound()
     {
-        var piece = Gen.OneOf("a", "\u00E9", "7a", "@", "@", "\uFF20", "\uFE6B", ".", ".", "\uFF0E", " ", "\n", "-", "!", "\u200B");
+        var piece = Gen.OneOf("a", "\u00E9", "7a", "ab", "1", "v", "@", "@", "\uFF20", "\uFE6B", ".", ".", "\uFF0E", " ", "\n", "-", "_", "!", "\u2013", "\u200B");
 
-        PropertyRunner.FromProcess().Check(piece.Array[0, 12].Select(string.Concat), text => Assert.Equal(HasTheForm(text), Accused(text).Count > 0));
+        PropertyRunner.FromProcess().Check(piece.Array[0, 12].Select(string.Concat), text =>
+        {
+            var left = Left(text);
+
+            Assert.Equal(left.Split([' ', '\n']).Where(IsOfTheRule), Accused(left));
+        });
     }
 
-    /// <summary>Whatever is glued to the name of the domain, the step takes the address or the audit finds it.</summary>
+    /// <summary>Whatever is glued to the name of a domain of the rule, the step takes the address or the audit finds it.</summary>
     [Fact]
     [Trait("Kind", "Property")]
     public void NoAddressPassesBothTheStepAndTheAudit()
     {
-        var local = Gen.OneOf("zqx", "ZQX.zqx", "zqx+2", "z_q-x", "\u00E7qx9", "zqx!", "(zqx)");
-        var domain = Gen.OneOf("exemplo.invalid", "EXEMPLO.INVALID", "exemplo_zqx.invalid", "zqx-2.exemplo.invalid", "zqx.exemplo_zqx.invalid", "2zqx.invalid", "123.invalid", "exemplo..invalid", "exemplo\u2013zqx.invalid", "exemplo.c0m");
+        var local = Gen.OneOf("zqx", "ZQX.zqx", "zqx+2", "z_q-x", "\u00E7qx9");
+        var domain = Gen.OneOf("exemplo.invalid", "EXEMPLO.INVALID", "exemplo_zqx.invalid", "zqx-2.exemplo.invalid", "zqx.exemplo_zqx.invalid", "2zqx.invalid");
         var glued = Gen.Select(Gen.OneOf("", "-", "--", "_"), Gen.String[Gen.Char["0123456789"], 0, 12], Gen.OneOf("", "-", "_"), Gen.OneOf("x", "V", "zqx", "kg", "h", "\u00BA", "mais", "mar", "reais", ""))
             .Select((lead, digits, middle, letters) => lead + digits + middle + letters);
 
@@ -290,27 +338,27 @@ public sealed class AddressTracesTests
 
     /// <summary>By category, over what the step leaves of the sets: the texts that still hold an at sign and those the audit finds. A count over sets written for it, and not a frequency in real conversations.</summary>
     [Theory]
-    [InlineData("vers\u00E3o", 8, 8)]
-    [InlineData("pre\u00E7o", 8, 7)]
-    [InlineData("lugar", 8, 7)]
+    [InlineData("vers\u00E3o", 8, 2)]
+    [InlineData("pre\u00E7o", 8, 0)]
+    [InlineData("lugar", 8, 2)]
     [InlineData("data", 8, 0)]
-    [InlineData("arroba no lugar da vogal", 7, 7)]
-    [InlineData("palavra com h\u00EDfen", 8, 8)]
-    [InlineData("men\u00E7\u00E3o", 8, 3)]
-    [InlineData("arquivo ou solto", 7, 6)]
+    [InlineData("arroba no lugar da vogal", 7, 1)]
+    [InlineData("palavra com h\u00EDfen", 8, 6)]
+    [InlineData("men\u00E7\u00E3o", 8, 0)]
+    [InlineData("arquivo ou solto", 7, 3)]
     [InlineData("letra depois do algarismo", 8, 8)]
     [InlineData("tra\u00E7o depois do final", 8, 8)]
-    [InlineData("n\u00FAmero no in\u00EDcio do dom\u00EDnio", 8, 8)]
+    [InlineData("n\u00FAmero no in\u00EDcio do dom\u00EDnio", 8, 0)]
     [InlineData("sublinhado no dom\u00EDnio", 8, 8)]
-    [InlineData("pontos seguidos no dom\u00EDnio", 8, 8)]
-    [InlineData("sinal antes da arroba", 8, 8)]
-    [InlineData("final com algarismo no meio ou curto", 8, 8)]
-    [InlineData("outra escrita", 8, 7)]
-    [InlineData("data colada que sai sozinha", 8, 8)]
-    [InlineData("provoca\u00E7\u00E3o: sinal", 11, 11)]
-    [InlineData("provoca\u00E7\u00E3o: tra\u00E7o", 10, 10)]
-    [InlineData("provoca\u00E7\u00E3o: pontos", 10, 10)]
-    [InlineData("provoca\u00E7\u00E3o: data", 9, 9)]
+    [InlineData("pontos seguidos no dom\u00EDnio", 8, 0)]
+    [InlineData("sinal antes da arroba", 8, 0)]
+    [InlineData("final com algarismo no meio ou curto", 8, 2)]
+    [InlineData("outra escrita", 8, 4)]
+    [InlineData("data colada que sai sozinha", 8, 4)]
+    [InlineData("provoca\u00E7\u00E3o: sinal", 11, 0)]
+    [InlineData("provoca\u00E7\u00E3o: tra\u00E7o", 10, 0)]
+    [InlineData("provoca\u00E7\u00E3o: pontos", 10, 0)]
+    [InlineData("provoca\u00E7\u00E3o: data", 9, 0)]
     public void WhatTheAuditFindsInTheSetsIsCounted(string category, int held, int found)
     {
         var left = Set.Value.Where(labelled => labelled.Categoria == category).Select(labelled => Left(labelled.Texto)).Where(HoldsAt).ToList();
@@ -318,11 +366,11 @@ public sealed class AddressTracesTests
         Assert.Equal((held, found), (left.Count, left.Count(text => Accused(text).Count > 0)));
     }
 
-    /// <summary>The rate the decision 0110 declares: the common texts the audit takes for an address and the addresses it finds.</summary>
+    /// <summary>The rate the decision 0119 declares: the common texts the audit takes for an address and the addresses it finds.</summary>
     [Theory]
-    [InlineData("at-signs.json", false, 64, 46)]
-    [InlineData("at-signs-provoked.json", false, 42, 40)]
-    [InlineData("at-signs.json", true, 72, 71)]
+    [InlineData("at-signs.json", false, 64, 14)]
+    [InlineData("at-signs-provoked.json", false, 42, 0)]
+    [InlineData("at-signs.json", true, 72, 34)]
     public void WhatTheAuditFindsInEachSetIsCounted(string file, bool isAddress, int texts, int found)
     {
         var left = Read(file).Where(labelled => labelled.Endereco == isAddress).Select(labelled => Left(labelled.Texto)).ToList();
@@ -345,8 +393,23 @@ public sealed class AddressTracesTests
 
     private static bool HoldsAt(string text) => text.IndexOfAny(['@', '\uFF20', '\uFE6B']) >= 0;
 
-    private static bool HasTheForm(string text) =>
-        Regex.IsMatch(text.Replace("\u200B", string.Empty, StringComparison.Ordinal), @"\S[@\uFF20\uFE6B]\S*[.\uFF0E][\p{L}\p{Nd}]", RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+    /// <summary>Whether the text holds an address of the rule as the decision 0119 words it.</summary>
+    private static bool IsOfTheRule(string text)
+    {
+        var plain = text.Replace("\u200B", string.Empty, StringComparison.Ordinal).Replace('\uFF20', '@').Replace('\uFE6B', '@').Replace('\uFF0E', '.');
+        return Enumerable.Range(1, Math.Max(0, plain.Length - 1)).Any(at => plain[at] == '@' && (char.IsLetterOrDigit(plain[at - 1]) || "._%+-".Contains(plain[at - 1], StringComparison.Ordinal)) && IsDomain(plain[(at + 1)..]));
+    }
+
+    private static bool IsDomain(string rest)
+    {
+        var labels = string.Concat(rest.TakeWhile(letter => char.IsLetterOrDigit(letter) || letter is '.' or '_' or '-')).Split('.');
+        var number = labels[0].StartsWith('v') || labels[0].StartsWith('V') ? labels[0][1..] : labels[0];
+        return (number.Length == 0 || !number.All(char.IsDigit)) && labels.TakeWhile(label => label.Length > 0).Skip(1).Any(label => label.Length > 1 && label[..2].All(char.IsLetter));
+    }
+
+    /// <summary>The words of the sets that hold an at sign once the step has read the text, of those the audit finds something in or of those it does not.</summary>
+    private static IEnumerable<string> StretchesOf(bool isAddress, bool isFound) => Set.Value.Where(labelled => labelled.Endereco == isAddress)
+        .Select(labelled => Left(labelled.Texto)).Where(HoldsAt).Where(left => Accused(left).Count > 0 == isFound).Select(left => Assert.Single(left.Split(' '), HoldsAt));
 
     private static string Left(string raw) => Sanitized(Sanitizer([.. StepConformance.Registered()]), raw).Text;
 

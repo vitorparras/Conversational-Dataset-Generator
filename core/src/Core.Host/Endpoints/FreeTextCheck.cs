@@ -15,6 +15,9 @@ namespace Core.Host.Endpoints;
 /// </summary>
 internal sealed class FreeTextCheck
 {
+    /// <summary>The signs that may close a text after its mark of end.</summary>
+    private const string Closing = "\"'”’»)]";
+
     private readonly Func<IRecognizer> recognizer;
     private readonly Sanitizer identifiers;
 
@@ -36,15 +39,27 @@ internal sealed class FreeTextCheck
         List<(string Field, string Text)> written = [.. fields.Select(field => (Field: field, Text: form[field].ToString().Trim())).Where(text => text.Text.Length > 0)];
 
         // The model finds in a sentence names it misses in loose words. Both forms go in one request, the sentences after the texts, so that the service answers for both or for none.
-        var asked = written.Select(text => text.Text).Concat(written.Select(text => SentenceOf(text.Text))).Select(text => new ItemText(text, Author: null));
-        var outcome = await recognizer().RecognizeItemAsync(SubmissionAnalysis.RequestOf([.. asked]), cancellationToken).ConfigureAwait(false);
+        // A text that is a sentence already goes once.
+        List<string> asked = [.. written.Select(text => text.Text)];
+        List<int> sentenceAt = [];
+        foreach (var (_, text) in written)
+        {
+            var sentence = SentenceOf(text);
+            sentenceAt.Add(sentence == text ? sentenceAt.Count : asked.Count);
+            if (sentence != text)
+            {
+                asked.Add(sentence);
+            }
+        }
+
+        var outcome = await recognizer().RecognizeItemAsync(SubmissionAnalysis.RequestOf([.. asked.Select(text => new ItemText(text, Author: null))]), cancellationToken).ConfigureAwait(false);
         if (outcome.Response is not { } response)
         {
             return null;
         }
 
         List<FreeTextFindings.Finding> found =
-            [.. written.Select((text, index) => new FreeTextFindings.Finding(text.Field, KindsIn(response, [index, written.Count + index], text.Text))).Where(finding => finding.Kinds.Count > 0)];
+            [.. written.Select((text, index) => new FreeTextFindings.Finding(text.Field, KindsIn(response, [index, sentenceAt[index]], text.Text))).Where(finding => finding.Kinds.Count > 0)];
         var shown = SealOf(written, found);
         return new FreeTextFindings.View(found, shown)
         {
@@ -52,7 +67,9 @@ internal sealed class FreeTextCheck
         };
     }
 
-    private static string SentenceOf(string text) => $"{char.ToUpperInvariant(text[0])}{text[1..]}{(text[^1] is '.' or '!' or '?' ? "" : ".")}";
+    /// <summary>The text with a capital at the start and a mark of end; a mark right before the quotes or the brackets that close the text ends it.</summary>
+    private static string SentenceOf(string text) =>
+        $"{char.ToUpperInvariant(text[0])}{text[1..]}{(text.AsSpan().TrimEnd(Closing) is [.., '.' or '!' or '?' or '…'] ? "" : ".")}";
 
     private IReadOnlyList<string> KindsIn(ItemAnalysisResponse response, int[] forms, string text) =>
         [.. Named(response, forms).Concat(Identified(text)).Distinct(StringComparer.Ordinal)];

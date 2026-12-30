@@ -23,6 +23,7 @@ public sealed class ResidueAuditCostTests
     [InlineData("a@b.invalid ", 100)]
     [InlineData("3, ", 500)]
     [InlineData("zqxana [contato] ", 25)]
+    [InlineData("[contato] ", 50)]
     [InlineData("\u200B", 1_000)]
     [InlineData("zqxana", 500)]
     public void LongTextIsReadInLinearTime(string unit, int length)
@@ -31,6 +32,20 @@ public sealed class ResidueAuditCostTests
 
         Assert.InRange(shortWork, length, long.MaxValue);
         Assert.InRange(longWork, shortWork, LinearGrowth * shortWork);
+    }
+
+    /// <summary>A name costs in line with its words, although each of its runs of words is kept.</summary>
+    [Fact]
+    public void LongNameIsReadInLinearTime()
+    {
+        const int Words = 50;
+        var (shortWork, longWork) = (Read(Words), Read(Eightfold * Words));
+
+        Assert.InRange(shortWork, Words, long.MaxValue);
+        Assert.InRange(longWork, shortWork, LinearGrowth * shortWork);
+
+        static long Read(int words) =>
+            Asked(Named with { Names = new Dictionary<string, IReadOnlyCollection<string>> { [Item] = [string.Join(' ', Enumerable.Repeat("Zqxana", words))] } });
     }
 
     /// <summary>A thousand names more cost no reading more.</summary>

@@ -85,6 +85,8 @@ public sealed class NamePartTests
     [InlineData("Zqxa [contato]")]
     [InlineData("z q x [contato]")]
     [InlineData("zq x [contato]")]
+    [InlineData("[contato] z q w")]
+    [InlineData("[contato] zq w")]
     [InlineData("Z. [contato]")]
     public void WhatTheCleaningDoesNotLeaveOfANameIsNotFound(string text) => Assert.Empty(Found(text, Of("Zqx Zqw")));
 
@@ -153,6 +155,23 @@ public sealed class NamePartTests
     [InlineData("Zqx Zqw [contato]", 0, 7, "Zqx Zqw Zqy", "Zqw Zqy")]
     [InlineData("[contato] Zqw Zqy", 10, 17, "Zqx Zqw Zqy", "Zqx Zqw")]
     public void PartInsideALongerFindingIsNotToldAgain(string text, int start, int end, params string[] names) => Assert.Equal([(start, end)], Blocking(text, names));
+
+    /// <summary>A name and a longer part that start at the same word are one finding, the longer.</summary>
+    [Theory]
+    [InlineData("Zqx Zqw [contato]", 0, 7, "Zqx", "Zqx Zqw Zqy")]
+    [InlineData("[contato] Zqw Zqy", 10, 17, "Zqw", "Zqx Zqw Zqy")]
+    public void NameInsideALongerPartIsNotToldAgain(string text, int start, int end, params string[] names) => Assert.Equal([(start, end)], Blocking(text, names));
+
+    /// <summary>The same letters come from two names, one of which writes as a single word what the other writes as two; the text is read by the one of more words, whichever comes last.</summary>
+    [Theory]
+    [InlineData("Zqx Zqw", 0, 7, "Zqx Zqw", "ZqxZqw")]
+    [InlineData("Zqx Zqw [contato]", 0, 7, "Zqx Zqw Zqy", "ZqxZqw Zqy")]
+    [InlineData("[contato] Zqx Zqw", 10, 17, "Zqy Zqx Zqw", "Zqy ZqxZqw")]
+    public void NameOfMoreWordsCountsOverOneOfTheSameLetters(string text, int start, int end, params string[] names)
+    {
+        Assert.Equal([(start, end)], Blocking(text, names));
+        Assert.Equal([(start, end)], Blocking(text, [.. Enumerable.Reverse(names)]));
+    }
 
     /// <summary>A suspicion only warns, so that it hides no part that blocks.</summary>
     [Fact]

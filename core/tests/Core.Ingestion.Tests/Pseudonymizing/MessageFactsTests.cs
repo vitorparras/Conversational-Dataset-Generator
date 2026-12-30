@@ -89,6 +89,21 @@ public sealed class MessageFactsTests
         Assert.Equal(MarkerKind.Place, Assert.Single(facts.Orphans));
     }
 
+    // The map written before the swap took the address whole holds only the piece the mention covers.
+    [Theory]
+    [InlineData("zqx@exemplo_zqx.invalid")]
+    [InlineData("zqx@exemp")]
+    public void MentionThatTouchesAnAddressTakesTheMarkerOfTheAddressOrOfItsPiece(string original)
+    {
+        var facts = MessageFacts.Of(
+            new MessageText(1, 0, "zqx@exemplo_zqx.invalid chegou", [Person(0, 9)], [new MessageEntry(ZqxAnaMarker, MarkerKind.Person, original, false)]),
+            new([new GroupedOccurrence(0, 0, 9, OccurrenceKinds.Person, "PROPN", "nsubj", 4)], [], ModelVersion: null),
+            (Steps, Swap));
+
+        Assert.Empty(facts.Orphans);
+        Assert.Equal(new NamedMention(4, 0, ZqxAnaMarker, MarkerKind.Person), Assert.Single(facts.Named));
+    }
+
     // The map was written by steps that left the name as it came; the steps in force repair its letters, and its entry, which the raw text still shows, is no orphan.
     [Fact]
     public void EntryOfANameTheStepsRepairIsNoOrphan()

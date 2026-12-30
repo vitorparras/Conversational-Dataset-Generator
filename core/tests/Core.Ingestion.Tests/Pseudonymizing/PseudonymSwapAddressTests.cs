@@ -3,6 +3,7 @@ using Core.Boundary.Text;
 using Core.Ingestion.Deciding;
 using Core.Ingestion.Pseudonymizing;
 using Core.Ingestion.Sanitizing;
+using Core.Ingestion.Tests.Sanitizing;
 
 namespace Core.Ingestion.Tests.Pseudonymizing;
 
@@ -108,9 +109,87 @@ public sealed class PseudonymSwapAddressTests
         Assert.Equal(["zqxa"], swapped.Entries.Select(entry => entry.Original));
     }
 
+    /// <summary>A mention has nothing before the at sign, even with a dot in it, and the dot that ends a sentence makes no domain.</summary>
+    [Theory]
+    [InlineData("oi @zqxa.zqxb viu", 4, 8, "oi @PESSOA_00000011.zqxb viu")]
+    [InlineData("oi (@zqxa.zqxb) viu", 5, 9, "oi (@PESSOA_00000011.zqxb) viu")]
+    [InlineData("oi \u3164@zqxa.zqxb viu", 5, 9, "oi \u3164@PESSOA_00000011.zqxb viu")]
+    [InlineData("oi zqx@casa. Depois", 3, 6, "oi PESSOA_00000011@casa. Depois")]
+    [InlineData("oi zqx@casa.) Depois", 3, 6, "oi PESSOA_00000011@casa.) Depois")]
+    [InlineData("oi zqx@casa.\u3164 Depois", 3, 6, "oi PESSOA_00000011@casa.\u3164 Depois")]
+    [InlineData("oi zqx.zqw viu", 3, 6, "oi PESSOA_00000011.zqw viu")]
+    [InlineData("oi zqx.zqw@casa viu", 3, 6, "oi PESSOA_00000011.zqw@casa viu")]
+    public void StretchThatHoldsNoAddressIsSwappedAsItIs(string text, int start, int end, string expected) =>
+        Assert.Equal(expected, Swapped(text, Person(start, end, 1)).Text);
+
+    /// <summary>The forms the audit lets go: whatever code point the occurrence covers, nothing of the address stays.</summary>
+    [Fact]
+    public void NothingStaysOfTheAddressesTheAuditLetsGo()
+    {
+        Assert.Equal(38, AddressTracesTests.Unseen.Length);
+        Assert.All(AddressTracesTests.Unseen, address => Assert.All(Enumerable.Range(4, Boundaries.CodePointCount(address)), at =>
+            Assert.Equal("foi PESSOA_00000011 ok", Swapped($"foi {address} ok", Person(at, at + 1, 1)).Text)));
+    }
+
+    [Theory]
+    [InlineData("zqx\uFF20exemplo\uFF0Einvalid")]
+    [InlineData("zqx\uFE6Bexemplo\uFF61invalid")]
+    [InlineData("zqx\u200B@\u200Bexemplo.\u00ADinvalid")]
+    [InlineData("\U00010400@exemplo.\U00010400")]
+    [InlineData("zqx@exemplo.invalid,zqw@exemplo.invalid")]
+    [InlineData("(zqx@exemplo.invalid),")]
+    [InlineData("zqx@zqw@exemplo.invalid")]
+    public void WholeStretchLeavesWithTheAddressInIt(string stretch)
+    {
+        var swapped = Swapped($"oi\t{stretch}\u00A0fim", Person(3, 4, 1));
+
+        Assert.Equal("oi\tPESSOA_00000011\u00A0fim", swapped.Text);
+        Assert.Equal([stretch], swapped.Entries.Select(entry => entry.Original));
+    }
+
+    [Fact]
+    public void OccurrenceThatCrossesTwoAddressesIsStretchedOverBoth()
+    {
+        var swapped = Swapped($"oi {Address} {Address} fim", Person(20, 30, 1));
+
+        Assert.Equal("oi PESSOA_00000011 fim", swapped.Text);
+    }
+
+    [Fact]
+    public void OccurrenceThatEndsWhereTheAddressStartsDoesNotTouchIt()
+    {
+        var swapped = Swapped($"ZQXA {Address}", Person(0, 5, 1));
+
+        Assert.Equal($"PESSOA_00000011{Address}", swapped.Text);
+    }
+
+    [Fact]
+    public void AddressNoOccurrenceTouchesStays()
+    {
+        var swapped = Swapped($"ZQXA {Address} {Address}", Person(0, 4, 1), Person(5, 8, 2));
+
+        Assert.Equal($"PESSOA_00000011 PESSOA_00000022 {Address}", swapped.Text);
+    }
+
+    /// <summary>The piece is met only in a map that holds it and not the whole address.</summary>
+    [Theory]
+    [InlineData("zqx", "zqx")]
+    [InlineData("zqw", Address)]
+    [InlineData(Address, Address)]
+    [InlineData("zqx " + Address, Address)]
+    public void NameIsThePieceOnlyWhenTheMapHoldsJustThePiece(string held, string expected)
+    {
+        var originals = held.Split(' ');
+
+        var name = Swap().NameOf($"oi {Address}", new Occurrence(3, 6, OccurrenceKinds.Person, "PROPN", "obj"), OccurrenceKinds.Person, one => originals.Contains(one.Original));
+
+        Assert.Equal(new OriginalOfKind(expected, MarkerKind.Person), name);
+    }
+
     private static Pseudonymized Swapped(string text, params ReferredOccurrence[] occurrences) =>
-        new PseudonymSwap(Boundaries, (inUseElsewhere, known) => new ConversationMarkers(Draws.Of(11, 22), inUseElsewhere, known))
-            .Swap(new SwapRequest { Sanitized = text, Occurrences = occurrences }, _ => false);
+        Swap().Swap(new SwapRequest { Sanitized = text, Occurrences = occurrences }, _ => false);
+
+    private static PseudonymSwap Swap() => new(Boundaries, (inUseElsewhere, known) => new ConversationMarkers(Draws.Of(11, 22), inUseElsewhere, known));
 
     private static ReferredOccurrence Person(int start, int end, int group) => Found(start, end, OccurrenceKinds.Person, group);
 

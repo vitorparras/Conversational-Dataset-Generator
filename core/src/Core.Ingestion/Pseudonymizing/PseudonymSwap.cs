@@ -1,6 +1,7 @@
 using System.Text;
 using Core.Boundary.Contracts;
 using Core.Ingestion.Deciding;
+using Core.Ingestion.Sanitizing;
 
 namespace Core.Ingestion.Pseudonymizing;
 
@@ -8,7 +9,8 @@ namespace Core.Ingestion.Pseudonymizing;
 /// The swap of the items of one conversation (decision 0012): the marker of each referent is written in place of its span of the sanitized text, and the map of each item keeps
 /// marker and original. The conversation is resolved in itself, in one draw for all its messages (decision 0057): the only maps taken are the ones of the items swapped, whose
 /// markers are kept, and a referent they do not have gets a drawn one; the author of each message gets an entry under its name.
-/// Two spans that overlap become one, under the referent of the one that starts first; a span ending where another starts is no overlap. A span whose destination is not to
+/// Two spans that overlap become one, under the referent of the one that starts first; a span ending where another starts is no overlap. A span
+/// that touches an electronic address takes the whole stretch between spaces the address is in, so that no piece of it stays in the text. A span whose destination is not to
 /// pseudonymize never becomes an entry: the swap stops before anything is written.
 /// </summary>
 public sealed class PseudonymSwap
@@ -27,11 +29,31 @@ public sealed class PseudonymSwap
     /// <summary>Counts and cuts the text by code points, as the swap does.</summary>
     internal ITextBoundaries Boundaries { get; }
 
-    /// <summary>The original an occurrence points at in the sanitized text, cut by code points as the swap cuts it.</summary>
+    /// <summary>The original of an occurrence in the sanitized text, cut by code points as the swap cuts it: with the whole address when it touches one.</summary>
     /// <param name="sanitized">The sanitized text the occurrence was found in.</param>
     /// <param name="occurrence">An occurrence of that text.</param>
     /// <exception cref="ArgumentOutOfRangeException">The occurrence ends before it starts or falls outside the text.</exception>
-    public string Original(string sanitized, Occurrence occurrence) => Boundaries.Slice(sanitized, occurrence);
+    public string Original(string sanitized, Occurrence occurrence)
+    {
+        var cut = Boundaries.Slice(sanitized, occurrence);
+        var (start, end) = Whole(occurrence, Addresses(sanitized));
+        return end - start == occurrence.End - occurrence.Start ? cut : Boundaries.Span(sanitized, start, end);
+    }
+
+    /// <summary>
+    /// The original of an occurrence with its kind, to be met in a map: the piece the occurrence covers when the map holds it and not the whole address, as a map written before the swap
+    /// took the address whole does.
+    /// </summary>
+    /// <param name="text">The text the occurrence was found in.</param>
+    /// <param name="occurrence">An occurrence of that text.</param>
+    /// <param name="kind">The kind of the mention, one a marker stands for.</param>
+    /// <param name="isHeld">Whether the map holds an original of a kind.</param>
+    public OriginalOfKind NameOf(string text, Occurrence occurrence, string kind, Func<OriginalOfKind, bool> isHeld)
+    {
+        var name = new OriginalOfKind(Original(text, occurrence), MarkerKinds.Of(kind)!.Value);
+        var piece = name with { Original = Boundaries.Slice(text, occurrence) };
+        return !isHeld(name) && isHeld(piece) ? piece : name;
+    }
 
     /// <summary>The pseudonymized text and the entries of the map of the item.</summary>
     /// <param name="request">The sanitized text, its occurrences and, when the item is pseudonymized again, the item and its map.</param>
@@ -78,7 +100,7 @@ public sealed class PseudonymSwap
 
     private List<Pseudonymized> Swapped(IReadOnlyList<SwapRequest> requests, Func<Marker, bool> inUseElsewhere)
     {
-        var spans = requests.Select(request => Merged(request.Occurrences, Boundaries.CodePointCount(request.Sanitized))).ToList();
+        var spans = requests.Select(request => Merged(request.Occurrences, request.Sanitized)).ToList();
         var markers = conversation(inUseElsewhere, Known(requests));
         return [.. requests.Select((request, index) => Written(request, spans[index], markers))];
     }
@@ -94,8 +116,19 @@ public sealed class PseudonymSwap
         return known;
     }
 
-    private static List<Span> Merged(IReadOnlyList<ReferredOccurrence> occurrences, int length)
+    private List<(int Start, int End)> Addresses(string text) => [.. AddressStretches.Find(IdentifierPoints.Of(Boundaries.CodePoints(text)))];
+
+    /// <summary>The span of an occurrence, stretched on both sides over each address it touches; ending where one starts is not to touch it.</summary>
+    private static (int Start, int End) Whole(Occurrence found, List<(int Start, int End)> addresses)
     {
+        var touched = addresses.FindAll(address => address.Start < found.End && found.Start < address.End);
+        return (touched.Select(address => address.Start).Append(found.Start).Min(), touched.Select(address => address.End).Append(found.End).Max());
+    }
+
+    private List<Span> Merged(IReadOnlyList<ReferredOccurrence> occurrences, string text)
+    {
+        var length = Boundaries.CodePointCount(text);
+        var addresses = Addresses(text);
         var merged = new List<Span>(occurrences.Count);
         foreach (var occurrence in occurrences.OrderBy(occurrence => occurrence.Decided.Occurrence.Start).ThenByDescending(occurrence => occurrence.Decided.Occurrence.End))
         {
@@ -106,13 +139,14 @@ public sealed class PseudonymSwap
             }
 
             var kind = MarkerKinds.Of(found.Kind) ?? throw new ArgumentException("An occurrence names nothing a marker stands for.", nameof(occurrences));
-            if (merged.Count > 0 && found.Start < merged[^1].End)
+            var (start, end) = Whole(found, addresses);
+            if (merged.Count > 0 && start < merged[^1].End)
             {
-                merged[^1] = merged[^1] with { End = Math.Max(merged[^1].End, found.End) };
+                merged[^1] = merged[^1] with { End = Math.Max(merged[^1].End, end) };
                 continue;
             }
 
-            merged.Add(new Span(found.Start, found.End, kind, occurrence.Referent));
+            merged.Add(new Span(start, end, kind, occurrence.Referent));
         }
 
         return merged;

@@ -96,7 +96,7 @@ internal static class RerunNaming
         }
 
         var known = held.Map!.Select(entry => new OriginalOfKind(entry.Original, RerunSwapping.MarkerOf(entry.Marker).Kind)).ToHashSet();
-        OriginalOfKind Name(string text, Occurrence occurrence, string kind) => new(swap.Original(text, occurrence), MarkerKinds.Of(kind)!.Value);
+        OriginalOfKind Name(string text, Occurrence occurrence, string kind) => swap.NameOf(text, occurrence, kind, known.Contains);
         return [.. sanitized.Pseudonyms.Zip(sanitized.Sources).Where(pair => !known.Contains(Name(held.Raw, pair.Second, pair.First.Occurrence.Kind)))
             .Select(pair => Name(sanitized.Text, pair.First.Occurrence, pair.First.Occurrence.Kind)).Distinct().Where(name => !known.Contains(name))];
     }

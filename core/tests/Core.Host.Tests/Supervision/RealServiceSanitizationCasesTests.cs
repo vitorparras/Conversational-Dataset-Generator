@@ -3,6 +3,7 @@ using Core.Boundary.Text;
 using Core.Host.Supervision;
 using Core.Ingestion.Contracts.Sanitizing;
 using Core.Ingestion.Deciding;
+using Core.Ingestion.Pseudonymizing;
 using Core.Ingestion.Sanitizing;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -21,11 +22,7 @@ public sealed class RealServiceSanitizationCasesTests : IDisposable
     public async Task EveryCaseGivesItsOutputWithTheRealService()
     {
         var cancellationToken = TestContext.Current.CancellationToken;
-        var interpreter = LanguageServiceInterpreter.Available;
-        Assert.SkipWhen(interpreter is null, "Real service rehearsal skipped: uv could not resolve the language-service environment.");
-        var supervisor = harness.SupervisorFor(interpreter);
-        Assert.Equal(StartOutcome.Started, await supervisor.StartAsync(SupervisionHarness.Timeout, cancellationToken));
-        using var container = RecognizerContainer.Of(RecognizerContainer.Loaded("--Recognizer:Kind=http").Values, supervisor, harness.Client);
+        using var container = await StartedAsync(cancellationToken);
         var recognizer = container.GetRequiredService<IRecognizer>();
         var sanitizer = new Sanitizer(CompositionRoot.StepsOf(), new TextBoundaries());
 
@@ -40,5 +37,35 @@ public sealed class RealServiceSanitizationCasesTests : IDisposable
         }
     }
 
+    /// <summary>What the service finds in the text covers only a piece of the address, and the swap takes the whole of it.</summary>
+    [Fact]
+    public async Task NothingStaysOfAnAddressTheRealServiceCuts()
+    {
+        const string raw = "zqx@beta.rc1-x deu erro no ensaio";
+        var cancellationToken = TestContext.Current.CancellationToken;
+        using var container = await StartedAsync(cancellationToken);
+
+        var outcome = await container.GetRequiredService<IRecognizer>().RecognizeAsync(new AnalysisRequest(raw, "pt", "ZQX-REF-1683", ContractVersion.Current), cancellationToken);
+
+        Assert.Null(outcome.Reason);
+        var decided = outcome.Response!.Occurrences.Select(each => new DecidedOccurrence(each, DestinationPolicy.Of(each)));
+        var clean = new Sanitizer(CompositionRoot.StepsOf(), new TextBoundaries()).Sanitize(raw, [.. decided]).Sanitized!;
+        var mention = Assert.Single(clean.Pseudonyms);
+        Assert.InRange(mention.Occurrence.End, 1, "zqx@beta.rc1-x".Length - 1);
+        var request = new SwapRequest { Sanitized = clean.Text, Occurrences = [new ReferredOccurrence(mention, Referent.Group(1))] };
+        var swapped = CompositionRoot.SwapOf().Swap(request, _ => false);
+        Assert.Equal("zqx@beta.rc1-x", Assert.Single(swapped.Entries).Original);
+        Assert.Equal($"{swapped.Entries[0].Marker.Text} deu erro no ensaio", swapped.Text);
+    }
+
     public void Dispose() => harness.Dispose();
+
+    private async Task<ServiceProvider> StartedAsync(CancellationToken cancellationToken)
+    {
+        var interpreter = LanguageServiceInterpreter.Available;
+        Assert.SkipWhen(interpreter is null, "Real service rehearsal skipped: uv could not resolve the language-service environment.");
+        var supervisor = harness.SupervisorFor(interpreter);
+        Assert.Equal(StartOutcome.Started, await supervisor.StartAsync(SupervisionHarness.Timeout, cancellationToken));
+        return RecognizerContainer.Of(RecognizerContainer.Loaded("--Recognizer:Kind=http").Values, supervisor, harness.Client);
+    }
 }

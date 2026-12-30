@@ -1,11 +1,11 @@
 # 024 — Lista ASVS nível 2
 
-> Descrição. 2026-12-18.
+> Descrição. 2026-12-30.
 > Estado no código: os testes citados estão em `core/tests` e `tools/ci/tests`.
 
 O projeto usa o OWASP ASVS 5.0.0, nível 2, como lista de verificação. Cada item abaixo está coberto
 pelo teste citado ao lado; item sem teste não entra. O nível 2 tem 253 itens (os 70 do nível 1 e
-183 próprios): 50 estão aqui e faltam 203. A lista fica completa antes da versão, com cada item
+183 próprios): 52 estão aqui e faltam 201. A lista fica completa antes da versão, com cada item
 coberto por teste ou com o motivo de não se aplicar, e a
 [revisão de segurança da fase](../operacao/063-revisao-de-seguranca-da-fase.md) acrescenta os que
 cada fase fecha. As ameaças que esses testes respondem estão no
@@ -26,6 +26,8 @@ cada fase fecha. As ameaças que esses testes respondem estão no
 | V5.2.1 | Arquivo acima do limite é recusado | `AContentPastTheLimitIsRefusedAtTheFirstByteExceedingAndNothingMoreIsRead`; `FileFarPastTheLimitIsRecordedAsTooLargeAndAnsweredByTheScreen` |
 | V5.2.2 | O conteúdo confirma o formato | `AFormatTheContentDoesNotConfirmIsRefusedWhateverTheNameSays` |
 | V5.3.2 | Nome do arquivo não vira caminho | Exemplos da regra em `tools/ci/tests/semgrep/path.cs` e `tools/ci/tests/semgrep/path.py` |
+| V5.4.1 | O nome do arquivo baixado é dado pelo servidor no `Content-Disposition`, e nenhum nome pedido é usado; a retirada da exportação é a única rota de download | `AnswerIsNeverCached` |
+| V5.4.2 | O nome do arquivo baixado é fixo, com o número do pedido, sem texto escrito por pessoa | `AnswerIsNeverCached` |
 | V6.2.1 | Senha de pelo menos 15 caracteres | `FifteenCharactersOutsideTheListAreAdmitted`; `FourteenCharactersAreRefusedAsWeak` |
 | V6.2.2 | A pessoa troca a própria senha | `ARightCurrentPasswordChangesItEndsTheOtherSessionsKeepsTheOneThatAskedAndTheEventSaysHowMany` |
 | V6.2.3 | A troca pede a senha atual | `AWrongCurrentPasswordIsRefusedWithTheSameTextChangesNothingEndsNoSessionAndCountsInTheDelayOfTheEntry` |

@@ -213,7 +213,7 @@ public sealed class ServiceRestarterTests
     [Fact]
     public async Task AttemptThatBreaksWhileTheCoreStopsEndsTheRestarterWithoutAFailure()
     {
-        await using var run = await RestarterRun.StartedAsync([null]);
+        await using var run = await RestarterRun.StartedAsync((StartOutcome?)null);
         run.StopsDuringTheAttempt = true;
 
         run.Lose();

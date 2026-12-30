@@ -83,11 +83,16 @@ diz que o item tinha um. A condição do conjunto é a mais restrita entre as do
 mais restrito do que o contrato cobre recusa o todo ou, a pedido, fica fora e é contado. O
 deslocamento das datas do domínio impede por três razões diferentes: ainda não sorteado, perdido (o
 guardado não abre, ou falta depois de uma produção) e não lido por falta da chave mestra. A
-exportação nunca sorteia. Item esvaziado ou que ninguém pôde decidir fica fora com o motivo contado,
-e item com duas categorias conta nas duas. As leituras do não decidível saem à parte, sem o texto,
-então a condição dele também conta; do esvaziado nada sai. O resumo do recorte muda com qualquer
-texto, leitura, condição, versão ou limite do que sairia, e com o motivo e as leituras de cada item
+exportação nunca sorteia. Item esvaziado ou não decidível fica fora com o motivo contado, e item com
+duas categorias conta nas duas. As leituras do não decidível saem à parte, sem o texto, então a
+condição dele também conta; do esvaziado nada sai. O resumo do recorte muda com qualquer texto,
+leitura, condição, versão ou limite do que sairia, e com o motivo e as leituras de cada item
 esvaziado ou não decidível.
+
+Também é não decidível no conjunto o item em que a arbitragem escolheu a leitura que não decidiu,
+com o motivo dela ([0121](../decisoes/0121-leitura-sem-decisao-escolhida-pela-arbitragem.md)): ele
+não entra em categoria nem nos limites. O parecer e o andamento contam esse item como divergência
+resolvida (#1682), e por isso o conjunto pode ter mais não decidíveis que o parecer.
 
 ## A produção para na primeira conferência que reprova
 

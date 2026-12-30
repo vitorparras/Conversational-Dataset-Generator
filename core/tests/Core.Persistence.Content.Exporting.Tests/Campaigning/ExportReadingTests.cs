@@ -365,6 +365,6 @@ public sealed class ExportReadingTests
     private static async Task<ExportFacts> SelectionFactsAsync(MeasurementCase ready, long campaign) =>
         Assert.IsType<ExportFacts>(await ExportReading.ReadAsync(ready.World.Content.DataSource, 1, campaign, Token));
 
-    private static async Task<ExportSelection> SelectedAsync(MeasurementCase ready, long campaign, ExportFloors? floors = null, ExportRequest? request = null, ShiftStanding shift = ShiftStanding.Kept, params string[] steps) => ExportRule.Of(
-        ReleaseStanding.Of(await SelectionFactsAsync(ready, campaign), shift, steps), request ?? new ExportRequest(TestConditions.Strictest, LeavesOut: false), TestConditions.Known.Names, floors ?? Enough);
+    private static async Task<ExportSelection> SelectedAsync(MeasurementCase ready, long campaign, ExportFloors? floors = null, ExportRequest? request = null, ShiftStanding shift = ShiftStanding.Kept, string[]? steps = null) => ExportRule.Of(
+        ReleaseStanding.Of(await SelectionFactsAsync(ready, campaign), shift, steps ?? []), request ?? new ExportRequest(TestConditions.Strictest, LeavesOut: false), TestConditions.Known.Names, floors ?? Enough);
 }

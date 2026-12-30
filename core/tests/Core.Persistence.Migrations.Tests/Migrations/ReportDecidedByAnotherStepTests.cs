@@ -37,18 +37,18 @@ public sealed class ReportDecidedByAnotherStepTests
         await database.RunAsOwnerAsync(SeededGrants.FollowingTheRegistry);
         await database.ExecuteAsSuperuserAsync(Reported);
         await SeededGrants.ChangeAsync(database, 1, "zqx-dominio-a", "Curadoria do acervo");
-        var before = await ReadAsync(database, Report);
+        var before = await SuperuserReading.TextAsync(database, Report);
 
         var result = await database.MigrateAsync(EmbeddedMigrations.Load());
 
         Assert.Equal((MigrationOutcome.Applied, true), (result.Outcome, result.Applied.Contains(Step)));
-        Assert.Equal(Assert.IsType<string>(before), await ReadAsync(database, Report));
+        Assert.Equal(Assert.IsType<string>(before), await SuperuserReading.TextAsync(database, Report));
         var confirming = await Assert.ThrowsAsync<PostgresException>(() => DecideAsync(database, 1, "confirmed"));
         var rejecting = await Assert.ThrowsAsync<PostgresException>(() => DecideAsync(database, 1, "rejected"));
         Assert.All([confirming, rejecting], refused => Assert.Equal(("CE007", "personal_data_report_decided_by_another"), (refused.SqlState, refused.ConstraintName)));
-        Assert.Equal("open:", await ReadAsync(database, State));
+        Assert.Equal("open:", await SuperuserReading.TextAsync(database, State));
         await DecideAsync(database, 2, "rejected");
-        Assert.Equal("rejected:2", await ReadAsync(database, State));
+        Assert.Equal("rejected:2", await SuperuserReading.TextAsync(database, State));
     }
 
     private static Task DecideAsync(ScratchDatabase database, long person, string state) => database.ExecuteAsSuperuserAsync(
@@ -56,12 +56,4 @@ public sealed class ReportDecidedByAnotherStepTests
         + "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason, reference) "
         + $"VALUES ({person}, false, 'report', 1, 'report_{state}', 'administrative_act', 'item/7'); "
         + $"UPDATE content.personal_data_report SET state = '{state}', decided_by = {person}; COMMIT");
-
-    // Read as the superuser, past the row policy of the domain.
-    private static async Task<string?> ReadAsync(ScratchDatabase database, string statement)
-    {
-        await using var connection = await Sql.OpenAsync(database.SuperuserConnectionString);
-        await using var command = new NpgsqlCommand(statement, connection);
-        return await command.ExecuteScalarAsync(TestContext.Current.CancellationToken) as string;
-    }
 }

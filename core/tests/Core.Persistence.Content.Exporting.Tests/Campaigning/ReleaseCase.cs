@@ -83,10 +83,29 @@ internal static class ReleaseCase
     /// <summary>The reading of each of the items, by the two people, that the item gives no ground to decide.</summary>
     internal static async Task UndecidedAsync(MeasurementCase ready, params long[] items)
     {
-        foreach (var row in items.SelectMany(item => new[] { ready.World.First, ready.World.Second }.Select(person => SeededAnnotations.Row(1, person, item))))
+        foreach (var item in items)
         {
-            var undecided = row with { Categories = null, Principal = null, PrincipalDerived = null, AxisValues = null, UndecidedReason = "contexto-insuficiente" };
-            Assert.Equal(AnnotationOutcome.Recorded, (await CampaignCase.RecordAsync(ready.World, undecided)).Outcome);
+            await UndecidedByAsync(ready, ready.World.First, item);
+            await UndecidedByAsync(ready, ready.World.Second, item);
+        }
+    }
+
+    internal static async Task UndecidedByAsync(MeasurementCase ready, long person, long item)
+    {
+        var undecided = SeededAnnotations.Row(1, person, item) with { Categories = null, Principal = null, PrincipalDerived = null, AxisValues = null, UndecidedReason = "contexto-insuficiente" };
+        Assert.Equal(AnnotationOutcome.Recorded, (await CampaignCase.RecordAsync(ready.World, undecided)).Outcome);
+    }
+
+    /// <summary>Resolves every divergence open between a reading that decided and one that did not: that of the item given by the one that did not, the others by the one that did.</summary>
+    internal static async Task ChooseAsync(MeasurementCase ready, long undecided)
+    {
+        var divergences = new Divergences(ready.World.Content.DataSource, TimeProvider.System);
+        foreach (var open in (await divergences.QueueAsync(1, ready.World.Arbiter, new DivergenceRequest(1, 50), Token)).Open)
+        {
+            var shown = Assert.IsType<BlindDivergence>(await divergences.ReadAsync(1, open.Id, ready.World.Arbiter, Token));
+            var place = shown.Readings.Index().Single(reading => reading.Item.UndecidedReason is not null == (open.ItemId == undecided)).Index + 1;
+            var resolution = new DivergenceResolution(1, ready.World.Arbiter, open.Id, ResolutionMotive.Other) { ChosenReading = place };
+            Assert.Equal(ResolutionOutcome.Resolved, (await divergences.ResolveAsync(resolution, Token)).Outcome);
         }
     }
 

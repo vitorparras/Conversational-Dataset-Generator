@@ -39,6 +39,9 @@ public sealed class AddressTracesTests
     [InlineData("zqx\uFE6Bexemplo_zqx.invalid")]
     [InlineData("zqx@exemplo\uFF12.invalid2x")]
     [InlineData("zqx@exemplo.in\u200Bvalid2x")]
+    [InlineData("zqx@\u200Bexemplo_zqx.invalid")]
+    [InlineData("zqx\u200B@exemplo_zqx.invalid")]
+    [InlineData("zqx@exemplo.i\u200Bnvalid2x")]
     [InlineData("zqx@exemplo.\U00010400\U00010400invalid2x")]
     public void AddressTheStepLeavesIsFoundWhole(string address)
     {
@@ -112,6 +115,10 @@ public sealed class AddressTracesTests
     [InlineData("zqx@exemplo.-invalid")]
     [InlineData("zqx@exemplo\u00B7zqx.invalid")]
     [InlineData("zqx@exemplo/zqx.invalid")]
+    [InlineData("zqx@exemplo\u093E_zqx.invalid")]
+    [InlineData("zqx@exemplo\u093E.invalid2x")]
+    [InlineData("zqx@exemplo_zqx.\u0930\u093E\u0924\u092D")]
+    [InlineData("zqx\u093E@exemplo_zqx.invalid")]
     public void AddressOutOfTheRuleIsNotFound(string address)
     {
         Assert.Equal(address, Left(address));
@@ -183,6 +190,7 @@ public sealed class AddressTracesTests
     [InlineData("zqx@sub.exemplo\u3002invalid", "[contato]")]
     [InlineData("zqx@sub.exemplo\uFF61invalid", "[contato]")]
     [InlineData("zqx@exemplo.\u0930\u093E\u0924\u092D", "[contato]")]
+    [InlineData("zqx@exemplo\u093Ezqx.invalid", "[contato]")]
     [InlineData("zqx@sub.exemplo.\u0930\u093E\u0924\u092D", "[contato]")]
     public void RestOfTheDomainLeavesWithTheAddress(string address, string left) => Assert.Equal($"foi {left} ok", Left($"foi {address} ok"));
 
@@ -256,11 +264,7 @@ public sealed class AddressTracesTests
     [Theory]
     [InlineData("\"zqx)zqw\"@exemplo.invalid", "\"zqx)zqw\"@exemplo.invalid")]
     [InlineData("\"zqx@zqw.zqx\"@exemplo.invalid", "\"[contato]\"@exemplo.invalid")]
-    public void QuotedAddressIsNotFound(string address, string left)
-    {
-        Assert.Equal(left, Left(address));
-        Assert.Empty(Accused(left));
-    }
+    public void QuotedAddressIsNotFound(string address, string left) => PieceOfAnAddressTheStepTakesInPartIsNotFound(address, left);
 
     /// <summary>The pieces that still pass unseen, as the architecture 006 declares.</summary>
     [Theory]
@@ -317,7 +321,7 @@ public sealed class AddressTracesTests
         {
             var left = Left(text);
 
-            Assert.Equal(left.Split([' ', '\n']).Where(IsOfTheRule), Accused(left));
+            Assert.Equal(left.Split([" ", "\n"], StringSplitOptions.None).Where(IsOfTheRule), Accused(left));
         });
     }
 

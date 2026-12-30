@@ -303,7 +303,7 @@ public sealed class ResidueAuditTests
     [Fact]
     public void ReleaseDoesNotReachAnotherFile()
     {
-        var files = new[] { "itens.jsonl", "fora.jsonl" }.Select(name => File(name, $$"""{"codigo":"{{Item}}","texto":"{{Document}}"}""")).ToArray();
+        AuditedFile[] files = [Holding("itens.jsonl"), Holding("fora.jsonl")];
         var release = new ReleasedStretch("itens.jsonl", 1, 3, 0, 14, ResidueKind.Document, ReleasedStretch.DigestOf(Document));
 
         var report = Report(Named with { Released = [release] }, files);
@@ -315,7 +315,7 @@ public sealed class ResidueAuditTests
     [Fact]
     public void ReleaseOutsideTheItemsReachesTheSameTextOutsideThemAndNeverInsideThem()
     {
-        var files = new[] { "itens.jsonl", "fora.jsonl", "outro.jsonl" }.Select(name => File(name, $$"""{"codigo":"{{Item}}","texto":"{{Document}}"}""")).ToArray();
+        AuditedFile[] files = [Holding("itens.jsonl"), Holding("fora.jsonl"), Holding("outro.jsonl")];
         var release = new ReleasedStretch("fora.jsonl", 1, 3, 0, 14, ResidueKind.Document, ReleasedStretch.DigestOf(Document));
 
         var report = Report(Named with { Released = [release] }, files);
@@ -326,7 +326,7 @@ public sealed class ResidueAuditTests
     [Fact]
     public void ReleaseOutsideTheItemsDoesNotReachAnotherTextOutsideThem()
     {
-        var files = new[] { "fora.jsonl", "outro.jsonl" }.Zip([Document, "000.000.000-02"], (name, text) => File(name, $$"""{"codigo":"{{Item}}","texto":"{{text}}"}""")).ToArray();
+        AuditedFile[] files = [Holding("fora.jsonl"), Holding("outro.jsonl", "000.000.000-02")];
         var release = new ReleasedStretch("fora.jsonl", 1, 3, 0, 14, ResidueKind.Document, ReleasedStretch.DigestOf(Document));
 
         var report = Report(Named with { Released = [release] }, files);
@@ -472,6 +472,8 @@ public sealed class ResidueAuditTests
         .Replace($"\"{DatasetCase.Delivery.ChainDigest}\"", $"\"{ReleasedStretch.DigestOf("chain")}\"", StringComparison.Ordinal);
 
     private static string CodeOf(string digit) => $"K7QM2XW9ABCD3FG{digit}";
+
+    private static AuditedFile Holding(string name, string text = Document) => File(name, $$"""{"codigo":"{{Item}}","texto":"{{text}}"}""");
 
     private static (ResidueKind Kind, int Start, int End) PlaceOf(ResidueFinding finding) => (finding.Kind, finding.Start, finding.End);
 

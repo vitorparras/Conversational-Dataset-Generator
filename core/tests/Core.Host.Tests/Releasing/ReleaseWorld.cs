@@ -43,10 +43,11 @@ internal sealed class ReleaseWorld : IAsyncDisposable
     private readonly IReadOnlyList<KeyValuePair<string, string>> declared;
     private SessionedHost host;
 
-    private ReleaseWorld(ReversalScreensWorld inner, (SessionedHost Host, LabelledKey Key) served, RecordedLog log, IReadOnlyList<KeyValuePair<string, string>> declared)
+    private ReleaseWorld(ReversalScreensWorld inner, SessionedHost host, LabelledKey key, RecordedLog log, IReadOnlyList<KeyValuePair<string, string>> declared)
     {
         Inner = inner;
-        (host, Key) = served;
+        this.host = host;
+        Key = key;
         this.log = log;
         this.declared = declared;
     }
@@ -82,13 +83,13 @@ internal sealed class ReleaseWorld : IAsyncDisposable
             _ => field
         })];
         AssertStatus(HttpStatusCode.SeeOther, await inner.PostAsync(ScreenPaths.Campaign, declared));
-        await ReadAsync(inner);
+        await AnnotateAsync(inner);
         await JudgeAsync(inner);
         await inner.Submissions.Database.RunAsOwnerAsync($"INSERT INTO public.derivation_label (label) VALUES ('{ShiftLabel}')");
         var log = new RecordedLog();
         await DrawShiftAsync(inner, log);
         var key = new LabelledKey();
-        return new ReleaseWorld(inner, (await HostAsync(inner, log, key), key), log, declared);
+        return new ReleaseWorld(inner, await HostAsync(inner, log, key), key, log, declared);
     }
 
     /// <summary>Starts the host again, with another legal basis declared.</summary>
@@ -167,7 +168,7 @@ internal sealed class ReleaseWorld : IAsyncDisposable
     }
 
     /// <summary>The two people read every item alike, each item into a category of its own.</summary>
-    private static async Task ReadAsync(ReversalScreensWorld world)
+    private static async Task AnnotateAsync(ReversalScreensWorld world)
     {
         var source = world.Submissions.DataSource;
         var annotations = new Annotations(source, TimeProvider.System, DivergenceReading.Compare);

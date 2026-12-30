@@ -108,7 +108,8 @@ public sealed class BatchesScreenTests
         BatchesScreen.Row[] rows = [ThreeStates[0] with { Standing = standing }];
 
         var page = await RenderAsync(new Dictionary<string, object?> { ["Rows"] = rows, ["Granted"] = true });
-        string[] others = [.. new[] { "Gravando", "Envio interrompido" }.Where(other => other != state)];
+        string[] states = ["Gravando", "Envio interrompido"];
+        var others = states.Where(other => other != state);
 
         Assert.Contains($"</span>{state}</span>", page, StringComparison.Ordinal);
         Assert.Equal(advice is not null, page.Contains($"<p>{advice ?? "O material"}", StringComparison.Ordinal));

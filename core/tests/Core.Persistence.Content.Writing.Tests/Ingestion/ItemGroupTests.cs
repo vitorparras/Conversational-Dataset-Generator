@@ -171,7 +171,7 @@ public sealed class ItemGroupTests
     /// Makes the insert of the row of the refused item fail once as the statement given says, by the superuser: the rows are counted in a sequence that the rollback does not undo, so the attempt
     /// that follows, if there is one, passes.
     /// </summary>
-    private static Task RefuseOnceAsync(ContentWorld world, (string Table, string Condition) rows, string refusal) => world.AsSuperuserAsync(
+    private static async Task RefuseOnceAsync(ContentWorld world, (string Table, string Condition) rows, string refusal) => _ = await world.AsSuperuserAsync(
         "CREATE SEQUENCE public.zqx_rows; "
         + "CREATE FUNCTION public.zqx_refuse_once() RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $f$ "
         + $"BEGIN IF pg_catalog.nextval('public.zqx_rows') = {Refused + 1} THEN {refusal}; END IF; RETURN NEW; END $f$; "

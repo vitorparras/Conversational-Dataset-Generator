@@ -109,6 +109,7 @@ public sealed class ReleaseListRouteTests
     {
         var answer = await world.Release.AnswerAsync(HttpMethod.Get, ScreenPaths.Releases + address, world.Release.Inner.Curator);
         ReleaseWorld.AssertStatus(HttpStatusCode.OK, answer);
-        return new HtmlParser().ParseDocument(answer.Page).QuerySelector("[aria-labelledby='pedidos-legenda']") is { } table ? ScreenPattern.RowsOf(table) : [];
+        var page = await new HtmlParser().ParseDocumentAsync(answer.Page, TestContext.Current.CancellationToken);
+        return page.QuerySelector("[aria-labelledby='pedidos-legenda']") is { } table ? ScreenPattern.RowsOf(table) : [];
     }
 }

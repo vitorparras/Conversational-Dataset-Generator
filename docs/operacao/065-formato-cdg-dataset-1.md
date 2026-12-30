@@ -102,7 +102,7 @@ as outras em **leituras_do_todo_fora**.
 
 **tipo** é sempre arbitragem, para que ninguém a conte como leitura; as leituras que divergiram
 continuam nos outros arquivos. **leitura_escolhida** é o código da pessoa, ou nulo quando
-**nao_decidivel**. O **motivo** é um destes:
+**nao_decidivel**: a arbitragem não escolheu nenhuma. O **motivo** é um destes:
 
 | Valor | Sentido |
 |---|---|
@@ -112,6 +112,14 @@ continuam nos outros arquivos. **leitura_escolhida** é o código da pessoa, ou 
 | **other** | Outro motivo |
 | **neither_fits** | Nenhuma das leituras serve |
 | **taxonomy_reason** | O que está em **motivo_de_nao_decidir** |
+
+A arbitragem também pode escolher uma leitura que não decidiu. Aí **nao_decidivel** é falso e
+**leitura_escolhida** traz a pessoa, mas o item é não decidível no conjunto
+([0121](../decisoes/0121-leitura-sem-decisao-escolhida-pela-arbitragem.md)): está em **fora.jsonl**,
+e o motivo está no **motivo_de_nao_decidir** da leitura escolhida, ali mesmo. Para saber se um item
+ficou sem categoria, veja se ele está em **fora.jsonl**. O parecer e o andamento da ferramenta
+contam esse item como divergência resolvida (#1682), então o manifesto pode contar mais não
+decidíveis que eles.
 
 ## A campanha e o sorteio
 

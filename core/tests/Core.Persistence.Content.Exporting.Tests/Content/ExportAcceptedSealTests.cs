@@ -85,8 +85,8 @@ public sealed class ExportAcceptedSealTests
         Assert.Null(await AcceptedAsync(world, request));
     }
 
-    private static Task KeepAsync(ContentWorld world, long events) =>
-        world.InDomainAsync(ContentActor.Person(Curator), 1, KeptByAPerson, ("person", Curator), ("events", events));
+    private static async Task KeepAsync(ContentWorld world, long events) =>
+        _ = await world.InDomainAsync(ContentActor.Person(Curator), 1, KeptByAPerson, ("person", Curator), ("events", events));
 
     private static async Task<long?> AcceptedAsync(ContentWorld world, long request) =>
         await world.InDomainAsync(ContentActor.Of(SystemWork.Assignment), 1, "SELECT public.export_accepted_seal(@request)", ("request", request)) as long?;

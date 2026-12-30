@@ -99,8 +99,8 @@ public sealed class ReleaseFilterTests
     {
         var page = await ListAsync(new ExportPage([Delivered], 21), "?de=2026-12-01&ate=2026-12-31&situacao=Delivered&marca=bcdf%20ghjk");
 
-        Assert.Equal(
-            ["2026-12-01", "2026-12-31", "bcdf ghjk"], new[] { "pedidos-de", "pedidos-ate", "pedidos-marca" }.Select(id => page.QuerySelector<IHtmlInputElement>($"#{id}")!.Value));
+        string[] fields = ["pedidos-de", "pedidos-ate", "pedidos-marca"];
+        Assert.Equal(["2026-12-01", "2026-12-31", "bcdf ghjk"], fields.Select(id => page.QuerySelector<IHtmlInputElement>($"#{id}")!.Value));
         Assert.Equal("Delivered", page.QuerySelector<IHtmlSelectElement>("#pedidos-situacao")!.Value);
         var next = Assert.Single(page.QuerySelectorAll("a"), link => link.GetAttribute("href")!.Contains("pagina=2", StringComparison.Ordinal)).GetAttribute("href")!;
         Assert.Equal(Read("?de=2026-12-01&ate=2026-12-31&situacao=Delivered&marca=bcdf%20ghjk"), Read(next[next.IndexOf('?', StringComparison.Ordinal)..]));

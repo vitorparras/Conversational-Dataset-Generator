@@ -111,10 +111,24 @@ public sealed class FreeTextCheckTests
     // One request for both forms: a service that stops leaves no half of the answer to be read as a text with no name.
     [Theory]
     [InlineData("zqx livre", "Zqx livre.")]
-    [InlineData("Zqx livre.", "Zqx livre.")]
     [InlineData("zqx livre?", "Zqx livre?")]
     [InlineData("é zqx!", "É zqx!")]
     [InlineData("z", "Z.")]
+    [InlineData("zqx livre…", "Zqx livre…")]
+    [InlineData("zqx livre...", "Zqx livre...")]
+    [InlineData("zqx “livre.”", "Zqx “livre.”")]
+    [InlineData("zqx \"livre!\"", "Zqx \"livre!\"")]
+    [InlineData("zqx (livre?)", "Zqx (livre?)")]
+    [InlineData("zqx 'livre.'", "Zqx 'livre.'")]
+    [InlineData("zqx ‘livre.’", "Zqx ‘livre.’")]
+    [InlineData("zqx «livre.»", "Zqx «livre.»")]
+    [InlineData("zqx [livre.]", "Zqx [livre.]")]
+    [InlineData("zqx (livre)", "Zqx (livre).")]
+    [InlineData("zqx “livre”", "Zqx “livre”.")]
+    [InlineData("zqx livre. zqx outra", "Zqx livre. zqx outra.")]
+    [InlineData("ZQX LIVRE", "ZQX LIVRE.")]
+    [InlineData("😂 zqx", "😂 zqx.")]
+    [InlineData("zqx 😂", "Zqx 😂.")]
     public async Task EachTextIsAskedAsWrittenAndAsASentenceInOneRequest(string written, string sentence)
     {
         var recognizer = AnsweringRecognizer.Finding();
@@ -122,6 +136,19 @@ public sealed class FreeTextCheckTests
         _ = await CheckedAsync(recognizer, Typed(written, "zqx outro"));
 
         Assert.Equal([written, "zqx outro", sentence, "Zqx outro."], Assert.Single(recognizer.AskedItems).Texts.Select(text => text.Text));
+    }
+
+    [Fact]
+    public async Task TextThatIsASentenceAlreadyIsAskedOnceAndEachNameIsSaidOfItsField()
+    {
+        var recognizer = AnsweringRecognizer.Finding();
+
+        _ = await CheckedAsync(recognizer, Typed("Zqx livre.", "zqx nav"));
+        var found = await CheckedAsync(Finding("Zqx nav", OccurrenceKinds.Person), Typed("Zqx livre.", "zqx nav"));
+
+        Assert.Equal(["Zqx livre.", "zqx nav", "Zqx nav."], Assert.Single(recognizer.AskedItems).Texts.Select(text => text.Text));
+        Assert.Null(found.SaidOf(First));
+        Assert.Equal("Parece ter nome de pessoa. Reescreva, ou confirme que não é.", found.SaidOf(Second));
     }
 
     [Fact]

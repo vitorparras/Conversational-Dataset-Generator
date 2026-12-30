@@ -1,10 +1,10 @@
 """The time the mutants of ``Core.Persistence.Content`` took, from the logs of run
-52151642296, without the share of the tests of the export, which run in the module of their own:
-the table `measured_cost` reads. The members above 200 s are cut inside (0111): their time is shared
-among the pieces by what each mutant took or, for one that did not run, by the tests that cover it;
-the rest also has the time of a block that runs again when its mutants are all in pieces. What the
-logs of runs 52200262878 and 52300076422 timed whole has the time they give; of the two mutants of
-`Create`, the last has the time of the first."""
+52151642296, without the share of the tests of the export, which run in the module of their own and
+whose share is an estimate, not a timing: the table `measured_cost` reads. The members above 200 s
+are cut inside (0111): their time is shared among the pieces by what each mutant took or, for one
+that did not run, by the tests that cover it; the rest also has the time of a block that runs again
+when its mutants are all in pieces. What the logs of runs 52200262878 and 52300076422 timed whole
+has the time they give; of the two mutants of `Create`, the last has the time of the first."""
 
 from __future__ import annotations
 

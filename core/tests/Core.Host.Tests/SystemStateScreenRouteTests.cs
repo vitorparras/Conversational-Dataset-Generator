@@ -46,7 +46,7 @@ public sealed partial class SystemStateScreenRouteTests
 
         using var page = await host.GetAsync(ScreenPaths.State, host.SeedSession(), encrypted: true, cancellationToken);
 
-        Assert.Contains("O serviço de linguagem não voltou em 3 tentativas. Reinicie o núcleo.", WebUtility.HtmlDecode(await page.Content.ReadAsStringAsync(cancellationToken)), StringComparison.Ordinal);
+        Assert.Contains("O serviço de linguagem caiu e as 3 tentativas de religar acabaram. Reinicie o núcleo.", WebUtility.HtmlDecode(await page.Content.ReadAsStringAsync(cancellationToken)), StringComparison.Ordinal);
     }
 
     private static Task<SessionedHost> HostAsync(ServiceProcessWatch watch, IServiceVersionReader reader, CancellationToken cancellationToken) => SessionedHost.StartAsync(

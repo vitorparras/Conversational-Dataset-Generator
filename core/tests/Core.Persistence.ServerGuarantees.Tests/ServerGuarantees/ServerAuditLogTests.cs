@@ -57,7 +57,7 @@ public sealed class ServerAuditLogTests : IDisposable
     [InlineData("UPDATE", nameof(ContentQueries.RewrapItemKey), false)]
     public async Task OnlyAReadByAQueryThatOpensNoTextIsMarkedAsFreeOfText(string command, string query, bool free)
     {
-        _ = folder.Write("postgresql-a.csv", Noon, ServerLogFolder.AuditLine(Noon, "app", command, "content.item_text", ContentQueries.All[query]));
+        _ = folder.Write("postgresql-a.csv", Noon, ServerLogFolder.AuditLine(Noon, "app", command, "content.item_text", TextFreeReadsTests.Logged(ContentQueries.All[query])));
 
         var entry = Assert.Single(await ReadAsync(Noon, Noon.AddHours(1)));
 
@@ -70,8 +70,8 @@ public sealed class ServerAuditLogTests : IDisposable
     public async Task ReadThatOpensATextAmongOthersThatDoNotIsNotMarkedAsFreeOfText(string form, string shape)
     {
         var statement = shape
-            .Replace("{0}", ContentQueries.All[nameof(ContentQueries.ReadExportStructure)], StringComparison.Ordinal)
-            .Replace("{1}", ContentQueries.All[nameof(ContentQueries.ReadRawText)], StringComparison.Ordinal);
+            .Replace("{0}", TextFreeReadsTests.Logged(ContentQueries.ReadExportStructure), StringComparison.Ordinal)
+            .Replace("{1}", TextFreeReadsTests.Logged(ContentQueries.ReadRawText), StringComparison.Ordinal);
         _ = folder.Write("postgresql-a.csv", Noon, ServerLogFolder.AuditLine(Noon, "app", "SELECT", "content.item_text", statement));
 
         var entry = Assert.Single(await ReadAsync(Noon, Noon.AddHours(1)));

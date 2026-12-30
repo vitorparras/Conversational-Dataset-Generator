@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Core.Persistence.Content;
 using Core.Persistence.ServerGuarantees;
 
@@ -58,19 +59,22 @@ public sealed class TextFreeReadsTests
     [MemberData(nameof(FreeByTable))]
     public void QueriesOfTheSystemFreeOfTheTextOfTheTableAreTheseAndNoOther(string table, string[] expected)
     {
-        var free = ContentQueries.All.Where(query => TextFreeReads.Holds(table, query.Value)).Select(query => query.Key);
+        var free = ContentQueries.All.Where(query => TextFreeReads.Holds(table, Logged(query.Value))).Select(query => query.Key);
 
         Assert.Equal(expected.Order(StringComparer.Ordinal), free.Order(StringComparer.Ordinal));
     }
 
     [Fact]
-    public void QueryIsKnownWithItsParametersNumberedAsTheServerLogsThem()
+    public void QueryIsKnownWithItsParametersNumberedAsTheServerLogsThemAndNotByTheirNames()
     {
-        var logged = ContentQueries.CloseExportRequestCheck
+        const string Query = ContentQueries.CloseExportRequestCheck;
+        var logged = Query
             .Replace("@outcome", "$1", StringComparison.Ordinal).Replace("@codes", "$2", StringComparison.Ordinal)
             .Replace("@kinds", "$3", StringComparison.Ordinal).Replace("@id", "$4", StringComparison.Ordinal);
 
         Assert.True(TextFreeReads.Holds(ItemText, logged));
+        Assert.False(TextFreeReads.Holds(ItemText, Query));
+        Assert.False(TextFreeReads.Holds(ItemText, logged.Replace("$4", "@id", StringComparison.Ordinal)));
     }
 
     [Theory]
@@ -83,15 +87,16 @@ public sealed class TextFreeReadsTests
     [Fact]
     public void QueryOfTheSystemCutShortOrWithSomethingAddedIsNotFreeOfText()
     {
-        var query = ContentQueries.ReadExportStructure;
+        var query = Logged(ContentQueries.ReadExportStructure);
 
+        Assert.True(TextFreeReads.Holds(ItemText, query));
         Assert.False(TextFreeReads.Holds(ItemText, query[..^1]));
         Assert.False(TextFreeReads.Holds(ItemText, query + " /* added */"));
     }
 
     [Fact]
     public void QueryFreeOfTheTextOfOneTableIsNotFreeOfTheTextOfAnotherItDoesNotRead() =>
-        Assert.False(TextFreeReads.Holds("content.batch_origin", ContentQueries.ReadExportStructure));
+        Assert.False(TextFreeReads.Holds("content.batch_origin", Logged(ContentQueries.ReadExportStructure)));
 
     [Theory]
     [MemberData(nameof(Texts))]
@@ -172,4 +177,7 @@ public sealed class TextFreeReadsTests
     [InlineData("SELECT t.id FROM content.item_text t JOIN public.item_condition c ON c.item_id = t.id")]
     [InlineData("SELECT l.id FROM content.item_listing l")]
     public void QueryWhoseFormHidesWhatItTakesIsHeldToTakeTheText(string query) => Assert.False(TextFreeReads.TakesNoText("item_text", query));
+
+    /// <summary>The query as the server logs it, with a number in the place of each name.</summary>
+    internal static string Logged(string query) => Regex.Replace(query, @"@\w+", "$$1", RegexOptions.None, TimeSpan.FromSeconds(1));
 }

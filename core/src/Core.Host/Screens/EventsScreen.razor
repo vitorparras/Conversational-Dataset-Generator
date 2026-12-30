@@ -3,7 +3,7 @@
 @using Core.Persistence.Custody
 
 <h1>@Heading</h1>
-<details id="filtro" class="panel filter-box" open="@Filtered">
+<details id="filtro" class="panel filter-box" open="@(Filtered || Error != Problem.None)">
     <summary class="filter-box__summary">Filtrar@(Filtered ? " (filtro em uso)" : null)</summary>
     <form class="filter" method="get" action="@ScreenPaths.Events">
         <Field Id="eventos-pessoa" Name="@ActorKey" Caption="Pessoa" Value="@Actor" Hint="O nome de uso, inteiro." Spellcheck="false" />

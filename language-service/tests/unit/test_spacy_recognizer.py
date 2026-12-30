@@ -120,9 +120,11 @@ def test_the_answers_the_core_replays_are_those_of_the_installed_model(
     found = recognizer.recognize(MEASURED_TEXTS + MEASURED_SENTENCES, "pt")
 
     kinds = [[occurrence.kind for occurrence in occurrences] for occurrences in found]
-    assert recognizer.model_version == MEASURED["model"]
-    assert kinds[: len(MEASURED_TEXTS)] == [case["found"] for case in MEASURED["texts"]]
-    assert kinds[len(MEASURED_TEXTS) :] == [case["foundInSentence"] for case in MEASURED["texts"]]
+    recorded = [case["found"] for case in MEASURED["texts"]]
+    recorded += [case["foundInSentence"] for case in MEASURED["texts"]]
+    hint = "Another model answers: docs/pesquisa/010-validacao.md says how to record it."
+    assert recognizer.model_version == MEASURED["model"], hint
+    assert kinds == recorded, hint
 
 
 def _stopped_and_missed(stops: Iterable[bool]) -> tuple[int, int]:

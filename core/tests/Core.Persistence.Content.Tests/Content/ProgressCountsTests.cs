@@ -2,6 +2,7 @@ using System.Globalization;
 using Core.Persistence.Content;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
+using Core.Persistence.Custody.Verification;
 using Core.Persistence.Ingestion;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
@@ -137,6 +138,30 @@ public sealed class ProgressCountsTests
 
         Assert.Equal((CustodyOutcome.WithoutGrant, CustodyOutcome.WithoutGrant), (othersGrant.Outcome, otherDomainsGrant.Outcome));
         Assert.Equal(0L, await world.ScalarAsync(MetricsEvents));
+    }
+
+    /// <summary>The chain of a database already in use holds readings of counts whose reference names a batch beside the grant.</summary>
+    [DatabaseFact]
+    public async Task MetricsEventThatNamesABatchBesideTheGrantIsStillTakenAndVerified()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var reader = await world.PersonAsync("zqx-active");
+        var grant = await GrantIdAsync(world, reader, 1);
+        await using (var writing = await ContentTransaction.BeginAsync(world.DataSource, ContentActor.Person(reader), 1, Token))
+        {
+            await using var recorded = writing.CreateCommand(
+                "INSERT INTO public.custody_event (actor_person_id, item_kind, item_id, step, reason, reference) "
+                + "VALUES (@person, 'domain', 1, 'metrics_read', 'counts_read', 'concessao/' || @grant || '/lote/1')");
+            _ = recorded.Parameters.AddWithValue("person", reader);
+            _ = recorded.Parameters.AddWithValue("grant", grant);
+            _ = await recorded.ExecuteNonQueryAsync(Token);
+            await writing.CommitAsync(Token);
+        }
+
+        var verified = await new CustodyVerifier(world.DataSource, TimeProvider.System).VerifyAsync(Token);
+
+        Assert.Equal(string.Create(CultureInfo.InvariantCulture, $"metrics_read counts_read domain 1 {reader} concessao/{grant}/lote/1"), await world.ScalarAsync(MetricsEvent));
+        Assert.True(verified.Passed);
     }
 
     [Fact]

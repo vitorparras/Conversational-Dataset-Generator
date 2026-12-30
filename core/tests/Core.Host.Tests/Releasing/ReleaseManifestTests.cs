@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Text;
 using Core.Host.Endpoints;
 using Core.Persistence.Content.Exporting;
 using Core.Persistence.Tests.Fixtures;
@@ -12,6 +13,7 @@ namespace Core.Host.Tests.Releasing;
 public sealed class ReleaseManifestTests
 {
     private const string Address = "zqx@192.0.2.1";
+    private const string Deliveries = "SELECT (SELECT count(*) FROM content.export_delivery) || '|' || (SELECT count(*) FROM public.custody_event WHERE step = 'export_delivered')";
     private const string FilesOfFindings = "SELECT string_agg(file || ':' || kind || ':' || (released_at IS NOT NULL), ',' ORDER BY id) FROM content.export_finding";
     private const string IsOfTheSetAlone =
         "SELECT ((SELECT files_digest FROM content.export_finding) = substring(reference from 'conteudo=([0-9a-f]{64})'))::text FROM public.custody_event WHERE step = 'export_produced'";
@@ -76,6 +78,47 @@ public sealed class ReleaseManifestTests
         Assert.Contains(pending, page.Page, StringComparison.Ordinal);
         Assert.DoesNotContain("Tudo foi liberado.", page.Page, StringComparison.Ordinal);
         Assert.Equal("blocked:10,blocked:10,ready:made", await world.StatesAsync());
+    }
+
+    /// <summary>What was released in the items and in the manifest stands in the file that leaves, whose manifest says more than the one released.</summary>
+    [DatabaseFact]
+    public async Task WhatWasReleasedLeavesWithTheFile()
+    {
+        await using var world = await ReleasedAsync();
+
+        var taken = await world.Release.TakeAsync(world.Request, world.Release.Inner.Curator);
+
+        Assert.Equal((HttpStatusCode.OK, "application/zip"), (taken.Status, taken.Type));
+        Assert.Equal("1|1", await world.Release.Inner.ScalarAsync(Deliveries));
+    }
+
+    [DatabaseFact]
+    public async Task ReleaseThatNoLongerStandsKeepsTheFileFromLeaving()
+    {
+        await using var world = await ReleasedAsync();
+        await world.Release.Inner.Submissions.Database.ExecuteAsSuperuserAsync(EarlierFiles);
+
+        var taken = await world.Release.TakeAsync(world.Request, world.Release.Inner.Curator);
+
+        var said = WebUtility.HtmlDecode(Encoding.UTF8.GetString(taken.Body));
+        Assert.Equal(HttpStatusCode.Conflict, taken.Status);
+        Assert.Contains("a conferência final não passou. Nada foi entregue.", said, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("id=\"produzir\"", said, StringComparison.Ordinal);
+        Assert.Equal("0|0", await world.Release.Inner.ScalarAsync(Deliveries));
+    }
+
+    /// <summary>An export produced after a stretch of an item and one of the manifest were released, with an item read by a model.</summary>
+    private static async Task<ProductionWorld> ReleasedAsync()
+    {
+        var world = await ProductionWorld.SentAsync("zqx 000.000.000-01");
+        await ReadByAsync(world, "pt_core_news_md@3.8.0", Address);
+        _ = await world.MakeAsync();
+        var found = await world.Release.Inner.ScalarAsync("SELECT string_agg(DISTINCT file, ',' ORDER BY file) FROM content.export_finding");
+        await world.ReleaseEveryFindingAsync();
+        _ = await world.SendAgainAsync();
+        _ = await world.MakeAsync();
+        Assert.Equal(("itens.jsonl,manifesto.json", "blocked:10,ready:made"), (found, await world.StatesAsync()));
+        return world;
     }
 
     private static string ProductionOf(ProductionWorld world) => ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduction, world.Request);

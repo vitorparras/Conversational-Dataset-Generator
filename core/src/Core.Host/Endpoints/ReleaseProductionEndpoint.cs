@@ -16,18 +16,21 @@ internal static class ReleaseProductionEndpoint
         _ = endpoints.MapGet(ScreenPaths.ReleaseProduction, ShowAsync).WithMetadata(access);
         _ = endpoints.MapPost(ScreenPaths.ReleaseProduce, ProduceAsync).WithMetadata(access);
         ReleaseFindingEndpoint.Map(endpoints);
+        ReleaseDeliveryEndpoint.Map(endpoints);
     }
 
     private static Task<IResult> ShowAsync(HttpContext context, long id, [FromServices] ReleaseDesk? desk) =>
         ReleaseScreensEndpoint.ActingAsync(context, desk, (acting, act) => PageAsync(context, acting, act, id));
 
     private static Task<IResult> ProduceAsync(HttpContext context, long id, [FromServices] ReleaseDesk? desk) => ReleaseScreensEndpoint.ActingAsync(context, desk, async (acting, act) =>
-        (await acting.Runs.AskAsync(act, id, context.RequestAborted)).Outcome switch
-        {
-            ExportRunAskOutcome.NotOfThisPerson => ScreenResult.NotFound(context),
-            ExportRunAskOutcome.ChainBroken => await PageAsync(context, acting, act, id, isChainBroken: true),
-            _ => PageRedirect.Of(context, ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduction, id))
-        });
+        (await acting.RequestAsync(act, id, context.RequestAborted))?.Handover is not null
+            ? PageRedirect.Of(context, ScreenPaths.ReleaseOf(ScreenPaths.ReleaseDelivery, id))
+            : (await acting.Runs.AskAsync(act, id, context.RequestAborted)).Outcome switch
+            {
+                ExportRunAskOutcome.NotOfThisPerson => ScreenResult.NotFound(context),
+                ExportRunAskOutcome.ChainBroken => await PageAsync(context, acting, act, id, isChainBroken: true),
+                _ => PageRedirect.Of(context, ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduction, id))
+            });
 
     private static async Task<IResult> PageAsync(HttpContext context, ReleaseDesk desk, CampaignAct act, long id, bool isChainBroken = false)
     {

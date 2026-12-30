@@ -143,6 +143,29 @@ internal static class ReleaseCase
         ["produzida"] = Producing(MadeRun, new ReleaseProgressNote(ExportRunCheck.Cases) { View = View(Standing), Warnings = [ResidueKind.SuspectedName, ResidueKind.Year], Unanswered = 3 })
     };
 
+    /// <summary>The page of the delivery in each state, as whoever asked for it reads it, unless it says another person does.</summary>
+    internal static IReadOnlyDictionary<string, IDictionary<string, object?>> Deliveries { get; } = new Dictionary<string, IDictionary<string, object?>>(StringComparer.Ordinal)
+    {
+        ["entrega"] = Delivering(parties: Opened),
+        ["entrega-feita"] = Delivering(refusal: ReleaseHandoverOutcome.AlreadyTaken, request: Delivered),
+        ["entrega-de-outra"] = Delivering(isOwn: false),
+        ["entrega-vencida"] = Delivering(refusal: ReleaseHandoverOutcome.Ended),
+        ["entrega-mudou"] = Delivering(refusal: ReleaseHandoverOutcome.Changed),
+        ["entrega-impedida"] = Delivering(refusal: ReleaseHandoverOutcome.Impeded),
+        ["entrega-atualizada"] = Delivering(refusal: ReleaseHandoverOutcome.Outdated),
+        ["entrega-parou"] = Delivering(refusal: ReleaseHandoverOutcome.Stopped),
+        ["entrega-coincidiu"] = Delivering(refusal: ReleaseHandoverOutcome.Coincided),
+        ["entrega-sem-registro"] = Delivering(refusal: ReleaseHandoverOutcome.NotRecorded),
+        ["entrega-nao-aberta"] = Delivering(parties: new ExportParties(ContentReadOutcome.LabelMissing, null, null)),
+        ["entrega-adulterada"] = Delivering(isTampered: true),
+        ["entrega-feita-de-outra"] = Delivering(refusal: ReleaseHandoverOutcome.AlreadyTaken, request: Delivered, isOwn: false),
+        ["entrega-adulterada-vencida"] = Delivering(refusal: ReleaseHandoverOutcome.Ended, isTampered: true),
+        ["entrega-adulterada-mudou"] = Delivering(refusal: ReleaseHandoverOutcome.Changed, isTampered: true),
+        ["entrega-adulterada-feita"] = Delivering(refusal: ReleaseHandoverOutcome.AlreadyTaken, request: Delivered, isTampered: true),
+        ["entrega-adulterada-atualizada"] = Delivering(refusal: ReleaseHandoverOutcome.Outdated, isTampered: true),
+        ["entrega-adulterada-sem-registro"] = Delivering(refusal: ReleaseHandoverOutcome.NotRecorded, isTampered: true)
+    };
+
     /// <summary>The page of each state, by the name of its address.</summary>
     internal static IReadOnlyDictionary<string, (ReleaseView? View, ReleaseAsked? Asked)> States { get; } = new Dictionary<string, (ReleaseView? View, ReleaseAsked? Asked)>(StringComparer.Ordinal)
     {
@@ -214,6 +237,18 @@ internal static class ReleaseCase
         [nameof(ReleaseProductionScreen.IsChainBroken)] = brokenAt is not null,
         [nameof(ReleaseProductionScreen.BrokenAt)] = brokenAt
     };
+
+    /// <summary>What the page of a delivery takes.</summary>
+    internal static Dictionary<string, object?> Delivering(
+        ExportParties? parties = null, ReleaseHandoverOutcome? refusal = null, AskedExport? request = null, bool isOwn = true, bool isTampered = false) => new()
+        {
+            [nameof(ReleaseDeliveryScreen.Request)] = request ?? Approved,
+            [nameof(ReleaseDeliveryScreen.Requester)] = "zqx-curadora",
+            [nameof(ReleaseDeliveryScreen.Parties)] = parties,
+            [nameof(ReleaseDeliveryScreen.Refusal)] = refusal,
+            [nameof(ReleaseDeliveryScreen.IsOwn)] = isOwn,
+            [nameof(ReleaseDeliveryScreen.IsTampered)] = isTampered
+        };
 
     /// <summary>What the list takes, read by a person who asked for none, with nothing to decide when none is given and every request measured now as the view given.</summary>
     internal static Dictionary<string, object?> Listing(ExportPage found, ExportPage? toDecide = null, long person = 9, ReleaseView? now = null) => new()

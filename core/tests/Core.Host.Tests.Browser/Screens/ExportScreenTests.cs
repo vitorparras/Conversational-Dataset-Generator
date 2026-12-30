@@ -104,6 +104,21 @@ public sealed class ExportScreenTests(BrowserFixture browser, ExportHostFixture 
     }
 
     [Fact]
+    public async Task FileIsTakenByTheKeyboardAndThePageSaysToReloadForItsMark()
+    {
+        await using var tab = await ScreenSession.SignedInAsync(browser, fixture.Host, fixture.Host.Curator);
+        var page = tab.Page;
+        _ = await page.GotoAsync(ExportPieceCase.AddressOf("entrega"));
+        await ReachAsync(page, "retirar");
+
+        var taken = await page.RunAndWaitForDownloadAsync(() => page.Keyboard.PressAsync("Enter"));
+
+        Assert.Equal("exportacao-12.zip", taken.SuggestedFilename);
+        await Expect(page.GetByText("Quando o download terminar, recarregue a página para ver a marca.")).ToBeVisibleAsync();
+        Assert.EndsWith(ExportPieceCase.AddressOf("entrega"), page.Url, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task CopyFoundOutsideIsTracedByItsMarkByTheKeyboardAlone()
     {
         await using var tab = await ScreenSession.SignedInAsync(browser, fixture.Host, fixture.Host.Curator);

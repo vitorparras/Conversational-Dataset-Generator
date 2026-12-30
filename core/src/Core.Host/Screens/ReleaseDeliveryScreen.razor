@@ -1,0 +1,116 @@
+@using System.Globalization
+@using Core.Host.Endpoints
+@using Core.Host.Releasing
+@using Core.Persistence.Content.Exporting
+@using Core.Persistence.Content.Reading
+
+<h1>@TitleOf(Request.Id)</h1>
+@if (Request.Handover is { } delivery)
+{
+    <p class="status">Retirado por @Requester em @ReversalMark.DayOf(delivery.At), @ReversalMark.HourOf(delivery.At)</p>
+    <FactList>
+        <Fact Term="Marca da entrega"><code>@delivery.Mark</code></Fact>
+        <Fact Term="Resumo do conteúdo"><code>@Request.Run?.Content</code></Fact>
+        <Fact Term="Resumo do arquivo"><code>@delivery.Archive</code></Fact>
+    </FactList>
+    <p>A marca está no manifesto do arquivo e só nele. O resumo do conteúdo cobre os arquivos sem o manifesto; o resumo do arquivo cobre o ZIP inteiro.</p>
+    @if (IsOwn)
+    {
+        <Notice>o arquivo sai uma vez e não fica guardado. Se a conexão caiu ou ele não chegou inteiro, faça outro pedido.</Notice>
+    }
+}
+else if (IsTampered)
+{
+    <TamperedNotice />
+}
+else if (Refusal is { } refusal)
+{
+    <Notice Kind="Notice.Tone.Error">@ReasonOf(refusal)</Notice>
+}
+else if (!IsOwn)
+{
+    <p class="status">O arquivo está pronto. Só quem pediu retira: @Requester.</p>
+}
+else if (Parties is { Outcome: ContentReadOutcome.Read } parties)
+{
+    <FactList>
+        <Fact Term="Quem recebe">@parties.Recipient</Fact>
+        <Fact Term="Contrato">@parties.Contract</Fact>
+        <Fact Term="Saem">@CampaignFacts.ItemsOf(Request.Totals.Items)</Fact>
+        <Fact Term="Condição de uso">@ReleaseDecisionScreen.ConditionOf(Request)</Fact>
+        <Fact Term="Retirar até">@ReversalMark.DayOf(Request.ValidUntil)</Fact>
+    </FactList>
+    <p>O arquivo sai uma vez, com uma marca só desta entrega. A retirada fica registrada em seu nome e não se desfaz.</p>
+}
+else
+{
+    <Notice Kind="Notice.Tone.Error">@(Parties?.Outcome == ContentReadOutcome.NotRecorded
+        ? "a cadeia de custódia não aceitou o registro da leitura, e nada foi aberto nem entregue; tente de novo em instantes."
+        : "quem recebe e o contrato não puderam ser abertos, e o arquivo não pode ser retirado assim; fale com a Administração técnica.")</Notice>
+}
+<div class="actions">
+    @if (Parties?.Outcome == ContentReadOutcome.Read)
+    {
+        <form method="post" action="@ScreenPaths.ReleaseOf(ScreenPaths.ReleaseRetrieve, Request.Id)" data-wait="retirar-espera">
+            <PageDomain />
+            <Button Id="retirar" Kind="Button.Look.Primary">Retirar arquivo</Button>
+            <WaitNotice Id="retirar-espera" Text="Gerando e conferindo o arquivo. Quando o download terminar, recarregue a página para ver a marca." />
+        </form>
+    }
+    else if (IsOwn && !IsTampered && Request.Handover is null && Refusal is ReleaseHandoverOutcome.Outdated or ReleaseHandoverOutcome.Stopped)
+    {
+        <form method="post" action="@ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduce, Request.Id)" data-wait="produzir-espera">
+            <PageDomain />
+            <Button Id="produzir" Kind="Button.Look.Primary">Produzir de novo</Button>
+            <WaitNotice Id="produzir-espera" Text="Conferindo a cadeia de custódia antes de começar." />
+        </form>
+    }
+    else if (IsOwn && (Request.Handover is not null || (!IsTampered && Refusal is ReleaseHandoverOutcome.Ended or ReleaseHandoverOutcome.Changed)))
+    {
+        <Button Id="pedir" Href="@string.Create(CultureInfo.InvariantCulture, $"{ScreenPaths.ReleaseNew}?{ReleaseAsked.AgainKey}={Request.Id}")" Kind="Button.Look.Secondary">Pedir de novo</Button>
+    }
+    else if (IsOwn && !IsTampered && (Refusal is ReleaseHandoverOutcome.Coincided or ReleaseHandoverOutcome.NotRecorded || Parties?.Outcome == ContentReadOutcome.NotRecorded))
+    {
+        <Button Id="tentar" Href="@ScreenPaths.ReleaseOf(ScreenPaths.ReleaseDelivery, Request.Id)" Kind="Button.Look.Primary">Tentar de novo</Button>
+    }
+    <Button Id="pedido" Href="@ScreenPaths.ReleaseOf(ScreenPaths.ReleaseDecision, Request.Id)" Kind="Button.Look.Quiet">Ver o pedido</Button>
+</div>
+
+@code {
+    /// <summary>The request whose file is taken.</summary>
+    [Parameter, EditorRequired]
+    public AskedExport Request { get; set; } = null!;
+
+    /// <summary>The name of whoever asked, the only one who takes the file.</summary>
+    [Parameter, EditorRequired]
+    public string Requester { get; set; } = "";
+
+    /// <summary>Who receives it, opened for this confirmation, or why it was not opened; none when there is nothing to confirm.</summary>
+    [Parameter]
+    public ExportParties? Parties { get; set; }
+
+    /// <summary>Why the file may not be taken; none when it may.</summary>
+    [Parameter]
+    public ReleaseHandoverOutcome? Refusal { get; set; }
+
+    /// <summary>Whether whoever reads is whoever asked for the export.</summary>
+    [Parameter]
+    public bool IsOwn { get; set; }
+
+    /// <summary>Whether a tampering waits for the decision of the domain.</summary>
+    [Parameter]
+    public bool IsTampered { get; set; }
+
+    internal static string TitleOf(long id) => string.Create(CultureInfo.InvariantCulture, $"Entrega da exportação {id}");
+
+    private string ReasonOf(ReleaseHandoverOutcome refusal) => refusal switch
+    {
+        ReleaseHandoverOutcome.Ended => $"a aprovação venceu em {ReversalMark.DayOf(Request.ValidUntil)}. Nada foi entregue. Faça outro pedido.",
+        ReleaseHandoverOutcome.Changed => "o conjunto mudou depois da produção. Nada foi entregue. Faça outro pedido.",
+        ReleaseHandoverOutcome.Impeded => "algo impede a saída agora. Nada foi entregue. Veja no pedido o que fazer.",
+        ReleaseHandoverOutcome.Outdated => "o sistema ou a configuração mudou depois da produção, e o arquivo já não sai igual ao que foi produzido. Nada foi entregue. Produza de novo.",
+        ReleaseHandoverOutcome.Stopped => "a conferência final não passou. Nada foi entregue. Produza de novo para ver o que a parou.",
+        ReleaseHandoverOutcome.Coincided => "a marca sorteada ou o último evento da cadeia coincidiu com o que a busca por dado pessoal procura. Nada foi entregue. Os dois mudam a cada tentativa: retire de novo.",
+        _ => "a cadeia de custódia não conferiu ou não gravou, ou uma chave não foi lida. Nada foi entregue. Tente de novo em instantes; se repetir, fale com a Administração técnica."
+    };
+}

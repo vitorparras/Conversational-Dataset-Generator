@@ -69,6 +69,7 @@ public sealed class ExportRefusedByTheTableTests
             ("export_delivery_approved", CampaignOutcome.NotApproved),
             ("export_delivery_as_produced", CampaignOutcome.Outdated),
             ("export_delivery_once", CampaignOutcome.AlreadyDelivered),
+            ("export_delivery_mark_once", CampaignOutcome.MarkTaken),
         ];
         await using var world = await ContentWorld.CreateAsync();
         var writing = new CampaignWriting(world.DataSource, TimeProvider.System);

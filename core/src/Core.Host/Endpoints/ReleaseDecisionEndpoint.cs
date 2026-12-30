@@ -40,7 +40,7 @@ internal static class ReleaseDecisionEndpoint
     {
         if (refuses)
         {
-            return Confirmation(step);
+            return await ConfirmationAsync(step);
         }
 
         if (!(await step.MeasuredAsync()).CanBeApproved)
@@ -49,7 +49,7 @@ internal static class ReleaseDecisionEndpoint
         }
 
         var parties = await step.Desk.PartiesAsync(step.Act, step.Request.Id, step.Context.RequestAborted);
-        return parties.Outcome == ContentReadOutcome.Read ? Confirmation(step, parties) : await PageAsync(step, parties);
+        return parties.Outcome == ContentReadOutcome.Read ? await ConfirmationAsync(step, parties) : await PageAsync(step, parties);
     }
 
     /// <summary>
@@ -65,7 +65,7 @@ internal static class ReleaseDecisionEndpoint
             var typed = (await RequestReader.FormAsync(step.Context) ?? FormCollection.Empty)[ReasonField].ToString();
             if (Enum.GetValues<ExportRefusalReason>().Where(reason => string.Equals(reason.ToString(), typed, StringComparison.Ordinal)).ToArray() is not [var chosen])
             {
-                return Confirmation(step, isMissing: true);
+                return await ConfirmationAsync(step, isMissing: true);
             }
 
             result = await decisions.RefuseAsync(step.Act, step.Request.Id, chosen, stopped);
@@ -88,13 +88,14 @@ internal static class ReleaseDecisionEndpoint
         };
     }
 
-    private static RazorComponentResult<ScreenFrame> Confirmation(Step step, ExportParties? parties = null, bool isMissing = false)
+    private static async Task<RazorComponentResult<ScreenFrame>> ConfirmationAsync(Step step, ExportParties? parties = null, bool isMissing = false)
     {
         var page = ScreenResult.Of(step.Context, typeof(ReleaseConfirmScreen), ReleaseConfirmScreen.TitleOf(step.Request.Id, parties is null), new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(ReleaseConfirmScreen.Request)] = step.Request,
             [nameof(ReleaseConfirmScreen.Parties)] = parties,
-            [nameof(ReleaseConfirmScreen.IsMissing)] = isMissing
+            [nameof(ReleaseConfirmScreen.IsMissing)] = isMissing,
+            [nameof(ReleaseConfirmScreen.IsTampered)] = await step.IsTamperedAsync()
         });
         page.StatusCode = isMissing ? StatusCodes.Status400BadRequest : StatusCodes.Status200OK;
         return page;
@@ -115,7 +116,8 @@ internal static class ReleaseDecisionEndpoint
             [nameof(ReleaseDecisionScreen.Parties)] = parties,
             [nameof(ReleaseDecisionScreen.Requester)] = await step.Desk.NameOfAsync(request.RequestedBy, context.RequestAborted),
             [nameof(ReleaseDecisionScreen.IsOwn)] = step.IsOwn,
-            [nameof(ReleaseDecisionScreen.IsJustDecided)] = !step.IsToDecide && context.Request.Query.ContainsKey(Decided)
+            [nameof(ReleaseDecisionScreen.IsJustDecided)] = !step.IsToDecide && context.Request.Query.ContainsKey(Decided),
+            [nameof(ReleaseDecisionScreen.IsTampered)] = await step.IsTamperedAsync()
         });
         page.StatusCode = parties is null or { Outcome: ContentReadOutcome.Read } ? StatusCodes.Status200OK : StatusCodes.Status503ServiceUnavailable;
         return page;
@@ -137,6 +139,8 @@ internal static class ReleaseDecisionEndpoint
         internal bool IsOwn => Request.RequestedBy == Act.PersonId;
 
         internal bool IsToDecide => !IsOwn && Request.Standing == ExportRequestStanding.Waiting;
+
+        internal async Task<bool> IsTamperedAsync() => await Desk.Tampering.PendingAsync(Act.DomainId, Context.RequestAborted) is not null;
 
         internal string Address => ScreenPaths.ReleaseOf(ScreenPaths.ReleaseDecision, Request.Id);
 

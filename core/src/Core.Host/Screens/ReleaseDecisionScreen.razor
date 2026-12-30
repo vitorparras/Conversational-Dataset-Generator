@@ -6,6 +6,10 @@
 @using Core.Persistence.Content.Reading
 
 <h1>@TitleOf(Request, IsToDecide)</h1>
+@if (IsTampered)
+{
+    <TamperedNotice />
+}
 @if (IsOwn && Request.Standing == ExportRequestStanding.Waiting)
 {
     <p>Você fez este pedido. Outra pessoa da Curadoria aprova.</p>
@@ -123,6 +127,10 @@ else
     /// <summary>Whether the person just decided on it.</summary>
     [Parameter]
     public bool IsJustDecided { get; set; }
+
+    /// <summary>Whether a tampering waits for the decision of the domain.</summary>
+    [Parameter]
+    public bool IsTampered { get; set; }
 
     private AskedExport Request => Decision.Request;
 

@@ -65,7 +65,7 @@ internal static class ReleaseScreensEndpoint
             ? await AgainAsync(context, acting, act, ended)
             : Showing(context, await acting.ReadAsync(act.DomainId, asked: null, context.RequestAborted)));
 
-    /// <summary>The request of the address, when it is of the domain and only another takes its place; any other gives the empty form and is not told apart.</summary>
+    /// <summary>The request of the address, when it is of the domain and only another takes its place, its file having left or not; any other gives the empty form and is not told apart.</summary>
     private static async Task<AskedExport?> EndedAsync(HttpContext context, ReleaseDesk acting, CampaignAct act)
     {
         if (!long.TryParse(context.Request.Query[ReleaseAsked.AgainKey], NumberStyles.None, CultureInfo.InvariantCulture, out var id)
@@ -75,7 +75,7 @@ internal static class ReleaseScreensEndpoint
         }
 
         var now = request.Standing == ExportRequestStanding.Approved ? await acting.MeasuredAsync(act.DomainId, request, context.RequestAborted) : null;
-        return new ReleaseDecision(request, now).IsToAskAgain ? request : null;
+        return new ReleaseDecision(request, now).IsToAskAgain || request.Handover is not null ? request : null;
     }
 
     /// <summary>The form filled as it was asked before. Who receives it is opened only to whoever typed it, and only when there is a form to fill, which the choices made before do not take away.</summary>

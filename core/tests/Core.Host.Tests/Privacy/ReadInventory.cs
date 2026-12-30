@@ -61,6 +61,7 @@ internal static class ReadInventory
         ["/exportacoes/{id:long}"] = "The last production of an export: its checks, the digest of the content and what stopped it, by counts and by the number of the item, never who receives it nor a word of the material.",
         ["/exportacoes/{id:long}/aprovacao"] = "A request to export, with its totals then and now; who receives it is opened to who decides on it, and the opening is recorded first.",
         ["/exportacoes/{id:long}/aprovar"] = "The confirmation of the approval, with who receives it opened again, and the opening is recorded first.",
+        ["/exportacoes/{id:long}/entrega"] = "The delivery of an export: its mark and digests, or its confirmation, where who receives it is opened to whoever asked, and the opening is recorded first.",
         ["/exportacoes/{id:long}/historico"] = "An export from the asking to the delivery: who did each act, by name, its totals, the digests and the mark; who receives it is opened to the curation, and the opening is recorded first.",
         ["/exportacoes/{id:long}/recusar"] = "The reasons to refuse a request, without who receives it.",
         ["/exportacoes/adulteracao"] = "The tampering the domain has not decided on: the protocol of the document that concluded it and the day, never who recorded it nor a word of the material.",

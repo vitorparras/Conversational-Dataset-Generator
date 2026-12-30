@@ -11,10 +11,15 @@ Numa pasta com o ZIP aberto, `sha256sum -c RESUMOS` confere cada arquivo do cont
 conjunto é o SHA-256 do próprio **RESUMOS**, e está no manifesto em **resumo**. Ele não cobre o
 manifesto nem o ZIP: a compressão pode dar outros bytes noutra máquina, com o mesmo conteúdo.
 
+Para conferir o arquivo inteiro, com o manifesto, `sha256sum` do ZIP tem de dar o **Resumo do
+arquivo** da tela da entrega (`/exportacoes/{id}/entrega`), que é o `arquivo=` do evento
+**export_delivered** na cadeia de custódia. O `conteudo=` do mesmo evento é o resumo do conjunto, e
+a `marca=` é a do manifesto: ela leva ao pedido, e nele está quem recebe. A cadeia não diz quem é.
+
 O mesmo recorte, com o mesmo estado, dá sempre os mesmos arquivos. Entre duas entregas dele só
 mudam, no manifesto, os campos que **varia_por_entrega** nomeia: a marca e o topo da cadeia. A
 base legal vem da configuração, e o conjunto sintético, do programa: se um deles muda, o resumo
-muda.
+muda. O arquivo já produzido então não sai, e a tela pede para produzir de novo.
 
 ## Os arquivos
 
@@ -266,9 +271,9 @@ quem recebe **não a refaz**: ela depende do mapa de reversão, que nunca sai.
 | **medidas_nao_publicadas** | A lista **nao_publicadas** de **medidas.json** |
 | **resumo** | O **algoritmo**, o **valor**, sobre o que foi **calculado_sobre**, o que **cobre** e **nao_cobre**, e **como_conferir** |
 | **varia_por_entrega** | As chaves que mudam entre duas entregas do mesmo recorte |
-| **marca** | O que distingue esta entrega |
-| **topo_da_cadeia** | A **sequencia** e o **resumo** do último evento da custódia, sem o instante |
-| **selo** | A situação da proteção da cadeia, em palavras |
+| **marca** | O que distingue esta entrega: 12 consoantes sorteadas |
+| **topo_da_cadeia** | A **sequencia** e o **resumo** do último evento da custódia quando o manifesto foi escrito, sem o instante. A cadeia ainda ganha eventos até a entrega, que é gravada depois |
+| **selo** | A situação da proteção da cadeia, em palavras, conforme a configuração da instalação |
 
 Um item conta em **itens_sem_modelo_declarado** quando não há versão gravada, e também quando a
 versão antiga dele tinha um hífen depois do número, como `nome-3.8.0-dev1`: a passagem para a forma

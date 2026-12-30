@@ -33,7 +33,7 @@ internal sealed class ProductionWorld : IAsyncDisposable
 
     internal ReleaseWorld Release { get; }
 
-    internal long Request { get; }
+    internal long Request { get; private set; }
 
     internal ExportRuns Runs { get; }
 
@@ -64,6 +64,31 @@ internal sealed class ProductionWorld : IAsyncDisposable
         var world = await ApprovedAsync(first);
         _ = await world.SendAgainAsync();
         return world;
+    }
+
+    /// <summary>Starts with the export already produced.</summary>
+    internal static async Task<ProductionWorld> MadeAsync()
+    {
+        var world = await SentAsync();
+        Assert.True(await world.MakeAsync());
+        return world;
+    }
+
+    /// <summary>Asks for the same set again, has it approved and produced, and goes on with that request.</summary>
+    internal async Task MakeAnotherAsync()
+    {
+        Request = await AskedAsync(Release);
+        ReleaseWorld.AssertStatus(HttpStatusCode.SeeOther, await SendAsync(Release, ApproveOf(Request), Release.Inner.Second));
+        _ = await SendAgainAsync();
+        Assert.True(await MakeAsync());
+    }
+
+    /// <summary>What hands the exports over, with another way to draw the marks.</summary>
+    internal ReleaseHandover HandoverDrawing(Func<string> draw)
+    {
+        var source = Release.Inner.Submissions.DataSource;
+        var deliveries = new ExportDeliveries(source, new CustodyVerifier(source, TimeProvider.System), TimeProvider.System);
+        return new ReleaseHandover(Release.Selections, Runs, deliveries, new ChainSealer(source, TimeProvider.System)) { Draw = draw };
     }
 
     /// <summary>Sends the export to be produced, and answers the production.</summary>

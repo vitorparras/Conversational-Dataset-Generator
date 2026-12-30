@@ -48,10 +48,10 @@ public sealed record AskedExport
     /// <summary>Until when the approval holds or held, only when it was approved.</summary>
     public DateTimeOffset? ValidUntil { get; init; }
 
-    /// <summary>The production that was delivered, or the last one; none before the first. Only the list reads it.</summary>
+    /// <summary>The production that was delivered, or the last one; none before the first. The requests to decide on come without it.</summary>
     public ExportRunStanding? Run { get; init; }
 
-    /// <summary>The delivery of its file; none while nobody took it. Only the list reads it.</summary>
+    /// <summary>The delivery of its file; none while nobody took it. The requests to decide on come without it.</summary>
     public ExportHandover? Handover { get; init; }
 
     /// <summary>What the chain keeps of it, in its order. Only the history reads it.</summary>
@@ -74,6 +74,13 @@ public sealed record AskedExport
     /// <summary>The request in the domain the scope declared; none when it holds no such request or who reads does not curate it.</summary>
     internal static async Task<AskedExport?> ReadAsync(CustodyScope scope, long requestId, CancellationToken cancellationToken) =>
         await RowsAsync(scope, ContentQueries.ReadExportRequest, [new("id", NpgsqlDbType.Bigint, requestId)], Of, cancellationToken).ConfigureAwait(false) is [var asked] ? asked : null;
+
+    /// <summary>The same request, with its production and its delivery.</summary>
+    internal static async Task<AskedExport?> ReadWithDeliveryAsync(CustodyScope scope, long requestId, CancellationToken cancellationToken) =>
+        await ReadAsync(scope, requestId, cancellationToken).ConfigureAwait(false) is { } asked
+        && await RowsAsync(scope, ContentQueries.ReadExportProductionAndDelivery, [new("id", NpgsqlDbType.Bigint, requestId)], row => asked.With(row, 0), cancellationToken).ConfigureAwait(false) is [var whole]
+            ? whole
+            : null;
 
     internal static AskedExport Of(NpgsqlDataReader row)
     {
@@ -102,9 +109,11 @@ public sealed record AskedExport
     }
 
     /// <summary>The request of a row that brings its production and its delivery too.</summary>
-    internal static AskedExport WithDeliveryOf(NpgsqlDataReader row) => Of(row) with
+    internal static AskedExport WithDeliveryOf(NpgsqlDataReader row) => Of(row).With(row, 15);
+
+    private AskedExport With(NpgsqlDataReader row, int first) => this with
     {
-        Run = ExportRunStanding.Of(row, 15),
-        Handover = row.IsDBNull(20) ? null : new ExportHandover(row.GetString(20), row.GetFieldValue<DateTimeOffset>(21), row.GetString(22))
+        Run = ExportRunStanding.Of(row, first),
+        Handover = row.IsDBNull(first + 5) ? null : new ExportHandover(row.GetString(first + 5), row.GetFieldValue<DateTimeOffset>(first + 6), row.GetString(first + 7))
     };
 }

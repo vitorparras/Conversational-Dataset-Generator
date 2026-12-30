@@ -87,7 +87,7 @@ public static class ExportListing
     /// <param name="requestId">The request.</param>
     /// <param name="cancellationToken">Cancels the reading.</param>
     public static Task<AskedExport?> RequestAsync(NpgsqlDataSource dataSource, ContentActor actor, int domainId, long requestId, CancellationToken cancellationToken) =>
-        InDomainAsync(dataSource, actor, domainId, scope => AskedExport.ReadAsync(scope, requestId, cancellationToken), cancellationToken);
+        InDomainAsync(dataSource, actor, domainId, scope => AskedExport.ReadWithDeliveryAsync(scope, requestId, cancellationToken), cancellationToken);
 
     /// <summary>The request with its production, its delivery and what the chain keeps of it; none when the domain holds no such request or who reads does not curate it.</summary>
     /// <param name="dataSource">The source with the credential of the application.</param>

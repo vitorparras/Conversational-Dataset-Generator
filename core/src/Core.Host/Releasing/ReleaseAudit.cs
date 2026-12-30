@@ -12,7 +12,7 @@ internal static class ReleaseAudit
     /// <summary>How many findings a production keeps: past them, the next one brings the others.</summary>
     private const int Kept = 200;
 
-    /// <summary>The files of the set and the manifest that describes them, last and without what only a delivery has: its mark, the top of the chain and the words of the seal.</summary>
+    /// <summary>The files of the set and the manifest that describes them, last and without what only a delivery has: its mark and the top of the chain.</summary>
     /// <param name="content">What the files are written from.</param>
     /// <param name="cut">What was asked.</param>
     internal static IReadOnlyList<DatasetFile> WrittenOf(DatasetContent content, DatasetCut cut)
@@ -35,6 +35,13 @@ internal static class ReleaseAudit
         CompositionRoot.ResidueAuditOf().Find(
             [.. files.Select(Audited)],
             new AuditKnowledge(names, new Dictionary<string, IReadOnlyList<Occurrence>>(), released.Count == 0 ? [] : [.. released.Select(StretchesOf(files))]) { Models = models ?? [] });
+
+    /// <summary>The texts something that stops the files was found in, whole; for what decides, and never to be shown.</summary>
+    internal static IReadOnlyCollection<string> TextsStoppedIn(IReadOnlyList<DatasetFile> files, ResidueReport report)
+    {
+        var places = report.Findings.Where(finding => finding.Blocks).Select(finding => (finding.File, finding.Record, finding.Part)).ToHashSet();
+        return [.. files.Select(Audited).SelectMany(AuditedTexts.Of).Where(text => places.Contains((text.File, text.Record, text.Part))).Select(text => text.Text)];
+    }
 
     /// <summary>What stops the files, to be released one by one; outside the file of the items, once for each kind and text, since one release is of every place it stands at.</summary>
     /// <param name="files">The files.</param>

@@ -81,5 +81,9 @@ internal sealed class CampaignWriting
         {
             return new CampaignResult(CampaignOutcome.AlreadyDelivered);
         }
+        catch (PostgresException failed) when (failed.ConstraintName == "export_delivery_mark_once")
+        {
+            return new CampaignResult(CampaignOutcome.MarkTaken);
+        }
     }
 }

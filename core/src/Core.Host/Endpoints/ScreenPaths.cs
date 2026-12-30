@@ -81,6 +81,10 @@ internal static class ScreenPaths
     internal const string ReleaseHistory = "/exportacoes/{id:long}/historico";
     internal const string ReleaseProduce = "/exportacoes/{id:long}/produzir";
 
+    /// <summary>The delivery of an export, before and after it, and the address that hands the file over.</summary>
+    internal const string ReleaseDelivery = "/exportacoes/{id:long}/entrega";
+    internal const string ReleaseRetrieve = "/exportacoes/{id:long}/retirar";
+
     /// <summary>The confirmation of who releases one finding of the files of an export.</summary>
     internal const string ReleaseFinding = "/exportacoes/{id:long}/liberar/{finding:long}";
     internal const string Codebook = "/taxonomia";

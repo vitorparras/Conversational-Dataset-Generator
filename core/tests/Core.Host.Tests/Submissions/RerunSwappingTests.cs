@@ -91,6 +91,41 @@ public sealed class RerunSwappingTests
         Assert.Equal($"{Mentioned} liga [contato]", produced.Pseudonymized);
     }
 
+    /// <summary>The mention that touches an address keeps its marker, whether the map holds the whole address or, written before, only the piece the mention covers.</summary>
+    [Theory]
+    [InlineData("zqx@exemplo_zqx.invalid")]
+    [InlineData("zqx")]
+    public void MentionThatTouchesAnAddressKeepsItsMarkerAndTheMapTakesTheWholeAddress(string original)
+    {
+        var held = new RerunSource("zqx@exemplo_zqx.invalid liga (00) 90000-0000", [new ItemOccurrence(0, 3, "PERSON", OccurrenceDestination.Pseudonymize)], "texto antigo zqx", null)
+        {
+            ItemId = 1,
+            Map = [Entry(Mentioned, original)],
+        };
+
+        var produced = Assert.IsType<Resanitized>(DecidedItemTexts.Rerun(Steps(), CompositionRoot.SwapOf(), held));
+
+        Assert.Equal($"{Mentioned} liga [contato]", produced.Pseudonymized);
+        Assert.Equal([$"{Mentioned}:zqx@exemplo_zqx.invalid:False"], Entries(produced));
+    }
+
+    // The steps change the date glued to the address, so that the clean text does not show the address the map holds as the raw one does.
+    [Fact]
+    public void AddressTheStepsChangeKeepsTheMarkerOfItsRawText()
+    {
+        const string address = "zqx@exemplo_zqx.invalid7mar2024";
+        var held = new RerunSource(address + " liga", [new ItemOccurrence(0, 3, "PERSON", OccurrenceDestination.Pseudonymize)], "texto antigo zqx", null)
+        {
+            ItemId = 1,
+            Map = [Entry(Mentioned, address)],
+        };
+
+        var produced = Assert.IsType<Resanitized>(DecidedItemTexts.Rerun(Steps(), CompositionRoot.SwapOf(), held));
+
+        Assert.Equal($"{Mentioned} liga", produced.Pseudonymized);
+        Assert.Equal([$"{Mentioned}:zqx@exemplo_zqx.invalid[data]:False"], Entries(produced));
+    }
+
     /// <summary>The rerun of the item of <see cref="Raw"/>, stored with an older sanitized text, pseudonymized before with the map given.</summary>
     private static Resanitized Rerun(params NewMapEntry[] map)
     {

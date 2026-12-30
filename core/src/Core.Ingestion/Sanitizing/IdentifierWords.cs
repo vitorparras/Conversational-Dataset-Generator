@@ -221,7 +221,7 @@ internal static class IdentifierWords
 
         return end;
 
-        int LastRestDot(int before) => Array.FindLastIndex(text, before - 1, before - end, point => IsDot(point) || point is "\u3002" or "\uFF61");
+        int LastRestDot(int before) => Array.FindLastIndex(text, before - 1, before - end, IsAnyDot);
     }
 
     /// <summary>Just past the letters a label starts with, or past the whole label when it is an encoded one, whose letters and digits are one name.</summary>
@@ -309,6 +309,9 @@ internal static class IdentifierWords
     private static bool IsJoined(string point) => IsDomain(point) || point == "_" || IsForeignSign(point);
 
     internal static bool IsDot(string point) => point is "." or "\uFF0E";
+
+    /// <summary>A dot, or an ideographic full stop, which stands in the place of one in a domain.</summary>
+    internal static bool IsAnyDot(string point) => IsDot(point) || point is "\u3002" or "\uFF61";
 
     internal static bool IsAt(string point) => point is "@" or "\uFF20" or "\uFE6B";
 }

@@ -77,8 +77,10 @@ internal sealed class ReportedWorld : IAsyncDisposable
     internal Task<ItemDecisionOutcome> DecideAsync(long person, params SpanDecision[] spans) =>
         Items.DecideAsync(ReplacementOver(People.Content.DataSource, People.Content.Content), new ItemDecision(person, 1, Item, spans), Token);
 
-    internal static PseudonymizedReplacement ReplacementOver(NpgsqlDataSource source, ProtectedContent content) =>
-        new(source, content, text => [.. text.EnumerateRunes().Select(point => point.ToString())]);
+    /// <summary>The replacement of the spans as they are, or stretched as the test says.</summary>
+    internal static PseudonymizedReplacement ReplacementOver(
+        NpgsqlDataSource source, ProtectedContent content, Func<IReadOnlyList<string>, Range, Range>? whole = null) =>
+        new(source, content, text => [.. text.EnumerateRunes().Select(point => point.ToString())], whole ?? ((_, span) => span));
 
     internal static SpanDecision Confirmed(string marker, params long[] reports) => new(reports, () => marker);
 

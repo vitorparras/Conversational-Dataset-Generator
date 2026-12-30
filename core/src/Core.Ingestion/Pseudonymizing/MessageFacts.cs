@@ -47,14 +47,14 @@ internal sealed record MessageFacts(long ItemId, IReadOnlyList<NamedMention> Nam
             _ = markers.TryAdd(new OriginalOfKind(entry.Original, entry.Kind), entry.Marker);
         }
 
-        OriginalOfKind Name(string text, Occurrence occurrence, string kind) => new(work.Swap.Original(text, occurrence), MarkerKinds.Of(kind)!.Value);
+        OriginalOfKind Name(string text, Occurrence occurrence, string kind) => work.Swap.NameOf(text, occurrence, kind, markers.ContainsKey);
         var names = produced.Pseudonyms.Select(pseudonym => pseudonym.Occurrence)
             .Zip(produced.Sources, (made, source) => (Made: Name(produced.Text, made, made.Kind), Raw: Name(message.Raw, source, made.Kind))).ToList();
         names.FindAll(name => markers.ContainsKey(name.Made)).ForEach(name => _ = markers.TryAdd(name.Raw, markers[name.Made]));
         List<NamedMention> named = [];
         foreach (var held in paired)
         {
-            if (MarkerKinds.Of(held.Occurrence.Kind) is { } kind && markers.TryGetValue(new OriginalOfKind(work.Swap.Original(message.Raw, held.Occurrence), kind), out var marker))
+            if (MarkerKinds.Of(held.Occurrence.Kind) is { } kind && markers.TryGetValue(Name(message.Raw, held.Occurrence, held.Occurrence.Kind), out var marker))
             {
                 named.Add(new NamedMention(held.Group!.Value, held.Occurrence.Start, marker, kind));
             }

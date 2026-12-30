@@ -38,7 +38,8 @@ internal static class RerunSwapping
         }
 
         MatchRewritten(swap, held, clean, byOriginal);
-        OriginalOfKind Key(DecidedOccurrence occurrence) => new(swap.Original(clean.Text, occurrence.Occurrence), MarkerKinds.Of(occurrence.Occurrence.Kind)!.Value);
+        var known = byOriginal.Keys.ToHashSet();
+        OriginalOfKind Key(DecidedOccurrence occurrence) => swap.NameOf(clean.Text, occurrence.Occurrence, occurrence.Occurrence.Kind, known.Contains);
         var groups = new Dictionary<int, Referent>();
         foreach (var key in clean.Pseudonyms.Select(Key).Where(key => !byOriginal.ContainsKey(key)))
         {
@@ -70,10 +71,10 @@ internal static class RerunSwapping
     {
         foreach (var (mention, source) in clean.Pseudonyms.Zip(clean.Sources))
         {
-            var kind = MarkerKinds.Of(mention.Occurrence.Kind)!.Value;
-            if (byOriginal.TryGetValue(new OriginalOfKind(swap.Original(held.Raw, source), kind), out var referent))
+            var kind = mention.Occurrence.Kind;
+            if (byOriginal.TryGetValue(swap.NameOf(held.Raw, source, kind, byOriginal.ContainsKey), out var referent))
             {
-                _ = byOriginal.TryAdd(new OriginalOfKind(swap.Original(clean.Text, mention.Occurrence), kind), referent);
+                _ = byOriginal.TryAdd(swap.NameOf(clean.Text, mention.Occurrence, kind, byOriginal.ContainsKey), referent);
             }
         }
     }

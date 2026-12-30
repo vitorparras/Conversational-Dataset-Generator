@@ -1,6 +1,5 @@
 using Core.Persistence.Migrations;
 using Core.Persistence.Tests.Fixtures;
-using Npgsql;
 
 namespace Core.Persistence.Tests.Migrations;
 
@@ -40,23 +39,15 @@ public sealed class ExportRunStepTests
         await using var database = await ScratchDatabase.CreateAsync();
         _ = await database.MigrateAsync([.. EmbeddedMigrations.Load().Where(step => step.Version < Adding.Version)]);
         await database.ExecuteAsSuperuserAsync(Written);
-        var before = await ReadAsync(database, Everything);
+        var before = await SuperuserReading.TextAsync(database, Everything);
 
         var result = await database.MigrateAsync(EmbeddedMigrations.Load());
 
         Assert.Equal((MigrationOutcome.Applied, true), (result.Outcome, result.Applied.Contains(Step)));
-        Assert.Equal(Assert.IsType<string>(before), await ReadAsync(database, Everything));
-        Assert.Null(await ReadAsync(database, "SELECT public.export_accepted_seal(9)::text"));
+        Assert.Equal(Assert.IsType<string>(before), await SuperuserReading.TextAsync(database, Everything));
+        Assert.Null(await SuperuserReading.TextAsync(database, "SELECT public.export_accepted_seal(9)::text"));
         await database.ExecuteAsSuperuserAsync(
             "INSERT INTO public.custody_event (actor_system, item_kind, item_id, step, reason, reference) VALUES (true, 'custody_chain', 2, 'seal_recorded', 'administrative_act', 'sent')");
-        Assert.Equal("2", await ReadAsync(database, "SELECT public.export_accepted_seal(9)::text"));
-    }
-
-    // Read as the superuser, past the row policy of the domain.
-    private static async Task<string?> ReadAsync(ScratchDatabase database, string statement)
-    {
-        await using var connection = await Sql.OpenAsync(database.SuperuserConnectionString);
-        await using var command = new NpgsqlCommand(statement, connection);
-        return await command.ExecuteScalarAsync(TestContext.Current.CancellationToken) as string;
+        Assert.Equal("2", await SuperuserReading.TextAsync(database, "SELECT public.export_accepted_seal(9)::text"));
     }
 }

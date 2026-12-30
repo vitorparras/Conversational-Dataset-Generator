@@ -148,12 +148,21 @@ public sealed class NetworkOffTests
     /// <summary>Sends the material and approves its batch over the whole of it.</summary>
     private static async Task ReviewAsync(ScreenVisitor curator)
     {
-        using var form = new MultipartFormDataContent
+        using var file = new ByteArrayContent(Encoding.UTF8.GetBytes(Material));
+        using var form = new MultipartFormDataContent { { file, "file", "conversa.json" } };
+        var fields = new Dictionary<string, HttpContent>
         {
-            { new StringContent(First), "domain" }, { new StringContent("restrita"), "condition" },
-            { new StringContent("conversation"), "declaredForm" }, { new StringContent("cdg-conversa/1"), "sourceFormat" },
-            { new StringContent("true"), "originUnknown" }, { new ByteArrayContent(Encoding.UTF8.GetBytes(Material)), "file", "conversa.json" },
+            ["domain"] = new StringContent(First),
+            ["condition"] = new StringContent("restrita"),
+            ["declaredForm"] = new StringContent("conversation"),
+            ["sourceFormat"] = new StringContent("cdg-conversa/1"),
+            ["originUnknown"] = new StringContent("true"),
         };
+        foreach (var (name, value) in fields)
+        {
+            form.Add(value, name);
+        }
+
         var batch = await curator.StepAsync("/lotes/novo", form);
         string[] steps = ["amostra", "revisao/itens/1/revisado", "revisao/itens/2/revisado", "revisao/itens/3/revisado", "revisao/aprovar"];
         List<string> said = [];
@@ -175,7 +184,9 @@ public sealed class NetworkOffTests
             ("divergencia", "categorias"), ("divergencia", "dimensoes"), ("sugestao", "nao"), ("termina", "todos-decididos"),
         ];
         var shown = await curator.AskAsync("/campanha/conferir", typed);
-        _ = await curator.StepAsync("/campanha", [.. typed, .. ((string[])["versao-conferida", "itens-conferidos"]).Select(name => (name, ScreenVisitor.Find(shown, $"name=\"{name}\" value=\"([^\"]*)\"").Single()))]);
+        (string, string)[] checkedToo =
+            [.. typed, .. ((string[])["versao-conferida", "itens-conferidos"]).Select(name => (name, ScreenVisitor.Find(shown, $"name=\"{name}\" value=\"([^\"]*)\"").Single()))];
+        _ = await curator.StepAsync("/campanha", checkedToo);
     }
 
     /// <summary>Reads each item into a category of its own; the value given is of the first item, where the two people part.</summary>

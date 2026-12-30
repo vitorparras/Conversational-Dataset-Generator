@@ -242,6 +242,7 @@ internal sealed class ContentWorld : IAsyncDisposable
     {
         while (await Checking.StepAsync(domainId, TestContext.Current.CancellationToken) is not null)
         {
+            // Each step checks one entry; nothing else is left to do with it.
         }
     }
 

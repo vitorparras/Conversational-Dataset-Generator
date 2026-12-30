@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
 using Core.Host.Submissions;
 using Core.Host.Tests.Submissions;
@@ -198,7 +199,7 @@ public sealed class GlossaryAndSubmissionMeasurementTests(ITestOutputHelper outp
         var text = new StringBuilder("zqx");
         while (text.Length < 500)
         {
-            _ = text.Append(' ').Append(Random.Shared.GetItems("bcdfglmnprstv".AsSpan(), 7));
+            _ = text.Append(' ').Append(RandomNumberGenerator.GetString("bcdfglmnprstv", 7));
         }
 
         return text.ToString();
@@ -227,15 +228,26 @@ public sealed class GlossaryAndSubmissionMeasurementTests(ITestOutputHelper outp
     private void Say(string line) => output.WriteLine(line);
 
     /// <summary>A domain with who submits and who curates it, over a database of its own and connections that are kept.</summary>
-    private sealed class World(ScratchDatabase database, NpgsqlDataSource source, ProtectedContent content) : IAsyncDisposable
+    private sealed class World : IAsyncDisposable
     {
-        public NpgsqlDataSource Source => source;
+        private readonly ScratchDatabase database;
 
-        public ProtectedContent Content => content;
+        private World(ScratchDatabase database, NpgsqlDataSource source, ProtectedContent content)
+        {
+            this.database = database;
+            Source = source;
+            Content = content;
+            Entries = new GlossaryEntries(source, content);
+            Checking = new GlossaryChecking(source, content, CompositionRoot.ExampleCheckOf(source, content));
+        }
 
-        public GlossaryEntries Entries { get; } = new(source, content);
+        public NpgsqlDataSource Source { get; }
 
-        public GlossaryChecking Checking { get; } = new(source, content, CompositionRoot.ExampleCheckOf(source, content));
+        public ProtectedContent Content { get; }
+
+        public GlossaryEntries Entries { get; }
+
+        public GlossaryChecking Checking { get; }
 
         public required SubmissionService Service { get; init; }
 
@@ -256,13 +268,13 @@ public sealed class GlossaryAndSubmissionMeasurementTests(ITestOutputHelper outp
 
         public async Task<long> EventsAsync()
         {
-            await using var command = source.CreateCommand("SELECT count(*) FROM public.custody_event");
+            await using var command = Source.CreateCommand("SELECT count(*) FROM public.custody_event");
             return (long)(await command.ExecuteScalarAsync(Token))!;
         }
 
         public async ValueTask DisposeAsync()
         {
-            await source.DisposeAsync();
+            await Source.DisposeAsync();
             await database.DisposeAsync();
         }
     }

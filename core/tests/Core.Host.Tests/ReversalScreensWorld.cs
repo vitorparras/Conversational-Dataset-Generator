@@ -163,6 +163,7 @@ internal sealed class ReversalScreensWorld : IAsyncDisposable
         var checking = new GlossaryChecking(Submissions.DataSource, Submissions.Content, CompositionRoot.ExampleCheckOf(Submissions.DataSource, Submissions.Content));
         while (await checking.StepAsync(SubmissionWorld.Domain, Token) is not null)
         {
+            // Each step checks one entry; nothing else is left to do with it.
         }
     }
 

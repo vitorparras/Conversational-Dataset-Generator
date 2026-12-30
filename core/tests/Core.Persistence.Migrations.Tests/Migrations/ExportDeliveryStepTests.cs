@@ -1,6 +1,5 @@
 using Core.Persistence.Migrations;
 using Core.Persistence.Tests.Fixtures;
-using Npgsql;
 
 namespace Core.Persistence.Tests.Migrations;
 
@@ -43,24 +42,16 @@ public sealed class ExportDeliveryStepTests
         await using var database = await ScratchDatabase.CreateAsync();
         _ = await database.MigrateAsync([.. EmbeddedMigrations.Load().Where(step => step.Version < Adding.Version)]);
         await database.ExecuteAsSuperuserAsync(Written);
-        var before = await ReadAsync(database, Everything);
+        var before = await SuperuserReading.TextAsync(database, Everything);
 
         var result = await database.MigrateAsync(EmbeddedMigrations.Load());
 
         Assert.Equal((MigrationOutcome.Applied, true), (result.Outcome, result.Applied.Contains(Step)));
-        Assert.Equal(Assert.IsType<string>(before), await ReadAsync(database, Everything));
-        Assert.Equal("0", await ReadAsync(database, "SELECT count(*)::text FROM content.export_delivery"));
+        Assert.Equal(Assert.IsType<string>(before), await SuperuserReading.TextAsync(database, Everything));
+        Assert.Equal("0", await SuperuserReading.TextAsync(database, "SELECT count(*)::text FROM content.export_delivery"));
         await database.ExecuteAsSuperuserAsync(
             "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason, reference) VALUES (1, false, 'export_request', 9, 'export_delivered', 'administrative_act', "
             + "'entrega=1;producao=1;marca=BCDFGHJKLMNP;conteudo=' || repeat('a', 64) || ';arquivo=' || repeat('b', 64) || ';condicao=zqx_restrito')");
-        Assert.Equal("1", await ReadAsync(database, "SELECT count(*)::text FROM public.custody_event WHERE step = 'export_delivered'"));
-    }
-
-    // Read as the superuser, past the row policy of the domain.
-    private static async Task<string?> ReadAsync(ScratchDatabase database, string statement)
-    {
-        await using var connection = await Sql.OpenAsync(database.SuperuserConnectionString);
-        await using var command = new NpgsqlCommand(statement, connection);
-        return await command.ExecuteScalarAsync(TestContext.Current.CancellationToken) as string;
+        Assert.Equal("1", await SuperuserReading.TextAsync(database, "SELECT count(*)::text FROM public.custody_event WHERE step = 'export_delivered'"));
     }
 }

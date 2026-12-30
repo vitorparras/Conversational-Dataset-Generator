@@ -66,7 +66,7 @@ public sealed class SanitizationCasesTests
             Assert.Empty(OfSomeoneIn(one.Raw));
         });
         var documents = SanitizationCases.All.SelectMany(one => Found(one.Raw, Document)).Select(found => found.Value.Where(char.IsAsciiDigit).Select(digit => digit - '0').ToArray());
-        Assert.False(documents.Any(digits => CheckOf(digits[..9]) == digits[9] && CheckOf(digits[..10]) == digits[10]));
+        Assert.DoesNotContain(documents, digits => CheckOf(digits[..9]) == digits[9] && CheckOf(digits[..10]) == digits[10]);
     }
 
     /// <summary>A telephone of an area code that exists is told even beside a value that is not valid; the numbers here start with a zero, which no telephone does.</summary>

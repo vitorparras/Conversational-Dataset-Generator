@@ -74,15 +74,13 @@ public sealed class AccessSeriesTests
         const string Versions = ";nucleo=1.0;sanitizacao=' || repeat('b', 64)";
         await using var database = await WorldAsync();
         await database.RunAsOwnerAsync(
-            [
-                Act("export_requested", $"'{Set}'"),
-                Act("export_approved", $"'{Set};pediu=1;ate=20261231T000000Z'"),
-                Act("export_refused", $"'{Set};pediu=1;motivo=wrong_set'"),
-                Act("export_produced", $"'producao=1;conteudo=' || repeat('c', 64) || ';selo=1{Versions}", byTheSystem: true),
-                Act("export_blocked", $"'producao=1;conferencia=2{Versions}", byTheSystem: true),
-                Act("export_released", "'achado=1;motivo=amount'"),
-                Act("export_delivered", "'entrega=1;producao=1;marca=BCDFGHJKLMNP;conteudo=' || repeat('c', 64) || ';arquivo=' || repeat('d', 64) || ';condicao=zqx_aberta'"),
-            ]);
+            Act("export_requested", $"'{Set}'"),
+            Act("export_approved", $"'{Set};pediu=1;ate=20261231T000000Z'"),
+            Act("export_refused", $"'{Set};pediu=1;motivo=wrong_set'"),
+            Act("export_produced", $"'producao=1;conteudo=' || repeat('c', 64) || ';selo=1{Versions}", byTheSystem: true),
+            Act("export_blocked", $"'producao=1;conferencia=2{Versions}", byTheSystem: true),
+            Act("export_released", "'achado=1;motivo=amount'"),
+            Act("export_delivered", "'entrega=1;producao=1;marca=BCDFGHJKLMNP;conteudo=' || repeat('c', 64) || ';arquivo=' || repeat('d', 64) || ';condicao=zqx_aberta'"));
 
         var page = await PageAsync(database, Day with { Take = 7 });
 

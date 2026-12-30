@@ -49,9 +49,16 @@ public sealed class DatasetDrawTests
         return content with
         {
             Resolutions = [],
-            Campaign = content.Campaign with { Drawn = [.. content.Campaign.Drawn.Select((item, place) => item with { ReadBefore = (string[])[.. new[] { B, C, A }.Take(place % 9 == 0 ? 2 : place % 5 == 0 ? 1 : 0)] })] },
+            Campaign = content.Campaign with { Drawn = [.. content.Campaign.Drawn.Select((item, place) => item with { ReadBefore = (string[])[.. new[] { B, C, A }.Take(EarlierAt(place))] })] },
         };
     }
+
+    private static int EarlierAt(int place) => (place % 9, place % 5) switch
+    {
+        (0, _) => 2,
+        (_, 0) => 1,
+        _ => 0
+    };
 
     private static Dictionary<string, List<string>> Divided(string seed, string[] people, Dictionary<string, JsonObject> items, int percent)
     {

@@ -22,20 +22,15 @@ internal sealed class ProductionWorld : IAsyncDisposable
         "SELECT coalesce(string_agg(state || coalesce(':' || stopped_at, '') || CASE WHEN content_digest IS NULL THEN '' ELSE ':made' END, ',' ORDER BY id), 'none') FROM content.export_run";
 
     private readonly LoggerFactory loggers;
+    private readonly List<SealSendingService> sendings = [];
 
-    private ProductionWorld(ReleaseWorld release, long request)
-    {
-        Release = release;
-        Request = request;
-        loggers = new LoggerFactory([Log]);
-        Runs = new ExportRuns(release.Inner.Submissions.DataSource, new CustodyVerifier(release.Inner.Submissions.DataSource, TimeProvider.System), TimeProvider.System);
-    }
+    private ProductionWorld() => loggers = new LoggerFactory([Log]);
 
-    internal ReleaseWorld Release { get; }
+    internal required ReleaseWorld Release { get; init; }
 
     internal long Request { get; private set; }
 
-    internal ExportRuns Runs { get; }
+    internal ExportRuns Runs => new(Release.Inner.Submissions.DataSource, new CustodyVerifier(Release.Inner.Submissions.DataSource, TimeProvider.System), TimeProvider.System);
 
     internal RecordedLog Log { get; } = new();
 
@@ -51,10 +46,18 @@ internal sealed class ProductionWorld : IAsyncDisposable
     /// <param name="first">What the first item says.</param>
     internal static async Task<ProductionWorld> ApprovedAsync(string first = "zqx um")
     {
-        var release = await ReleaseWorld.StartAsync(first);
-        var request = await AskedAsync(release);
-        ReleaseWorld.AssertStatus(HttpStatusCode.SeeOther, await SendAsync(release, ApproveOf(request), release.Inner.Second));
-        return new ProductionWorld(release, request);
+        var world = new ProductionWorld { Release = await ReleaseWorld.StartAsync(first) };
+        try
+        {
+            world.Request = await AskedAsync(world.Release);
+            ReleaseWorld.AssertStatus(HttpStatusCode.SeeOther, await SendAsync(world.Release, ApproveOf(world.Request), world.Release.Inner.Second));
+            return world;
+        }
+        catch
+        {
+            await world.DisposeAsync();
+            throw;
+        }
     }
 
     /// <summary>Starts with the export already sent to be produced.</summary>
@@ -102,13 +105,12 @@ internal sealed class ProductionWorld : IAsyncDisposable
     /// <summary>What makes the productions, as another process would have it.</summary>
     /// <param name="isManual">Whether a person keeps the seal, and none is sent.</param>
     /// <param name="progress">What is told of it.</param>
-    internal ReleaseProduction Production(bool isManual = false, ReleaseProgress? progress = null) => new(
-        Release.Inner.Submissions.DataSource,
-        Runs,
-        Release.Selections,
-        new SealSendingService(isManual ? null : Steps(), TimeProvider.System, loggers),
-        progress ?? new ReleaseProgress(),
-        loggers);
+    internal ReleaseProduction Production(bool isManual = false, ReleaseProgress? progress = null)
+    {
+        var sending = new SealSendingService(isManual ? null : Steps(), TimeProvider.System, loggers);
+        sendings.Add(sending);
+        return new(Release.Inner.Submissions.DataSource, Runs, Release.Selections, sending, progress ?? new ReleaseProgress(), loggers);
+    }
 
     /// <summary>Makes the oldest production once, and says whether it ended.</summary>
     internal Task<bool?> MakeAsync(bool isManual = false, ReleaseProgress? progress = null) => Production(isManual, progress).StepAsync(SubmissionWorld.Domain, Token);
@@ -164,6 +166,7 @@ internal sealed class ProductionWorld : IAsyncDisposable
 
     public async ValueTask DisposeAsync()
     {
+        sendings.ForEach(sending => sending.Dispose());
         loggers.Dispose();
         Log.Dispose();
         await Release.DisposeAsync();

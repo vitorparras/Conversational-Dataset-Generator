@@ -181,15 +181,16 @@ public sealed class DateShiftDrawingTests
         (await new DateShifts(source, SubmissionWorld.SealingOf([LabelOfOne, LabelOfTwo])).ReadAsync(ContentActor.Of(SystemWork.GuaranteeCheck), domain, Token))?.Shift;
 
     /// <summary>The shifts of every domain, which only the superuser counts together.</summary>
-    private static Task<long> RowsAsync(ScratchDatabase database) => CountAsync(database, Rows);
+    private static Task<long> RowsAsync(ScratchDatabase database) => CountAsync(database, new NpgsqlCommand(Rows));
 
     /// <summary>The events the draws left in the chain.</summary>
-    private static Task<long> DrawsAsync(ScratchDatabase database) => CountAsync(database, Draws);
+    private static Task<long> DrawsAsync(ScratchDatabase database) => CountAsync(database, new NpgsqlCommand(Draws));
 
-    private static async Task<long> CountAsync(ScratchDatabase database, string statement)
+    private static async Task<long> CountAsync(ScratchDatabase database, NpgsqlCommand command)
     {
+        await using var taken = command;
         await using var connection = await Sql.OpenAsync(database.SuperuserConnectionString);
-        await using var command = new NpgsqlCommand(statement, connection);
-        return (long)(await command.ExecuteScalarAsync(Token))!;
+        taken.Connection = connection;
+        return (long)(await taken.ExecuteScalarAsync(Token))!;
     }
 }

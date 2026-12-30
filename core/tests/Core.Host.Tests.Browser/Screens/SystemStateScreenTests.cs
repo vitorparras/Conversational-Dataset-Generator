@@ -31,6 +31,9 @@ public sealed class SystemStateScreenTests(BrowserFixture browser, SystemHostFix
     private const int PhoneHeight = 844;
     private const int StatusNotFound = 404;
 
+    // Stands in for the process of the service, alive for as long as the screen is read; never let go of, since that would end the tests.
+    private static readonly RunningService ThisProcess = new(Process.GetCurrentProcess(), port: 0);
+
     [Fact]
     public async Task TheSectionsWithoutABorderSetTheirPiecesAtTheIntervalOfAPanel()
     {
@@ -240,8 +243,7 @@ public sealed class SystemStateScreenTests(BrowserFixture browser, SystemHostFix
     public async Task RefreshingLeavesWhatHappenedAsThePersonLeftIt(bool unfolded)
     {
         await using var back = await SystemCase.StartAsync(TestContext.Current.CancellationToken, RecognizerKind.Http);
-        // The process of the test stands in for the one of the service: it is alive for as long as the screen is read.
-        back.Watch.Watch(new RunningService(Process.GetCurrentProcess(), port: 0), static _ => { });
+        back.Watch.Watch(ThisProcess, static _ => { });
         back.Watch.Tell(new LastRestart(DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddMinutes(1), 1));
         await using var tab = await OpenAsync(back.Host, back.Host.Administrator);
         var happened = tab.Page.Locator($"#{SystemStateScreen.NowId} details.more");

@@ -125,7 +125,7 @@ public sealed class ExportContentReaderTests
         await AtTheEventOfTheLastAsync(ready, "PERFORM pg_advisory_xact_lock(970)");
         await using var holder = new NpgsqlConnection(ready.World.Content.Database.SuperuserConnectionString);
         await holder.OpenAsync(Token);
-        _ = await AnswerAsync(holder, "SELECT pg_advisory_lock(970)");
+        _ = await AnswerAsync(new NpgsqlCommand("SELECT pg_advisory_lock(970)", holder));
         using var cancelling = CancellationTokenSource.CreateLinkedTokenSource(Token);
 
         var gathering = new ExportContentReader(ready.World.Content.DataSource, ready.World.Content.Reader).GatherAsync(1, campaign, ExportGathered.Everything, cancelling.Token);
@@ -206,7 +206,7 @@ public sealed class ExportContentReaderTests
         await AtTheEventOfTheLastAsync(ready, "PERFORM pg_advisory_xact_lock(970)");
         await using var holder = new NpgsqlConnection(ready.World.Content.Database.SuperuserConnectionString);
         await holder.OpenAsync(Token);
-        _ = await AnswerAsync(holder, "SELECT pg_advisory_lock(970)");
+        _ = await AnswerAsync(new NpgsqlCommand("SELECT pg_advisory_lock(970)", holder));
         await using var source = NpgsqlDataSource.Create(new NpgsqlConnectionStringBuilder(ready.World.Content.Database.AppConnectionString) { ApplicationName = "zqx-segunda" }.ConnectionString);
         var chosen = false;
 
@@ -222,8 +222,10 @@ public sealed class ExportContentReaderTests
             },
             Token);
         await Task.Delay(TimeSpan.FromMilliseconds(500), Token);
-        var meanwhile = (chosen, await AnswerAsync(holder, "SELECT count(*) FROM pg_stat_activity WHERE application_name = 'zqx-segunda'"));
-        _ = await AnswerAsync(holder, "SELECT pg_advisory_unlock(970)");
+        await using var connected = new NpgsqlCommand("SELECT count(*) FROM pg_stat_activity WHERE application_name = 'zqx-segunda'", holder);
+        await using var letting = new NpgsqlCommand("SELECT pg_advisory_unlock(970)", holder);
+        var meanwhile = (chosen, await AnswerAsync(connected));
+        _ = await AnswerAsync(letting);
         var both = await Task.WhenAll(first, second).WaitAsync(TimeSpan.FromSeconds(30), Token);
 
         Assert.Equal((false, 0L), meanwhile);
@@ -336,7 +338,7 @@ public sealed class ExportContentReaderTests
     {
         for (var tries = 0; tries < 300 && !gathering.IsCompleted; tries++)
         {
-            if (await AnswerAsync(holder, "SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND objid = 970 AND NOT granted") is 1L)
+            if (await AnswerAsync(new NpgsqlCommand("SELECT count(*) FROM pg_locks WHERE locktype = 'advisory' AND objid = 970 AND NOT granted", holder)) is 1L)
             {
                 return;
             }
@@ -347,10 +349,10 @@ public sealed class ExportContentReaderTests
         Assert.Fail("The reading never reached the event of the last item.");
     }
 
-    private static async Task<object?> AnswerAsync(NpgsqlConnection holder, string statement)
+    private static async Task<object?> AnswerAsync(NpgsqlCommand command)
     {
-        await using var command = new NpgsqlCommand(statement, holder);
-        return await command.ExecuteScalarAsync(Token);
+        await using var taken = command;
+        return await taken.ExecuteScalarAsync(Token);
     }
 
     // The rule answers at once, so the writing is waited for here, off the context of the test.

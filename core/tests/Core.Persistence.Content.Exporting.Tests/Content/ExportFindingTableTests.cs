@@ -107,7 +107,7 @@ public sealed class ExportFindingTableTests
         _ = await WriteAsync(world, actor, $"{Release}; {Event}", approver);
 
         Assert.All(refused, one => Assert.Equal(("CE005", Table), (one.SqlState, TableOf(one))));
-        Assert.Equal(true, await world.AsSuperuserInDomainAsync(1, "SELECT released_at IS NOT NULL FROM content.export_finding"));
+        Assert.True(Assert.IsType<bool>(await world.AsSuperuserInDomainAsync(1, "SELECT released_at IS NOT NULL FROM content.export_finding")));
     }
 
     [DatabaseFact]

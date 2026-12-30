@@ -149,7 +149,9 @@ public sealed class ReleaseCheckNoteRenderTests
         Assert.Equal(
             ["Item 1240, forma de documento", "Item 1240, forma de contato", "Item 1300, nome que a pseudonimização trocou", "Fora dos itens, forma de contato"],
             note.QuerySelectorAll("li").Select(TextOf));
-        Assert.Equal(new[] { 1240, 1240, 1300 }.Select(item => ScreenPaths.CollectionItemOf(item)), note.QuerySelectorAll("li a").Select(link => link.GetAttribute("href")));
+        Assert.Equal(
+            [ScreenPaths.CollectionItemOf(1240), ScreenPaths.CollectionItemOf(1240), ScreenPaths.CollectionItemOf(1300)],
+            note.QuerySelectorAll("li a").Select(link => link.GetAttribute("href")));
         Assert.Equal(["Corrija os itens e peça de novo: este pedido não muda."], note.QuerySelectorAll("p").Select(TextOf));
     }
 
@@ -192,13 +194,13 @@ public sealed class ReleaseCheckNoteRenderTests
 
     private static Task<IElement> NoteAsync(ExportCheckOutcome? outcome, params ListedFinding[] findings) => NoteAsync(ReleaseCase.Asked with { Check = outcome, Findings = findings }, now: null);
 
-    private static Task<IElement> ChangedAsync(ReleaseView now) => NoteAsync(ReleaseCase.Asked with { Check = ExportCheckOutcome.Changed }, now);
-
     private static async Task<IElement> NoteAsync(AskedExport request, ReleaseView? now)
     {
         IHtmlDocument page = await ScreenPattern.DocumentAsync(typeof(ReleaseListScreen), ReleaseCase.Listing(new ExportPage([request], 1), now: now));
         return Assert.Single(page.QuerySelectorAll("td[data-header='Conferência']"));
     }
+
+    private static Task<IElement> ChangedAsync(ReleaseView now) => NoteAsync(ReleaseCase.Asked with { Check = ExportCheckOutcome.Changed }, now);
 
     private static string TextOf(IElement element) => element.TextContent.Trim();
 }

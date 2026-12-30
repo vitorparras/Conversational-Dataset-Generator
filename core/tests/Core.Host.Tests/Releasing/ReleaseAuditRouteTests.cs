@@ -25,7 +25,7 @@ public sealed class ReleaseAuditRouteTests
         var events = await world.AnswerAsync(HttpMethod.Get, ScreenPaths.Events, auditor);
 
         ReleaseWorld.AssertStatus(HttpStatusCode.OK, events);
-        var told = new HtmlParser().ParseDocument(events.Page).QuerySelectorAll("tbody tr").Select(row => row.TextContent).ToList();
+        var told = (await new HtmlParser().ParseDocumentAsync(events.Page, TestContext.Current.CancellationToken)).QuerySelectorAll("tbody tr").Select(row => row.TextContent).ToList();
         Assert.All(
             ["Fez o", "Leu quem recebe e o contrato do", "Aprovou o"],
             act => Assert.Contains(told, line => line.Contains($"{act} pedido de exportação {request}", StringComparison.Ordinal)));

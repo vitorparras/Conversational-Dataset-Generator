@@ -179,5 +179,5 @@ public sealed class TextFreeReadsTests
     public void QueryWhoseFormHidesWhatItTakesIsHeldToTakeTheText(string query) => Assert.False(TextFreeReads.TakesNoText("item_text", query));
 
     /// <summary>The query as the server logs it, with a number in the place of each name.</summary>
-    private static string Logged(string query) => Regex.Replace(query, @"@\w+", "$$1", RegexOptions.None, TimeSpan.FromSeconds(1));
+    internal static string Logged(string query) => Regex.Replace(query, @"@\w+", "$$1", RegexOptions.None, TimeSpan.FromSeconds(1));
 }

@@ -141,13 +141,9 @@ O manifesto, o arquivo que descreve os outros, é auditado com eles na produçã
 pedido. Nessa hora ele ainda não tem a marca da entrega, o topo da cadeia nem as palavras do selo,
 que são de cada entrega. O resumo do conjunto continua sem cobri-lo.
 
-O nome e a versão do modelo de linguagem, como "pt_core_news_md@3.8.0", têm cara de endereço. Só no
-campo **modelo** de **versoes**, no manifesto, esse achado não barra, e só com três condições: o
-achado é o valor inteiro, a versão tem exatamente três números separados por ponto, e o mesmo valor
-está gravado em algum item do conjunto. O achado continua no relatório. O mesmo texto em qualquer
-outro campo ou arquivo barra, e "zqx@192.0.2.1", com quatro números, barra também ali. **A
-comparação não é independente:** o manifesto tira o modelo dos próprios itens, e a auditoria não o
-confere com o que o serviço de linguagem declara na hora.
+O nome e a versão do modelo de linguagem, como "pt_core_news_md@3.8.0", não têm a forma que a
+auditoria acusa, e passam em qualquer campo ou arquivo. O campo **modelo** de **versoes**, no
+manifesto, não tem exceção: um endereço ali, como "zqx@exemplo.invalid", barra.
 
 Documento, contato e nome do mapa de reversão ainda em claro bloqueiam. O nome é procurado só no
 material da própria conversa, por palavra inteira, sem acento nem caixa, também colado, soletrado,
@@ -184,9 +180,10 @@ conversa.
 Palavra que o serviço de linguagem toma por nome, data que escapou, feriado e ano solto só advertem:
 aviso que bloqueia por dúvida ensina a ignorá-lo. Os detectores são os da sanitização, alcançados
 por um contrato da ingestão, mais as formas de data que ela deixa passar por escolha e a regra que
-acusa o que tem cara de endereço eletrônico
-([0110](../decisoes/0110-auditoria-acusa-o-endereco-que-fica.md)); o que nenhum deles reconhece
-passa pelas duas camadas.
+acusa parte dos endereços eletrônicos que a limpeza deixa
+([0119](../decisoes/0119-auditoria-acusa-pela-regra-estreita.md)); o que nenhum deles reconhece
+passa pelas duas camadas, e a [006](006-modulo-sanitizacao.md) lista as formas conhecidas de
+endereço que passam.
 
 O achado guarda arquivo, registro, posição e tipo, nunca o texto achado nem o resumo dele, e o
 resumo dos arquivos inteiros em que foi visto, com o manifesto. Quem aprovou o pedido libera um por

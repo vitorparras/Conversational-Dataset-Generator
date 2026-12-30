@@ -145,7 +145,7 @@ internal sealed class ReleaseProduction
         var files = ReleaseAudit.WrittenOf(content, cut);
         var audited = DatasetArchive.DigestOf(DatasetArchive.SumsOf(files));
         var released = await runs.ReleasedAsync(domainId, run.Request, audited, cancellationToken).ConfigureAwait(false);
-        var report = ReleaseAudit.Of(files, gathered.Names, released, ReleaseAudit.ModelsOf(content));
+        var report = ReleaseAudit.Of(files, gathered.Names, released);
         ResidueKind[] warnings = [.. report.Findings.Select(finding => finding.Kind).Where(kind => !BlockingResidue.Kinds.Contains(kind)).Distinct().Order()];
         if (report.Blocks)
         {

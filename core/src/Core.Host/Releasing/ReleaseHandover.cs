@@ -81,7 +81,7 @@ internal sealed class ReleaseHandover
             var its = new DatasetDelivery(Draw(), top.Events, top.Digest);
             var manifest = DatasetManifest.Of(content, files, cut, its);
             DatasetFile[] whole = [.. files, manifest];
-            var stop = StopOf(whole, ReleaseAudit.Of(whole, gathered.Names, released, ReleaseAudit.ModelsOf(content)), its);
+            var stop = StopOf(whole, ReleaseAudit.Of(whole, gathered.Names, released), its);
             if (stop == ReleaseHandoverOutcome.Stopped)
             {
                 return new ReleaseHandoverResult(ReleaseHandoverOutcome.Stopped);

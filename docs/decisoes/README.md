@@ -124,7 +124,7 @@ deliberada e justificada.
 | [0107](0107-partes-da-mutacao-de-core-ingestion.md) | A mutação de `Core.Ingestion` se reparte pelo tempo medido, em 21 partes | Decisão vigente |
 | [0108](0108-partes-da-mutacao-da-exportacao.md) | A mutação da exportação se reparte pelo tempo medido, em 16 partes | Decisão vigente |
 | [0109](0109-total-da-campanha-na-regra-das-telas.md) | A regra das telas pesa o total da campanha contra a concordância | Decisão vigente |
-| [0110](0110-auditoria-acusa-o-endereco-que-fica.md) | A auditoria acusa tudo o que tem cara de endereço eletrônico | Decisão vigente |
+| [0110](0110-auditoria-acusa-o-endereco-que-fica.md) | A auditoria acusa tudo o que tem cara de endereço eletrônico | Substituída por 0119 |
 | [0111](0111-partes-da-mutacao-de-content.md) | A mutação de `Core.Persistence.Content` passa a 96 partes, com corte acima de 200 s | Decisão vigente |
 | [0112](0112-pagina-que-se-atualiza-sozinha.md) | O que a camada de cliente faz, com a página que se atualiza sozinha | Decisão vigente |
 | [0113](0113-quem-aprovou-libera-o-trecho-acusado.md) | Quem aprovou libera o trecho que a auditoria acusou, um por vez | Decisão vigente |
@@ -133,6 +133,7 @@ deliberada e justificada.
 | [0116](0116-ninguem-decide-o-proprio-relato.md) | Ninguém decide o próprio relato | Decisão vigente |
 | [0117](0117-residuo-do-item-esvaziado.md) | O que o item esvaziado antes do primeiro total ainda devolve, medido de novo | Substituída por 0118 em de qual total a sobra é contada, em quantos casos o teste aceita e no grupo de 9 itens |
 | [0118](0118-aviso-de-que-o-total-ja-foi-maior.md) | O andamento avisa que o total já foi maior, e a sobra do item esvaziado fica aceita | Decisão vigente |
+| [0119](0119-auditoria-acusa-pela-regra-estreita.md) | A auditoria acusa o endereço eletrônico por uma regra estreita | Decisão vigente |
 
 ## Formato
 

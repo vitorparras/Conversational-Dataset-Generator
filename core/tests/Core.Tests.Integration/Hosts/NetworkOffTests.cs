@@ -149,7 +149,7 @@ public sealed class NetworkOffTests
     private static async Task ReviewAsync(ScreenVisitor curator)
     {
         using var file = new ByteArrayContent(Encoding.UTF8.GetBytes(Material));
-        using var form = new MultipartFormDataContent { { file, "file", "conversa.json" } };
+        using var form = new MultipartFormDataContent();
         var fields = new Dictionary<string, HttpContent>
         {
             ["domain"] = new StringContent(First),
@@ -162,6 +162,9 @@ public sealed class NetworkOffTests
         {
             form.Add(value, name);
         }
+
+        // The file goes last: the service stops reading the form at it.
+        form.Add(file, "file", "conversa.json");
 
         var batch = await curator.StepAsync("/lotes/novo", form);
         string[] steps = ["amostra", "revisao/itens/1/revisado", "revisao/itens/2/revisado", "revisao/itens/3/revisado", "revisao/aprovar"];

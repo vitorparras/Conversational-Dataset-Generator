@@ -125,8 +125,8 @@ Além delas:
   "zqx@exemplo.-invalid";
 - o domínio com outro sinal antes do primeiro ponto, como em "zqx@exemplo·zqx.invalid" e
   "zqx@exemplo/zqx.invalid";
-- a vogal combinada de outra escrita logo antes da arroba ou no domínio, até as duas primeiras
-  letras do final, quando a limpeza não tira o endereço;
+- a vogal combinada de outra escrita logo antes da arroba, ou no domínio antes que uma parte
+  depois do primeiro ponto comece por duas letras, quando a limpeza não tira o endereço;
 - o pedaço de um texto que o passo tira só em parte, porque o que sobra não tem arroba e ponto.
   **Quatro formas a gramática aceita** ([RFC 5322](https://www.rfc-editor.org/rfc/rfc5322), 2008, e
   [RFC 6531](https://www.rfc-editor.org/rfc/rfc6531), 2012): antes da arroba, um de

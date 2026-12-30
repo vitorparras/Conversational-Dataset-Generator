@@ -34,6 +34,9 @@ public sealed class ReleaseDeliveryRenderTests
     [InlineData("entrega-feita-de-outra", null)]
     [InlineData("entrega-adulterada-atualizada", null)]
     [InlineData("entrega-adulterada-sem-registro", null)]
+    [InlineData("entrega-adulterada-vencida", null)]
+    [InlineData("entrega-adulterada-mudou", null)]
+    [InlineData("entrega-adulterada-feita", "pedir")]
     public async Task EachStateOffersItsOwnWayOutAndTheRequest(string slug, string? offered)
     {
         var page = await PageAsync(Deliveries[slug]);

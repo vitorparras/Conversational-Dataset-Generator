@@ -65,7 +65,7 @@ else
             <WaitNotice Id="produzir-espera" Text="Conferindo a cadeia de custódia antes de começar." />
         </form>
     }
-    else if (IsOwn && (Request.Handover is not null || Refusal is ReleaseHandoverOutcome.Ended or ReleaseHandoverOutcome.Changed))
+    else if (IsOwn && (Request.Handover is not null || (!IsTampered && Refusal is ReleaseHandoverOutcome.Ended or ReleaseHandoverOutcome.Changed)))
     {
         <Button Id="pedir" Href="@string.Create(CultureInfo.InvariantCulture, $"{ScreenPaths.ReleaseNew}?{ReleaseAsked.AgainKey}={Request.Id}")" Kind="Button.Look.Secondary">Pedir de novo</Button>
     }

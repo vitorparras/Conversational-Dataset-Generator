@@ -145,6 +145,9 @@ internal static class ReleaseCase
         ["entrega-nao-aberta"] = Delivering(parties: new ExportParties(ContentReadOutcome.LabelMissing, null, null)),
         ["entrega-adulterada"] = Delivering(isTampered: true),
         ["entrega-feita-de-outra"] = Delivering(refusal: ReleaseHandoverOutcome.AlreadyTaken, request: Delivered, isOwn: false),
+        ["entrega-adulterada-vencida"] = Delivering(refusal: ReleaseHandoverOutcome.Ended, isTampered: true),
+        ["entrega-adulterada-mudou"] = Delivering(refusal: ReleaseHandoverOutcome.Changed, isTampered: true),
+        ["entrega-adulterada-feita"] = Delivering(refusal: ReleaseHandoverOutcome.AlreadyTaken, request: Delivered, isTampered: true),
         ["entrega-adulterada-atualizada"] = Delivering(refusal: ReleaseHandoverOutcome.Outdated, isTampered: true),
         ["entrega-adulterada-sem-registro"] = Delivering(refusal: ReleaseHandoverOutcome.NotRecorded, isTampered: true)
     };

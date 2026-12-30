@@ -24,8 +24,11 @@ telas conta com o aviso.** O texto fica logo abaixo dos números da campanha, se
 - O aviso não diz quantos itens nem quando, e continua nas leituras seguintes.
 - Total escondido não gera aviso: ele só nasce de números que a tela mostrou.
 - A tela e a regra leem o mesmo dado, e um não aparece sem o outro.
+- A proteção supõe que quem lê leve o aviso em conta.
 - O maior total já dito fica guardado com a leitura, no lugar que o andamento deixava em zero. O
-  banco não muda. Nas leituras guardadas antes desta decisão, vale o maior total das duas últimas.
+  banco não muda.
+- Leitura guardada antes desta decisão continua como está, sem aviso. A primeira publicada depois
+  dela parte do maior total das duas últimas guardadas.
 
 **Aceite a sobra da 0117, com grupo de até 9 itens no limite 10.** Ela passa a ser só a do item lido
 e esvaziado antes do **primeiro total que o andamento já disse**, esteja ele na tela ou não.
@@ -39,9 +42,10 @@ tamanho.
 
 ## O que foi medido
 
-Campanhas sorteadas, metade com item esvaziado, 2.400 por faixa e limite. **Não é dado real.** A
-semente é 16361636. De 4 a 9 itens, só contam as campanhas com pelo menos tantos itens quanto o
-limite: são 1.962 no limite 5 e nenhuma no 10.
+Campanhas sorteadas, 2.400 por faixa e limite: 400 de cada um de seis tipos. **Não é dado real.** O
+sorteio é o do próprio teste (`DrawnCampaign`), com menos itens, e a semente é 16361636. Em três dos
+tipos, os de `DrawnCampaign.Emptied`, toda campanha tem item esvaziado. De 4 a 9 itens, só contam as
+campanhas com pelo menos tantos itens quanto o limite: são 1.962 no limite 5 e nenhuma no 10.
 
 O que deixa de aparecer com a regra da 0109, por limite:
 
@@ -64,7 +68,8 @@ O que deixa de aparecer com a regra da 0109, por limite:
 | | 20 a 39 | 0 | 0 | 0 | 0,5% |
 
 **A chance de o teste reprovar por acaso**, com os três limites juntos, cai de cerca de 0,3% das
-execuções para cerca de 0,002% (95%: até 0,033%).
+execuções para cerca de 0,002% (95%: até 0,033%). A conta é a do máximo de dois já com o aviso, que
+fecha parte da sobra.
 
 ## Alternativas recusadas
 
@@ -91,6 +96,6 @@ mostrar que ela ficou mais comum.
 
 ## O que reabre esta decisão
 
-Um grupo pequeno que volte sem depender de item lido e esvaziado antes do primeiro total já dito, um
-grupo da sobra que passe do limite menos um, ou o uso real em campanhas com menos de 40 itens em que
-as medições façam falta.
+Um grupo pequeno que volte sem depender de item lido e esvaziado antes do primeiro total já dito, a
+sobra passando de dois casos por limite no teste sorteado, ou o uso real em campanhas com menos de
+40 itens em que as medições façam falta.

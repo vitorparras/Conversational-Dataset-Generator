@@ -101,21 +101,22 @@ public sealed class ProgressPublicationTests
         var counts = new ProgressCounts(world.DataSource);
         List<(long Items, long Highest, bool Says)> read = [];
 
-        await ReadAsync();
+        _ = await ReadAsync();
         await EmptyItemsAsync(world, batch, 1);
-        await ReadAsync();
-        await ReadAsync(limit: 5);
+        _ = await ReadAsync();
+        Assert.False((await ReadAsync(limit: 5)).HasFlag(CampaignNumbers.Items));
         var left = (long)(await world.AsSuperuserAsync("SELECT max(id) FROM content.item_text"))!;
         _ = await SeededAnnotations.RecordAsync(world.DataSource, IngestionWorld.Domain, reader, left);
-        await ReadAsync();
-        await ReadAsync();
+        _ = await ReadAsync();
+        _ = await ReadAsync();
 
         Assert.Equal([(3, 0, false), (2, 3, true), (2, 3, true), (2, 3, true), (2, 3, true)], read);
 
-        async Task ReadAsync(int limit = 1)
+        async Task<CampaignNumbers> ReadAsync(int limit = 1)
         {
             var told = (await counts.ReadAsync(reader, IngestionWorld.Domain, limit, Token)).Campaign!.Counts;
             read.Add((told.Items, told.Highest, told.SaysFell));
+            return told.Told;
         }
     }
 

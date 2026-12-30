@@ -49,7 +49,7 @@ internal sealed class WatchedCampaign(DrawnCampaign campaign, int limit)
             ("read twice", CampaignNumbers.Twice, item => !item.Gone && item.Twice, told.Twice),
             ("rest", CampaignNumbers.Rest, item => !item.Gone && !item.Decided && !item.Waiting, told.Rest),
             ("items", CampaignNumbers.Items, item => !item.Gone, told.Items),
-        }.Where(one => told.Told.HasFlag(one.Number)).Select(one => new ToldNumber(one.Name, moment, one.Counts, one.Told, Weighed: false));
+        }.Where(one => told.Told.HasFlag(one.Number)).Select(one => new ToldNumber(one.Name, moment, one.Counts, one.Told, Weighed: false) { AfterFall = told.SaysFell });
     }
 
     private static IEnumerable<ToldNumber> Numbers(double moment, MeasuredCounts measured) =>
@@ -100,7 +100,7 @@ internal sealed class WatchedCampaign(DrawnCampaign campaign, int limit)
 
     private void Read(double moment, IReadOnlyList<Standing> items, Func<ToldCampaign, KeptOpinion>? giving)
     {
-        var now = StateOf(items);
+        var now = StateOf(items).After([.. _readings.TakeLast(2).Reverse().Select(one => one.Told)]);
         var last = _readings.Count > 0 ? _readings[^1].Told : null;
         if (last is null || SuccessiveCountsRule.Publishes(PartsOf(last), PartsOf(now), limit))
         {

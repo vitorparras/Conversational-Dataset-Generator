@@ -347,6 +347,23 @@ public sealed class SmallGroupsTests
         Assert.Equal(found, new SmallGroups(everyoneTwice: true, 5).GivenBackBy([agreement], after));
     }
 
+    // The same 62 and 60, once the progress says that the total had already been larger: some of the 60 may have been emptied, and the 2 are no longer known. A larger total that no reading said was
+    // larger changes nothing, and neither does the notice when the total of the reading before is there to say that nothing was emptied since the 60.
+    [Theory]
+    [InlineData(0, false, false, true)]
+    [InlineData(110, false, false, false)]
+    [InlineData(100, false, false, true)]
+    [InlineData(110, true, false, false)]
+    [InlineData(110, true, true, true)]
+    public void FallTheProgressSaysIsWeighed(int highest, bool fallen, bool withTheTotalBefore, bool found)
+    {
+        var agreement = Agreement(new ToldCampaign(60, 0, 60, 100), measured: 60) with { Measured = new MeasuredCounts(60, 0, 0, 0, 0, EveryReplicated: false) };
+        var before = new CampaignScreen(new ToldCampaign(60, 0, 60, 100, CampaignNumbers.Items));
+        var after = new CampaignScreen(new ToldCampaign(62, 0, 62, 100, TotalAndRead) { Highest = highest, Fallen = fallen });
+
+        Assert.Equal(found, new SmallGroups(everyoneTwice: true, 5).GivenBackBy(withTheTotalBefore ? [before, agreement] : [agreement], after));
+    }
+
     // The one item somebody waited for lost its text, and the limit rose since it was told: a campaign with nothing left has no group to give back.
     [Fact]
     public void CampaignLeftWithNothingGivesNoGroupBack()

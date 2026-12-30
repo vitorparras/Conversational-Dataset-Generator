@@ -108,6 +108,26 @@ public sealed partial class ProgressScreenTests
         Assert.Matches($"""Com mais de uma leitura</th>\s*<td data-header="Itens" role="cell"><span class="mark mark--hidden"><span class="mark__shape" aria-hidden="true">•••</span>{ProgressScreen.Hidden}</span> de 100</td>""", page);
     }
 
+    // The notice and the rule that hides the counts start from the same reading: the page says that the total was larger exactly when the rule takes 62 decided after 60 measured as no longer 2 read since.
+    [Theory]
+    [InlineData(0, false, true, false)]
+    [InlineData(100, false, true, false)]
+    [InlineData(110, false, false, false)]
+    [InlineData(110, false, true, true)]
+    [InlineData(110, true, true, true)]
+    [InlineData(110, true, false, true)]
+    public async Task FallOfTheTotalIsSaidExactlyWhenTheRuleWeighsIt(int highest, bool fallen, bool tellsTheTotal, bool said)
+    {
+        var told = CampaignNumbers.Decided | CampaignNumbers.Twice | (tellsTheTotal ? CampaignNumbers.Items : CampaignNumbers.None);
+        var counts = new ToldCampaign(62, 0, 62, 100, told) { Highest = highest, Fallen = fallen };
+        var agreement = new CampaignScreen(new ToldCampaign(60, 0, 60, 100), new MeasuredCounts(60, 0, 0, 0, 0, EveryReplicated: false));
+
+        var page = await RenderAsync(Batches, ProgressDesk.CampaignOf(new ProgressCampaign(1, true, counts, Day(16))));
+        var weighed = !new SmallGroups(everyoneTwice: true, 5).GivenBackBy([agreement], new CampaignScreen(counts));
+
+        Assert.Equal((said, said), (page.Contains("Aviso:</span> O total desta campanha já foi maior: itens foram esvaziados.", StringComparison.Ordinal), weighed));
+    }
+
     [Fact]
     public async Task CampaignTotalBelowTheLimitHides()
     {

@@ -24,6 +24,9 @@ internal sealed record ToldNumber(string Name, double Moment, Func<Standing, boo
     /// <summary>Whether it says that some items were emptied up to its moment.</summary>
     internal bool TellsEmptied => Name is Emptied && Told > 0;
 
+    /// <summary>Whether its screen says that the total had already been larger.</summary>
+    internal bool AfterFall { get; init; }
+
     /// <summary>The screen that tells it.</summary>
     internal Visited Screen => Name switch
     {
@@ -77,7 +80,10 @@ internal static class ScreensAttack
         var totals = numbers.Where(number => number.IsTotal).Select(number => (At: Array.IndexOf(moments, number.Moment), number.Told)).OrderBy(total => total.At).ToArray();
         var falls = totals.Zip(totals.Skip(1)).Where(pair => pair.Second.Told < pair.First.Told).SelectMany(pair => Enumerable.Range(pair.First.At + 1, pair.Second.At - pair.First.At));
         var emptied = numbers.Where(number => number.TellsEmptied).SelectMany(number => Enumerable.Range(0, Array.IndexOf(moments, number.Moment) + 1));
-        var ways = Standing.Ways(moments.Length, everyoneTwice, [.. falls.Union(emptied)]);
+        // Or by the progress that says so, at any moment up to it, unless the total of the reading before is still there to say when.
+        var said = numbers.Where(number => number.AfterFall).Select(number => Array.IndexOf(moments, number.Moment)).DefaultIfEmpty(-1).Min();
+        var untilSaid = Enumerable.Range(0, Array.Exists(totals, total => total.At < said) ? 0 : said + 1);
+        var ways = Standing.Ways(moments.Length, everyoneTwice, [.. falls.Union(emptied).Union(untilSaid).Order()]);
         // Ways no count tells apart are one.
         var alike = ways.Select(way => (Way: way, Counts: numbers.Select(number => number.Counts(way[Array.IndexOf(moments, number.Moment)]) ? 1 : 0).ToArray())).GroupBy(one => one.Counts.Aggregate(0UL, (key, count) => (key << 1) | (uint)count)).ToArray();
         int[][] counted = [.. alike.Select(same => same.First().Counts)];

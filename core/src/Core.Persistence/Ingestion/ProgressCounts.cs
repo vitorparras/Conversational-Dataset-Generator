@@ -115,7 +115,7 @@ public sealed class ProgressCounts
         await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(personId), domainId, cancellationToken).ConfigureAwait(false);
         var kept = next.At == default ? await KeepAsync(scope, domainId, next, cancellationToken).ConfigureAwait(false) : next;
         var counts = kept.Told!.First();
-        return new ProgressCampaign(opened.Number, opened.Open, counts with { Told = counts.Told & ProgressCut.Sizable(counts, limit) }, kept.At);
+        return new ProgressCampaign(opened.Number, opened.Open, counts with { Told = counts.Told & ProgressCut.Sizable(counts, limit), Fallen = counts.SaysFell }, kept.At);
     }
 
     /// <summary>What the campaign publishes: the last counts when the ones of now may not replace them, and what is told of the counts published, chosen once for each publication.</summary>
@@ -138,6 +138,7 @@ public sealed class ProgressCounts
             given.Add(giving(now));
         }
 
+        now = now.After(last?.Told ?? []);
         now = now with { Told = ProgressCut.Of(now, before, telling?.Invoke(kept, given, now, groups.Limit) ?? [], groups) };
         return new Published(campaign, publishes ? current : last!.Parts, default) { Told = before is null ? [now] : [now, before] };
     }

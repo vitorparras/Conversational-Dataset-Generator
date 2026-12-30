@@ -1,7 +1,9 @@
 # 0117 — O que o item esvaziado antes do primeiro total ainda devolve, medido de novo
 
-> Decisão vigente. 2026-12-28. Completa a 0098 e a 0106 quanto ao que ainda sobra com o item
-> esvaziado: em que limites, de que tamanho e contado de qual total.
+> Decisão substituída por [0118](0118-aviso-de-que-o-total-ja-foi-maior.md) quanto a de qual total a
+> sobra é contada, a quantos casos o teste aceita e ao grupo de 9 itens. 2026-12-28. Completa a 0098
+> e a 0106 quanto ao que ainda sobra com o item esvaziado: em que limites, de que tamanho e contado
+> de qual total.
 
 ## Contexto
 

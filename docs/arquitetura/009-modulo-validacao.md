@@ -194,9 +194,10 @@ na [decisão 0094](../decisoes/0094-resposta-do-parecer-pode-devolver-contagem.m
 somadas também podem, em casos raros, aceitos na 0096, na
 [0098](../decisoes/0098-item-esvaziado-e-proporcao-no-andamento.md) e na
 [0106](../decisoes/0106-esvaziados-fora-do-parecer-e-do-andamento.md). A [0117](../decisoes/0117-residuo-do-item-esvaziado.md)
-mediu de novo o do item esvaziado e diz o que falta aceitar. As medidas das quatro valem para quem
-não sabe a proporção declarada para mais de uma leitura; quem a sabe por fora, ou a adivinha,
-ainda descobre quantos itens da dupla ninguém leu.
+mediu de novo o do item esvaziado, e a [0118](../decisoes/0118-aviso-de-que-o-total-ja-foi-maior.md)
+o aceita. As medidas das quatro primeiras valem para quem não sabe a proporção declarada para mais
+de uma leitura; quem a sabe por fora, ou a adivinha, ainda descobre quantos itens da dupla ninguém
+leu.
 
 Guardar não basta. Toda métrica que acompanha um dataset precisa ser refazível por quem o recebe, a
 partir do que está no artefato ([requisito 016](../requisitos/016-metricas-recalculaveis.md)).

@@ -64,6 +64,7 @@ internal sealed class ProgressDesk
         return new(campaign.Number, campaign.Open, new SlicedCounts(advance, advance.Contains(null) ? null : items), new SlicedCounts(twice, twice.Contains(null) ? null : items), items)
         {
             PublishedAt = campaign.PublishedAt,
+            Fell = counts.SaysFell,
         };
     }
 

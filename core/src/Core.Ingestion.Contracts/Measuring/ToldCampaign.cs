@@ -10,6 +10,9 @@ public sealed record ToldCampaign(long Decided, long Waiting, long Twice, long I
 {
     private const int Width = 8;
 
+    // Kept with what was told, it says that the places of the divergences, which the progress never counts, hold the largest total told and whether it fell.
+    private const int AfterATotal = 1024;
+
     /// <summary>The items whose divergence waits, which only the opinion counts, like the two after it; zero where none is told.</summary>
     public long Open { get; init; }
 
@@ -19,6 +22,15 @@ public sealed record ToldCampaign(long Decided, long Waiting, long Twice, long I
     /// <summary>The items left out for a reason, of the ones that still have their text.</summary>
     public long LeftOut { get; init; }
 
+    /// <summary>The largest total the progress told before this reading, on the screens or not any more; zero with none.</summary>
+    public long Highest { get; init; }
+
+    /// <summary>Whether the progress had said before this reading that the total fell.</summary>
+    public bool Fallen { get; init; }
+
+    /// <summary>Whether this reading says that the total had already been larger: the notice of the screen and the rule that hides the counts both start from it.</summary>
+    public bool SaysFell => Fallen || (Told.HasFlag(CampaignNumbers.Items) && Items < Highest);
+
     /// <summary>The rest of the items: the ones nobody read, and the divergences still open.</summary>
     public long Rest => Items - Decided - Waiting;
 
@@ -27,7 +39,8 @@ public sealed record ToldCampaign(long Decided, long Waiting, long Twice, long I
     public static IReadOnlyList<ToldCampaign> Read(IReadOnlyList<int> kept)
     {
         ArgumentNullException.ThrowIfNull(kept);
-        return [.. kept.Chunk(Width).Select(one => new ToldCampaign(one[0], one[1], one[2], one[3], (CampaignNumbers)one[4]) { Open = one[5], Resolved = one[6], LeftOut = one[7] })];
+        return [.. kept.Chunk(Width).Select(one => (After: (one[4] & AfterATotal) != 0, Told: new ToldCampaign(one[0], one[1], one[2], one[3], (CampaignNumbers)(one[4] & ~AfterATotal)), Kept: one))
+            .Select(one => one.After ? one.Told with { Highest = one.Kept[5], Fallen = one.Kept[6] != 0 } : one.Told with { Open = one.Kept[5], Resolved = one.Kept[6], LeftOut = one.Kept[7] })];
     }
 
     /// <summary>The campaigns as whole numbers, one after the other.</summary>
@@ -35,7 +48,18 @@ public sealed record ToldCampaign(long Decided, long Waiting, long Twice, long I
     public static int[] Kept(params IReadOnlyCollection<ToldCampaign> campaigns)
     {
         ArgumentNullException.ThrowIfNull(campaigns);
-        return [.. campaigns.SelectMany(one => new[] { one.Decided, one.Waiting, one.Twice, one.Items, (long)one.Told, one.Open, one.Resolved, one.LeftOut }).Select(number => checked((int)number))];
+        return [.. campaigns.SelectMany(one => (long[])[one.Decided, one.Waiting, one.Twice, one.Items, .. one.Highest == 0
+            ? (long[])[(long)one.Told, one.Open, one.Resolved, one.LeftOut]
+            : [(long)one.Told | AfterATotal, one.Highest, Convert.ToInt64(one.Fallen), 0]]).Select(number => checked((int)number))];
+    }
+
+    /// <summary>This reading of the progress with what the ones before it said of the total.</summary>
+    /// <param name="before">The readings kept, the last one first; none before the first.</param>
+    public ToldCampaign After(IReadOnlyCollection<ToldCampaign> before)
+    {
+        ArgumentNullException.ThrowIfNull(before);
+        var highest = before.Select(one => Math.Max(one.Highest, one.Shown(CampaignNumbers.Items, one.Items) ?? 0)).DefaultIfEmpty().Max();
+        return this with { Highest = highest, Fallen = before.Any(one => (one with { Highest = highest }).SaysFell) };
     }
 
     /// <summary>A count, when it was told.</summary>

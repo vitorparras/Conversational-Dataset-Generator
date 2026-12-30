@@ -131,7 +131,8 @@ deliberada e justificada.
 | [0114](0114-adulteracao-bloqueia-ate-a-curadoria-decidir.md) | Adulteração registrada bloqueia todos os domínios até a Curadoria de cada um decidir | Decisão vigente |
 | [0115](0115-a-cadeia-guarda-o-numero-da-entrega.md) | A cadeia guarda o número da entrega, e não a quem ela foi | Decisão vigente |
 | [0116](0116-ninguem-decide-o-proprio-relato.md) | Ninguém decide o próprio relato | Decisão vigente |
-| [0117](0117-residuo-do-item-esvaziado.md) | O que o item esvaziado antes do primeiro total ainda devolve, medido de novo | Decisão vigente |
+| [0117](0117-residuo-do-item-esvaziado.md) | O que o item esvaziado antes do primeiro total ainda devolve, medido de novo | Substituída por 0118 em de qual total a sobra é contada, em quantos casos o teste aceita e no grupo de 9 itens |
+| [0118](0118-aviso-de-que-o-total-ja-foi-maior.md) | O andamento avisa que o total já foi maior, e a sobra do item esvaziado fica aceita | Decisão vigente |
 
 ## Formato
 

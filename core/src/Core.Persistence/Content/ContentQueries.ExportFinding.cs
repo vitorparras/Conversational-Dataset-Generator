@@ -22,7 +22,7 @@ public static partial class ContentQueries
         "SELECT f.id, f.item_id, f.file, f.record, f.part, f.span_start, f.span_end, f.kind, t.code, f.released_at IS NOT NULL "
         + "FROM content.export_finding f LEFT JOIN content.item_text t ON t.id = f.item_id "
         + "WHERE f.request_id = @request AND f.files_digest = (SELECT l.files_digest FROM content.export_finding l WHERE l.request_id = @request "
-        + "ORDER BY (l.released_at IS NULL OR l.released_at >= (SELECT max(r.started_at) FROM content.export_run r WHERE r.request_id = @request AND r.stopped_at = 10)) DESC, l.id DESC LIMIT 1) "
+        + "ORDER BY COALESCE(l.released_at >= (SELECT max(r.started_at) FROM content.export_run r WHERE r.request_id = @request AND r.stopped_at = 10), true) DESC, l.id DESC LIMIT 1) "
         + "ORDER BY f.id";
 
     /// <summary>A row when the person approved the request and the approval holds, as the database judges it when they release.</summary>

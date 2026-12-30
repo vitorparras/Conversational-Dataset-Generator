@@ -27,7 +27,7 @@ public sealed class ReleaseAuditRouteTests
         ReleaseWorld.AssertStatus(HttpStatusCode.OK, events);
         var told = new HtmlParser().ParseDocument(events.Page).QuerySelectorAll("tbody tr").Select(row => row.TextContent).ToList();
         Assert.All(
-            ["Fez ou mandou produzir o", "Leu quem recebe e o contrato do", "Aprovou o"],
+            ["Fez o", "Leu quem recebe e o contrato do", "Aprovou o"],
             act => Assert.Contains(told, line => line.Contains($"{act} pedido de exportação {request}", StringComparison.Ordinal)));
         AssertUntold(world, events.Page);
         foreach (var route in new[] { ScreenPaths.Releases, PageOf(request), ScreenPaths.ReleaseOf(ScreenPaths.ReleaseHistory, request) })

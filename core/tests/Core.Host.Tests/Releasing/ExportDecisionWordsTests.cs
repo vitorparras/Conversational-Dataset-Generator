@@ -48,14 +48,14 @@ public sealed partial class ExportDecisionWordsTests
             Assert.Equal("Aprovado, mas impedido agora", ScreenPattern.Read(page.QuerySelector(".mark")!));
             Assert.Equal(now is null, page.Body!.TextContent.Contains("o conjunto não pôde ser selecionado de novo como foi pedido", StringComparison.Ordinal));
             Assert.Equal(now is not null, page.Body.TextContent.Contains("O que impede", StringComparison.Ordinal));
-            Assert.Null(page.GetElementById("pedir"));
+            Assert.Equal(now is null, page.GetElementById("pedir") is not null);
         }
     }
 
     [Theory]
     [InlineData("aprovado-impedido", "algo impede a saída agora. Resolva o que está abaixo: se o conjunto continuar o mesmo, a aprovação volta a valer até 27/12/2026; se mudar, faça outro pedido.", false)]
     [InlineData("aprovado-sem-saida", "algo impede a saída, e não se resolve neste pedido: a aprovação não volta a valer. Veja abaixo o motivo e faça outro pedido.", true)]
-    [InlineData("aprovado-nao-medido", "o conjunto não pôde ser selecionado de novo como foi pedido; fale com a Administração técnica. Enquanto isso, a aprovação não vale. Se não houver como voltar, faça outro pedido.", false)]
+    [InlineData("aprovado-nao-medido", "o conjunto não pôde ser selecionado de novo como foi pedido; fale com a Administração técnica. Enquanto isso, a aprovação não vale. Se não houver como voltar, faça outro pedido.", true)]
     [InlineData("aprovado-mudou", "o conjunto mudou depois da aprovação. Faça outro pedido.", true)]
     public async Task ApprovalThatIsStoppedSaysWhetherToMendItOrToAskAgain(string slug, string told, bool offersAnother)
     {

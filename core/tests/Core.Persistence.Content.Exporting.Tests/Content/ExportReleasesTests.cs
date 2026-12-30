@@ -226,6 +226,50 @@ public sealed class ExportReleasesTests
     }
 
     [DatabaseFact]
+    public async Task FilesBackToWhatTheyWereAreReadOnceTheLaterOnesWereReleased()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var request = await ApprovedAsync(world);
+        var approver = await world.PersonAsync("zqx-curator-2");
+        var later = Outside with { Part = 7 };
+        _ = await BlockedAsync(world, request, Digest, Outside);
+        var released = (await BlockedAsync(world, request, Digests.Content, later))[^1];
+        _ = await ReleaseAsync(world, approver, request, released);
+
+        var before = await FindingsAsync(world, approver, request);
+        var kept = await BlockedAsync(world, request, Digest, Outside);
+        var back = await FindingsAsync(world, approver, request);
+
+        Assert.Equal(2, kept.Length);
+        Assert.Equal([(later, true)], before.Found.Select(found => (found.Place, found.IsReleased)));
+        Assert.Equal([(Outside, false)], back.Found.Select(found => (found.Place, found.IsReleased)));
+    }
+
+    // It changes nothing of what is read, whether it still runs or another check stopped it.
+    [DatabaseTheory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ProductionNotStoppedByTheAuditLeavesTheFindingsAsTheyWere(bool isStopped)
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var request = await ApprovedAsync(world);
+        var approver = await world.PersonAsync("zqx-curator-2");
+        var later = Outside with { Part = 7 };
+        _ = await BlockedAsync(world, request, Digest, Outside);
+        var released = (await BlockedAsync(world, request, Digests.Content, later))[^1];
+        _ = await ReleaseAsync(world, approver, request, released);
+        var run = await SendAsync(world, request);
+        if (isStopped)
+        {
+            Assert.Equal(ExportRunOutcome.Blocked, (await world.ExportRuns.BlockAsync(1, run, ExportRunCheck.Seal, Versions, Token)).Outcome);
+        }
+
+        var read = await FindingsAsync(world, approver, request);
+
+        Assert.Equal([(later, true)], read.Found.Select(found => (found.Place, found.IsReleased)));
+    }
+
+    [DatabaseFact]
     public async Task ProductionAlreadyClosedKeepsNoFinding()
     {
         await using var world = await ContentWorld.CreateAsync();

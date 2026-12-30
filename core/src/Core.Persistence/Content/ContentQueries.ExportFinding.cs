@@ -14,11 +14,16 @@ public static partial class ContentQueries
     internal const string ReadReleasedExportFindings =
         "SELECT file, record, part, span_start, span_end, kind FROM content.export_finding WHERE request_id = @request AND files_digest = @digest AND released_at IS NOT NULL ORDER BY id";
 
-    /// <summary>What was found in the files the request was last stopped by.</summary>
+    /// <summary>
+    /// What was found in the files the request was last stopped by. Files that came back to what they were before keep the rows they had, so the last rows only count while something of them
+    /// was still to be released when the last production stopped by the audit began.
+    /// </summary>
     internal const string ReadExportFindings =
         "SELECT f.id, f.item_id, f.file, f.record, f.part, f.span_start, f.span_end, f.kind, t.code, f.released_at IS NOT NULL "
         + "FROM content.export_finding f LEFT JOIN content.item_text t ON t.id = f.item_id "
-        + "WHERE f.request_id = @request AND f.files_digest = (SELECT l.files_digest FROM content.export_finding l WHERE l.request_id = @request ORDER BY l.id DESC LIMIT 1) ORDER BY f.id";
+        + "WHERE f.request_id = @request AND f.files_digest = (SELECT l.files_digest FROM content.export_finding l WHERE l.request_id = @request "
+        + "ORDER BY COALESCE(l.released_at >= (SELECT max(r.started_at) FROM content.export_run r WHERE r.request_id = @request AND r.stopped_at = 10), true) DESC, l.id DESC LIMIT 1) "
+        + "ORDER BY f.id";
 
     /// <summary>A row when the person approved the request and the approval holds, as the database judges it when they release.</summary>
     internal const string ReadExportReleaser =

@@ -11,6 +11,8 @@ using Core.Host.Tests.Submissions;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Exporting;
+using Core.Persistence.Custody;
+using Core.Persistence.Custody.Chain;
 using Core.Persistence.Tests.Fixtures;
 using static Core.Host.Tests.Releasing.ExportDecisionRoutes;
 
@@ -142,6 +144,33 @@ public sealed class ReleaseDeliveryRouteTests
         Assert.Contains("id=\"pedir\"", page.Page, StringComparison.Ordinal);
         AssertRefused(HttpStatusCode.Conflict, "o conjunto mudou depois da produção", taken);
         Assert.Equal("0|0", await world.Release.Inner.ScalarAsync(Kept));
+    }
+
+    /// <summary>The set is the one approved, and its texts do not open: a loss that was declared is for a new production to tell, and a label not loaded now is for another try.</summary>
+    [DatabaseTheory]
+    [InlineData(true, HttpStatusCode.Conflict, "a conferência final não passou", true)]
+    [InlineData(false, HttpStatusCode.ServiceUnavailable, "ou uma chave não foi lida", false)]
+    public async Task TextThatDoesNotOpenIsNotDelivered(bool isLost, HttpStatusCode status, string said, bool producesAgain)
+    {
+        const string Label = "texto-bruto/1/v1";
+        await using var world = await ProductionWorld.MadeAsync();
+        var release = world.Release;
+        Assert.True(KeyLossScope.TryRead(Label, out var scope));
+        if (isLost)
+        {
+            var declared = await new CustodyChain(release.Inner.Submissions.DataSource).AppendAsync(CustodyEvent.KeyLossDeclared(scope!, KeyLossAttempts.SafekeepingCopy), Token);
+            Assert.Equal(CustodyOutcome.Appended, declared.Outcome);
+        }
+        else
+        {
+            release.Key.Unloaded = Label;
+        }
+
+        var taken = await release.TakeAsync(world.Request, release.Inner.Curator);
+
+        AssertRefused(status, said, taken);
+        Assert.Equal(producesAgain, TextOf(taken).Contains("id=\"produzir\"", StringComparison.Ordinal));
+        Assert.Equal("0|0", await release.Inner.ScalarAsync(Kept));
     }
 
     /// <summary>What an update of the system changes in the files keeps them from leaving as they were produced, until they are produced again.</summary>

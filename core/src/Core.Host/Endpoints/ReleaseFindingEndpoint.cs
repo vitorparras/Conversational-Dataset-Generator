@@ -62,18 +62,25 @@ internal static class ReleaseFindingEndpoint
         var (act, place, gone) = (step.Act, step.Finding.Place, step.Context.RequestAborted);
 
         // The clearance before the text: one written again in between is another, and the report is refused.
-        if (step.Finding.Item is not { } item || await store.ClearanceOfAsync(act.PersonId, act.DomainId, item, gone) is not { } clearance
-            || await step.Desk.StretchAsync(act, step.Request, step.Finding, gone) is not { IsInText: true })
+        if (step.Finding.Item is not { } item || await store.ClearanceOfAsync(act.PersonId, act.DomainId, item, gone) is not { } clearance)
         {
             return await OpenedAsync(step, StatusCodes.Status409Conflict);
+        }
+
+        // Shown as it was opened here: opening it again would be a second reading in the chain.
+        var stretch = await step.Desk.StretchAsync(act, step.Request, step.Finding, gone);
+        if (!stretch.IsInText)
+        {
+            return await PageAsync(step, stretch, stretch.Text is null ? StatusCodes.Status503ServiceUnavailable : StatusCodes.Status409Conflict);
         }
 
         var motive = place.Kind switch { ResidueKind.Contact => ReportMotive.Contact, ResidueKind.MapName => ReportMotive.Name, _ => ReportMotive.Other };
         return await reports.RecordAsync(new ReportRequest(act.PersonId, act.DomainId, [new AnnotationSupport(item, 1, place.Start, place.End, clearance)], motive), gone) switch
         {
             ReportOutcome.Recorded => PageRedirect.Of(step.Context, $"{ScreenPaths.Reports}?{ReportsScreen.ReportedMark}"),
-            ReportOutcome.WithoutGrant => ScreenResult.NotFound(step.Context),
-            var refused => await PageAsync(step, new ReleaseStretch(null, IsNotRecorded: refused == ReportOutcome.NotRecorded), StatusCodes.Status503ServiceUnavailable)
+            ReportOutcome.WithoutGrant or ReportOutcome.ItemNotFound => ScreenResult.NotFound(step.Context),
+            ReportOutcome.TextChanged => await PageAsync(step, new ReleaseStretch(null) { IsReplaced = true }, StatusCodes.Status409Conflict),
+            _ => await PageAsync(step, new ReleaseStretch(null, IsNotRecorded: true), StatusCodes.Status503ServiceUnavailable)
         };
     }
 

@@ -193,6 +193,8 @@ code { font-family: var(--font-mono); }
 }
 
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+/* The notice under the button makes its form taller: the other actions stay by the button. */
+.actions:has(> form > .wait) { align-items: flex-start; }
 .data-table + .actions { margin-top: var(--space-4); }
 
 /* Field with label and error */

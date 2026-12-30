@@ -118,6 +118,22 @@ public sealed class ExportScreenTests(BrowserFixture browser, ExportHostFixture 
         Assert.EndsWith(ExportPieceCase.AddressOf("entrega"), page.Url, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("entrega", "#retirar")]
+    [InlineData("produzir", "#produzir")]
+    public async Task WayBackToTheRequestStandsBesideTheMainButton(string slug, string main)
+    {
+        await using var tab = await ScreenSession.SignedInAsync(browser, fixture.Host, fixture.Host.Curator);
+        await tab.Page.SetViewportSizeAsync(1366, 768);
+        _ = await tab.Page.GotoAsync(ExportPieceCase.AddressOf(slug));
+        await Expect(tab.Page.Locator("#pedido")).ToBeVisibleAsync();
+
+        var button = await tab.Page.Locator(main).BoundingBoxAsync();
+        var back = await tab.Page.Locator("#pedido").BoundingBoxAsync();
+
+        Assert.Equal(button!.Y, back!.Y, 0.5f);
+    }
+
     [Fact]
     public async Task CopyFoundOutsideIsTracedByItsMarkByTheKeyboardAlone()
     {

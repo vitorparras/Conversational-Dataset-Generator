@@ -13,8 +13,8 @@ manifesto nem o ZIP: a compressão pode dar outros bytes noutra máquina, com o 
 
 Para conferir o arquivo inteiro, com o manifesto, `sha256sum` do ZIP tem de dar o **Resumo do
 arquivo** da tela da entrega (`/exportacoes/{id}/entrega`), que é o `arquivo=` do evento
-`export_delivered` na cadeia de custódia. O `conteudo=` do mesmo evento é o resumo do conjunto, e a
-`marca=` é a do manifesto: ela leva ao pedido, e nele está quem recebe. A cadeia não diz quem é.
+**export_delivered** na cadeia de custódia. O `conteudo=` do mesmo evento é o resumo do conjunto, e
+a `marca=` é a do manifesto: ela leva ao pedido, e nele está quem recebe. A cadeia não diz quem é.
 
 O mesmo recorte, com o mesmo estado, dá sempre os mesmos arquivos. Entre duas entregas dele só
 mudam, no manifesto, os campos que **varia_por_entrega** nomeia: a marca e o topo da cadeia. A

@@ -224,8 +224,8 @@ com o limiar, na [0060](../decisoes/0060-correferencia-na-resposta-da-fronteira.
   e não essa dedução.
 - **Classificação da quebra.** Com a cadeia quebrada a gravação é recusada, mas o sistema não separa
   acidente de adulteração: quem conclui é uma pessoa, como manda a
-  [verificação](../privacidade/005-verificacao-da-custodia.md). A adulteração registrada para a
-  exportação de cada domínio até a Curadoria dele decidir
+  [verificação](../privacidade/005-verificacao-da-custodia.md). A adulteração registrada
+  interrompe a exportação de cada domínio até a Curadoria dele decidir
   ([0114](../decisoes/0114-adulteracao-bloqueia-ate-a-curadoria-decidir.md),
   `TamperingStopsEveryDomainAndEachDecisionFreesItsOwnAlone`).
 

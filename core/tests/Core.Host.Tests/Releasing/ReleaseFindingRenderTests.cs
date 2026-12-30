@@ -80,6 +80,21 @@ public sealed class ReleaseFindingRenderTests
         Assert.Equal(("post", "/exportacoes/12/liberar/7"), (form.Method, form.GetAttribute("action")));
         Assert.NotNull(form.QuerySelector($"input[type=hidden][name={ReleaseFindingScreen.ReportField}]"));
         Assert.DoesNotContain(Written, form.OuterHtml, StringComparison.Ordinal);
+        Assert.Equal("Gravando o relato; a resposta pode levar alguns segundos.", form.QuerySelector($"#{form.GetAttribute("data-wait")}")!.GetAttribute("data-wait-text"));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TextWrittenAgainDuringTheReportIsSaidAndNothingWasReported(bool isTampered)
+    {
+        var page = await RenderAsync(InItem, new ReleaseStretch(null) { IsReplaced = true }, isTampered: isTampered);
+
+        Assert.EndsWith(
+            "o texto deste item mudou enquanto o relato era gravado, e nada foi relatado. Volte: a produção diz se é preciso fazer outro pedido.",
+            ScreenPattern.Read(Assert.Single(page.QuerySelectorAll(".notice"))),
+            StringComparison.Ordinal);
+        Assert.Null(page.QuerySelector("form"));
     }
 
     [Fact]

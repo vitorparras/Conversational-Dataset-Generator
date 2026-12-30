@@ -84,17 +84,17 @@ public sealed class ReleaseDeliveryRenderTests
     }
 
     [Theory]
-    [InlineData(true, "Approved", "Retirar o arquivo")]
-    [InlineData(false, "Approved", "Ver a entrega")]
-    [InlineData(true, "Expired", "Ver a entrega")]
-    [InlineData(true, "Delivered", "Ver a entrega")]
-    public async Task ProductionThatEndedLeadsToTheDelivery(bool isOwn, string standing, string said)
+    [InlineData(true, "Approved", "Retirar o arquivo", "button button--primary")]
+    [InlineData(false, "Approved", "Ver a entrega", "button button--secondary")]
+    [InlineData(true, "Expired", "Ver a entrega", "button button--secondary")]
+    [InlineData(true, "Delivered", "Ver a entrega", "button button--secondary")]
+    public async Task ProductionThatEndedLeadsToTheDelivery(bool isOwn, string standing, string said, string look)
     {
         var request = standing == nameof(Delivered) ? Delivered : Approved with { Standing = Enum.Parse<ExportRequestStanding>(standing) };
         var page = await ScreenPattern.DocumentAsync(typeof(ReleaseProductionScreen), Producing(MadeRun, isOwn: isOwn, request: request));
 
         var button = page.GetElementById("entrega")!;
-        Assert.Equal((said, ScreenPaths.ReleaseOf(ScreenPaths.ReleaseDelivery, 12)), (button.TextContent.Trim(), button.GetAttribute("href")));
+        Assert.Equal((said, look, ScreenPaths.ReleaseOf(ScreenPaths.ReleaseDelivery, 12)), (button.TextContent.Trim(), button.ClassName, button.GetAttribute("href")));
         Assert.Null(page.GetElementById("produzir"));
     }
 

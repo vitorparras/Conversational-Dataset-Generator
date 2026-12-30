@@ -233,6 +233,28 @@ public sealed class SystemStateScreenTests(BrowserFixture browser, SystemHostFix
         await ScreenAccessibility.AssertAccessibleAsync(tab.Page, MediaMode.Dark, "estado-do-sistema-religando");
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task RefreshingLeavesWhatHappenedAsThePersonLeftIt(bool unfolded)
+    {
+        await using var back = await SystemCase.StartAsync(TestContext.Current.CancellationToken, RecognizerKind.Http);
+        back.Watch.Move(ServiceState.Available);
+        back.Watch.Tell(new LastRestart(DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddMinutes(1), 1));
+        await using var tab = await OpenAsync(back.Host, back.Host.Administrator);
+        var happened = tab.Page.Locator($"#{SystemStateScreen.NowId} details.more");
+        if (unfolded)
+        {
+            await happened.Locator("summary").ClickAsync();
+        }
+
+        back.Watch.Tell(new LastRestart(DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddMinutes(1), 2));
+        await tab.Page.Locator($"#{SystemStateScreen.RefreshId}").ClickAsync();
+
+        await Expect(happened).ToContainTextAsync("na tentativa 2.");
+        Assert.Equal(unfolded, await happened.EvaluateAsync<bool>("folded => folded.open"));
+    }
+
     /// <summary>The message of a check as the page says it: with the first letter in capital.</summary>
     private static string Sentence(string text) => char.ToUpperInvariant(text[0]) + text[1..];
 

@@ -218,7 +218,7 @@ formato os sustenta:
 | Nome | Quando aparece | Por que não sai |
 |---|---|---|
 | **concordancia_da_fronteira_do_trecho** | Sempre | O conjunto traz os trechos de apoio de cada leitura, e não o trecho anotado |
-| **concordancia_sem_as_sugestoes_aceitas** e **destino_das_sugestoes** | Quando **com_sugestao** é verdadeiro nas **regras** da campanha | O conjunto diz se a pessoa viu uma sugestão, e não se a aceitou |
+| **concordancia_sem_as_sugestoes_aceitas** e **destino_das_sugestoes** | Quando **com_sugestao** é verdadeiro nas **regras** da campanha | O conjunto diz se o rótulo veio de uma sugestão, e não se ela foi aceita ou corrigida |
 
 ## A ficha
 

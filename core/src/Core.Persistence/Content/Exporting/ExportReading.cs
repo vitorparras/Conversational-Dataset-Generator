@@ -67,6 +67,7 @@ public static class ExportReading
         ReadingsDigest = row.GetString(5),
         Categories = LinesOf(row, 6),
         Labels = LinesOf(row, 7),
+        ChosenReason = row.IsDBNull(8) ? null : row.GetString(8),
     };
 
     internal static string[] LinesOf(NpgsqlDataReader row, int column) =>

@@ -12,7 +12,7 @@ public sealed record ExportSelection
     /// <summary>The codes of the items that leave, in their order.</summary>
     public IReadOnlyList<string> Items { get; init; } = [];
 
-    /// <summary>The codes, in their order, of the items nobody could decide: only their readings leave, apart and without the text.</summary>
+    /// <summary>The codes, in their order, of the items that ended with no decision: only their readings leave, apart and without the text.</summary>
     public IReadOnlyList<string> Undecidable { get; init; } = [];
 
     /// <summary>The items that stay out, by reason; one stricter than what the contract covers is counted only as such.</summary>

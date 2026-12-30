@@ -138,6 +138,25 @@ public sealed class RerunAnswersTests
         Assert.Equal(("PESSOA_00000009 liga [contato]", 0), (answer.Produced?.Pseudonymized, recognizer.AskedItems.Count));
     }
 
+    // A map written before the swap took the address whole holds only the piece the mention covers, and the name is not new either.
+    [Theory]
+    [InlineData("zqx@exemplo_zqx.invalid")]
+    [InlineData("zqx")]
+    public async Task MessageWhoseNameTouchesAnAddressKeepsItsMarkerWithoutAskingTheService(string original)
+    {
+        var recognizer = Answering();
+        var held = new RerunSource("zqx@exemplo_zqx.invalid liga (00) 90000-0000", [new ItemOccurrence(0, 3, OccurrenceKinds.Person, OccurrenceDestination.Pseudonymize)], "texto antigo zqx", null)
+        {
+            ItemId = 7,
+            Layout = new RerunBatch(true, [new RerunBatchItem(7, false, 70)]),
+            Map = [new NewMapEntry("PESSOA_00000009", original, false, OccurrenceDestination.Pseudonymize)],
+        };
+
+        var answer = await AnswerAsync(recognizer, held);
+
+        Assert.Equal(("PESSOA_00000009 liga [contato]", 0), (answer.Produced?.Pseudonymized, recognizer.AskedItems.Count));
+    }
+
     [Fact]
     public async Task ServiceIsAskedOnceForTheItemsOfABatch()
     {

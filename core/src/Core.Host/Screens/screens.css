@@ -353,6 +353,8 @@ h1 + .lead { margin-top: 0; }
 /* Filter of a list: the fields side by side where there is room, one under the other where there is not, the actions on a row of their own. */
 .filter { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 var(--space-5); }
 .filter > .field { flex: 1 1 var(--term-width); }
+/* The error goes above the control, so that the controls of a row stay on one line. */
+.filter .field__input { order: 1; }
 .filter > .actions { flex-basis: 100%; }
 .filter > .choices { flex-basis: 100%; margin-bottom: var(--space-3); }
 

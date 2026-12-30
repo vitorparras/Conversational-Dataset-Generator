@@ -30,6 +30,7 @@ public sealed partial class ProgressScreenTests
         Assert.All([("Aberto", "7"), ("Aceito", "1.234"), ("Rejeitado", "2"), ("Total", "1.243")], row => Assert.Matches(
             $"""<th data-header="Estado" scope="row" role="rowheader" class="data-table__plain">{row.Item1}</th>\s*<td data-header="Lotes" role="cell">{Regex.Escape(row.Item2)}</td>""", page));
         Assert.Contains("Aviso:</span> Nenhuma campanha neste domínio.", page, StringComparison.Ordinal);
+        Assert.DoesNotContain("Por que a data não é a de hoje", page, StringComparison.Ordinal);
     }
 
     [Fact]

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using AngleSharp.Html.Parser;
 using Core.Host.Endpoints;
+using Core.Host.Screens;
 using Core.Host.Tests.Submissions;
 using Core.Persistence.People;
 using Core.Persistence.Tests.Fixtures;
@@ -13,6 +14,8 @@ namespace Core.Host.Tests.Releasing;
 [Trait("Category", "Database")]
 public sealed class ReleaseHistoryRouteTests
 {
+    private static CancellationToken Token => TestContext.Current.CancellationToken;
+
     [DatabaseFact]
     public async Task DetailShowsTheThreeEventsTogether()
     {
@@ -24,9 +27,10 @@ public sealed class ReleaseHistoryRouteTests
         var answer = await world.Release.AnswerAsync(HttpMethod.Get, HistoryOf(world.Request), inner.Curator);
 
         ReleaseWorld.AssertStatus(HttpStatusCode.OK, answer);
+        var page = await new HtmlParser().ParseDocumentAsync(answer.Page, Token);
         Assert.Equal(
             [("Pediu", asker), ("Aprovou", approver), ("Produção pronta", "Sistema"), ("Retirou o arquivo", asker)],
-            ScreenPattern.RowsOf(new HtmlParser().ParseDocument(answer.Page)).Select(row => (row[0], row[1])));
+            ScreenPattern.RowsOf(page).Select(row => (row[0], row[1])));
         Assert.All(
             [ReleaseCase.Recipient, ReleaseCase.Contract, ReleaseCase.Mark, await inner.ScalarAsync("SELECT content_digest FROM content.export_run")],
             told => Assert.Contains(told, answer.Page, StringComparison.Ordinal));
@@ -47,7 +51,40 @@ public sealed class ReleaseHistoryRouteTests
 
         ReleaseWorld.AssertStatus(HttpStatusCode.ServiceUnavailable, answer);
         AssertUntold(world, answer.Page);
-        Assert.Equal("Pediu", Assert.Single(ScreenPattern.RowsOf(new HtmlParser().ParseDocument(answer.Page)))[0]);
+        Assert.Equal("Pediu", Assert.Single(ScreenPattern.RowsOf(await new HtmlParser().ParseDocumentAsync(answer.Page, Token)))[0]);
+    }
+
+    // The key is read after the history was found and before who receives it is opened, which is when the function is taken.
+    [DatabaseFact]
+    public async Task FunctionTakenBetweenTheTwoReadingsOpensNoReceiver()
+    {
+        await using var world = await ReleaseWorld.StartAsync();
+        var request = await AskedAsync(world);
+        world.Key.BeforeNextReading = () => SeededGrants.RevokeAsync(world.Inner.Submissions.Database, world.Inner.Curator, SubmissionWorld.NameOf(SubmissionWorld.Domain));
+
+        var answer = await world.AnswerAsync(HttpMethod.Get, HistoryOf(request), world.Inner.Curator);
+
+        Assert.Null(world.Key.BeforeNextReading);
+        ReleaseWorld.AssertStatus(HttpStatusCode.NotFound, answer);
+        Assert.Equal("0", await world.Inner.ScalarAsync(Opened));
+        AssertUntold(world, answer.Page);
+    }
+
+    [DatabaseFact]
+    public async Task HistoryIsReadWhileTheDecisionAboutATamperingWaits()
+    {
+        await using var world = await ReleaseWorld.StartAsync();
+        var request = await AskedAsync(world);
+        await world.Inner.Submissions.Database.RunAsOwnerAsync("INSERT INTO public.person (name, function_name) VALUES ('zqx-administracao', 'Administração técnica')");
+        var administrator = long.Parse(await world.Inner.ScalarAsync("SELECT id::text FROM public.person WHERE name = 'zqx-administracao'"), CultureInfo.InvariantCulture);
+        ReleaseWorld.AssertStatus(HttpStatusCode.SeeOther, await world.AnswerAsync(
+            HttpMethod.Post, ScreenPaths.Tampering, administrator, new Dictionary<string, string> { [TamperingScreen.ProtocolField] = "ZQX-LAUDO/1", [TamperingScreen.SeenField] = "" }));
+
+        var answer = await world.AnswerAsync(HttpMethod.Get, HistoryOf(request), world.Inner.Curator);
+
+        ReleaseWorld.AssertStatus(HttpStatusCode.OK, answer);
+        Assert.Contains(ReleaseCase.Recipient, answer.Page, StringComparison.Ordinal);
+        Assert.Equal("1", await world.Inner.ScalarAsync(Opened));
     }
 
     [DatabaseFact]

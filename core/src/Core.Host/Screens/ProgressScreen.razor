@@ -38,10 +38,13 @@ else
     <summary>Por que um número pode faltar</summary>
     <p>Contagens abaixo do limite deste domínio não aparecem, para que ninguém reconheça um item pelo número. Como o total é conhecido, quando um número some, some outro com ele, e o aviso é o mesmo nos dois, para não dizer qual é o pequeno. Um número some também quando, somado ou subtraído com os da consulta anterior ou com os da concordância, daria a conta de poucos itens. Cada consulta fica registrada.</p>
 </details>
-<details class="more">
-    <summary>Por que a data não é a de hoje</summary>
-    <p>Um número só muda quando a mudança é grande o bastante. Assim, comparar dois dias não revela um número escondido.</p>
-</details>
+@if (Campaign is not null)
+{
+    <details class="more">
+        <summary>Por que a data não é a de hoje</summary>
+        <p>Um número só muda quando a mudança é grande o bastante. Assim, comparar dois dias não revela um número escondido.</p>
+    </details>
+}
 
 @code {
     /// <summary>The title of the page and of its entry in the menu.</summary>

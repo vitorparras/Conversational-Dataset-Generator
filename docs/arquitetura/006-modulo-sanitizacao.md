@@ -175,7 +175,7 @@ A data que o passo lê só em parte também leva o endereço inteiro: de
 72 endereços dos conjuntos da auditoria, ela hoje acusa 33, e não os 34 medidos na
 [0119](../decisoes/0119-auditoria-acusa-pela-regra-estreita.md); a lista das 38 formas não mudou.
 O custo é o texto comum com arroba, ponto e data colados, que perde junto a palavra e o sinal
-colados: "aula@3.mar-abr, confere" fica "[data] confere".
+colados: "aula" colada a "@3.mar-abr, confere" deixa só "[data] confere".
 
 O que mais decorre da regra:
 

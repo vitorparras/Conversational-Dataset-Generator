@@ -69,7 +69,7 @@ internal sealed class FreeTextCheck
 
     /// <summary>The text with a capital at the start and a mark of end; a mark right before the quotes or the brackets that close the text ends it.</summary>
     private static string SentenceOf(string text) =>
-        $"{char.ToUpperInvariant(text[0])}{text[1..]}{(text.AsSpan().TrimEnd(Closing) is [.., '.' or '!' or '?' or '…'] ? "" : ".")}";
+        $"{char.ToUpperInvariant(text[0])}{text[1..]}{(text.AsSpan().TrimEnd(Closing) is [.., var last] && last is '.' or '!' or '?' or '…' ? "" : ".")}";
 
     private IReadOnlyList<string> KindsIn(ItemAnalysisResponse response, int[] forms, string text) =>
         [.. Named(response, forms).Concat(Identified(text)).Distinct(StringComparer.Ordinal)];

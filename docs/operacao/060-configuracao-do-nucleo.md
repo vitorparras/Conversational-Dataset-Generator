@@ -119,7 +119,9 @@ nova e com 20 quando há; uma diferença marcada como conhecida sai com o motivo
 Nas tabelas de texto, de mapa e de origem, não pede evento a leitura cujo comando é, letra por
 letra, uma consulta do núcleo que não devolve nem compara o texto; o resumo do texto cifrado não
 conta como leitura dele (`TextFreeReads`). Comando que não é consulta do núcleo, ou que o servidor
-não escreveu inteiro, conta sempre como leitura de texto.
+não escreveu inteiro, conta sempre como leitura de texto. A dispensa vale para qualquer papel do
+banco, e o que essas consultas devolvem é identificador, contagem, resumo do cifrado e chave
+embrulhada.
 
 `Audit:CompareInterval` é obrigatória ao servir, sem valor padrão, e leva a duração (de `00:01:00`
 a `49.00:00:00`, como `01:00:00`) entre duas comparações, feitas pelo próprio núcleo sobre o que

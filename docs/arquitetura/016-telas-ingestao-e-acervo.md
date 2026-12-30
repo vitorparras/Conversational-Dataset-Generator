@@ -80,12 +80,14 @@ na versão que a função alcança ([006](../privacidade/006-acesso.md)).
   interrompido e o exemplo continua à mostra.
 - A versão da taxonomia que volta a valer depois de outra é conferida na partida, contra o material
   que entrou enquanto ela estava fora, como diz a [064](../operacao/064-arquivo-da-taxonomia.md).
-  Essa partida leva cerca de 15 ms por item do domínio, e as seguintes não repetem a conferência.
+  Essa partida leva cerca de 15 ms por item do domínio, e as seguintes não repetem a conferência. É
+  medida mais antiga que a do verbete, abaixo; a 064 explica a diferença.
 - O tempo aceitável para gravar um verbete, ou para enviar 500 conversas, é de 10 segundos. Os dois
   cabem nele, medidos em build de publicação. O envio, gravado em grupos de 25 itens, leva de 5,6 a
-  6,9 s com o glossário vazio e de 6,3 a 7,3 s com 500 verbetes. O verbete grava em até 0,04 s, com
-  1 mil ou com 30 mil itens no domínio, e a conferência em segundo plano leva cerca de 6 segundos
-  com 1 mil e de 3 minutos com 30 mil.
+  6,9 s com o glossário vazio e de 6,3 a 7,3 s com 500 verbetes, com a comparação dos exemplos já
+  incluída, que leva até 0,98 s com 500 verbetes. O verbete grava em até 0,04 s, com 1 mil ou com
+  30 mil itens no domínio, e a conferência em segundo plano leva cerca de 6 segundos com 1 mil e de
+  3 minutos com 30 mil.
 - Cada verbete conferido deixa dois registros por item na cadeia: 60 mil com 30 mil itens.
 - O envio foi medido em domínio com até 2 mil itens já guardados. A medida não cobre a rede, a tela,
   o serviço de linguagem nem várias pessoas ao mesmo tempo. O programa está em

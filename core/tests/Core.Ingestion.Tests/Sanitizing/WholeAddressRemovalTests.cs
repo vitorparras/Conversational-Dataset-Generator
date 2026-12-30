@@ -146,7 +146,7 @@ public sealed class WholeAddressRemovalTests
     [Theory]
     [InlineData("oi zqx@exemplo.12.05.2024 fim", 3, 7)]
     [InlineData("oi zqxzqw@12.05.2024 fim", 3, 6)]
-    [InlineData("oi zqxzqw@123.456.789-09 fim", 3, 6)]
+    [InlineData("oi zqxzqw@100.200.300-00 fim", 3, 6)]
     [InlineData("oi zqxzqw@98765-4321 fim", 3, 6)]
     public void OccurrenceInAnAddressAnEarlierStepCutLeavesWithTheRestOfIt(string raw, int start, int end)
     {
@@ -209,7 +209,7 @@ public sealed class WholeAddressRemovalTests
     public void NoPieceOfAnAddressStaysWithoutItsAtSign()
     {
         var address = Gen.OneOf<string>([.. AddressTracesTests.Unseen, Address, "zqx@exemplo_zqx.invalid", "zqx@exemplo.invalid2x"]);
-        var inserted = Gen.OneOf("", "12.05.2024", "7mar2024", "12/03", "98765-4321", "123.456.789-09", "12345678");
+        var inserted = Gen.OneOf("", "12.05.2024", "7mar2024", "12/03", "98765-4321", "100.200.300-00", "12345678");
         var parted = Gen.Select(address, inserted, Gen.Int[0, 99]).Select((form, piece, at) => form.Insert(at % (form.Length + 1), piece));
         var holdingTheSign = Gen.Select(Gen.OneOf("zqx.", "zqx_zqw.", "zqx!", "zqx"), Gen.OneOf("123.456@789.01", "11@98765.4321")).Select((name, number) => name + number);
         var before = Gen.OneOf("", "", "@zqk,", "tod@s:", "zqk@exemplo_zqx.invalid;");

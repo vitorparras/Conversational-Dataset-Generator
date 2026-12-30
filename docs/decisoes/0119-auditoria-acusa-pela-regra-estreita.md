@@ -64,8 +64,9 @@ traço ou algarismo, como "tod@s" colado a ".guarda-chuva", "zqx@beta.rc1-x" e "
 - **Piora:** endereço nas formas da tabela sai no conjunto exportado sem aviso, e não volta depois
   da entrega. A auditoria não prova que não há endereço no conjunto. Passa também o endereço entre
   aspas, como `"zqx)zqw"@exemplo.invalid`. A [006](../arquitetura/006-modulo-sanitizacao.md) reúne
-  tudo o que passa.
-- Preço, versão com número, sala com algarismo e menção colada a uma palavra deixam de barrar.
+  as formas conhecidas que passam.
+- Deixam de barrar textos como o preço "3@8.50", a versão "zqx@1.0.rc1", a sala "sala@bloco.b2" e a
+  menção "valeu!@zqx.oficial".
 - O modelo de linguagem, "pt_core_news_md@3.8.0", não tem a forma que a regra acusa. A exceção do
   campo "modelo" do manifesto sai: o modelo passa em qualquer lugar, e um endereço nesse campo barra
   como nos outros. "zqx@192.0.2.1" passa, ali também.

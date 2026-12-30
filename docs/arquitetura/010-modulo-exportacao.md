@@ -181,8 +181,8 @@ aviso que bloqueia por dúvida ensina a ignorá-lo. Os detectores são os da san
 por um contrato da ingestão, mais as formas de data que ela deixa passar por escolha e a regra que
 acusa parte dos endereços eletrônicos que a limpeza deixa
 ([0119](../decisoes/0119-auditoria-acusa-pela-regra-estreita.md)); o que nenhum deles reconhece
-passa pelas duas camadas, e a [006](006-modulo-sanitizacao.md) lista as formas de endereço que
-passam.
+passa pelas duas camadas, e a [006](006-modulo-sanitizacao.md) lista as formas conhecidas de
+endereço que passam.
 
 O achado guarda arquivo, registro, posição e tipo, nunca o texto achado nem o resumo dele, e o
 resumo dos arquivos inteiros em que foi visto, com o manifesto. Quem aprovou o pedido libera um por

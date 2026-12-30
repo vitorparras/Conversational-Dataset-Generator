@@ -36,6 +36,8 @@ public sealed class AddressTracesTests
     [InlineData("zqx@2zqx.invalid2x")]
     [InlineData("zqx@exemplo_zqx.1.invalid2x")]
     [InlineData("zqx\uFF20exemplo\uFF0Einvalid2x")]
+    [InlineData("zqx\uFE6Bexemplo_zqx.invalid")]
+    [InlineData("zqx@exemplo\uFF12.invalid2x")]
     [InlineData("zqx@exemplo.in\u200Bvalid2x")]
     [InlineData("zqx@exemplo.\U00010400\U00010400invalid2x")]
     public void AddressTheStepLeavesIsFoundWhole(string address)
@@ -108,6 +110,8 @@ public sealed class AddressTracesTests
     [InlineData("zqx@exem\nplo.invalid")]
     [InlineData("zqx@exemplo")]
     [InlineData("zqx@exemplo.-invalid")]
+    [InlineData("zqx@exemplo\u00B7zqx.invalid")]
+    [InlineData("zqx@exemplo/zqx.invalid")]
     public void AddressOutOfTheRuleIsNotFound(string address)
     {
         Assert.Equal(address, Left(address));

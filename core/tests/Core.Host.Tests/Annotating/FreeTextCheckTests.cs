@@ -137,9 +137,10 @@ public sealed class FreeTextCheckTests
     [Fact]
     public async Task TextThatIsASentenceAlreadyIsAskedOnceAndEachNameIsSaidOfItsField()
     {
-        var recognizer = Finding("Zqx nav", OccurrenceKinds.Person);
+        var recognizer = AnsweringRecognizer.Finding();
 
-        var found = await CheckedAsync(recognizer, Typed("Zqx livre.", "zqx nav"));
+        _ = await CheckedAsync(recognizer, Typed("Zqx livre.", "zqx nav"));
+        var found = await CheckedAsync(Finding("Zqx nav", OccurrenceKinds.Person), Typed("Zqx livre.", "zqx nav"));
 
         Assert.Equal(["Zqx livre.", "zqx nav", "Zqx nav."], Assert.Single(recognizer.AskedItems).Texts.Select(text => text.Text));
         Assert.Null(found.SaidOf(First));

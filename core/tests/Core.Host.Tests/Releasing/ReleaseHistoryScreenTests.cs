@@ -49,13 +49,13 @@ public sealed class ReleaseHistoryScreenTests
     }
 
     [Theory]
-    [InlineData(ContentReadOutcome.NotRecorded)]
-    [InlineData(ContentReadOutcome.LabelMissing)]
-    public async Task ReceiverThatWasNotOpenedIsMissingAndSaidSo(ContentReadOutcome outcome)
+    [InlineData(ContentReadOutcome.NotRecorded, "a cadeia não aceitou o registro; quem recebe não foi aberto, tente em instantes.")]
+    [InlineData(ContentReadOutcome.LabelMissing, "quem recebe e o contrato não puderam ser abertos; fale com a Administração técnica.")]
+    public async Task ReceiverThatWasNotOpenedIsMissingAndSaidSo(ContentReadOutcome outcome, string told)
     {
         var page = await PageAsync(Told, new ExportParties(outcome));
 
-        Assert.NotNull(page.QuerySelector(".notice"));
+        Assert.EndsWith(told, ScreenPattern.Read(Assert.Single(page.QuerySelectorAll(".notice"))), StringComparison.Ordinal);
         Assert.Empty(FactsOf(page).Keys.Intersect(["Quem recebe", "Contrato"]));
         Assert.Equal(Told.Acts.Count, ScreenPattern.RowsOf(page).Length);
         ScreenPattern.NoticesSayOneSentence(page.DocumentElement.OuterHtml);

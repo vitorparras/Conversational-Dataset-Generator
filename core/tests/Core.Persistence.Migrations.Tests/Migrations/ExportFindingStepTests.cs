@@ -1,4 +1,3 @@
-using Core.Persistence.Migrations;
 using Core.Persistence.Tests.Fixtures;
 
 namespace Core.Persistence.Tests.Migrations;
@@ -34,20 +33,13 @@ public sealed class ExportFindingStepTests
         "SELECT (SELECT string_agg(to_jsonb(e)::text, E'\\n' ORDER BY sequence) FROM public.custody_event e WHERE sequence <= 3) || (SELECT string_agg(to_jsonb(r)::text, E'\\n') FROM content.export_request r) "
         + "|| (SELECT string_agg(to_jsonb(d)::text, E'\\n') FROM content.export_decision d) || (SELECT string_agg(to_jsonb(u)::text, E'\\n') FROM content.export_run u)";
 
-    private static MigrationStep Adding => EmbeddedMigrations.Load().Single(step => step.Name == Step);
-
     [DatabaseFact]
     public async Task RequestAndProductionOfBeforeStayAsTheyWereAndNoFindingIsThere()
     {
         await using var database = await ScratchDatabase.CreateAsync();
-        _ = await database.MigrateAsync([.. EmbeddedMigrations.Load().Where(step => step.Version < Adding.Version)]);
-        await database.ExecuteAsSuperuserAsync(Written);
-        var before = await SuperuserReading.TextAsync(database, Everything);
 
-        var result = await database.MigrateAsync(EmbeddedMigrations.Load());
+        await StepOverBefore.AssertChangesNothingAsync(database, Step, Written, Everything);
 
-        Assert.Equal((MigrationOutcome.Applied, true), (result.Outcome, result.Applied.Contains(Step)));
-        Assert.Equal(Assert.IsType<string>(before), await SuperuserReading.TextAsync(database, Everything));
         Assert.Equal("0", await SuperuserReading.TextAsync(database, "SELECT count(*)::text FROM content.export_finding"));
         await database.ExecuteAsSuperuserAsync(
             "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason, reference) VALUES (2, false, 'export_request', 9, 'export_released', 'administrative_act', 'achado=1;motivo=other')");

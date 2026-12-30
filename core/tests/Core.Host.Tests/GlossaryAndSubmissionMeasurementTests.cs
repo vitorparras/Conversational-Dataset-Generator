@@ -232,7 +232,7 @@ public sealed class GlossaryAndSubmissionMeasurementTests(ITestOutputHelper outp
     {
         private readonly ScratchDatabase database;
 
-        private World(ScratchDatabase database, NpgsqlDataSource source, ProtectedContent content)
+        internal World(ScratchDatabase database, NpgsqlDataSource source, ProtectedContent content)
         {
             this.database = database;
             Source = source;

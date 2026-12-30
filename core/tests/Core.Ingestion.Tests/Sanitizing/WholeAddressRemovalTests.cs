@@ -177,6 +177,16 @@ public sealed class WholeAddressRemovalTests
     [InlineData("frase com zqx.11@98765.4321 no ensaio", "frase com [contato] no ensaio")]
     [InlineData("zqx@exemplo_zqx.invalid12mar24 ok", "[data] ok")]
     [InlineData("aula@3.mar-abr, confere", "[data] confere")]
+    [InlineData("oi zqx@exemplo_zqx.invalid,zqw.11@98765.4321 fim", "oi [contato] fim")]
+    [InlineData("oi @zqx,zqw.11@98765.4321 fim", "oi [contato] fim")]
+    [InlineData("oi @zqk;zqw.123.456@789.01 fim", "oi [documento] fim")]
+    [InlineData("oi tod@s:zqw.11@98765.4321 fim", "oi [contato] fim")]
+    [InlineData("oi @zqx,zqw.12/03;11@98765.4321 fim", "oi [contato] fim")]
+    [InlineData("oi @zqx,zqw.7mar2024;11@98765.4321 fim", "oi [contato] fim")]
+    [InlineData("oi @zqx,zqw.98765-4321;11@98765.4321 fim", "oi [contato] fim")]
+    [InlineData("oi zqx@exemplo_zqx.invalid,11 @98765.4321 fim", "oi zqx@exemplo_zqx.invalid,[contato] fim")]
+    [InlineData("tod@s.98765-4321,ligue j\u00E1", "[contato] j\u00E1")]
+    [InlineData("https://exemplo.invalid/@zqx/2024-05-12/texto.html ok", "[data] ok")]
     [InlineData("zqx@exemplo_zqx.invalid7mar2024 fim", "zqx@exemplo_zqx.invalid[data] fim")]
     [InlineData("(zqx@exemplo_zqx.invalid7mar2024), fim", "(zqx@exemplo_zqx.invalid[data]), fim")]
     [InlineData("zqx@exemplo_zqx.invalid7mar2024[data] fim", "zqx@exemplo_zqx.invalid[data][data] fim")]
@@ -198,7 +208,9 @@ public sealed class WholeAddressRemovalTests
         var inserted = Gen.OneOf("", "12.05.2024", "7mar2024", "12/03", "98765-4321", "123.456.789-09", "12345678");
         var parted = Gen.Select(address, inserted, Gen.Int[0, 99]).Select((form, piece, at) => form.Insert(at % (form.Length + 1), piece));
         var holdingTheSign = Gen.Select(Gen.OneOf("zqx.", "zqx_zqw.", "zqx!", "zqx"), Gen.OneOf("123.456@789.01", "11@98765.4321")).Select((name, number) => name + number);
-        var text = Gen.Select(Gen.Int[0, 3], parted, holdingTheSign).Select((pick, one, other) => pick == 0 ? other : one);
+        var before = Gen.OneOf("", "", "@zqk,", "tod@s:", "zqk@exemplo_zqx.invalid;");
+        var after = Gen.OneOf("", "", ",@zqk", ":tod@s", ";zqk@exemplo_zqx.invalid");
+        var text = Gen.Select(Gen.Int[0, 2], parted, holdingTheSign, before, after).Select((pick, one, other, first, last) => first + (pick == 0 ? other : one) + last);
         var spot = Gen.Select(Gen.Int[0, 99], Gen.Int[1, 12], Gen.Enum<Destination>());
 
         PropertyRunner.FromProcess().Check(Gen.Select(text, spot.Array[0, 2]), generated =>
@@ -213,9 +225,14 @@ public sealed class WholeAddressRemovalTests
             var clean = Sanitized(InForce(), $"oi {written} fim", decided);
             var swapped = Swap().Swap(new SwapRequest { Sanitized = clean.Text, Occurrences = [.. clean.Pseudonyms.Select(one => new ReferredOccurrence(one, Referent.Group(1)))] }, _ => false).Text;
 
-            var left = Regex.Replace(swapped["oi ".Length..^" fim".Length], @"\[(contato|documento|data|dado)\]|PESSOA_\d{8}", " ");
+            if (swapped == $"oi {written} fim")
+            {
+                return; // nothing was taken, so nothing was parted
+            }
+
+            var left = Regex.Replace(swapped["oi ".Length..^" fim".Length], @"\[(contato|documento|data|dado)\]|PESSOA_\d{8}", " ", RegexOptions.None, TimeSpan.FromSeconds(1));
             var pieces = left.Split(' ').Where(one => one.Any(char.IsLetterOrDigit)).ToArray();
-            Assert.True(pieces.All(one => one.Contains('@', StringComparison.Ordinal)), $"{written} -> {swapped}");
+            Assert.True(pieces.SelectMany(one => one.Split(',', ';', ':')).Where(one => one.Any(char.IsLetterOrDigit)).All(one => one.Contains('@', StringComparison.Ordinal)), $"{written} -> {swapped}");
             Assert.True(pieces.All(one => pieces.Length == 1 && written.StartsWith(one, StringComparison.Ordinal)), $"{written} -> {swapped}");
             Assert.True(pieces.Length == 0 || decided.All(one => one.Destination == Destination.Preserve), $"{written} -> {swapped}");
         });

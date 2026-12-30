@@ -159,7 +159,7 @@ exportação, e esta só age onde já ia entrar um marcador.
 - **Número ou data que toca um trecho reconhecido no endereço:** leva o endereço inteiro, seja qual
   for o destino do trecho.
 - **Número ou data no começo ou no meio, ou que contém a arroba, sem trecho reconhecido:** também
-  leva o endereço inteiro.
+  leva o endereço inteiro, mesmo com outra arroba colada antes ou depois.
 - **A ponta final:** quando depois do número ou da data não há letra nem algarismo, e a arroba fica,
   sai só ele, e o endereço que resta é acusado ou passa como se ele não estivesse ali.
   "zqx@exemplo_zqx.invalid7mar2024" fica "zqx@exemplo_zqx.invalid[data]", que é acusado, e
@@ -174,8 +174,13 @@ A data que o passo lê só em parte também leva o endereço inteiro: de
 "zqx@exemplo_zqx.invalid12mar24" sobrava o endereço com "[data]24", e agora sai tudo. Por isso, dos
 72 endereços dos conjuntos da auditoria, ela hoje acusa 33, e não os 34 medidos na
 [0119](../decisoes/0119-auditoria-acusa-pela-regra-estreita.md); a lista das 38 formas não mudou.
-O custo é o texto comum com arroba, ponto e data colados, que perde junto a palavra e o sinal
-colados: "aula" colada a "@3.mar-abr, confere" deixa só "[data] confere".
+
+**O que se perde:** texto comum ou link colado com arroba, ponto e data ou número pode sair inteiro,
+mesmo sem ser endereço, e o que saiu não volta do texto sanitizado:
+
+- "aula" colada a "@3.mar-abr, confere" deixa só "[data] confere";
+- "tod@s.98765-4321,ligue já" fica "[contato] já";
+- "https://exemplo.invalid/@zqx/2024-05-12/texto.html ok" fica "[data] ok".
 
 O que mais decorre da regra:
 

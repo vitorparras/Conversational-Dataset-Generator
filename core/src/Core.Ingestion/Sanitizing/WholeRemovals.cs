@@ -5,7 +5,7 @@ namespace Core.Ingestion.Sanitizing;
 /// <summary>
 /// The edits of a step as the sanitizer applies them (contracts of phase 004): a removal that touches an occurrence, whatever its destination, reaches over the whole of it and of each
 /// electronic address the occurrence touches, and edits that then overlap become one removal, under the marker of the first, so that an occurrence a step removes leaves whole. A removal in an
-/// address leaves the rest only when the rest is still the address: it has the at sign, and no letter and no digit of it comes after the removal. The address the step finds by its form leaves as the step found it.
+/// address leaves the rest only when the rest is still the address: the removal takes no at sign, and no at sign, no letter and no digit of the address comes after it. The address the step finds by its form leaves as the step found it.
 /// </summary>
 internal static class WholeRemovals
 {
@@ -28,7 +28,7 @@ internal static class WholeRemovals
             .Select(decided => decided.Occurrence)
             .Where(occurrence => occurrence.Start < occurrence.End)
             .Select(occurrence => new Marked(occurrence.Start, occurrence.End, AddressStretches.Whole(addresses, occurrence.Start, occurrence.End)))
-            .Concat(addresses.Where(address => Parted(left, removals, address)).Select(address => new Marked(address.Start, address.End, address)))
+            .Concat(addresses.Where(address => Parted(text, left, removals, address)).Select(address => new Marked(address.Start, address.End, address)))
             .ToList();
         var widened = edits.ToList();
         var changed = true;
@@ -67,11 +67,11 @@ internal static class WholeRemovals
         return left;
     }
 
-    /// <summary>Whether the removals in the address leave a word of it after the first of them, or before it and without the at sign.</summary>
-    private static bool Parted(string[] left, List<SanitizationEdit> removals, (int Start, int End) address) =>
+    /// <summary>Whether the removals in the address leave a word of it after the first of them, or before it with an at sign from there on, as an at sign before it may be of another address.</summary>
+    private static bool Parted(string[] text, string[] left, List<SanitizationEdit> removals, (int Start, int End) address) =>
         removals.Find(edit => edit.Start < address.End && address.Start < edit.End) is { } first
         && (HasWord(left[Math.Min(first.End, address.End)..address.End])
-            || (left[address.Start..Math.Max(first.Start, address.Start)] is var before && HasWord(before) && !before.Any(IdentifierWords.IsAt)));
+            || (HasWord(left[address.Start..Math.Max(first.Start, address.Start)]) && Array.Exists(text[first.Start..address.End], IdentifierWords.IsAt)));
 
     private static bool HasWord(string[] left) => Array.Exists(left, point => point.Length > 0 && IdentifierPoints.IsWord(point));
 

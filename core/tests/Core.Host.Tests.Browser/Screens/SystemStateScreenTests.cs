@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Text.RegularExpressions;
 using Core.Host.Screens;
 using Core.Host.Supervision;
@@ -239,7 +240,8 @@ public sealed class SystemStateScreenTests(BrowserFixture browser, SystemHostFix
     public async Task RefreshingLeavesWhatHappenedAsThePersonLeftIt(bool unfolded)
     {
         await using var back = await SystemCase.StartAsync(TestContext.Current.CancellationToken, RecognizerKind.Http);
-        back.Watch.Move(ServiceState.Available);
+        // The process of the test stands in for the one of the service: it is alive for as long as the screen is read.
+        back.Watch.Watch(new RunningService(Process.GetCurrentProcess(), port: 0), static _ => { });
         back.Watch.Tell(new LastRestart(DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch.AddMinutes(1), 1));
         await using var tab = await OpenAsync(back.Host, back.Host.Administrator);
         var happened = tab.Page.Locator($"#{SystemStateScreen.NowId} details.more");

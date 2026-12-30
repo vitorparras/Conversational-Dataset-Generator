@@ -40,10 +40,11 @@ This README states only what the code and `docs/` prove today; anything else is 
 
 - **Export is proved only with synthetic material:** automated tests, the whole path on the screens
   in a browser, and a separate program that reads nothing but the exported file and reached the same
-  measures in three of them. Still missing: three fixes checked on an exported file. An item
-  whose arbitration chose a reading with no decision must leave the item list (#1681). The swap of a
-  name inside an e-mail address must take the whole address (#1683), and so must a removal that
-  touches one, within the limits [006](docs/arquitetura/006-modulo-sanitizacao.md) declares (#1687).
+  measures in six of them. Those files also show three fixes at work: an item whose arbitration
+  chose a reading with no decision leaves the item list (#1681), and a swapped name (#1683) or a
+  removal (#1687) that touches an e-mail address takes the whole address, within the limits
+  [006](docs/arquitetura/006-modulo-sanitizacao.md) declares. The last adjustment of #1687, for text
+  with two at signs, was seen only on the screens.
 - **The machine suggests, a person decides.** Automatic recognition can miss or mistake a name, and
   a suggestion never counts as a person's decision
   ([requirement 010](docs/requisitos/010-sugestao-nao-e-anotacao.md)).

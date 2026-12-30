@@ -156,10 +156,13 @@ public sealed class NamePartTests
     [InlineData("[contato] Zqw Zqy", 10, 17, "Zqx Zqw Zqy", "Zqx Zqw")]
     public void PartInsideALongerFindingIsNotToldAgain(string text, int start, int end, params string[] names) => Assert.Equal([(start, end)], Blocking(text, names));
 
-    /// <summary>A name and a longer part that start at the same word are one finding, the longer.</summary>
+    /// <summary>A name inside a longer part is one finding with it, the longer, wherever in the part the name is.</summary>
     [Theory]
     [InlineData("Zqx Zqw [contato]", 0, 7, "Zqx", "Zqx Zqw Zqy")]
     [InlineData("[contato] Zqw Zqy", 10, 17, "Zqw", "Zqx Zqw Zqy")]
+    [InlineData("Zqx Zqw [contato]", 0, 7, "Zqw", "Zqx Zqw Zqy")]
+    [InlineData("[contato] Zqw Zqy", 10, 17, "Zqy", "Zqx Zqw Zqy")]
+    [InlineData("Zqa Zqb Zqc [contato]", 0, 11, "Zqb", "Zqa Zqb Zqc Zqd")]
     public void NameInsideALongerPartIsNotToldAgain(string text, int start, int end, params string[] names) => Assert.Equal([(start, end)], Blocking(text, names));
 
     /// <summary>The same letters come from two names, one of which writes as a single word what the other writes as two; the text is read by the one of more words, whichever comes last.</summary>
@@ -176,6 +179,13 @@ public sealed class NamePartTests
     /// <summary>A suspicion only warns, so that it hides no part that blocks.</summary>
     [Fact]
     public void SuspicionDoesNotHideThePartInsideIt() => Assert.Equal([(3, 6)], Blocking("oi zqx [contato]", "Oizqx", "Zqx Zqw"));
+
+    /// <summary>A suspicion that starts at the word of a part is still told, since it warns of another name.</summary>
+    [Fact]
+    public void SuspicionIsToldBesideThePartFromTheSameWord() =>
+        Assert.Equal(
+            [ResidueKind.MapName, ResidueKind.SuspectedName],
+            Found("oi zqx [contato]", Of("Oizqx", "Oi Zqx Zqw")).Select(finding => finding.Kind).Order());
 
     [Fact]
     public void FindingNeverReachesAcrossTheMarker() => Assert.Equal([(0, 3), (14, 17)], Blocking("Zqx [contato] Zqw [contato]", "Zqx Zqw Zqy"));

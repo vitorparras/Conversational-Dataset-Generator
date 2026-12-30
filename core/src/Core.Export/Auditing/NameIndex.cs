@@ -41,17 +41,18 @@ internal sealed class NameIndex
         }
     }
 
-    /// <summary>The names in the words, and the parts beside the marker of a contact that are inside none of them; of a name and a longer part from the same word, only the part.</summary>
+    /// <summary>The names in the words, and the parts beside the marker of a contact that are inside none of them; of a name inside a longer part, only the part.</summary>
     internal IEnumerable<ResidueSpan> Find(IReadOnlyList<ResidueWord> words)
     {
-        var covered = 0;
+        var (covered, told) = (0, 0);
         for (var at = 0; at < words.Count; at++)
         {
             var name = LongestAt(words, at);
             covered = name?.Kind == ResidueKind.MapName ? Math.Max(covered, name.End) : covered;
             var part = PartAt(words, at) is { } found && found.End > covered ? found : null;
             covered = part?.End ?? covered;
-            if (name is not null && (part is null || name.Kind != ResidueKind.MapName))
+            told = part?.End ?? told;
+            if (name is not null && (name.Kind != ResidueKind.MapName || name.End > told))
             {
                 yield return name;
             }

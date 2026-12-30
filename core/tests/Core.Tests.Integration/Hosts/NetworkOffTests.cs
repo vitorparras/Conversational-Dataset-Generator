@@ -40,44 +40,47 @@ public sealed class NetworkOffTests
     private static string Service => $"--LanguageService:Executable={RealServiceGuard.Require(LanguageServiceInterpreter.Available)}";
 
     [DatabaseFact]
-    public async Task WholeFlowEndsWithTheNetworkOff()
+    public Task WholeFlowEndsWithTheNetworkOff() => WithNoWayOutAsync(withoutModel: false, async at =>
+    {
+        var before = await at.Host.LeavingAsync();
+        await InstallAsync(at);
+        using var handler = SharedTlsMaterial.PinnedHandler();
+        (handler.AllowAutoRedirect, handler.UseCookies) = (false, false);
+        using var client = new HttpClient(handler) { BaseAddress = new Uri($"https://{at.Address}:{Port}") };
+        await ServeAsync(at);
+
+        var file = await WorkAsync(at, client);
+
+        Assert.Equal(before, await at.Host.LeavingAsync());
+        AssertIsTheSet(file);
+        await AssertStopsAsync(at.Host, "bash", "-c", "</dev/tcp/192.0.2.1/443");
+        await AssertStopsAsync(at.Host, "getent", "ahosts", "zqx.example");
+    });
+
+    [DatabaseFact]
+    public Task MissingResourceIsSaidAtTheStart() => WithNoWayOutAsync(withoutModel: true, async at =>
+    {
+        _ = await at.DoneAsync("owner", "migrate");
+
+        var ended = await at.Host.RunAsync(at.Credential("app"), at.Serving);
+
+        Assert.Equal(69, ended.ExitCode);
+        Assert.Contains("LanguageService: o serviço encerrou com código 4 antes de responder", ended.Stdout + ended.Stderr, StringComparison.Ordinal);
+        Assert.Contains("o modelo de português não pôde ser carregado", ended.Stdout + ended.Stderr, StringComparison.Ordinal);
+    });
+
+    /// <summary>A server and the host in one network with no way out, the model of the language service left out when asked.</summary>
+    private static async Task WithNoWayOutAsync(bool withoutModel, Func<Installation, Task> act)
     {
         Assert.SkipUnless(OperatingSystem.IsLinux(), "só Linux: contêiner sobre os programas da máquina");
         using var files = new CustodyFiles();
         var certificates = ServerCertificates.Issue();
-        await using var network = new NetworkBuilder().WithCreateParameterModifier(asked => asked.Internal = true).Build();
-        await using var server = await PostgresFixture.StartApartAsync(network, certificates, IsolatedHost.Password);
-        await using var host = await IsolatedHost.StartAsync($"container:{server.Id}");
-        var installation = new Installation(host, files.WriteText("root.crt", certificates.AuthorityPem), NewInstallationProcessTests.Custody(files));
-        var before = await host.LeavingAsync();
-
-        await InstallAsync(installation);
-        using var handler = SharedTlsMaterial.PinnedHandler();
-        (handler.AllowAutoRedirect, handler.UseCookies) = (false, false);
-        using var client = new HttpClient(handler) { BaseAddress = new Uri($"https://{server.IpAddress}:{Port}") };
-        await ServeAsync(installation);
-        var file = await WorkAsync(installation, client);
-
-        Assert.Equal(before, await host.LeavingAsync());
-        AssertIsTheSet(file);
-        await AssertStopsAsync(host, "bash", "-c", "</dev/tcp/192.0.2.1/443");
-        await AssertStopsAsync(host, "getent", "ahosts", "zqx.example");
-    }
-
-    [DatabaseFact]
-    public async Task MissingResourceIsSaidAtTheStart()
-    {
-        Assert.SkipUnless(OperatingSystem.IsLinux(), "só Linux: contêiner sobre os programas da máquina");
-        using var files = new CustodyFiles();
         var model = Directory.EnumerateDirectories(Path.Combine(LanguageServiceInterpreter.ProjectFolder(), ".venv", "lib"), "pt_core_news_md-*", SearchOption.AllDirectories)
             .Single(folder => !folder.EndsWith(".dist-info", StringComparison.Ordinal));
-        await using var host = await IsolatedHost.StartAsync("none", hidden: model);
-
-        var ended = await host.RunAsync([], [.. NewInstallationProcessTests.Settings($"https://127.0.0.1:{Port}"), .. NewInstallationProcessTests.Custody(files), Service]);
-
-        Assert.Equal(69, ended.ExitCode);
-        Assert.Contains("LanguageService: o serviço encerrou com código 4 antes de responder", ended.Stdout + ended.Stderr, StringComparison.Ordinal);
-        Assert.Contains("o modelo de português não pôde ser carregado", ended.Stderr, StringComparison.Ordinal);
+        await using var network = new NetworkBuilder().WithCreateParameterModifier(asked => asked.Internal = true).Build();
+        await using var server = await PostgresFixture.StartApartAsync(network, certificates, IsolatedHost.Password);
+        await using var host = await IsolatedHost.StartAsync($"container:{server.Id}", withoutModel ? model : null);
+        await act(new Installation(host, server.IpAddress, files.WriteText("root.crt", certificates.AuthorityPem), NewInstallationProcessTests.Custody(files)));
     }
 
     /// <summary>The documented path of a new installation, up to the submissions being open.</summary>
@@ -183,8 +186,7 @@ public sealed class NetworkOffTests
         foreach (var (item, category) in items.Order(StringComparer.Ordinal).Zip(Categories))
         {
             var opening = Assert.Single(await reader.FindAsync(item, "name=\"abertura\" value=\"([^\"]*)\""));
-            var value = category == Categories[0] ? first : "baixo";
-            _ = await reader.StepAsync(item, ("acao", "gravar"), ("abertura", opening), ("categoria", category), ("principal", category), ("eixo-zqx-eixo", value));
+            _ = await reader.StepAsync(item, ("acao", "gravar"), ("abertura", opening), ("categoria", category), ("principal", category), ("eixo-zqx-eixo", category == Categories[0] ? first : "baixo"));
         }
     }
 
@@ -220,7 +222,7 @@ public sealed class NetworkOffTests
     }
 
     /// <summary>The host installed over the server beside it.</summary>
-    private sealed record Installation(IsolatedHost Host, string Authority, string[] Custody)
+    private sealed record Installation(IsolatedHost Host, string Address, string Authority, string[] Custody)
     {
         internal string[] Serving { get; } = [.. NewInstallationProcessTests.Settings($"https://0.0.0.0:{Port}"), .. Custody, .. Limits, Service];
 

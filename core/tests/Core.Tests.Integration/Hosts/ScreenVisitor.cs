@@ -7,8 +7,6 @@ namespace Core.Tests.Integration.Hosts;
 /// <summary>A person at the screens of the host, by a session of their own.</summary>
 internal sealed class ScreenVisitor
 {
-    private static readonly TimeSpan Limit = TimeSpan.FromMinutes(1);
-
     private readonly HttpClient client;
     private readonly string cookie;
 
@@ -73,7 +71,7 @@ internal sealed class ScreenVisitor
     /// <summary>Waits for what the host does in the background, and past the limit tells what the page says.</summary>
     internal async Task WaitAsync(Func<Task<bool>> holds, string page)
     {
-        var limit = DateTime.UtcNow + Limit;
+        var limit = DateTime.UtcNow.AddMinutes(1);
         while (!await holds())
         {
             Assert.True(DateTime.UtcNow < limit, $"{page} did not come to it: {Words(string.Concat(await FindAsync(page, "(?s)<main(.*)</main>")))}");

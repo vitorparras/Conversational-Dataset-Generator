@@ -2,6 +2,7 @@ using System.Collections.Concurrent;
 using System.Globalization;
 using Core.Agreement;
 using Core.Host.Campaigning;
+using Core.Ingestion.Contracts.Measuring;
 using Core.Persistence.Content.Arbitrating;
 using Core.Persistence.Content.Campaigning;
 using Core.Persistence.Content.Measuring;
@@ -291,6 +292,30 @@ public sealed class ReadinessOpinionsTests
             Assert.NotEmpty(judged);
             Assert.All(judged, one => Assert.Equal(everyone, one));
         }
+    }
+
+    [DatabaseFact]
+    public async Task OpinionIsWeighedWithWhatTheProgressToldAndWithWhatTheAgreementTells()
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = (await ready.OpenAsync()).Id;
+        await ready.AgreeAsync(0);
+        var ofTheAgreement = new CampaignScreen(new ToldCampaign(Decided: 3, Waiting: 1, Twice: 3, Items: 4));
+        CampaignStanding? last = null;
+        var opinions = new ReadinessOpinions(
+            ready.World.Content.DataSource,
+            TimeProvider.System,
+            standing =>
+            {
+                last = standing;
+                return CampaignOpinion.Judge(standing);
+            },
+            CampaignReadingsMeasure.Measure,
+            (_, _, _, _) => [ofTheAgreement]);
+
+        Assert.Equal(OpinionOutcome.Done, await opinions.IssueAsync(new CampaignAct(1, ready.Evaluator), campaign, MeasurementCase.Limit, Token));
+
+        Assert.Equal([1L, 3L], last!.Others!.Select(screen => screen.At.Decided));
     }
 
     [DatabaseFact]

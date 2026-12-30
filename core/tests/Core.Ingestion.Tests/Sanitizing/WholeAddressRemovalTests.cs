@@ -225,9 +225,9 @@ public sealed class WholeAddressRemovalTests
             var clean = Sanitized(InForce(), $"oi {written} fim", decided);
             var swapped = Swap().Swap(new SwapRequest { Sanitized = clean.Text, Occurrences = [.. clean.Pseudonyms.Select(one => new ReferredOccurrence(one, Referent.Group(1)))] }, _ => false).Text;
 
-            if (swapped == $"oi {written} fim")
+            if (swapped == $"oi {written} fim" && decided.All(one => one.Destination == Destination.Preserve))
             {
-                return; // nothing was taken, so nothing was parted
+                return; // nothing was to be taken and nothing was, so nothing was parted
             }
 
             var left = Regex.Replace(swapped["oi ".Length..^" fim".Length], @"\[(contato|documento|data|dado)\]|PESSOA_\d{8}", " ", RegexOptions.None, TimeSpan.FromSeconds(1));

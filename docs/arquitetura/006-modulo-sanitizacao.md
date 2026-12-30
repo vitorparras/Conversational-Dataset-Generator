@@ -197,7 +197,8 @@ O mapa guarda o trecho inteiro que a troca tirou, a não ser no relato, que não
 que já entrou, o reprocessamento refaz a remoção com esta regra. A troca
 ([007](007-modulo-pseudonimizacao.md)) só é refeita quando ele muda o texto sanitizado, e então
 mantém o marcador que tinha; quando não muda, o texto trocado fica como estava, com o pedaço que uma
-troca antiga tenha deixado.
+troca antiga tenha deixado. O pedido de reprocessamento só toma item de lote aceito: o de lote ainda
+aberto mantém a versão antiga e entra num pedido feito depois do aceite.
 
 O contato acusado barra a produção inteira, e a conferência nomeia o item sem mostrar o trecho.
 O relato confirmado o troca por um marcador; o que não é dado pessoal, quem aprovou o pedido libera

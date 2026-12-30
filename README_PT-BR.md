@@ -39,11 +39,10 @@ Este README diz só o que o código e `docs/` provam hoje; o resto é plano.
 
 - **A exportação só está provada com material sintético:** testes automáticos, o caminho inteiro
   pelas telas, no navegador, e um programa separado que não lê nada além do arquivo exportado e
-  chegou às mesmas medidas em seis deles. Esses arquivos mostram também três consertos: o item
+  chegou às mesmas medidas em sete deles. Esses arquivos mostram também três consertos: o item
   em que a arbitragem escolheu uma leitura sem decisão sai da lista de itens (#1681), e o nome
   trocado (#1683) ou a remoção (#1687) que toca um endereço eletrônico leva o endereço inteiro, com
-  os limites que a [006](docs/arquitetura/006-modulo-sanitizacao.md) declara. O último ajuste da
-  #1687, para texto com duas arrobas, só foi visto nas telas.
+  os limites que a [006](docs/arquitetura/006-modulo-sanitizacao.md) declara.
 - **A máquina sugere, a pessoa decide.** O reconhecimento automático pode deixar passar ou errar um
   nome, e a sugestão nunca conta como decisão de pessoa
   ([requisito 010](docs/requisitos/010-sugestao-nao-e-anotacao.md)).

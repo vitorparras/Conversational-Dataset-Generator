@@ -131,6 +131,7 @@ public sealed class NamePartTests
     [InlineData("Zqx de Zqw", "Zqx de [contato]", 0, 6)]
     [InlineData("Zqx de Zqw", "[contato] de Zqw", 10, 16)]
     [InlineData("Zqx Zqw Zqy", "Zqw [contato]", 0, 3)]
+    [InlineData("Zqx Zqw Zqy", "Zq x Zqw [contato]", 5, 8)]
     [InlineData("Zqx Zqw Zqy", "[contato] Zqw", 10, 13)]
     [InlineData("Zqx Zqw Zqy", "[contato] Zqw [contato]", 10, 13)]
     public void RepeatedWordParticleAtTheEdgeAndMiddleWordBlock(string name, string text, int start, int end) => Assert.Equal([(start, end)], Blocking(text, name));

@@ -2,6 +2,7 @@
 @using Core.Boundary.Text
 @using Core.Host.Endpoints
 @using Core.Ingestion.Pseudonymizing
+@using Core.Ingestion.Sanitizing
 @using Core.Persistence.Content.Reporting
 
 <h1>@(Spans().Count > 1 ? SeveralTitle : Title)</h1>
@@ -164,7 +165,10 @@ else
         _ => null,
     };
 
-    // The limits are counted in code points, of the text the reports were made on, which is the one shown.
-    private string WordsOf(IReadOnlyList<PersonalDataReport> span) =>
-        string.Concat(new TextBoundaries().CodePoints(Text!).Take(span[0].End).Skip(span[0].Start));
+    // The limits are counted in code points, of the text the reports were made on, which is the one shown: what is shown is what leaves, with the whole address the span touches.
+    private string WordsOf(IReadOnlyList<PersonalDataReport> span)
+    {
+        var points = new TextBoundaries().CodePoints(Text!);
+        return string.Concat(points.Take(AddressStretches.Whole(points, span[0].Start..span[0].End)));
+    }
 }

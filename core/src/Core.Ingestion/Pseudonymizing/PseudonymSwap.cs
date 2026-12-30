@@ -36,7 +36,7 @@ public sealed class PseudonymSwap
     public string Original(string sanitized, Occurrence occurrence)
     {
         var cut = Boundaries.Slice(sanitized, occurrence);
-        var (start, end) = Whole(occurrence, Addresses(sanitized));
+        var (start, end) = AddressStretches.Whole([.. AddressStretches.Find(IdentifierPoints.Of(Boundaries.CodePoints(sanitized)))], occurrence.Start, occurrence.End);
         return end - start == occurrence.End - occurrence.Start ? cut : Boundaries.Span(sanitized, start, end);
     }
 
@@ -116,30 +116,21 @@ public sealed class PseudonymSwap
         return known;
     }
 
-    private List<(int Start, int End)> Addresses(string text) => [.. AddressStretches.Find(IdentifierPoints.Of(Boundaries.CodePoints(text)))];
-
-    /// <summary>The span of an occurrence, stretched on both sides over each address it touches; ending where one starts is not to touch it.</summary>
-    private static (int Start, int End) Whole(Occurrence found, List<(int Start, int End)> addresses)
-    {
-        var touched = addresses.FindAll(address => address.Start < found.End && found.Start < address.End);
-        return (touched.Select(address => address.Start).Append(found.Start).Min(), touched.Select(address => address.End).Append(found.End).Max());
-    }
-
     private List<Span> Merged(IReadOnlyList<ReferredOccurrence> occurrences, string text)
     {
-        var length = Boundaries.CodePointCount(text);
-        var addresses = Addresses(text);
+        var points = IdentifierPoints.Of(Boundaries.CodePoints(text));
+        var addresses = AddressStretches.Find(points).ToList();
         var merged = new List<Span>(occurrences.Count);
         foreach (var occurrence in occurrences.OrderBy(occurrence => occurrence.Decided.Occurrence.Start).ThenByDescending(occurrence => occurrence.Decided.Occurrence.End))
         {
             var found = occurrence.Decided.Occurrence;
-            if (found.Start < 0 || found.End <= found.Start || found.End > length)
+            if (found.Start < 0 || found.End <= found.Start || found.End > points.Length)
             {
                 throw new ArgumentException("An occurrence falls outside the text.", nameof(occurrences));
             }
 
             var kind = MarkerKinds.Of(found.Kind) ?? throw new ArgumentException("An occurrence names nothing a marker stands for.", nameof(occurrences));
-            var (start, end) = Whole(found, addresses);
+            var (start, end) = AddressStretches.Whole(addresses, found.Start, found.End);
             if (merged.Count > 0 && start < merged[^1].End)
             {
                 merged[^1] = merged[^1] with { End = Math.Max(merged[^1].End, end) };

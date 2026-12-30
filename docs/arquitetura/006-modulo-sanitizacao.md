@@ -146,24 +146,25 @@ Além delas:
 O endereço entre aspas com domínio de nome, como em `"zqx)zqw"@exemplo.invalid`, fica com a arroba e
 também passa, porque a aspa antes dela está fora da regra.
 
-**O endereço que fica sai inteiro quando um nome a trocar o toca.** O reconhecimento pode marcar só
-um pedaço dele, e o resto ficaria no texto sem a arroba. A troca
-([007](007-modulo-pseudonimizacao.md)) põe um marcador só no lugar de todo o trecho entre espaços
-que tem letra ou algarismo antes da arroba e, depois dela, um ponto seguido de letra ou algarismo,
-as 38 formas da tabela entre eles. A regra é mais larga que a da auditoria: a auditoria barra a
-exportação, e a troca só age no que já ia virar marcador. O que ela alcança e o que não alcança:
+**O endereço que fica sai inteiro quando um trecho a trocar o toca**, na entrada, no reprocessamento
+e no relato confirmado. O reconhecimento, ou a pessoa que relata, pode marcar só um pedaço dele, e o
+resto ficaria no texto sem a arroba. A troca ([007](007-modulo-pseudonimizacao.md)) põe um marcador
+só no lugar de todo o trecho entre espaços que tem letra ou algarismo antes da arroba e, depois
+dela, um ponto seguido de letra ou algarismo, as 38 formas da tabela entre eles. A regra é mais
+larga que a da auditoria: a auditoria barra a exportação, e a troca só age no que já ia virar
+marcador. O que ela alcança e o que não alcança:
 
 - o que está colado ao endereço sem espaço sai com ele, seja sinal, palavra ou outro endereço:
   "zqx@exemplo_zqx.invalid,zqw@exemplo_zqx.invalid" vira um marcador só;
-- dois nomes ou mais no mesmo trecho dão um marcador, com o tipo e a pessoa do que começa primeiro;
+- duas marcas ou mais no mesmo endereço dão um marcador só, o da que começa primeiro;
 - a menção sem nada antes da arroba, como "@zqx" e "@zqx.zqw", é trocada só no pedaço marcado, para
   a mesma pessoa não ter dois marcadores;
 - o ponto que só fecha a frase não faz domínio: em "zqx@casa.", com "zqx" marcado, fica "@casa.";
-- o endereço que nenhum nome a trocar toca fica como está;
-- o trecho que uma pessoa relata sai como ela o marcou, sem se estender ao resto do endereço.
+- o endereço que nenhum trecho a trocar toca fica como está.
 
-O mapa guarda o trecho inteiro. O item cujo mapa guardou só o pedaço mantém o marcador ao ser
-reprocessado, e o mapa novo passa a guardar o trecho inteiro.
+O mapa guarda o trecho inteiro, a não ser no relato, que não muda o mapa. O texto que já
+entrou só recebe esta regra quando o reprocessamento muda o texto sanitizado dele, e então mantém o
+marcador que tinha.
 
 O contato acusado barra a produção inteira, e a conferência nomeia o item sem mostrar o trecho.
 O relato confirmado o troca por um marcador; o que não é dado pessoal, quem aprovou o pedido libera

@@ -34,7 +34,7 @@ public sealed class ReportGuardTests
         using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
         using var custody = SyntheticCustody.Holding(ContentWorld.Labels);
         var reports = new ItemReports(dataSource, TimeProvider.System);
-        var replacement = new PseudonymizedReplacement(dataSource, custody.Content, text => [text]);
+        var replacement = new PseudonymizedReplacement(dataSource, custody.Content, text => [text], (_, span) => span);
         var token = TestContext.Current.CancellationToken;
 
         Assert.Equal(

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using System.Text.RegularExpressions;
 using Core.Host.Endpoints;
 using Core.Host.Screens;
 using Core.Host.Tests.Submissions;
@@ -54,6 +55,26 @@ public sealed class ReportConfirmationRouteTests
         Assert.Equal($"{report}|confirmed|{world.Curator}", await world.ScalarAsync(Decisions));
         Assert.Matches("LUGAR_[0-9]{8} zqxsegredo[.]", opened.Page);
         Assert.DoesNotContain("zqxsigilo", opened.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task WhatLeavesTheTextIsWhatThePageShowedOfTheAddressTheSpansTouch()
+    {
+        const string text = "😀 fala zqx@exemplo_zqx.invalid hoje";
+        await using var world = await ReversalScreensWorld.StartAsync();
+        var item = await ItemAsync(world, text);
+        var first = await ReportedAsync(world, item, (7, 10));
+        var second = await ReportedAsync(world, item, (11, 18));
+
+        var asked = await world.PostAsync(ScreenPaths.ReportConfirmationOf(first), Seen(0));
+        _ = await world.PostAsync(ScreenPaths.ReportConfirmationOf(first), Deciding($"{first};{second}", "pessoa", "lugar"));
+        var opened = await world.PostAsync(ScreenPaths.ReportOf(first), Seen(1));
+
+        var shown = Regex.Matches(asked.Page, "<mark>(.*?)</mark>").Select(mark => mark.Groups[1].Value).ToList();
+        Assert.Equal(["zqx@exemplo_zqx.invalid", "zqx@exemplo_zqx.invalid"], shown);
+        Assert.Matches(text[2..].Replace(shown[0], "PESSOA_[0-9]{8}", StringComparison.Ordinal), opened.Page);
+        Assert.DoesNotContain("exemplo_zqx", opened.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain("LUGAR_", opened.Page, StringComparison.Ordinal);
     }
 
     [DatabaseFact]
@@ -208,7 +229,7 @@ public sealed class ReportConfirmationRouteTests
     private static Dictionary<string, string> Deciding(string reports, params string[] choices) =>
         new(choices.Select((choice, at) => KeyValuePair.Create(MarkerKeyOf(at + 1), choice)), StringComparer.Ordinal) { [ReportsKey] = reports };
 
-    private static async Task<long> ItemAsync(ReversalScreensWorld world) => Assert.Single(await world.MaterialAsync("comment", (Text, null)));
+    private static async Task<long> ItemAsync(ReversalScreensWorld world, string text = Text) => Assert.Single(await world.MaterialAsync("comment", (text, null)));
 
     /// <summary>A report of the span of the item by who annotates it.</summary>
     private static async Task<long> ReportedAsync(ReversalScreensWorld world, long item, (int Start, int End) span, ReportMotive motive = ReportMotive.Place)

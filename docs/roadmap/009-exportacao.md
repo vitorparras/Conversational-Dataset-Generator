@@ -37,6 +37,23 @@ por isso que vem tarde: ela publica, e o que foi publicado não se despublica.
    completo, do material à exportação, conclui com a instalação isolada da rede.
 7. Cada exportação acrescenta elo à cadeia de custódia.
 
+## Resultado
+
+Fase concluída em 2026-12-31, com a [régua pesada](https://github.com/vitorparras/Conversational-Dataset-Generator/actions/runs/52860880609)
+verde na execução manual sobre o `f2b0260ed`: 270 jobs aprovados, nenhum reprovado e 4 pulados, que
+não valem para execução manual. O último commit que mudou o produto é o `33e37ece7`. Os alertas do
+CodeQL, do Dependabot e do SonarCloud estão zerados no `f2b0260ed`. A
+[revisão de segurança](../operacao/063-revisao-de-seguranca-da-fase.md) está feita, e os itens ASVS
+V5.4.1 e V5.4.2 entraram na [lista ASVS](../arquitetura/024-lista-asvs-nivel-2.md), cada um com o
+teste que o prova. Os 55 achados dos analisadores nos testes foram corrigidos (#1680).
+
+A exportação só foi provada com material sintético, e os limites dela estão no
+[README](../../README_PT-BR.md), na [006](../arquitetura/006-modulo-sanitizacao.md) e no
+[modelo de ameaça](../arquitetura/023-modelo-de-ameaca.md). Ficaram para a
+[fase 10](010-isolamento-e-maquina-nova.md): o limite de repetições em pedir e produzir (#1679), as
+contagens das telas da campanha pesadas também sem o aviso de total menor (#1672) e a conferência,
+na restauração, das linhas da reversão e das demais tabelas com a cadeia (#1658).
+
 ## O que destrava
 
 A comparação entre domínios, que é a forma final de validação do método — e que depende de os dois

@@ -47,6 +47,13 @@ CodeQL, do Dependabot e do SonarCloud estão zerados no `f2b0260ed`. A
 V5.4.1 e V5.4.2 entraram na [lista ASVS](../arquitetura/024-lista-asvs-nivel-2.md), cada um com o
 teste que o prova. Os 55 achados dos analisadores nos testes foram corrigidos (#1680).
 
+No critério 5, entre duas entregas do mesmo estado o conteúdo é idêntico e só o manifesto muda, pela
+marca da entrega e pelo topo da cadeia, como pedem a
+[0038](../decisoes/0038-marca-da-entrega-no-manifesto.md), a
+[0104](../decisoes/0104-formato-do-conjunto-exportado.md) e o
+[014](../requisitos/014-exportacao-declara-o-recorte.md); o teste é o
+`TwoDeliveriesDifferOnlyInTheManifest`.
+
 A exportação só foi provada com material sintético, e os limites dela estão no
 [README](../../README_PT-BR.md), na [006](../arquitetura/006-modulo-sanitizacao.md) e no
 [modelo de ameaça](../arquitetura/023-modelo-de-ameaca.md). Ficaram para a

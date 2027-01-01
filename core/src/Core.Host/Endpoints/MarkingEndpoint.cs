@@ -59,15 +59,17 @@ internal static class MarkingEndpoint
         var answer = await MarkingRecording.RecordAsync(new MarkingParts(store, queue, reading, desk.Forms, loaded.Taxonomy), target, asked, context.RequestAborted);
         if (answer.Defect is { } defect)
         {
-            return Refused(defect);
+            return defect == AnnotationDefect.UnknownCategory ? Refused(defect, AnnotationCheck.UnknownCategoryReason(loaded.Taxonomy, domain.Name, asked)) : Refused(defect);
         }
 
         return answer.Result is { } result ? Answer(result, answer.Row) : TextNotOpened();
     }
 
-    private static IResult Refused(AnnotationDefect defect) =>
+    private static IResult Refused(AnnotationDefect defect) => Refused(defect, ReasonOf(defect));
+
+    private static IResult Refused(AnnotationDefect defect, string reason) =>
         Results.Problem(
-            ReasonOf(defect),
+            reason,
             statusCode: StatusCodes.Status422UnprocessableEntity,
             extensions: new Dictionary<string, object?> { [Defect] = defect.ToString() });
 

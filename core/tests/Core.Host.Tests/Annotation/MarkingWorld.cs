@@ -189,6 +189,9 @@ internal sealed class MarkingWorld : IAsyncDisposable
         "UPDATE content.taxonomy_version SET category_digests = NULL",
         "ALTER TABLE content.taxonomy_version ENABLE ALWAYS TRIGGER taxonomy_version_is_written_once");
 
+    /// <summary>Opens the session of the person again, since a grant revoked closes the one opened before it.</summary>
+    internal void EnterAgain() => session = Host.Sessions.Open(SubmissionWorld.Person);
+
     /// <summary>Loses every load and every opening of the form, as a restart of the host does.</summary>
     internal void Restart() => (Forms, Opened) = (new MarkingForms(Clock), new OpenedForms(Clock));
 

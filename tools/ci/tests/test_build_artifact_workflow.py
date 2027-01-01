@@ -38,6 +38,7 @@ RESULTS = {
     "sem banco": "core",
     "com banco": "core-database",
     "com banco, Core.Host": "core-database-host",
+    "com banco, Core.Persistence.ServerGuarantees": "core-database-server-guarantees",
     "arquitetura": "architecture",
 }
 OTHER_WORKFLOWS = ("codeql.yml", "build-remoto.yml")
@@ -173,18 +174,20 @@ class BuildArtifactWorkflowTests(unittest.TestCase):
         self.assertIn("path: .verify-code\n", text)
         self.assertIn('mv "$d" ".verify-code/${d#.verify-code/testes-nucleo-}"', text)
 
-    def test_the_two_database_legs_split_the_projects_by_the_same_name(self) -> None:
+    def test_the_database_legs_split_the_projects_by_the_same_names(self) -> None:
         text = job("core_tests")
 
         picks = re.findall(r"^ +pick: (.+)\n +project: (.+)$", text, re.MULTILINE)
-        self.assertEqual(picks, [("exceto", "Core.Host.Tests"), ("apenas", "Core.Host.Tests")])
+        own = ["Core.Host.Tests", "Core.Persistence.ServerGuarantees.Tests"]
+        self.assertEqual(picks, [("exceto", " ".join(own)), *(("apenas", name) for name in own)])
         leg = step(text, "core_tests_by_trait.sh")
         self.assertIn("if: matrix.pick env: ", leg)
-        self.assertIn(
+        # the end of the step: nothing after the script may swallow its exit code
+        run = (
             'run: bash tools/ci/core_tests_by_trait.sh Database ".verify-code/$RESULTS"'
-            ' "$PICK" "$PROJECT" ',
-            leg,
+            ' "$PICK" "$PROJECT" '
         )
+        self.assertTrue(leg.endswith(run), leg)
         for name in ("results", "pick", "project"):
             with self.subTest(name=name):
                 self.assertIn(f"{name.upper()}: ${{{{ matrix.{name} }}}} ", leg)

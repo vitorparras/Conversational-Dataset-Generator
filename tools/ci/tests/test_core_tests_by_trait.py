@@ -194,18 +194,27 @@ class CoreTestsByTraitTests(unittest.TestCase):
         self.assertEqual(code, 1)
         self.assertTrue(any("Zqx.B.Tests" in line for line in output))
 
-    def test_the_two_legs_together_run_every_project_once_a_new_one_too(self) -> None:
-        names = ["Zqx.A.Tests", "Zqx.Host.Tests", "Zqx.Host.Tests.New", "Zqx.New.Tests"]
+    def test_the_legs_together_run_every_project_once_a_new_one_too(self) -> None:
+        names = [
+            "Zqx.A.Tests",
+            "Zqx.Host.Tests",
+            "Zqx.Host.Tests.New",
+            "Zqx.New.Tests",
+            "Zqx.S",  # part of the name of another is not that other
+            "Zqx.S.Tests",
+        ]
         for name in names:
             self.project(name, marked("Database"))
 
-        first, _, own = self.run_script("Database", "out", "apenas", "Zqx.Host.Tests")
-        # the file of calls keeps those of the first leg
-        second, _, both = self.run_script("Database", "out", "exceto", "Zqx.Host.Tests")
+        first, _, host = self.run_script("Database", "out", "apenas", "Zqx.Host.Tests")
+        # the file of calls keeps those of the legs before
+        second, _, own = self.run_script("Database", "out", "apenas", "Zqx.S.Tests")
+        third, _, every = self.run_script("Database", "out", "exceto", "Zqx.Host.Tests Zqx.S.Tests")
 
-        self.assertEqual((first, second), (0, 0))
-        self.assertEqual([tested(call) for call in own], ["Zqx.Host.Tests"])
-        self.assertEqual(sorted(tested(call) for call in both), names)
+        self.assertEqual((first, second, third), (0, 0, 0))
+        self.assertEqual([tested(call) for call in host], ["Zqx.Host.Tests"])
+        self.assertEqual([tested(call) for call in own], ["Zqx.Host.Tests", "Zqx.S.Tests"])
+        self.assertEqual(sorted(tested(call) for call in every), names)
 
     def test_a_leg_fails_when_a_project_of_it_ran_no_test(self) -> None:
         self.project("Zqx.A.Tests", marked("Database"))
@@ -228,6 +237,28 @@ class CoreTestsByTraitTests(unittest.TestCase):
 
                 self.assertEqual((code, calls), (1, []))
                 self.assertIn("Zqx.Gone.Tests não tem teste marcado Category=Database", output)
+
+    def test_the_rest_fails_when_any_one_of_the_projects_it_leaves_out_is_gone(self) -> None:
+        self.project("Zqx.A.Tests", marked("Database"))
+        self.project("Zqx.Host.Tests", marked("Database"))
+
+        # "Zqx.Host" is gone too, though a project has it as part of its name
+        for gone in ("Zqx.Gone.Tests", "Zqx.Host"):
+            for named in (f"Zqx.Host.Tests {gone}", f"{gone} Zqx.Host.Tests"):
+                with self.subTest(named=named):
+                    code, output, calls = self.run_script("Database", "out", "exceto", named)
+
+                    self.assertEqual((code, calls), (1, []))
+                    self.assertIn(f"{gone} não tem teste marcado Category=Database", output)
+
+    def test_a_leg_runs_every_project_named_for_it(self) -> None:
+        for name in ("Zqx.A.Tests", "Zqx.B.Tests", "Zqx.C.Tests"):
+            self.project(name, marked("Database"))
+
+        code, _, calls = self.run_script("Database", "out", "apenas", "Zqx.A.Tests Zqx.C.Tests")
+
+        self.assertEqual(code, 0)
+        self.assertEqual([tested(call) for call in calls], ["Zqx.A.Tests", "Zqx.C.Tests"])
 
     def test_a_leg_with_no_project_named_fails_before_any_run(self) -> None:
         self.project("Zqx.A.Tests", marked("Database"))

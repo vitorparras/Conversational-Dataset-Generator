@@ -79,7 +79,7 @@ deliberada e justificada.
 | [0062](0062-partes-da-mutacao-de-content.md) | As partes da mutação de Content e da escrita | Substituída por 0082 |
 | [0063](0063-tipo-separa-pessoa-de-lugar.md) | O tipo dado pelo reconhecedor separa pessoa de lugar | Decisão vigente |
 | [0064](0064-ensaio-le-no-escopo-do-sistema.md) | O ensaio de recuperação lê as amostras no escopo do sistema | Substituída por 0090 quanto a o ensaio ser a única leitura no escopo do sistema |
-| [0065](0065-portao-rapido-e-regua-noturna.md) | Portão rápido no pull request e régua pesada à noite | Substituída por 0073 na prova da régua, por 0095 no que a mutação deixa de rodar e por 0097 na perna dos testes com banco |
+| [0065](0065-portao-rapido-e-regua-noturna.md) | Portão rápido no pull request e régua pesada à noite | Substituída por 0073 na prova da régua, por 0095 no que a mutação deixa de rodar e por 0097 e 0124 nas pernas dos testes com banco |
 | [0066](0066-limites-viram-relatorio.md) | Limites de tamanho viram relatório | Substituída por 0070 no teto do pull request e por 0072 na classe pública por arquivo do serviço |
 | [0067](0067-readme-em-ingles.md) | README em inglês, com uma versão por idioma | Decisão vigente |
 | [0068](0068-referencia-externa-conferivel.md) | Referência externa entra quando se confere pela citação | Decisão vigente |
@@ -111,7 +111,7 @@ deliberada e justificada.
 | [0094](0094-resposta-do-parecer-pode-devolver-contagem.md) | A resposta do parecer pode devolver, em poucos casos, uma contagem pequena | Substituída por 0096 em casos raros das telas somadas |
 | [0095](0095-argumento-fora-da-regua-e-partes-pelo-tempo.md) | A régua não roda o argumento de `ConfigureAwait` e reparte pelo tempo medido | Substituída por 0107 quanto às partes e ao corte de `Core.Ingestion`, por 0108 quanto aos de `Core.Persistence.Content.Exporting` e por 0111 quanto aos de `Core.Persistence.Content` |
 | [0096](0096-medicao-final-da-campanha-encerrada.md) | A medição final da campanha encerrada é aceita, e o alfa se esconde se ela mudou pouco | Substituída por 0098 quanto a quem valem as medidas das telas somadas e ao que mais elas devolvem |
-| [0097](0097-core-host-com-banco-em-perna-propria.md) | Os testes de `Core.Host` com banco rodam numa perna própria | Decisão vigente |
+| [0097](0097-core-host-com-banco-em-perna-propria.md) | Os testes de `Core.Host` com banco rodam numa perna própria | Substituída por 0124 no número de pernas dos testes com banco |
 | [0098](0098-item-esvaziado-e-proporcao-no-andamento.md) | As telas pesam o item esvaziado, e o andamento não diz a proporção declarada | Substituída por 0106 na frequência e no que ainda sobra com o item esvaziado, e completada por 0117 nisso |
 | [0099](0099-o-banco-guarda-o-arquivo-da-taxonomia.md) | O banco guarda o arquivo inteiro de cada versão da taxonomia | Decisão vigente |
 | [0100](0100-codigo-sorteado-por-item.md) | Cada item tem um código sorteado, e o sorteio da campanha o usa | Decisão vigente |
@@ -138,6 +138,7 @@ deliberada e justificada.
 | [0121](0121-leitura-sem-decisao-escolhida-pela-arbitragem.md) | A arbitragem que escolhe a leitura sem decisão deixa o item não decidível no conjunto | Substituída por 0123 em como o parecer e o andamento contam o item |
 | [0122](0122-evento-de-verbete-duvida-e-criterio.md) | Verbete, dúvida e decisão de critério têm evento na cadeia | Decisão vigente |
 | [0123](0123-leitura-sem-decisao-escolhida-conta-igual-no-parecer.md) | O parecer conta a leitura escolhida que não decidiu como o conjunto conta | Decisão vigente |
+| [0124](0124-server-guarantees-com-banco-em-perna-propria.md) | Os testes de `Core.Persistence.ServerGuarantees` com banco rodam numa perna própria | Decisão vigente |
 
 ## Formato
 

@@ -72,6 +72,23 @@ public sealed class ItemOpeningRouteTests
     }
 
     [DatabaseFact]
+    public async Task ItemWhoseGrantEndsBeforeTheCountIsForbiddenAndNotToldThePageWasSentAgain()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        var (item, _) = await world.ItemAsync();
+        var opened = await OpenAsync(world, item);
+
+        var refused = await SubmissionContention.BeforeTheCountAsync(
+            world.Submissions,
+            () => OpenAsync(world, item, seen: "1"),
+            () => SeededGrants.RevokeAsync(world.Submissions.Database, world.Curator, SubmissionWorld.NameOf(SubmissionWorld.Domain)));
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Forbidden), (opened.Status, refused.Status));
+        Assert.Contains(WithoutGrantScreen.Explained, refused.Page, StringComparison.Ordinal);
+        Assert.Equal("1", await world.ScalarAsync(Readings));
+    }
+
+    [DatabaseFact]
     public async Task OriginOfTheMaterialStaysSealedInTheStockThatFiltersByIt()
     {
         await using var world = await ReversalScreensWorld.StartAsync();
@@ -98,10 +115,10 @@ public sealed class ItemOpeningRouteTests
     }
 
     // Each opening comes from a page that saw no reading.
-    private static Task<Reply> OpenAsync(ReversalScreensWorld world, long item) =>
+    private static Task<Reply> OpenAsync(ReversalScreensWorld world, long item, string seen = "0") =>
         world.PostAsync(
             ScreenPaths.CollectionItemOf(item),
-            new Dictionary<string, string>(StringComparer.Ordinal) { [ItemScreen.VersionKey] = ItemScreen.OpenVersion, [ItemScreen.SeenKey] = "0" });
+            new Dictionary<string, string>(StringComparer.Ordinal) { [ItemScreen.VersionKey] = ItemScreen.OpenVersion, [ItemScreen.SeenKey] = seen });
 
     private static void AssertRepeated(string page, string marker)
     {

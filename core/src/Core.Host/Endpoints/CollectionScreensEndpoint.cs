@@ -114,7 +114,7 @@ internal static class CollectionScreensEndpoint
             return ScreenResult.NotFound(context);
         }
 
-        var repeated = opening && facts.Emptied is null && seen != facts.Readings;
+        var repeated = opening && facts.Emptied is null && !facts.WithoutGrant && seen != facts.Readings;
         var read = !opening || facts.Emptied is not null || repeated ? null : await desk.TextAsync(reader, domain, id, facts.Readings, context.RequestAborted);
         if (read?.Outcome == ContentReadOutcome.Repeated)
         {

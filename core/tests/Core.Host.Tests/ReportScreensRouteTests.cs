@@ -97,6 +97,22 @@ public sealed class ReportScreensRouteTests
     }
 
     [DatabaseFact]
+    public async Task WhoLosesTheGrantBeforeTheCountIsRefusedAndNotToldThePageWasSentAgain()
+    {
+        await using var world = await ReversalScreensWorld.StartAsync();
+        var (report, _) = await ReportedAsync(world);
+        var opened = await world.PostAsync(ScreenPaths.ReportOf(report), Seen(0));
+
+        var refused = await SubmissionContention.BeforeTheCountAsync(
+            world.Submissions,
+            () => world.PostAsync(ScreenPaths.ReportOf(report), Seen(1)),
+            () => SeededGrants.RevokeAsync(world.Submissions.Database, world.Curator, SubmissionWorld.NameOf(SubmissionWorld.Domain)));
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Forbidden), (opened.Status, refused.Status));
+        Assert.Contains(WithoutGrantScreen.Explained, refused.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
     public async Task ReportRejectedMovesToItsStateInTheList()
     {
         await using var world = await ReversalScreensWorld.StartAsync();

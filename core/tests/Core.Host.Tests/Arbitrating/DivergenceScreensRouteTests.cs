@@ -238,6 +238,23 @@ public sealed class DivergenceScreensRouteTests
         Assert.Equal(("0", "1", "1"), (before, after, Assert.Single(await world.Marking.ReadAsync(reads))));
     }
 
+    [DatabaseFact]
+    public async Task WhoLosesTheGrantBeforeTheCountIsRefusedAndNotToldThePageWasSentAgain()
+    {
+        await using var world = await DivergenceWorld.CreateAsync();
+        var (_, divergence) = await world.DivergeAsync();
+        var opened = await world.OpenAsync(divergence);
+        var submissions = world.Marking.Submissions;
+
+        var refused = await SubmissionContention.BeforeTheCountAsync(
+            submissions,
+            () => world.OpenAsync(divergence, seen: 1),
+            () => SeededGrants.RevokeAsync(submissions.Database, world.Arbiter, SubmissionWorld.NameOf(SubmissionWorld.Domain)));
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.Forbidden), (opened.Status, refused.Status));
+        Assert.Contains(WithoutGrantScreen.Explained, refused.Page, StringComparison.Ordinal);
+    }
+
     private static string Text(long number) => number.ToString(CultureInfo.InvariantCulture);
 
     private static IElement MainOf(string page) => Assert.Single(new HtmlParser().ParseDocument(page).QuerySelectorAll("main"));

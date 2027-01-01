@@ -39,6 +39,28 @@ internal static class SubmissionContention
         return await writing;
     }
 
+    /// <summary>Holds the chain from its readers, sends, and acts once the sending waits on it, which for a page that counts the readings is past the gate and at the count.</summary>
+    /// <param name="world">The world whose chain is held.</param>
+    /// <param name="send">The sending under test.</param>
+    /// <param name="act">What happens before the count; it writes nothing in the chain.</param>
+    internal static async Task<T> BeforeTheCountAsync<T>(SubmissionWorld world, Func<Task<T>> send, Func<Task> act)
+    {
+        var token = TestContext.Current.CancellationToken;
+        await using var connection = new NpgsqlConnection(world.Database.SuperuserConnectionString);
+        await connection.OpenAsync(token);
+        await using var transaction = await connection.BeginTransactionAsync(token);
+        await using (var hold = new NpgsqlCommand("LOCK TABLE public.custody_event IN ACCESS EXCLUSIVE MODE", connection, transaction))
+        {
+            _ = await hold.ExecuteNonQueryAsync(token);
+        }
+
+        var sending = send();
+        await WaitUntilSomeoneWaitsAsync(world);
+        await act();
+        await transaction.CommitAsync(token);
+        return await sending;
+    }
+
     private static async Task WaitUntilSomeoneWaitsAsync(SubmissionWorld world)
     {
         var server = await PostgresFixture.SharedAsync();

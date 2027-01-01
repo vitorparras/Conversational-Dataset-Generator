@@ -1,3 +1,4 @@
+using System.Globalization;
 using Core.Persistence.Content;
 using Core.Persistence.Content.Reading;
 using Core.Persistence.Tests.Fixtures;
@@ -41,6 +42,23 @@ public sealed class ItemReadingsTests
             (await readings.CountAsync(ContentActor.Person(reader), 1, [item, other], item, TestContext.Current.CancellationToken),
              await readings.CountAsync(ContentActor.Person(reader), 1, [other], other, TestContext.Current.CancellationToken),
              await readings.CountAsync(ContentActor.Person(curator), 1, [item, other], item, TestContext.Current.CancellationToken)));
+    }
+
+    [DatabaseFact]
+    [Trait("Category", "Database")]
+    public async Task WhoHoldsNoGrantHasNoCountAndNotACountOfZero()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var reader = await world.PersonAsync("zqx-active");
+        var item = await world.Writer.AddPseudonymizedItemAsync(1, ItemTexts.PseudonymizedItem("bruto zqx", "sanitizado zqx", "pseudonimizado zqx"), TestContext.Current.CancellationToken);
+        var readings = new ItemReadings(world.DataSource);
+        var before = await readings.CountAsync(ContentActor.Person(reader), 1, item, TestContext.Current.CancellationToken);
+        await world.Database.RunAsOwnerAsync(string.Create(CultureInfo.InvariantCulture, $"UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = {reader} AND domain_id = 1"));
+
+        var ofTheItem = await readings.CountAsync(ContentActor.Person(reader), 1, item, TestContext.Current.CancellationToken);
+        var ofTheMaterial = await readings.CountAsync(ContentActor.Person(reader), 1, [item], item, TestContext.Current.CancellationToken);
+
+        Assert.Equal((0L, null, null), (before, ofTheItem, ofTheMaterial));
     }
 
     [DatabaseFact]

@@ -35,6 +35,25 @@ public sealed class DeclaredDomainQueriesTests
     }
 
     [DatabaseTheory]
+    [InlineData(nameof(ContentQueries.ReadAnnotators))]
+    [InlineData(nameof(ContentQueries.ReadItemReadings))]
+    [InlineData(nameof(ContentQueries.ReadMaterialReadings))]
+    public async Task WhoHoldsNoGrantIsAnsweredNothingInTheDomainTheyDeclare(string query)
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        _ = await world.PersonAsync("zqx-active");
+        var curator = await world.PersonAsync("zqx-curator");
+        var item = await ReadItemAsync(world, curator, 1);
+        var granted = await FirstAsync(world, new Asked(query, "1", curator, item));
+        await world.Database.RunAsOwnerAsync(string.Create(CultureInfo.InvariantCulture, $"UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = {curator} AND domain_id = 1"));
+
+        var without = await FirstAsync(world, new Asked(query, "1", curator, item));
+
+        Assert.NotNull(granted);
+        Assert.Null(without);
+    }
+
+    [DatabaseTheory]
     [InlineData(nameof(ContentQueries.ReadItemReadings))]
     [InlineData(nameof(ContentQueries.ReadMaterialReadings))]
     public async Task ReadingsOfAnItemOfAnotherDomainAreNotCounted(string query)

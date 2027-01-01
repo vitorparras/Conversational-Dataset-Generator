@@ -242,6 +242,19 @@ public sealed class SmallGroupsTests
         Assert.Equal(givesBack, new SmallGroups(everyoneTwice: true, 5).GivenBackBy([before], last));
     }
 
+    // All thirty were read apart, ten of them decided by both. The seven left out may be of the other twenty, whose resolution itself did not decide, so they do not give three of the ten.
+    [Theory]
+    [InlineData(7, false)]
+    [InlineData(27, true)]
+    public void OpinionWithoutTheMarkLeavesOutTheUndecidedThatNoReadingWasChosenFor(int leftOut, bool givesBack)
+    {
+        var open = new ToldCampaign(0, 0, 30, 30) { Told = CampaignNumbers.Items | CampaignNumbers.Open, Open = 30 };
+        CampaignScreen[] before = [new(open), new(open, new MeasuredCounts(10, 10, 0, 20, 0, EveryReplicated: false))];
+        var last = new CampaignScreen(new ToldCampaign(30, 0, 30, 30) { Told = CampaignNumbers.LeftOut, LeftOut = leftOut });
+
+        Assert.Equal(givesBack, new SmallGroups(everyoneTwice: true, 5).GivenBackBy(before, last));
+    }
+
     // Of 100, 60 measured and 37 of one reading leave 3 nobody read. Without the total no sum gives them, so the decided, the waiting and the read twice stay; the rest are the 3 themselves.
     [Fact]
     public void WhatTheAgreementAndTheTotalGiveBackHidesOnlyTheTotalOfTheProgress()

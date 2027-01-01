@@ -2,7 +2,6 @@ using System.Net;
 using System.Text.Json;
 using Core.Host.Tests.Submissions;
 using Core.Persistence.Tests.Fixtures;
-using Core.Tests.Support.Annotation;
 
 namespace Core.Host.Tests.Annotation;
 
@@ -31,16 +30,16 @@ public sealed class UnknownCategoryRouteTests
     }
 
     [DatabaseFact]
-    public async Task CategoryOfAnotherTaxonomyIsRefusedAsAnInventedOne()
+    public async Task CategoryOfTheNeighbourIsRefusedAsAnInventedOne()
     {
-        await using var world = await MarkingWorld.CreateAsync();
-        var another = new RehearsalTaxonomy(RehearsalFolders.Second).Categories.Except(world.Taxonomy.Categories, StringComparer.Ordinal).First();
+        await using var world = await MarkingWorld.CreateAsync(withTheNeighbour: true);
+        var neighbour = world.CategoriesOfTheNeighbour.Except(world.Taxonomy.Categories, StringComparer.Ordinal).First();
 
-        var (_, ofAnother) = await world.PostAsync(world.Item, world.Taxonomy.Label(another));
+        var (_, ofNeighbour) = await world.PostAsync(world.Item, world.Taxonomy.Label(neighbour));
         var (_, ofNone) = await world.PostAsync(world.Item, world.Taxonomy.Label(Invented));
 
-        Assert.Contains(another, Said(ofAnother), StringComparison.Ordinal);
-        Assert.Equal(Said(ofNone), Said(ofAnother).Replace(another, Invented, StringComparison.Ordinal));
+        Assert.Contains(neighbour, Said(ofNeighbour), StringComparison.Ordinal);
+        Assert.Equal(Said(ofNone), Said(ofNeighbour).Replace(neighbour, Invented, StringComparison.Ordinal));
     }
 
     [DatabaseFact]

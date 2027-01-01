@@ -37,7 +37,7 @@ fora da taxonomia em vigor for gravado, ainda que ele valha em outra, e
 `AnnotationKeepsTheVersionItWasMadeUnderWhenAnotherComesIntoForce` falha se uma anotação passar a
 dizer outra versão quando a taxonomia em vigor muda. `UnknownCategoryRouteTests` falha se a recusa
 não nomear o domínio da sessão e a categoria enviada, se responder de outro jeito à categoria que só
-outra taxonomia tem, ou se repetir um texto sem a forma de identificador.
+o domínio vizinho tem, ou se repetir um texto sem a forma de identificador.
 `AnnotationVocabularyTests` falha se um eixo ou um motivo da primeira for gravado sob a segunda, ou
 se algum valor de algum eixo não for aceito sob a taxonomia que o declara. Em
 `core/tests/Core.Persistence.Content.Tests/Content/`, `AnnotationTableTests` falha se o banco,

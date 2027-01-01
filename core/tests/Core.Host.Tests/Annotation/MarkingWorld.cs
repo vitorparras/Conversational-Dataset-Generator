@@ -105,10 +105,10 @@ internal sealed class MarkingWorld : IAsyncDisposable
             ]);
         var writer = new ContentWriter(source, submissions.Content).As(ContentActor.Person(SubmissionWorld.Person));
         var items = new List<long>();
-        foreach (var (domain, sanitized) in new[] { (SubmissionWorld.Domain, "zqx-limpo"), (SubmissionWorld.OtherDomain, null) })
+        foreach (var domain in new[] { SubmissionWorld.Domain, SubmissionWorld.OtherDomain })
         {
             // Without a sanitized text the item is withheld, and the start refuses the taxonomy of a domain whose material it cannot look in.
-            var written = await writer.AddPseudonymizedItemAsync(domain, domain, ItemTexts.PseudonymizedItem("zqx-bruto", sanitized, "zqx-pseudonimizado"), Token);
+            var written = await writer.AddPseudonymizedItemAsync(domain, domain, ItemTexts.PseudonymizedItem("zqx-bruto", "zqx-limpo", "zqx-pseudonimizado"), Token);
             items.Add(Assert.NotNull(written.ItemId));
         }
 
@@ -154,12 +154,34 @@ internal sealed class MarkingWorld : IAsyncDisposable
         await SeededCampaigns.CoverAsync(submissions.Database.AppConnectionString, SubmissionWorld.Domain);
     }
 
-    /// <summary>The check of the start over the folder given, which loads, compares and records the taxonomy of the domain of the session; the campaign open is closed first, since it holds the version.</summary>
-    internal async Task<CheckResult> StartAsync(string folder)
+    /// <summary>Brings the first rehearsal taxonomy into force in both domains, each under the file of its own name, as the start of one installation does.</summary>
+    /// <returns>The categories of the domain that is not the one of the session.</returns>
+    internal async Task<IReadOnlyList<string>> BringBothIntoForceAsync()
     {
-        await SeededCampaigns.CloseAsync(submissions.Database.AppConnectionString, SubmissionWorld.Domain);
+        int[] both = [SubmissionWorld.Domain, SubmissionWorld.OtherDomain];
+        Taxonomy = new RehearsalTaxonomy(RehearsalFolders.First);
+        var started = await StartAsync(Taxonomy.Folder, both);
+        Assert.True(started.Status == CheckStatus.Passed, started.Message);
+        foreach (var domain in both)
+        {
+            await SeededCampaigns.CoverAsync(submissions.Database.AppConnectionString, domain);
+        }
+
+        return [.. kept.Of(SubmissionWorld.OtherDomain)!.Taxonomy.Categories.Select(category => category.Id)];
+    }
+
+    /// <summary>The check of the start over the folder given, which loads, compares and records the taxonomy of the domain of the session; the campaign open is closed first, since it holds the version.</summary>
+    internal Task<CheckResult> StartAsync(string folder) => StartAsync(folder, [SubmissionWorld.Domain]);
+
+    private async Task<CheckResult> StartAsync(string folder, int[] domains)
+    {
+        foreach (var domain in domains)
+        {
+            await SeededCampaigns.CloseAsync(submissions.Database.AppConnectionString, domain);
+        }
+
         return await new TaxonomyCheck(
-                _ => Task.FromResult<IReadOnlyList<TaxonomyDomain>>([new(SubmissionWorld.Domain, SubmissionWorld.NameOf(SubmissionWorld.Domain))]), folder,
+                _ => Task.FromResult<IReadOnlyList<TaxonomyDomain>>([.. domains.Select(domain => new TaxonomyDomain(domain, SubmissionWorld.NameOf(domain)))]), folder,
                 CodebookParts.RecorderOf(submissions.DataSource, Key), kept)
             .RunAsync(Token);
     }

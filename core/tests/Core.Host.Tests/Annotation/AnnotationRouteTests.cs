@@ -90,6 +90,19 @@ public sealed class AnnotationRouteTests
         Assert.Empty(await second.ReadAsync(Events));
     }
 
+    [DatabaseFact]
+    public async Task LabelOfTheNeighbourIsRefusedInTheSameInstallation()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var category = (await world.BringBothIntoForceAsync()).Except(world.Taxonomy.Categories, StringComparer.Ordinal).First();
+
+        var (status, body) = await world.PostAsync(world.Item, world.Taxonomy.Label(category));
+
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "UnknownCategory"), (status, body.GetProperty(MarkingEndpoint.Defect).GetString()));
+        Assert.Empty(await world.ReadAsync(Rows));
+        Assert.Empty(await world.ReadAsync(Events));
+    }
+
     [DatabaseTheory]
     [ClassData(typeof(RehearsalFolders))]
     public async Task AnnotationSaysItsTaxonomyVersion(string rehearsal)

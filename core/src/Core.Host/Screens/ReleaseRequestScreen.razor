@@ -13,6 +13,7 @@
 else
 {
     <p class="status">Campanha @View.Campaign.Number@(Refusals.Count == 0 ? $" · taxonomia versão {View.Campaign.TaxonomyVersion} · encerrada em {ReversalMark.DayOf(View.Campaign.ClosedAt)}" : " · ainda não pode sair")</p>
+    <RepetitionNotice Done="pediu uma exportação" Seconds="Wait" />
     @if (NotRecorded)
     {
         <Notice Kind="Notice.Tone.Error">o pedido não pôde ser gravado, e nada foi pedido; tente de novo em instantes.</Notice>
@@ -102,6 +103,10 @@ else
                 <Button Href="@ScreenPaths.Releases" Kind="Button.Look.Quiet">Voltar</Button>
             </div>
         </form>
+        @if (Wait is not null)
+        {
+            <p class="field__hint">O que você digitou continua na tela.</p>
+        }
     }
     @if (View.IsMeasured)
     {
@@ -141,6 +146,10 @@ else
     /// <summary>Whether nothing stopped the request and it still could not be kept.</summary>
     [Parameter]
     public bool NotRecorded { get; set; }
+
+    /// <summary>The seconds to wait before asking again; none when the request was not refused for coming too soon.</summary>
+    [Parameter]
+    public int? Wait { get; set; }
 
     private IReadOnlyList<ExportRefusal> Refusals => View!.Selection.Refusals;
 

@@ -6,6 +6,7 @@
 <h1>@TitleOf(Request.Id)</h1>
 <p id="producao-andamento" class="status" role="status" data-live>@Said</p>
 <div id="producao" data-follow="@(IsOpen && !IsPutOff && !IsChainBroken)">
+    <RepetitionNotice Done="mandou produzir" Seconds="@(IsOpen ? null : Wait)" />
     @if (IsChainBroken)
     {
         <Notice Kind="Notice.Tone.Error">a cadeia não confere@(BrokenAt is { } broken ? string.Create(CultureInfo.InvariantCulture, $" a partir do evento {broken}") : ""). Nada sai deste domínio. Fale com a Administração técnica.</Notice>
@@ -109,6 +110,10 @@
     /// <summary>Whether a tampering waits for the decision of the domain.</summary>
     [Parameter]
     public bool IsTampered { get; set; }
+
+    /// <summary>The seconds to wait before producing again; none when the sending was not refused for coming too soon. Nothing is said of it while a production is open.</summary>
+    [Parameter]
+    public int? Wait { get; set; }
 
     private AskedExport Request => Decision.Request;
 

@@ -132,6 +132,7 @@ internal static class ReleaseCase
         ["cadeia-quebrada"] = Producing(OpenRun, new ReleaseProgressNote(ExportRunCheck.Chain) { IsPutOff = true }, brokenAt: 41),
         ["parou-selo"] = Producing(StoppedAt(ExportRunCheck.Seal), new ReleaseProgressNote(ExportRunCheck.Seal) { IsUnsealed = true }),
         ["parou-selo-reinicio"] = Producing(StoppedAt(ExportRunCheck.Seal)),
+        ["parou-cedo"] = new Dictionary<string, object?>(Producing(StoppedAt(ExportRunCheck.Seal))) { [nameof(ReleaseProductionScreen.Wait)] = 42 },
         ["parou-aprovacao-reinicio"] = Producing(StoppedAt(ExportRunCheck.Request), now: View(Unmended)),
         ["parou-dado-pessoal-reinicio"] = Producing(StoppedAt(ExportRunCheck.Residue), now: View(Unmended)),
         ["parou-mudou"] = Producing(StoppedAt(ExportRunCheck.Request), new ReleaseProgressNote(ExportRunCheck.Request) { View = View(Emptied) }, View(Emptied)),

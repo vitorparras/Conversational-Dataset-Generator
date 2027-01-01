@@ -22,6 +22,9 @@ internal static class ExportPieceCase
     /// <summary>The list with two requests, beside the states of the form.</summary>
     internal const string List = "lista";
 
+    /// <summary>The form given back to a session that asked too soon.</summary>
+    internal const string Soon = "pedir-cedo";
+
     /// <summary>The list with its filter in use, and with a period that cannot be, by what each asks for.</summary>
     internal static readonly IReadOnlyDictionary<string, string> Filtered = new Dictionary<string, string>(StringComparer.Ordinal)
     {
@@ -44,7 +47,7 @@ internal static class ExportPieceCase
     internal const string Finding = "liberar-trecho";
 
     /// <summary>Every state of the screens, by the name of its address.</summary>
-    internal static IEnumerable<string> Slugs => [.. ReleaseCase.States.Keys, List, .. Filtered.Keys, .. Histories.Keys, .. ReleaseCase.Decisions.Keys, Approve, Refuse, Finding, .. ReleaseCase.Productions.Keys, .. ReleaseCase.Deliveries.Keys];
+    internal static IEnumerable<string> Slugs => [.. ReleaseCase.States.Keys, Soon, List, .. Filtered.Keys, .. Histories.Keys, .. ReleaseCase.Decisions.Keys, Approve, Refuse, Finding, .. ReleaseCase.Productions.Keys, .. ReleaseCase.Deliveries.Keys];
 
     internal static ScreenParts Parts() => new() { Screens = Map };
 
@@ -57,6 +60,7 @@ internal static class ExportPieceCase
             _ = routes.MapGet(AddressOf(slug), (HttpContext context) => Form(context, state.View, state.Asked)).WithMetadata(ScreenAccess.Everyone);
         }
 
+        _ = routes.MapGet(AddressOf(Soon), (HttpContext context) => Form(context, ReleaseCase.View(ReleaseCase.Standing), ReleaseCase.Typed, wait: 42)).WithMetadata(ScreenAccess.Everyone);
         _ = routes.MapGet(AddressOf(List), (HttpContext context) => Listed(context, sent: false)).WithMetadata(ScreenAccess.Everyone);
         foreach (var (slug, asked) in Filtered)
         {
@@ -103,11 +107,11 @@ internal static class ExportPieceCase
         }).WithMetadata(ScreenAccess.Everyone);
     }
 
-    private static RazorComponentResult<ScreenFrame> Form(HttpContext context, ReleaseView? view, ReleaseAsked? asked) => ScreenResult.Of(
+    private static RazorComponentResult<ScreenFrame> Form(HttpContext context, ReleaseView? view, ReleaseAsked? asked, int? wait = null) => ScreenResult.Of(
         context,
         typeof(ReleaseRequestScreen),
         ReleaseRequestScreen.Title,
-        new Dictionary<string, object?>(StringComparer.Ordinal) { [nameof(ReleaseRequestScreen.View)] = view, [nameof(ReleaseRequestScreen.Asked)] = asked });
+        new Dictionary<string, object?>(StringComparer.Ordinal) { [nameof(ReleaseRequestScreen.View)] = view, [nameof(ReleaseRequestScreen.Asked)] = asked, [nameof(ReleaseRequestScreen.Wait)] = wait });
 
     private static RazorComponentResult<ScreenFrame> Decision(HttpContext context, IDictionary<string, object?> given) =>
         ScreenResult.Of(context, typeof(ReleaseDecisionScreen), ReleaseDecisionScreen.TitleOf(ReleaseCase.Asked, isToDecide: true), new Dictionary<string, object?>(given, StringComparer.Ordinal));

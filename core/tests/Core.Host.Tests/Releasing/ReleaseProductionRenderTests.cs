@@ -508,6 +508,27 @@ public sealed class ReleaseProductionRenderTests
         Assert.Null(refused.GetElementById("produzir"));
     }
 
+    [Fact]
+    public async Task ProductionSentTooSoonSaysHowLongToWaitBesideWhatStoppedTheLast()
+    {
+        var page = await PageAsync("parou-cedo");
+
+        var notices = page.QuerySelectorAll(".notice");
+        Assert.Equal(["status", "alert"], notices.Select(notice => notice.GetAttribute("role")));
+        Assert.EndsWith(
+            "Você mandou produzir há 18 segundos. Tente de novo em 42 segundos. O pedido anterior conta mesmo se a página dele não chegou a abrir.", notices[0].TextContent.TrimEnd(), StringComparison.Ordinal);
+        Assert.NotNull(page.GetElementById("produzir"));
+    }
+
+    [Fact]
+    public async Task ProductionAlreadyOpenIsFollowedWithoutSayingToTryAgain()
+    {
+        var page = await PageAsync(new Dictionary<string, object?>(Productions["produzindo"]) { [nameof(ReleaseProductionScreen.Wait)] = 42 });
+
+        Assert.Empty(page.QuerySelectorAll(".notice"));
+        Assert.True(page.GetElementById("producao")!.HasAttribute("data-follow"));
+    }
+
     [Theory]
     [InlineData(ExportRequestStanding.Waiting, false)]
     [InlineData(ExportRequestStanding.Refused, false)]

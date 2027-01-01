@@ -91,8 +91,11 @@ esvaziado ou não decidível.
 
 Também é não decidível no conjunto o item em que a arbitragem escolheu a leitura que não decidiu,
 com o motivo dela ([0121](../decisoes/0121-leitura-sem-decisao-escolhida-pela-arbitragem.md)): ele
-não entra em categoria nem nos limites. O parecer e o andamento contam esse item como divergência
-resolvida (#1682), e por isso o conjunto pode ter mais não decidíveis que o parecer.
+não entra em categoria nem nos limites. O parecer conta esse item do mesmo jeito
+([0123](../decisoes/0123-leitura-sem-decisao-escolhida-conta-igual-no-parecer.md)). O parecer emitido
+antes dessa regra, em campanha com item desses, ficou desatualizado. Na última campanha, emite-se
+outro; numa anterior, a exportação dela fica travada sem conserto, porque só a última recebe
+parecer.
 
 ## A produção para na primeira conferência que reprova
 

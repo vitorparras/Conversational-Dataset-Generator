@@ -50,6 +50,17 @@ public sealed partial class ProgressScreenTests
         Assert.DoesNotContain("declarad", page, StringComparison.OrdinalIgnoreCase);
     }
 
+    // Decision 0123: how many they are, beside the decided, would give the others by subtraction.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task DecidedByAllSaysThatTheUndecidableAreAmongThem(bool withCampaign)
+    {
+        var page = await RenderAsync(Batches, withCampaign ? CampaignOf(new ToldCampaign(50, 20, 20, 100)) : null);
+
+        Assert.Equal(withCampaign, page.Contains("<p>“Decididos por todos” inclui os itens não decidíveis.</p>", StringComparison.Ordinal));
+    }
+
     // Decision 0106: the items by condition, subtracted from the ones the agreement measured, gave a few back.
     [Theory]
     [InlineData(true)]

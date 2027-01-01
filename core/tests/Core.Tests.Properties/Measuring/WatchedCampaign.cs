@@ -66,6 +66,8 @@ internal sealed class WatchedCampaign(DrawnCampaign campaign, int limit)
     {
         List<Readiness> given = [.. _opinions.Take(at + 1).Select(one => Readiness.Parse(one.Kept.Text))];
         var opinion = given[^1];
+        var old = at < campaign.OldOpinions;
+        bool LeavesOut(Standing item) => item.LeftOut && !(old && item.OnceResolved);
         var shown = ReadinessDisclosure.Of([.. given.Select(one => one.Counts)], limit);
         var reasons = shown.Excluded.ToDictionary();
         return
@@ -74,12 +76,12 @@ internal sealed class WatchedCampaign(DrawnCampaign campaign, int limit)
             {
                 ("opinion missing", item => !item.Gone && (item.Stage == 0 || item.Waiting), opinion.EveryReading ? 0 : shown.Missing),
                 ("opinion open", item => item.Open, opinion.NoneOpen ? 0 : shown.Open),
-                ("opinion resolved", item => item is { Stage: 3, Reason: 0, Gone: false }, opinion.IsReady ? shown.Resolved : null),
-                ("opinion items", item => !item.Gone && !item.LeftOut, opinion.IsReady ? shown.Items : null),
+                ("opinion resolved", item => item is { Stage: 3, Gone: false } && !LeavesOut(item), opinion.IsReady ? shown.Resolved : null),
+                ("opinion items", item => !item.Gone && !LeavesOut(item), opinion.IsReady ? shown.Items : null),
                 (ToldNumber.Emptied, item => item.Gone, reasons.GetValueOrDefault(ReadinessItem.Emptied)),
-                ("opinion left out", item => item.LeftOut, shown.ExcludedInAll - (reasons.GetValueOrDefault(ReadinessItem.Emptied) ?? 0)),
+                ("opinion left out", LeavesOut, shown.ExcludedInAll - (reasons.GetValueOrDefault(ReadinessItem.Emptied) ?? 0)),
             }.Concat(Enumerable.Range(1, Standing.Reasons).Select(reason =>
-                (Name: $"opinion reason {reason}", Counts: (Func<Standing, bool>)(item => item.LeftOut && item.Reason == reason), Told: reasons.TryGetValue(CodeOf(reason), out var told) ? told : (long?)0)))
+                (Name: $"opinion reason {reason}", Counts: (Func<Standing, bool>)(item => LeavesOut(item) && item.Reason == reason), Told: reasons.TryGetValue(CodeOf(reason), out var told) ? told : (long?)0)))
                 .Where(one => one.Told is not null).Select(one => new ToldNumber(one.Name, _opinions[at].Moment, one.Counts, one.Told!.Value, false)
                 {
                     IsYes = (one.Name == "opinion missing" && opinion.EveryReading) || (one.Name == "opinion open" && opinion.NoneOpen),
@@ -124,7 +126,7 @@ internal sealed class WatchedCampaign(DrawnCampaign campaign, int limit)
     /// <summary>Gives the opinion, the progress told again first as production does.</summary>
     private void Judge(double moment, IReadOnlyList<Standing> items)
     {
-        var standing = new CampaignStanding(Closed: true, [.. items.Select(ItemOf)], _measurements.Count > 0 && items.Zip(campaign.At(_measurements[^1].Moment)).All(pair => Math.Min(pair.First.Stage, 2) == Math.Min(pair.Second.Stage, 2)))
+        var standing = new CampaignStanding(Closed: true, [.. items.Select((item, at) => ItemOf(item, at, old: _opinions.Count < campaign.OldOpinions))], _measurements.Count > 0 && items.Zip(campaign.At(_measurements[^1].Moment)).All(pair => Math.Min(pair.First.Stage, 2) == Math.Min(pair.Second.Stage, 2)))
         {
             Given = [.. _opinions.Select(one => one.Kept)],
             EveryoneTwice = campaign.EveryoneTwice,
@@ -137,11 +139,11 @@ internal sealed class WatchedCampaign(DrawnCampaign campaign, int limit)
         _opinions.Add((moment, opinion));
     }
 
-    private static StandingItem ItemOf(Standing item, int at) => new(at, item.OfTwo ? 2 : 1, Math.Min(item.Stage, 2))
+    private static StandingItem ItemOf(Standing item, int at, bool old) => new(at, item.OfTwo ? 2 : 1, Math.Min(item.Stage, 2))
     {
         Emptied = item.Gone,
         Diverged = item.Twice && item.Diverged,
-        Chosen = item.Stage == 3 ? item.Reason == 0 : null,
+        Chosen = item.Stage == 3 ? item.Reason == 0 || (old && item.OnceResolved) : null,
         Decided = item.Diverged || item.Reason == 0,
         Reasons = item.Reason == 0 ? [] : [$"zqx-{item.Reason}"],
     };

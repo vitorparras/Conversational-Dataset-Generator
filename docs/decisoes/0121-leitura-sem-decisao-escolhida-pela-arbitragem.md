@@ -1,6 +1,8 @@
 # 0121 — A arbitragem que escolhe a leitura sem decisão deixa o item não decidível no conjunto
 
-> Decisão vigente. 2026-12-30. Completa a 0103 quanto a quem é não decidível no conjunto.
+> Decisão substituída por [0123](0123-leitura-sem-decisao-escolhida-conta-igual-no-parecer.md) só
+> quanto a como o parecer e o andamento contam o item. 2026-12-30.
+> Completa a 0103 quanto a quem é não decidível no conjunto.
 
 ## Contexto
 

@@ -37,6 +37,19 @@ internal sealed record DrawnCampaign(IReadOnlyList<DrawnItem> Items, bool Everyo
         let gone = which.Zip(times).GroupBy(one => one.First).ToDictionary(one => one.Key, one => together ? times[0] : one.First().Second)
         select campaign with { Items = [.. campaign.Items.Select((item, at) => gone.TryGetValue(at, out var time) ? item with { Emptied = time } : item)] };
 
+    /// <summary>The campaigns with opinions whose first one is of before decision 0123, in half of them with every item a resolution left out being one that it counted as resolved.</summary>
+    internal static readonly Gen<DrawnCampaign> Recounted =
+        from campaign in Gen.OneOf(Judged, Closing, Emptied(Judged))
+        from every in Gen.Bool
+        select campaign with
+        {
+            OldOpinions = 1,
+            Items = [.. campaign.Items.Select(item => every && item.Kind is { Diverged: true, Reason: > 0 } ? item with { Kind = item.Kind with { Undecided = true } } : item)],
+        };
+
+    /// <summary>How many of its opinions, the first ones, were given before decision 0123.</summary>
+    internal int OldOpinions { get; init; }
+
     /// <summary>When it is closed: from then on nothing more is read, a divergence may still be resolved and a measurement is never too close to the last.</summary>
     internal double Closed { get; init; } = double.PositiveInfinity;
 

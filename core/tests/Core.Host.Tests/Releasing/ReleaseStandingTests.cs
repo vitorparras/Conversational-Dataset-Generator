@@ -5,7 +5,7 @@ using Core.Persistence.Content.Opinions;
 
 namespace Core.Host.Tests.Releasing;
 
-/// <summary>An item whose arbitration chose a reading that did not decide is undecidable in the set, whatever the opinion counts it as.</summary>
+/// <summary>An item whose arbitration chose a reading that did not decide is undecidable in the set, for the reason it has in the opinion.</summary>
 public sealed class ReleaseStandingTests
 {
     private const string Strict = "zqx_restrita";
@@ -95,7 +95,7 @@ public sealed class ReleaseStandingTests
 
     /// <summary>An item two people read apart, one deciding and the other not, with the reading the arbitration chose.</summary>
     private static ExportedItem Arbitrated(int number, string? reason, params string[] categories) =>
-        ItemOf(new StandingItem(number, 2, 2) { Diverged = true, Chosen = true, Decided = true }, categories) with { ChosenReason = reason };
+        ItemOf(new StandingItem(number, 2, 2) { Diverged = true, Chosen = reason is null, Decided = true, Reasons = reason is null ? [] : [reason] }, categories);
 
     private static ExportedItem ItemOf(StandingItem standing, params string[] categories) => new(standing, $"ZQX{standing.Id}", Open)
     {

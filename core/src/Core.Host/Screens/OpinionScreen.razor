@@ -20,7 +20,7 @@ else
     else if (!View.Read.IsCurrent)
     {
         <p class="status"><StateMark Kind="StateMark.Tone.Waiting">@Outdated</StateMark> · era @AnswerOf(given) em @Day</p>
-        <Notice>O conjunto mudou depois do parecer: @(View.Read.ByTheEvaluation ? "emita outro." : "a Avaliação pode emitir outro.")</Notice>
+        <Notice>O conjunto, ou a forma de contá-lo, mudou depois do parecer: @(View.Read.ByTheEvaluation ? "emita outro." : "a Avaliação pode emitir outro.")</Notice>
         @Issuing(campaign.Id, "Emitir parecer")
     }
     else

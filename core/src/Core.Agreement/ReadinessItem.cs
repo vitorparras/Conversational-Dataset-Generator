@@ -24,13 +24,13 @@ public sealed record ReadinessItem(long Id, int Asked)
 
     public bool Diverged { get; init; }
 
-    /// <summary>Whether the resolution of its divergence chose a reading; none while it waits.</summary>
+    /// <summary>Whether the resolution of its divergence chose a reading that decided; none while it waits.</summary>
     public bool? Chosen { get; init; }
 
     /// <summary>Whether any of its readings decided.</summary>
     public bool Decided { get; init; }
 
-    /// <summary>The reasons for not deciding, of the resolution when there is one and of the readings when not, each once.</summary>
+    /// <summary>The reasons for not deciding, of the resolution or of the reading it chose when there is one and of the readings when not, each once.</summary>
     public IReadOnlyList<string> Reasons { get; init; } = [];
 
     public ItemReadiness State => this switch

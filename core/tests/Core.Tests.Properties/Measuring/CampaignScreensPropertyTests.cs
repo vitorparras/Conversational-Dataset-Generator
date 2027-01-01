@@ -29,6 +29,24 @@ public sealed class CampaignScreensPropertyTests
     [InlineData(10)]
     public void OnlyTheAnswersOfTheOpinionGiveASmallGroupBack(int limit) => Weighs(DrawnCampaign.Judged, limit, terms: 4);
 
+    /// <summary>The opinion of before decision 0123, which counted as resolved the item whose resolution chose a reading that did not decide, and the one of after it, which leaves it out, give no small group back side by side.</summary>
+    [Theory]
+    [Trait("Kind", "Property")]
+    [InlineData(3)]
+    [InlineData(5)]
+    [InlineData(10)]
+    public void OpinionsOfBeforeAndAfterTheUndecidedWereLeftOutGiveNoSmallGroupBack(int limit)
+    {
+        var recounted = 0;
+        Weighs(DrawnCampaign.Recounted, limit, terms: 4, campaign =>
+        {
+            double[] opinions = [.. campaign.Visits.Where(visit => visit.Screen is Visited.Opinion).Select(visit => visit.Moment)];
+            _ = opinions.Length > 1 && campaign.At(opinions[0]).Any(item => item.OnceResolved) ? Interlocked.Increment(ref recounted) : 0;
+        });
+
+        Assert.True(recounted > 0, "No campaign drawn had an item that the two opinions count apart.");
+    }
+
     /// <summary>The last measurement of a closed campaign is told however few items it has more: the difference to the one before it is the only group it gives back, and the progress and the opinion weigh it.</summary>
     [Theory]
     [Trait("Kind", "Property")]

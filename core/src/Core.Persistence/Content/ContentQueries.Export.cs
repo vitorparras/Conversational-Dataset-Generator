@@ -18,7 +18,7 @@ public static partial class ContentQueries
 
     /// <summary>
     /// For each item of the campaign: its code, the condition of its batch, the digest of its text as it is kept, sealed, whether the text is held, the digest of its readings and of its resolution, the
-    /// categories it ended with, every label its readings carry and why the reading the resolution chose did not decide. It ends with that reading alone, which may carry no category, or, with no
+    /// categories it ended with, and every label its readings carry. It ends with that reading alone, which may carry no category, or, with no
     /// resolution, with every one that decided, no other corrects and is not a second passage. A reading of the whole conversation is of each of its items. Read by the system.
     /// </summary>
     internal const string ReadExportItems =
@@ -29,7 +29,7 @@ public static partial class ContentQueries
         + "pg_catalog.string_agg(DISTINCT pg_catalog.concat_ws(E'\\n', g.categories, g.axis_values), E'\\n') AS labels FROM reading g GROUP BY g.item_id) "
         + "SELECT i.item_id, t.code, b.condition, pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(COALESCE(t.pseudonymized_text::text, ''), 'UTF8')), 'hex'), "
         + "NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = i.item_id) AND NOT EXISTS (SELECT 1 FROM content.item_cleared k WHERE k.item_id = i.item_id AND k.version = t.sanitization_version), "
-        + "pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.concat_ws('|', COALESCE(g.ids, ''), r.id), 'UTF8')), 'hex'), CASE WHEN r.id IS NULL THEN g.categories ELSE a.categories END, g.labels, a.undecided_reason "
+        + "pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.concat_ws('|', COALESCE(g.ids, ''), r.id), 'UTF8')), 'hex'), CASE WHEN r.id IS NULL THEN g.categories ELSE a.categories END, g.labels "
         + "FROM content.campaign_item i JOIN content.item_text t ON t.id = i.item_id JOIN content.ingestion_batch b ON b.id = t.batch_id LEFT JOIN read g ON g.item_id = i.item_id "
         + "LEFT JOIN content.divergence d ON d.campaign_id = i.campaign_id AND d.item_id = i.item_id LEFT JOIN content.resolution r ON r.divergence_id = d.id "
         + "LEFT JOIN content.annotation a ON a.id = r.chosen_annotation_id WHERE i.campaign_id = @campaign ORDER BY i.item_id";

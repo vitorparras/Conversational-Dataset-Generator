@@ -14,7 +14,7 @@ public sealed class ItemListingDivergenceTests
     [DatabaseFact]
     public async Task ListingFiltersByEachStateOfDivergence()
     {
-        await using var stock = await DivergentStock.CreateAsync(8);
+        await using var stock = await DivergentStock.CreateAsync(9);
         var items = stock.Items;
         _ = await stock.FirstReadsAsync(items[1], A);
         await stock.BothReadAsync(items[2], A, A);
@@ -25,13 +25,15 @@ public sealed class ItemListingDivergenceTests
         await stock.ResolveAsync(items[5], chosen: false);
         await stock.BothReadAsync(items[6], null, null);
         _ = await stock.FirstReadsAsync(items[7], null);
+        await stock.BothReadAsync(items[8], A, null);
+        await stock.ResolveByTheUndecidedAsync(items[8]);
 
         var states = await stock.StatesAsync();
 
         Assert.Equal(
             [
                 CollectionAnnotation.None, CollectionAnnotation.Waiting, CollectionAnnotation.Closed, CollectionAnnotation.InDivergence, CollectionAnnotation.Resolved,
-                CollectionAnnotation.Undecidable, CollectionAnnotation.Undecidable, CollectionAnnotation.Waiting,
+                CollectionAnnotation.Undecidable, CollectionAnnotation.Undecidable, CollectionAnnotation.Waiting, CollectionAnnotation.Undecidable,
             ],
             states);
         Assert.Equal([items[0]], await stock.FilteredAsync(CollectionAnnotation.None));
@@ -39,7 +41,7 @@ public sealed class ItemListingDivergenceTests
         Assert.Equal([items[2]], await stock.FilteredAsync(CollectionAnnotation.Closed));
         Assert.Equal([items[3]], await stock.FilteredAsync(CollectionAnnotation.InDivergence));
         Assert.Equal([items[4]], await stock.FilteredAsync(CollectionAnnotation.Resolved));
-        Assert.Equal([items[5], items[6]], await stock.FilteredAsync(CollectionAnnotation.Undecidable));
+        Assert.Equal([items[5], items[6], items[8]], await stock.FilteredAsync(CollectionAnnotation.Undecidable));
     }
 
     // The first is left out of the second campaign; the others are in it, read by two other people or not, and what the first campaign left of them no longer tells.

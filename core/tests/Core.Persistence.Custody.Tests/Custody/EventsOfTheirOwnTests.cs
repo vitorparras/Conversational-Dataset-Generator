@@ -27,7 +27,7 @@ public sealed class EventsOfTheirOwnTests
         CustodyStep.DateShiftDrawn, CustodyStep.ExportRequested, CustodyStep.ExportApproved, CustodyStep.ExportRefused, CustodyStep.ExportProduced, CustodyStep.ExportBlocked, CustodyStep.ExportReleased,
         CustodyStep.TamperingRecorded, CustodyStep.TamperingDecided, CustodyStep.ExportDelivered,
         CustodyStep.GlossaryEntryWritten, CustodyStep.GlossaryDoubtRaised, CustodyStep.CriterionDecided,
-        CustodyStep.GlossaryEntryCounted, CustodyStep.GlossaryDoubtCounted, CustodyStep.CriterionDecisionCounted
+        CustodyStep.GlossaryEntryCounted, CustodyStep.GlossaryDoubtCounted, CustodyStep.CriterionDecisionCounted, CustodyStep.ReadingRecorded
     ];
 
     public static TheoryData<CustodyStep> EveryStep => [.. Enum.GetValues<CustodyStep>()];

@@ -81,10 +81,12 @@ public sealed class AnnotationCheckTests
         Assert.All(requests, request => Assert.Null(AnnotationCheck.Judge(Version, request).Label));
     }
 
-    [Fact]
-    public void FirstCategoryTheVersionDoesNotHaveIsNamed()
+    [Theory]
+    [InlineData("zqx-cat-a")]
+    [InlineData("ZQX texto livre")]
+    public void FirstIdentifierTheVersionDoesNotHaveIsNamed(string before)
     {
-        var unknown = AnnotationCheck.UnknownCategory(Version, new AnnotationRequest { Categories = ["zqx-cat-a", "zqx-cat-y", "zqx-cat-z"] });
+        var unknown = AnnotationCheck.UnknownCategory(Version, new AnnotationRequest { Categories = [before, "zqx-cat-y", "zqx-cat-z"] });
 
         Assert.Equal("zqx-cat-y", unknown);
     }

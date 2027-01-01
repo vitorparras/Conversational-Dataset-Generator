@@ -204,6 +204,7 @@ public sealed class SampleReviewScreenTests
     public void AKindTheScreenDoesNotKnowIsSaidByItsName()
     {
         Assert.Equal("Nome de pessoa", SampleTexts.FindingOf("nome"));
+        Assert.Equal("Credencial ou segredo: senha ou chave", SampleTexts.FindingOf("credencial"));
         Assert.Equal("Achado registrado: zqx", SampleTexts.FindingOf("zqx"));
     }
 

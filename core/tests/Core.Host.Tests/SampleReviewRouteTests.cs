@@ -106,16 +106,19 @@ public sealed class SampleReviewRouteTests
         Assert.Contains($"{world.Curator},batch_reviewed,review_found", await world.StepsAsync("ingestion_batch"));
     }
 
-    [DatabaseFact]
-    public async Task RejectionRecordsTheFinding()
+    [DatabaseTheory]
+    [InlineData("nome")]
+    [InlineData("credencial")]
+    public async Task RejectionRecordsTheFinding(string kind)
     {
         await using var world = await SampleReviewWorld.StartAsync();
         await world.DrawAndReviewAsync(reviewed: 1);
 
-        _ = await world.PostAsync(world.FindingRoute(2), world.Curator, ("achado", "nome"));
+        _ = await world.PostAsync(world.FindingRoute(2), world.Curator, ("achado", kind));
         var held = (await world.StateAsync())!;
 
-        Assert.Equal(("nome", 2), (held.Finding, held.FindingPosition));
+        Assert.Equal((BatchState.Rejected, kind, 2), (held.State, held.Finding, held.FindingPosition));
+        Assert.Contains($"{world.Curator},batch_reviewed,review_found", await world.StepsAsync("ingestion_batch"));
     }
 
     [DatabaseFact]

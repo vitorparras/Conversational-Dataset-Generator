@@ -37,9 +37,15 @@ entre conversas fica como melhoria futura.
 - Dado um texto pseudonimizado, quando ele é lido, então menção a pessoa, a lugar e a organização
   continuam distinguíveis entre si.
 
-A prova é uma propriedade: o mesmo referente sempre produz o mesmo marcador na conversa, dois
-referentes diferentes nunca produzem o mesmo, e nenhum marcador aparece em duas conversas. Fica
-prevista em testes/propriedades/pseudonimizacao, ainda inexistente.
+A prova é uma propriedade, em três testes. `MarkerScopeTests`, em
+`core/tests/Core.Tests.Properties/Pseudonymizing/MarkerScopeTests.cs`, falha se um referente tiver
+dois marcadores na conversa, se dois referentes dividirem um, se um marcador aparecer em duas
+conversas, do mesmo domínio ou de dois, ou se os arquivos exportados de dois domínios com as mesmas
+pessoas tiverem marcador em comum ou algum nome. `ReversalMapKeyTests`, em
+`core/tests/Core.Tests.Properties/Pseudonymizing/ReversalMapKeyTests.cs`, falha se o mapa de um
+domínio abrir com a chave do outro. `MarkerPropertiesTests`, em
+`core/tests/Core.Ingestion.Tests/Pseudonymizing/MarkerPropertiesTests.cs`, falha se o marcador
+carregar inicial, tamanho ou posição alfabética do original.
 
 ## O que não exige
 

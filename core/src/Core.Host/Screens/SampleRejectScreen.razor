@@ -1,7 +1,7 @@
 @using System.Globalization
 
 <h1>Reprovar o lote @Number(Batch)</h1>
-<p class="status">Um dado pessoal, uma credencial ou um segredo no item @Number(Position) da amostra reprova o lote @Number(Batch) inteiro.</p>
+<p class="status">Dado pessoal, credencial ou segredo no item @Number(Position) da amostra reprova o lote @Number(Batch) inteiro.</p>
 <form class="form" method="post" action="@Action">
     <ChoiceGroup Name="@FindingField" Legend="O que foi achado" Options="SampleTexts.Findings" Value="@Finding" Required="true" Error="@Error" />
     <div class="actions">

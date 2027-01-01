@@ -23,7 +23,7 @@ public sealed class SampleReviewScreenPatternTests
 
         ScreenPattern.TitleHasAtMostFiveWords(page);
         ScreenPattern.HasNoLead(page);
-        ScreenPattern.IsFolded(page, "Um dado pessoal, uma credencial ou um segredo em qualquer item reprova o lote inteiro.");
+        ScreenPattern.IsFolded(page, "Dado pessoal, credencial ou segredo em qualquer item reprova o lote inteiro.");
         ScreenPattern.IsFolded(page, "A aprovação fica registrada com a amostra, quem aprovou e quando.");
         Assert.Equal(0, ScreenPattern.Panels(page));
         Assert.Equal(primaries, Regex.Count(page, "button--primary", RegexOptions.None, TimeSpan.FromSeconds(1)));

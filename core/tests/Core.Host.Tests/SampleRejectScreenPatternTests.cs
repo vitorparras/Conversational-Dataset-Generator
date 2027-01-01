@@ -22,7 +22,7 @@ public sealed class SampleRejectScreenPatternTests
         });
 
         ScreenPattern.HasNoLead(page);
-        Assert.Equal("Um dado pessoal, uma credencial ou um segredo no item 2 da amostra reprova o lote 7 inteiro.", ScreenPattern.StatusOf(page));
+        Assert.Equal("Dado pessoal, credencial ou segredo no item 2 da amostra reprova o lote 7 inteiro.", ScreenPattern.StatusOf(page));
         ScreenPattern.IsFolded(page, "O lote reprovado sai inteiro: nenhum item dele entrará no acervo, nem os que não estão na amostra.");
         ScreenPattern.IsFolded(page, "O registro guarda quem revisou, o que foi achado, em qual item da amostra e quando.");
         Assert.DoesNotContain("class=\"notice", page, StringComparison.Ordinal);

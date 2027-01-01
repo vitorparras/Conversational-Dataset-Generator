@@ -3,6 +3,7 @@ using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
+using Core.Persistence.Custody.Chain.Append;
 using Core.Persistence.Domains;
 using Core.Platform.Keys;
 using Npgsql;
@@ -135,6 +136,7 @@ public sealed class GlossaryEntries
                 return await DomainFunction.IsCurationAsync(scope, by.Person, by.Domain, cancellationToken).ConfigureAwait(false) ? GlossaryOutcome.DoubtNotOpen : GlossaryOutcome.NotCuration;
             }
 
+            _ = await CustodyAppend.AppendOrRefuseAsync(scope, CustodyEvent.GlossaryEntryWritten(by.Person, (long)written!), cancellationToken).ConfigureAwait(false);
             if (draft.Confirmed)
             {
                 await FreeTextConfirmation.AppendAsync(scope, by.Domain, by.Person, cancellationToken).ConfigureAwait(false);

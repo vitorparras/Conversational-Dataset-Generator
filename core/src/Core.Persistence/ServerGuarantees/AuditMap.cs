@@ -114,6 +114,12 @@ public static class AuditMap
         [CustodyStep.TamperingDecided] = "a decisão de voltar a exportar não muda tabela: só a cadeia a guarda",
         [CustodyStep.ExportRequestRead] = "a leitura de quem recebe e do contrato é um SELECT em tabela que o mapa não compara: a cadeia guarda o evento da leitura",
         [CustodyStep.FreeTextConfirmed] = "a confirmação do texto acompanha a linha do verbete ou do critério, em tabela que o mapa não compara: a cadeia guarda o evento",
+        [CustodyStep.GlossaryEntryWritten] = "o verbete grava uma linha em tabela que o mapa não compara: a cadeia guarda o evento de quem escreveu",
+        [CustodyStep.GlossaryDoubtRaised] = "a dúvida grava uma linha em tabela que o mapa não compara: a cadeia guarda o evento de quem levantou",
+        [CustodyStep.CriterionDecided] = "a decisão de critério grava uma linha em tabela que o mapa não compara: a cadeia guarda o evento de quem decidiu",
+        [CustodyStep.GlossaryEntryCounted] = "a contagem dos verbetes de antes do evento é da migração: só a cadeia a guarda",
+        [CustodyStep.GlossaryDoubtCounted] = "a contagem das dúvidas de antes do evento é da migração: só a cadeia a guarda",
+        [CustodyStep.CriterionDecisionCounted] = "a contagem das decisões de critério de antes do evento é da migração: só a cadeia a guarda",
         [CustodyStep.MetricsRead] = "a leitura das contagens e das medições é um SELECT em tabelas de conteúdo, sem nenhum texto do acervo: a cadeia guarda o evento da leitura",
     };
 }

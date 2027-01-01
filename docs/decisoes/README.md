@@ -136,6 +136,7 @@ deliberada e justificada.
 | [0119](0119-auditoria-acusa-pela-regra-estreita.md) | A auditoria acusa o endereço eletrônico por uma regra estreita | Decisão vigente |
 | [0120](0120-ficha-do-conjunto-em-markdown.md) | O ZIP do conjunto leva também a ficha, em Markdown | Decisão vigente |
 | [0121](0121-leitura-sem-decisao-escolhida-pela-arbitragem.md) | A arbitragem que escolhe a leitura sem decisão deixa o item não decidível no conjunto | Substituída por 0123 em como o parecer e o andamento contam o item |
+| [0122](0122-evento-de-verbete-duvida-e-criterio.md) | Verbete, dúvida e decisão de critério têm evento na cadeia | Decisão vigente |
 | [0123](0123-leitura-sem-decisao-escolhida-conta-igual-no-parecer.md) | O parecer conta a leitura escolhida que não decidiu como o conjunto conta | Decisão vigente |
 
 ## Formato

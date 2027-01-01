@@ -802,6 +802,24 @@ public sealed record CustodyEvent
     internal static CustodyEvent ExportDelivered(long personId, long requestId, string reference) =>
         new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.ExportRequest, requestId), CustodyStep.ExportDelivered, CustodyReason.AdministrativeAct) { Reference = reference };
 
+    /// <summary>The writing of an entry of the glossary.</summary>
+    /// <param name="personId">Who wrote it.</param>
+    /// <param name="entryId">The entry.</param>
+    internal static CustodyEvent GlossaryEntryWritten(long personId, long entryId) =>
+        new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.GlossaryEntry, entryId), CustodyStep.GlossaryEntryWritten, CustodyReason.AdministrativeAct);
+
+    /// <summary>The raising of a doubt about a term.</summary>
+    /// <param name="personId">Who raised it.</param>
+    /// <param name="doubtId">The doubt.</param>
+    internal static CustodyEvent GlossaryDoubtRaised(long personId, long doubtId) =>
+        new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.GlossaryDoubt, doubtId), CustodyStep.GlossaryDoubtRaised, CustodyReason.AdministrativeAct);
+
+    /// <summary>The making of a decision of criterion.</summary>
+    /// <param name="personId">Who decided.</param>
+    /// <param name="decisionId">The decision.</param>
+    internal static CustodyEvent CriterionDecided(long personId, long decisionId) =>
+        new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.CriterionDecision, decisionId), CustodyStep.CriterionDecided, CustodyReason.AdministrativeAct);
+
     /// <summary>The event of a break of the chain recorded as tampering.</summary>
     /// <param name="personId">Who recorded it.</param>
     /// <param name="document">The document that concluded it, by its protocol.</param>

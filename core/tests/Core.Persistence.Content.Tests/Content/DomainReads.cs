@@ -11,6 +11,7 @@ namespace Core.Persistence.Tests.Content;
 /// Every reading the system exposes, taken from <see cref="ContentQueries.All"/> and asked over the two populated domains. A reading is asked as each actor and with the keys of each turn until one brings
 /// something of its domain; a parameter with no value here stops the test, so that a reading that comes in is given one.
 /// </summary>
+[SuppressMessage("Major Bug", "S3453", Justification = "CreateAsync instantiates it; the constructor is private because the creation waits for the database.")]
 internal sealed partial class DomainReads : IAsyncDisposable
 {
     private static readonly string[] Actors = ["system:guarantee_check", "system:draft_discard", "person:1", "person:3", "person:4"];

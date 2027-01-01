@@ -5,7 +5,7 @@ using Core.Persistence.Tests.Fixtures;
 namespace Core.Persistence.Tests.Content;
 
 /// <summary>
-/// The isolation of two domains that both hold material, annotation and measure (issue 176): every reading the system exposes brings something of its own domain, nothing of the other and nothing with no
+/// The isolation of two domains that both hold material, annotation and measure: every reading the system exposes brings something of its own domain, nothing of the other and nothing with no
 /// domain declared, as the application and as the owner of the tables, and the text of one does not open with the key of the other.
 /// </summary>
 [Trait("Category", "Database")]

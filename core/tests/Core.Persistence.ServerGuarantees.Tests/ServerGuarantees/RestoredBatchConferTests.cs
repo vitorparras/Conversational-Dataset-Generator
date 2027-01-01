@@ -1,3 +1,4 @@
+using Core.Persistence.Migrations;
 using Core.Persistence.ServerGuarantees.Restore;
 using Core.Persistence.Tests.Fixtures;
 
@@ -110,6 +111,19 @@ public sealed class RestoredBatchConferTests(RestoredBatchSource source) : IClas
         var (result, _) = await RestoredExportConferTests.LoadedAsync(world, _ => { });
 
         Assert.Equal((RestoreOutcome.Restored, string.Empty), (result.Outcome, result.Detail));
+    }
+
+    // The shift is drawn in a database that has no event for it yet, which then receives every step: nothing tells it from a row put in the copy.
+    [DatabaseFact]
+    public async Task CopyFromBeforeTheShiftHadItsEventIsRefusedNamingTheTable()
+    {
+        await using var world = await FidelityWorld.CreateAsync(before: "202612262300-date-shift-drawn-event");
+        await world.RunAsSuperuserAsync("INSERT INTO content.date_shift (domain_id, shift, dek_epoch, dek_wrapped) VALUES (1, '\\x0102'::bytea, 1, '\\x0304'::bytea)");
+        _ = await world.MigrateAsync(EmbeddedMigrations.Load());
+
+        var refused = await RestoredExportConferTests.LoadedAsync(world, _ => { });
+
+        RestoredExportConferTests.AssertRefused(Shift, refused);
     }
 
     private Task<(RestoreResult Result, string Window)> ChangedAsync(string table, int row, string change) =>

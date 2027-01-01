@@ -40,7 +40,8 @@ internal static class FreeTextConfirmation
         }
     }
 
-    // Two writers at one link repeat its sequence as well as the previous digest, and the server names whichever it checks first.
+    // Two writers at one link repeat its sequence as well as the previous digest, and the server names whichever it checks first. The emptying of an item holds the link and
+    // waits for its doubts, which the entry that answers one holds while it waits for the link: the server ends one of the two.
     private static bool IsConflict(PostgresException refused) =>
-        refused is { SqlState: PostgresErrorCodes.UniqueViolation, TableName: "custody_event" } or { SqlState: PostgresErrorCodes.SerializationFailure };
+        refused is { SqlState: PostgresErrorCodes.UniqueViolation, TableName: "custody_event" } or { SqlState: PostgresErrorCodes.SerializationFailure or PostgresErrorCodes.DeadlockDetected };
 }

@@ -14,6 +14,7 @@ public sealed class FreeTextConfirmationTests
     [Theory]
     [InlineData(PostgresErrorCodes.UniqueViolation, "custody_event")]
     [InlineData(PostgresErrorCodes.SerializationFailure, null)]
+    [InlineData(PostgresErrorCodes.DeadlockDetected, null)]
     public async Task WritingThatMetAnotherWriterIsMadeAgain(string sqlState, string? table)
     {
         var made = 0;

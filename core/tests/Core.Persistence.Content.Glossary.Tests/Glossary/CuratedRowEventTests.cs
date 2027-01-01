@@ -73,6 +73,18 @@ public sealed class CuratedRowEventTests
     }
 
     [DatabaseFact]
+    public async Task EventIsAskedForInEverySessionEvenTheOneThatReplicates()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+
+        var enabled = await world.ScalarAsync(
+            "SELECT string_agg(tgname || ':' || tgenabled, ',' ORDER BY tgname) FROM pg_catalog.pg_trigger "
+            + "WHERE tgname IN ('glossary_entry_needs_event', 'glossary_doubt_needs_event', 'criterion_decision_needs_event')");
+
+        Assert.Equal("criterion_decision_needs_event:A,glossary_doubt_needs_event:A,glossary_entry_needs_event:A", enabled);
+    }
+
+    [DatabaseFact]
     public async Task DoubtWhoseEventMeetsAnotherWriterOfTheChainIsRaisedOnce()
     {
         await using var world = await ContentWorld.CreateAsync();

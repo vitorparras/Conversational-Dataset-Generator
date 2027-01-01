@@ -33,9 +33,9 @@ versão correspondente. Abra a janela antes de começar: quem restaura, de qual 
 O `restore-load <pasta> <sequência> <digest>` faz o 1, o 2, o 3 e o 5 em banco novo, com a
 credencial da aplicação, sem a chave mestra; sequência e digest são o topo do `copy-data`. Sai com
 0 só se tudo fechou, grava o evento `restored` e, se algo recusar, diz qual versão, tabela ou evento
-divergiu, sem valor algum. Confere também pedido, decisão, produção fechada, liberação e entrega
-da exportação com os eventos da cadeia. Banco recusado se refaz com `migrate`. Os passos 4, 6 e 7
-são seus.
+divergiu, sem valor algum. Confere também com os eventos da cadeia o pedido, a decisão, a produção
+fechada, a liberação e a entrega da exportação, e o pedido, a autorização e a revelação da reversão.
+Banco recusado se refaz com `migrate`. Os passos 4, 6 e 7 são seus.
 
 ## O que nunca se faz
 

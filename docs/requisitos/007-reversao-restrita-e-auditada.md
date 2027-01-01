@@ -26,9 +26,14 @@ em seguida.
 - Dado o acervo e nenhum mapa de reversão, quando se tenta reidentificar por outra via, então
   nenhuma outra via existe no sistema.
 
-A prova é um teste que percorre as operações de leitura disponíveis e falha se alguma devolver
-identidade sem passar pela reversão autorizada, previsto em testes/privacidade/reversao-auditada e
-ainda inexistente.
+A prova é um teste que percorre as leituras do inventário e falha se alguma devolver um dos nomes
+semeados a quem não tem reversão autorizada: `ReadSweepTests`, em
+`core/tests/Core.Host.Tests/Privacy/ReadSweepTests.cs`. Falha também se o servidor tiver
+endereço de leitura (GET) fora do inventário,
+`core/tests/Core.Host.Tests/Privacy/ReadInventory.cs`. A varredura não responde pela leitura
+que o inventário deixa de fora, com o motivo escrito, nem pela liberação de achado de exportação nem
+pela página de uma reexecução da sanitização, que ali só respondem 404, nem por texto novo que abra
+por POST.
 
 ## O que não exige
 

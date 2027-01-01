@@ -13,7 +13,10 @@
 
   <ItemGroup>
     <Compile Include="..\..\src\Core.Host\Campaigning\CampaignOpinion.cs" Link="Measuring\CampaignOpinion.cs" />
+    <Compile Include="..\Core.Export.Tests\Writing\DatasetCase.cs" Link="Pseudonymizing\DatasetCase.cs" />
     <Compile Include="..\Core.Ingestion.Tests\Sanitizing\SyntheticIdentifiers.cs" Link="Auditing\SyntheticIdentifiers.cs" />
+    <Compile Include="..\Core.Persistence.Content.Tests\Content\SealedRow.cs" Link="Pseudonymizing\SealedRow.cs" />
+    <Compile Include="..\Core.Persistence.Content.Tests\Content\SyntheticCustody.cs" Link="Pseudonymizing\SyntheticCustody.cs" />
   </ItemGroup>
 
   <ItemGroup>

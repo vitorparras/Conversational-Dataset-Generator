@@ -313,4 +313,7 @@ public enum CustodyStep
 
     /// <summary>The decisions of criterion a domain had before each one had its event were counted; the item is the domain, and the reference how many and up to which number.</summary>
     CriterionDecisionCounted,
+
+    /// <summary>A person finished reading an item by its spans; the item is the reading, by its number, and nothing of what it says.</summary>
+    ReadingRecorded,
 }

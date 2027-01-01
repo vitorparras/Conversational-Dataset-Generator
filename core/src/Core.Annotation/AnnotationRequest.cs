@@ -3,8 +3,8 @@ using System.Text.Json;
 namespace Core.Annotation;
 
 /// <summary>
-/// What who annotates sends of an annotation: the target, which is an item, a span of it or a conversation; the categories and the principal, or the tie, and one value per axis; or
-/// "not decided" with its reason; and the annotation it corrects, when it corrects one; and the load of the form. The domain, the author, the version and the moment are never among
+/// What who annotates sends of an annotation: the target, which is an item, its spans or a conversation; the categories and the principal, or the tie, and one value per axis, of the
+/// target or of each span; or "not decided" with its reason; and the annotation it corrects, when it corrects one; and the load of the form. The domain, the author, the version and the moment are never among
 /// it, and a provenance or a scope sent is never used.
 /// </summary>
 public sealed record AnnotationRequest
@@ -12,11 +12,11 @@ public sealed record AnnotationRequest
     /// <summary>The item annotated, of the domain of the session; none when the target is a conversation.</summary>
     public long? Item { get; init; }
 
-    /// <summary>The conversation annotated as a whole, of the domain of the session; none when the target is an item or a span of it.</summary>
+    /// <summary>The conversation annotated as a whole, of the domain of the session; none when the target is an item or its spans.</summary>
     public long? Conversation { get; init; }
 
-    /// <summary>The span of the item annotated, as the browser selected it; none when the target is the whole item or a conversation.</summary>
-    public SelectedSpan? Span { get; init; }
+    /// <summary>The spans of the item, each with its label, sent together as the whole reading of it: an empty list says the item was read and nothing is marked in it; none when the target is the whole item or a conversation.</summary>
+    public IReadOnlyList<LabelledSpan>? Spans { get; init; }
 
     /// <summary>The categories, in any order: the version gives the order they are written in.</summary>
     public IReadOnlyList<string> Categories { get; init; } = [];

@@ -83,4 +83,7 @@ public enum CustodyItemKind
 
     /// <summary>A decision of criterion, by its identifier: what its making is about.</summary>
     CriterionDecision,
+
+    /// <summary>A reading of an item by its spans, by its identifier: what its recording is about.</summary>
+    SpanReading,
 }

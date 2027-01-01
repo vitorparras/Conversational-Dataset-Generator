@@ -85,10 +85,8 @@ public sealed class AnnotatedSpanTests : IClassFixture<RerunDatabase>
         const string Supports = "SELECT string_agg(concat_ws(':', span_start, span_end, (stale_at IS NOT NULL)::text), ',' ORDER BY id) FROM content.annotation_support";
         var rerun = await database.CaseAsync();
         var marker = PseudonymizedTexts.Draw(1);
-        var (item, author, _) = await AnnotatedAsync(rerun, marker, 6);
-        await SupportedAsync(rerun, author, item, marker[0].Length);
-        var (other, _, _) = await AnnotatedAsync(rerun, PseudonymizedTexts.Draw(1), 5);
-        await SupportedAsync(rerun, author, other, 5);
+        var (item, author) = await SupportedAsync(rerun, marker, marker[0].Length, spanned: 6);
+        _ = await SupportedAsync(rerun, PseudonymizedTexts.Draw(1), 5, spanned: 5);
         var support = long.Parse((await AsPersonAsync(rerun, author, "SELECT min(id)::text FROM content.annotation_support"))!, CultureInfo.InvariantCulture);
         var reader = new AnnotatedSpanReader(rerun.Application, rerun.Material, Cut);
         var before = await reader.ReadSupportAsync(ContentActor.Person(author), rerun.DomainId, support, Token);
@@ -105,8 +103,7 @@ public sealed class AnnotatedSpanTests : IClassFixture<RerunDatabase>
     public async Task SupportOfATextRewrittenIsStale()
     {
         var rerun = await database.CaseAsync();
-        var (item, author, _) = await AnnotatedAsync(rerun, PseudonymizedTexts.Draw(1), 6);
-        await SupportedAsync(rerun, author, item, 5);
+        var (_, author) = await SupportedAsync(rerun, PseudonymizedTexts.Draw(1), 5, spanned: 6);
 
         await ChangeTextAsync(rerun);
 
@@ -120,8 +117,7 @@ public sealed class AnnotatedSpanTests : IClassFixture<RerunDatabase>
     {
         const string Marks = "SELECT string_agg(concat_ws('|', span_start, span_end, stale_at), ',' ORDER BY id) FROM content.annotation_support";
         var rerun = await database.CaseAsync();
-        var (item, author, _) = await AnnotatedAsync(rerun, PseudonymizedTexts.Draw(1), 6);
-        await SupportedAsync(rerun, author, item, 5);
+        var (item, author) = await SupportedAsync(rerun, PseudonymizedTexts.Draw(1), 5, spanned: 6);
         await ChangeTextAsync(rerun);
         var mark = await AsPersonAsync(rerun, author, Marks);
 
@@ -223,28 +219,36 @@ public sealed class AnnotatedSpanTests : IClassFixture<RerunDatabase>
     /// <summary>An item whose text begins with the marker, annotated from its first code point up to the end given.</summary>
     private static async Task<(long Item, long Author, long Annotation)> AnnotatedAsync(RerunCase rerun, string[] marker, int end)
     {
-        var item = Assert.NotNull((await rerun.PseudonymizedAsync(PseudonymizedTexts.Holding(marker))).ItemId);
-        await rerun.AssignAsync();
-        await SeededAnnotations.VersionAsync(rerun.Application, rerun.DomainId);
-        var author = await rerun.AnnotatorAsync();
+        var (item, author) = await AssignedAsync(rerun, marker);
         var span = new AnnotationSpan(0, end, await ClearanceAsync(rerun, author, item));
         var recorded = await SeededAnnotations.TryRecordAsync(rerun.Application, SeededAnnotations.Row(rerun.DomainId, author, item) with { Span = span });
         return (item, author, Assert.NotNull(recorded.Id));
     }
 
-    /// <summary>The item annotated as a whole, supported by its text from the first code point up to the end given.</summary>
-    private static async Task SupportedAsync(RerunCase rerun, long author, long item, int end)
+    /// <summary>An item whose text begins with the marker, annotated as a whole, supported by its text from the first code point up to the end given, and then by a span up to the other.</summary>
+    private static async Task<(long Item, long Author)> SupportedAsync(RerunCase rerun, string[] marker, int end, int spanned)
     {
+        var (item, author) = await AssignedAsync(rerun, marker);
         var support = AnnotationSupport.LinesOf([new AnnotationSupport(item, 1, 0, end, await ClearanceAsync(rerun, author, item))]);
         var recorded = await SeededAnnotations.TryRecordAsync(rerun.Application, SeededAnnotations.Row(rerun.DomainId, author, item) with { Support = support });
         Assert.Equal(AnnotationOutcome.Recorded, recorded.Outcome);
+        _ = await SeededAnnotations.RecordSpanAsync(rerun.Application, rerun.DomainId, author, item, (0, spanned));
+        return (item, author);
     }
 
-    private static async Task<long> ClearanceAsync(RerunCase rerun, long person, long item) =>
+    internal static async Task<(long Item, long Author)> AssignedAsync(RerunCase rerun, string[] marker)
+    {
+        var item = Assert.NotNull((await rerun.PseudonymizedAsync(PseudonymizedTexts.Holding(marker))).ItemId);
+        await rerun.AssignAsync();
+        await SeededAnnotations.VersionAsync(rerun.Application, rerun.DomainId);
+        return (item, await rerun.AnnotatorAsync());
+    }
+
+    internal static async Task<long> ClearanceAsync(RerunCase rerun, long person, long item) =>
         Assert.NotNull(await new Annotations(rerun.Application, TimeProvider.System, SeededAnnotations.Alike).ClearanceOfAsync(person, rerun.DomainId, item, Token));
 
     /// <summary>Reruns the sanitization of the item of the case with another marker, so that its pseudonymized text is another.</summary>
-    private static async Task ChangeTextAsync(RerunCase rerun)
+    internal static async Task ChangeTextAsync(RerunCase rerun)
     {
         _ = await rerun.RequestAsync();
         var marker = PseudonymizedTexts.Draw(1);
@@ -261,7 +265,7 @@ public sealed class AnnotatedSpanTests : IClassFixture<RerunDatabase>
 
     private static string Cut(string text, int start, int end) => string.Concat(text.EnumerateRunes().Skip(start).Take(end - start));
 
-    private static async Task<string?> AsPersonAsync(RerunCase rerun, long person, string statement)
+    internal static async Task<string?> AsPersonAsync(RerunCase rerun, long person, string statement)
     {
         await using var transaction = await ContentTransaction.BeginAsync(rerun.Application, ContentActor.Person(person), rerun.DomainId, Token);
         await using var command = transaction.CreateCommand(statement);

@@ -95,7 +95,7 @@ public sealed class AssignmentTests
         Assert.Equal([true, true, false, false, false], reached);
     }
 
-    // The superuser makes the annotation of the item one of an excerpt, so that the same annotation is seen deciding the item and then not.
+    // The superuser makes the annotation of the item one of an excerpt, of before there were readings, so that the same annotation is seen deciding the item and then not.
     [DatabaseFact]
     public async Task AnnotationOfAnExcerptDecidesNoItem()
     {
@@ -106,7 +106,7 @@ public sealed class AssignmentTests
         var decided = await world.MineAsync(world.First);
 
         _ = await world.Content.AsSuperuserAsync(
-            "ALTER TABLE content.annotation DISABLE TRIGGER USER; UPDATE content.annotation SET target_kind = 'span', span_start = 0, span_end = 1, span_unit = 'code-point'; "
+            "ALTER TABLE content.annotation DISABLE TRIGGER USER; UPDATE content.annotation SET target_kind = 'span', span_start = 0, span_end = 1, span_unit = 'code-point', recorded_at = recorded_at - interval '1 day'; "
             + "ALTER TABLE content.annotation ENABLE TRIGGER USER");
 
         var progress = await ProgressAsync(world, item);

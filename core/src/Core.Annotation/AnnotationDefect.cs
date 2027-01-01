@@ -45,7 +45,7 @@ public enum AnnotationDefect
     /// <summary>A load of the form unknown, expired, of another person or of another target: what it served cannot be told, so nothing is written.</summary>
     LoadRefused = 13,
 
-    /// <summary>No target, an item and a conversation together, or a span with no item.</summary>
+    /// <summary>No target, an item and a conversation together, or spans with no item.</summary>
     TargetUnclear = 14,
 
     /// <summary>A span of an item whose form is not annotated by span.</summary>
@@ -66,6 +66,18 @@ public enum AnnotationDefect
     /// <summary>Support sent where no unit of the text is offered to be marked: the annotation is recorded there with the whole as its support.</summary>
     SupportNotAdmitted = 20,
 
-    /// <summary>The annotation of an item of a form annotated only by span, sent with no span.</summary>
+    /// <summary>The annotation of an item of a form annotated only by span, sent without its list of spans.</summary>
     SpanMissing = 21,
+
+    /// <summary>The same limits twice among the spans of a reading.</summary>
+    SpanRepeated = 22,
+
+    /// <summary>A correction sent with spans: only the annotation of a whole is corrected.</summary>
+    SpanCorrected = 23,
+
+    /// <summary>A category, a principal, the tie or a value sent beside the spans, and not inside one.</summary>
+    LabelOutsideSpans = 24,
+
+    /// <summary>More spans than a reading holds.</summary>
+    TooManySpans = 25,
 }

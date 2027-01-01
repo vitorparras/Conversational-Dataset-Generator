@@ -81,6 +81,7 @@ public static class AuditMap
         [CustodyStep.AccessRefused] = "a recusa de uma rota não cria nem altera linha: grava só o evento na cadeia",
         [CustodyStep.CustodianDeclared] = "a declaração do responsável é escrita com a credencial do dono (não a da aplicação) em tabela que o mapa não compara: a cadeia guarda o evento",
         [CustodyStep.AnnotationRecorded] = "a anotação grava uma linha em tabela que o mapa não compara: a cadeia guarda o evento da gravação",
+        [CustodyStep.ReadingRecorded] = "a leitura por trecho grava linhas em tabelas que o mapa não compara: a cadeia guarda o evento de quem leu",
         [CustodyStep.AssignmentMade] = "a atribuição grava uma linha por item com um evento só por ato e pessoa, então os comandos do log não casam com os eventos",
         [CustodyStep.AssignmentRemoved] = "a retirada altera uma linha por item com um evento só por ato e pessoa, então os comandos do log não casam com os eventos",
         [CustodyStep.AssignmentRefused] = "a recusa da atribuição não cria linha nenhuma: grava só o evento na cadeia",

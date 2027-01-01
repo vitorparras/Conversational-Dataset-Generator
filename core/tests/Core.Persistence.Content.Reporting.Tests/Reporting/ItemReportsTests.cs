@@ -49,10 +49,9 @@ public sealed class ItemReportsTests
         _ = await world.ReportAsync(Two);
         var app = world.People.Content.DataSource;
         var clearance = await world.ClearanceAsync(world.People.First);
-        var ofSpan = SeededAnnotations.Row(1, world.People.First, world.Item) with { Span = new AnnotationSpan(0, 9, clearance) };
         var supported = SeededAnnotations.Row(1, world.People.First, world.Item) with { Support = AnnotationSupport.LinesOf([new(world.Item, 1, 10, 19, clearance)]) };
-        _ = await SeededAnnotations.TryRecordAsync(app, ofSpan);
         _ = await SeededAnnotations.TryRecordAsync(app, supported);
+        _ = await SeededAnnotations.RecordSpanAsync(app, 1, world.People.First, world.Item, (0, 9));
         _ = await SeededAnnotations.RecordAsync(app, 1, world.People.Second, world.Item);
         var curator = ContentActor.Person(world.People.Curator);
         var said = await world.Items.ReadAsync(curator, 1, world.Item, Token);

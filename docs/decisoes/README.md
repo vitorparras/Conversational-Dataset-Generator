@@ -138,6 +138,7 @@ deliberada e justificada.
 | [0121](0121-leitura-sem-decisao-escolhida-pela-arbitragem.md) | A arbitragem que escolhe a leitura sem decisão deixa o item não decidível no conjunto | Decisão vigente |
 | [0122](0122-evento-de-verbete-duvida-e-criterio.md) | Verbete, dúvida e decisão de critério têm evento na cadeia | Decisão vigente |
 | [0124](0124-server-guarantees-com-banco-em-perna-propria.md) | Os testes de `Core.Persistence.ServerGuarantees` com banco rodam numa perna própria | Decisão vigente |
+| [0125](0125-leitura-por-trecho-gravada-inteira.md) | A leitura por trecho é gravada inteira, com a marca de que o item foi lido | Decisão vigente |
 | [0126](0126-o-que-a-sanitizacao-tira-sozinha.md) | Credencial, segredo e endereço postal dependem de quem revisa e de quem anota | Decisão vigente |
 
 ## Formato

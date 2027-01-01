@@ -5,14 +5,15 @@
 > compara a versão nova com a última gravada e julga a anotação de um item, de um trecho ou de uma
 > conversa antes de gravá-la, com a procedência derivada do que o formulário serviu; a tabela
 > `content.annotation` guarda a anotação com o evento na cadeia, a `content.annotation_support`, os
-> trechos que a apoiam, a `content.annotation_stale`, a de trecho cujo texto mudou, a
-> `content.assignment`, quem anota cada item, a `content.campaign`, a campanha declarada, com as
-> pessoas e os itens dela, a `content.annotation_draft`, o marcado e ainda não gravado, a
-> `content.criterion_decision`, as decisões de critério, a `content.glossary_doubt`, as dúvidas de
-> termo de quem anota, e a `content.glossary_entry`, os verbetes do glossário, as decisões e os
-> verbetes com data, autor e o que cada registro substitui. A `content.personal_data_report` guarda
-> os relatos de dado pessoal e a decisão de cada um; a `content.divergence`, as leituras que
-> diferem, e a `content.resolution`, o que se decidiu delas.
+> trechos que a apoiam, a `content.span_reading`, a leitura concluída de um item anotado por trecho,
+> a `content.annotation_stale`, a de trecho cujo texto mudou, a `content.assignment`, quem anota
+> cada item, a `content.campaign`, a campanha declarada, com as pessoas e os itens dela, a
+> `content.annotation_draft`, o marcado e ainda não gravado, a `content.criterion_decision`, as
+> decisões de critério, a `content.glossary_doubt`, as dúvidas de termo de quem anota, e a
+> `content.glossary_entry`, os verbetes do glossário, as decisões e os verbetes com data, autor e o
+> que cada registro substitui. A `content.personal_data_report` guarda os relatos de dado pessoal e
+> a decisão de cada um; a `content.divergence`, as leituras que diferem, e a `content.resolution`, o
+> que se decidiu delas.
 > Da sugestão só existe o mecanismo de exercício, e a seleção de um trecho a anotar, na tela, ainda
 > não existe. Ver a [anotação](../roadmap/007-anotacao.md).
 
@@ -214,6 +215,13 @@ para o item grava também o material dele, e nenhum outro. Só a sequência rotu
 só trecho: sem ele a gravação é recusada com o motivo, na tela, na rota JSON e no banco. Nas outras
 formas, o trecho é recusado antes de abrir o texto.
 
+Os trechos de um item são gravados juntos, com a leitura concluída dele
+([0125](../decisoes/0125-leitura-por-trecho-gravada-inteira.md)). A rota JSON os recebe na lista
+`spans`, cada um com limites, categorias, principal e eixos; a lista vazia diz que não há o que
+marcar, e `undecided` vale para o item inteiro. Um trecho recusado recusa todos. O item lido sai da
+fila: a mesma leitura reenviada com a mesma ficha recebe a resposta da primeira, e qualquer outra é
+respondida como item que não existe.
+
 O navegador conta unidades de UTF-16, e o núcleo, pontos de código. A conversão acontece só na
 gravação, sobre o texto do item, pela mesma convenção que serve ao reconhecimento
 (`ITextBoundaries`), e o banco guarda os limites já em pontos de código, com a unidade declarada.
@@ -222,11 +230,13 @@ Limite fora do texto, invertido ou que parte um caractere ao meio é recusado, n
 O formulário do item é aberto antes de o texto ser lido, e a ficha guarda qual liberação do texto
 valia ali. Se o texto mudou entre a ficha e a gravação, o trecho é recusado e o formulário precisa
 ser aberto de novo. Depois de gravado, qualquer regravação do texto do item, por reexecução ou por
-esvaziamento, marca por gatilho as anotações de trecho como desatualizadas, e a marca não sai.
+esvaziamento, marca por gatilho as anotações de trecho e a leitura do item como desatualizadas, e a
+marca não sai. O item com a leitura desatualizada volta à fila de quem o leu, que decide se o refaz.
 Ninguém as reaponta: quem pede o trecho recebe que está desatualizado, sem texto. A regravação do
 mesmo texto também marca, porque o banco só vê a cifra; trocar apenas a chave do item não marca.
 
-Conferir o trecho na gravação abre o item, e essa abertura é uma leitura registrada.
+Conferir os trechos na gravação abre o item uma vez, e essa abertura é uma leitura registrada. A
+leitura sem trecho não abre o texto.
 
 ## O escopo da leitura
 

@@ -77,6 +77,7 @@ internal static class CopyTables
             new Table("content.campaign", ContentQueries.ReadCopyCampaign, InDomain: true),
             new Table("content.campaign_person", ContentQueries.ReadCopyCampaignPerson, InDomain: true),
             new Table("content.campaign_item", ContentQueries.ReadCopyCampaignItem, InDomain: true),
+            new Table("content.span_reading", ContentQueries.ReadCopySpanReading, InDomain: true),
             new Table("content.annotation", ContentQueries.ReadCopyAnnotation, InDomain: true),
             new Table("content.annotation_stale", ContentQueries.ReadCopyAnnotationStale, InDomain: true),
             new Table("content.measurement", ContentQueries.ReadCopyMeasurement, InDomain: true),

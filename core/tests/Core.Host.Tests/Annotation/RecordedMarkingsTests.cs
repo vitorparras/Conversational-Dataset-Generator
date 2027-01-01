@@ -1,4 +1,3 @@
-using Core.Annotation;
 using Core.Host.Marking;
 using Core.Persistence.Content;
 
@@ -61,9 +60,9 @@ public sealed class RecordedMarkingsTests
     [Fact]
     public async Task AnotherSelectionIsAnotherAnnotation()
     {
-        _ = await markings.RecordOnceAsync(Row, new SelectedSpan(0, 3), () => WriteAsync(Task.FromResult(Recorded)));
-        _ = await markings.RecordOnceAsync(Row, new SelectedSpan(0, 4), () => WriteAsync(Task.FromResult(Recorded)));
-        _ = await markings.RecordOnceAsync(Row, new SelectedSpan(0, 3), () => WriteAsync(Task.FromResult(Recorded)));
+        _ = await markings.RecordOnceAsync(Row, "0-3", () => WriteAsync(Task.FromResult(Recorded)));
+        _ = await markings.RecordOnceAsync(Row, "0-4", () => WriteAsync(Task.FromResult(Recorded)));
+        _ = await markings.RecordOnceAsync(Row, "0-3", () => WriteAsync(Task.FromResult(Recorded)));
 
         Assert.Equal(2, written);
     }

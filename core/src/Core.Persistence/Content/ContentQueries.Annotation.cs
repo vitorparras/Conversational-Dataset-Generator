@@ -11,11 +11,16 @@ public static partial class ContentQueries
     internal const string InsertAnnotation =
         "INSERT INTO content.annotation (domain_id, author_id, taxonomy_version, target_kind, item_id, batch_id, span_start, span_end, span_unit, outcome, undecided_reason, "
         + "categories, principal, principal_derived, axis_values, provenance, suggestion_version, corrects, not_independent, scope_first_item, scope_last_item, scope_neighbour_read, "
-        + "scope_items_read, support_whole, campaign_id) "
+        + "scope_items_read, support_whole, campaign_id, reading_id) "
         + "SELECT @domain, @author, @version, CASE WHEN @batch::bigint IS NOT NULL THEN 'batch' WHEN @start::integer IS NOT NULL THEN 'span' ELSE 'item' END, @item, @batch, @start, "
         + "@end, @unit, CASE WHEN @reason::text IS NULL THEN 'decided' ELSE 'undecided' END, @reason, @categories, @principal, @derived, "
         + "@axes, @provenance, @suggestion, @corrects, @corrects::bigint IS NOT NULL, @first, @last, @neighbour, @read, @whole, "
-        + "@campaign "
+        + "@campaign, @reading "
+        + "WHERE @clearance::bigint IS NULL OR EXISTS (SELECT 1 FROM content.item_cleared c WHERE c.id = @clearance AND c.item_id = @item) RETURNING id";
+
+    /// <summary>Writes the reading of an item by its spans, only while the clearance of the text read is the one of the item; otherwise no row.</summary>
+    internal const string InsertSpanReading =
+        "INSERT INTO content.span_reading (domain_id, author_id, item_id, campaign_id, taxonomy_version, undecided_reason) SELECT @domain, @author, @item, @campaign, @version, @reason "
         + "WHERE @clearance::bigint IS NULL OR EXISTS (SELECT 1 FROM content.item_cleared c WHERE c.id = @clearance AND c.item_id = @item) RETURNING id";
 
     /// <summary>
@@ -49,6 +54,9 @@ public static partial class ContentQueries
 
     /// <summary>The item, the limits and whether it is stale, of a span of the support of an annotation the actor reaches.</summary>
     internal const string ReadSupportSpan = "SELECT s.item_id, s.span_start, s.span_end, s.stale_at IS NOT NULL FROM content.annotation_support s WHERE s.id = @id";
+
+    /// <summary>Every reading of an item by its spans of the domain declared, for the copy of the data.</summary>
+    internal const string ReadCopySpanReading = "SELECT pg_catalog.to_jsonb(t)::text FROM content.span_reading t ORDER BY id";
 
     /// <summary>Every row of the annotations of the domain declared, for the copy of the data, each correction after what it corrects.</summary>
     internal const string ReadCopyAnnotation = "SELECT pg_catalog.to_jsonb(t)::text FROM content.annotation t ORDER BY id";

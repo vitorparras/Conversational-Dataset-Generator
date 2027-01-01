@@ -18,12 +18,17 @@ internal static class MarkingRecording
             return Refused(unclear);
         }
 
+        if (asked.Spans is not null)
+        {
+            return await SpanRecording.RecordAsync(parts, target, asked, cancellationToken).ConfigureAwait(false);
+        }
+
         var served = parts.Forms.Of(asked.Load, target);
         var verdict = AnnotationCheck.Judge(parts.InForce, asked);
         var judged = served is not null && verdict.Label is { } label
             ? RowOf(served, parts.InForce.Version, label) with { Corrects = asked.Corrects, Support = parts.Support }
             : null;
-        if (judged is not null && parts.Forms.RecordedOf(asked.Load, target, judged, asked.Span) is { } earlier)
+        if (judged is not null && parts.Forms.RecordedOf(asked.Load, target, judged, spans: null) is { } earlier)
         {
             return await earlier.ConfigureAwait(false);
         }
@@ -43,12 +48,6 @@ internal static class MarkingRecording
             return Refused(verdict.Defect);
         }
 
-        var (span, misplaced) = asked.Span is { } selected ? await MarkingTarget.SpanAsync(parts.Reading, served, selected, cancellationToken).ConfigureAwait(false) : (null, null);
-        if (asked.Span is not null && span is null)
-        {
-            return Refused(misplaced);
-        }
-
         if (await MarkingScope.OfAsync(parts.Reading, served, cancellationToken).ConfigureAwait(false) is not { } scope)
         {
             return new MarkingAnswer(null, new AnnotationResult(AnnotationOutcome.ItemNotFound));
@@ -61,25 +60,18 @@ internal static class MarkingRecording
             return new MarkingAnswer(null, new AnnotationResult(AnnotationOutcome.CorrectedNotFound));
         }
 
-        var row = judged with { Scope = scope, Span = span };
+        var row = judged with { Scope = scope };
 
         // The sendings of the same annotation share one recording, which must not be cancelled with the request of the first.
         return await parts.Forms.RecordOnceAsync(
-            asked.Load, target, row, asked.Span, async () => new MarkingAnswer(null, await parts.Store.RecordAsync(row, CancellationToken.None)) { Row = row }).ConfigureAwait(false);
+            asked.Load, target, row, spans: null, async () => new MarkingAnswer(null, await parts.Store.RecordAsync(row, CancellationToken.None)) { Row = row }).ConfigureAwait(false);
     }
 
-    private static MarkingAnswer Refused(AnnotationDefect? defect) => new(defect, null);
-
-    private static string StoredAs(Provenance provenance) => provenance switch
-    {
-        Provenance.Accepted => "accepted",
-        Provenance.Corrected => "corrected",
-        _ => "created",
-    };
+    internal static MarkingAnswer Refused(AnnotationDefect? defect) => new(defect, null);
 
     /// <summary>The row as the database keeps it, but for the scope and the span, which need the material: the lists one entry per line, in the order the core gave them, and the provenance
     /// the load gives the label.</summary>
-    private static AnnotationRow RowOf(ServedForm served, string version, AnnotationLabel judged)
+    internal static AnnotationRow RowOf(ServedForm served, string version, AnnotationLabel judged)
     {
         var provenance = ProvenanceRule.Of(served.Suggestion, judged);
         return new(served.Domain, served.Reader, version, served.Item)
@@ -96,4 +88,11 @@ internal static class MarkingRecording
             SuggestionVersion = provenance == Provenance.Created ? null : served.Version,
         };
     }
+
+    private static string StoredAs(Provenance provenance) => provenance switch
+    {
+        Provenance.Accepted => "accepted",
+        Provenance.Corrected => "corrected",
+        _ => "created",
+    };
 }

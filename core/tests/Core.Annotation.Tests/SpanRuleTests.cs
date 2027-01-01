@@ -42,9 +42,9 @@ public sealed class SpanRuleTests
     public void OnlyTheLabeledSequenceAdmitsASpan(string? form, bool admitted) => Assert.Equal(admitted, SpanRule.Admits(form));
 
     [Fact]
-    public void TheTargetIsOneItemOneSpanOfItOrOneConversation()
+    public void TheTargetIsOneItemItsSpansOrOneConversation()
     {
-        AnnotationRequest[] targets = [new() { Item = 1 }, new() { Item = 1, Span = new SelectedSpan(0, 1) }, new() { Conversation = 1 }];
+        AnnotationRequest[] targets = [new() { Item = 1 }, new() { Item = 1, Spans = [new LabelledSpan(0, 1)] }, new() { Item = 1, Spans = [] }, new() { Conversation = 1 }];
 
         Assert.All(targets, target => Assert.Null(AnnotationCheck.TargetDefect(target)));
     }
@@ -52,8 +52,12 @@ public sealed class SpanRuleTests
     [Fact]
     public void ATargetMissingOrDoubledIsRefused()
     {
-        var span = new SelectedSpan(0, 1);
-        AnnotationRequest[] targets = [new(), new() { Item = 1, Conversation = 1 }, new() { Span = span }, new() { Conversation = 1, Span = span }];
+        LabelledSpan[] spans = [new(0, 1)];
+        AnnotationRequest[] targets =
+        [
+            new(), new() { Item = 1, Conversation = 1 }, new() { Spans = spans }, new() { Conversation = 1, Spans = spans }, new() { Conversation = 1, Spans = [] },
+            new() { Item = 1, Spans = [spans[0], null!] },
+        ];
 
         Assert.All(targets, target => Assert.Equal(AnnotationDefect.TargetUnclear, AnnotationCheck.TargetDefect(target)));
     }

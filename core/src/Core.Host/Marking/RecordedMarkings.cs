@@ -1,4 +1,3 @@
-using Core.Annotation;
 using Core.Persistence.Content;
 
 namespace Core.Host.Marking;
@@ -18,22 +17,22 @@ internal sealed class RecordedMarkings
 
     private readonly Lock turn = new();
 
-    // The span is told by what was selected and not by where it falls, which only the text says: under one load the two are the same.
-    private readonly OrderedDictionary<(AnnotationRow Row, SelectedSpan? Selected), Task<MarkingAnswer>> recordings = [];
+    // The spans of a reading are told by what was selected and not by where they fall, which only the text says: under one load the two are the same.
+    private readonly OrderedDictionary<(AnnotationRow Row, string? Spans), Task<MarkingAnswer>> recordings = [];
 
     /// <summary>The answer of the same annotation, when it is being recorded or was recorded; otherwise none.</summary>
-    internal Task<MarkingAnswer>? Of(AnnotationRow row, SelectedSpan? selected)
+    internal Task<MarkingAnswer>? Of(AnnotationRow row, string? spans)
     {
         lock (turn)
         {
-            return recordings.GetValueOrDefault(Same(row, selected));
+            return recordings.GetValueOrDefault(Same(row, spans));
         }
     }
 
     /// <summary>Records the annotation, unless the same one is being recorded or was recorded, whose answer this sending then shares.</summary>
-    internal Task<MarkingAnswer> RecordOnceAsync(AnnotationRow row, SelectedSpan? selected, Func<Task<MarkingAnswer>> record)
+    internal Task<MarkingAnswer> RecordOnceAsync(AnnotationRow row, string? spans, Func<Task<MarkingAnswer>> record)
     {
-        var same = Same(row, selected);
+        var same = Same(row, spans);
         lock (turn)
         {
             if (!recordings.TryGetValue(same, out var recording))
@@ -51,9 +50,9 @@ internal sealed class RecordedMarkings
         }
     }
 
-    private static (AnnotationRow, SelectedSpan?) Same(AnnotationRow row, SelectedSpan? selected) => (row with { Scope = AnyScope, Span = null }, selected);
+    private static (AnnotationRow, string?) Same(AnnotationRow row, string? spans) => (row with { Scope = AnyScope }, spans);
 
-    private async Task<MarkingAnswer> RunAsync((AnnotationRow, SelectedSpan?) same, Func<Task<MarkingAnswer>> record)
+    private async Task<MarkingAnswer> RunAsync((AnnotationRow, string?) same, Func<Task<MarkingAnswer>> record)
     {
         // The recording is kept before it can end, so that forgetting it always finds it.
         await Task.Yield();
@@ -73,7 +72,7 @@ internal sealed class RecordedMarkings
         }
     }
 
-    private void Forget((AnnotationRow, SelectedSpan?) same)
+    private void Forget((AnnotationRow, string?) same)
     {
         lock (turn)
         {

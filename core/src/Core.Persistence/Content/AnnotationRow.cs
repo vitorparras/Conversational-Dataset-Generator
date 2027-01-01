@@ -22,6 +22,9 @@ public sealed record AnnotationRow(int DomainId, long AuthorId, string TaxonomyV
     /// <summary>The span of the item annotated; none when the target is the whole item or the whole material.</summary>
     public AnnotationSpan? Span { get; init; }
 
+    /// <summary>The reading of the item the span was marked in; none when the target is no span, or when the span corrects another.</summary>
+    public long? Reading { get; init; }
+
     /// <summary>The categories, in the order of the version, one per line; none when undecided.</summary>
     public string? Categories { get; init; }
 

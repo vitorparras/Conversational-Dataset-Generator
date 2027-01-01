@@ -48,6 +48,10 @@ somam ([0004](../decisoes/0004-taxonomia-configuravel.md)) — e a origem do ró
 corrigida, ou criada pela pessoa. A versão da taxonomia guarda o arquivo inteiro de onde veio
 ([0099](../decisoes/0099-o-banco-guarda-o-arquivo-da-taxonomia.md)).
 
+A **leitura por trecho** diz que uma pessoa concluiu um item de sequência rotulada, e junta os
+trechos que ela marcou nele, que podem ser nenhum, ou o motivo de não decidir
+([0125](../decisoes/0125-leitura-por-trecho-gravada-inteira.md)).
+
 A **divergência** liga as duas leituras independentes de um item numa campanha que diferem no que
 ela declarou que conta, e diz em quê. Nasce na transação em que a segunda é gravada, uma por item e
 campanha, e não muda. Fica aberta até ter uma **resolução**: quem arbitrou, quando, a leitura

@@ -27,6 +27,18 @@ internal static class SeededAnnotations
     private const string Event =
         "INSERT INTO public.custody_event (actor_person_id, item_kind, item_id, step, reason) VALUES (@author, 'annotation', @annotation, 'annotation_recorded', 'administrative_act')";
 
+    private const string InsertReading =
+        "INSERT INTO content.span_reading (domain_id, author_id, item_id, campaign_id, taxonomy_version) VALUES (@domain, @author, @item, " + OpenCampaign + ", '" + Version + "') RETURNING id";
+
+    private const string InsertSpan =
+        "INSERT INTO content.annotation (domain_id, author_id, taxonomy_version, target_kind, item_id, span_start, span_end, span_unit, outcome, categories, principal, principal_derived, axis_values, provenance, "
+        + "scope_first_item, scope_last_item, scope_neighbour_read, scope_items_read, support_whole, campaign_id, reading_id) "
+        + "VALUES (@domain, @author, '" + Version + "', 'span', @item, @start, @end, 'code-point', 'decided', @category, @category, false, 'zqx-eixo/alto', 'created', @item, @item, false, 1, true, "
+        + OpenCampaign + ", @reading) RETURNING id";
+
+    private const string EventOfReading =
+        "INSERT INTO public.custody_event (actor_person_id, item_kind, item_id, step, reason) VALUES (@author, 'span_reading', @reading, 'reading_recorded', 'administrative_act')";
+
     /// <summary>Records the version of the taxonomy in the domain, which an annotation needs before it is written.</summary>
     public static async Task VersionAsync(NpgsqlDataSource app, int domainId)
     {
@@ -84,7 +96,62 @@ internal static class SeededAnnotations
     {
         ArgumentNullException.ThrowIfNull(row);
         await SeededCampaigns.CoverAsync(app.ConnectionString, row.DomainId);
-        return await new Annotations(app, TimeProvider.System, Alike).RecordAsync(await InOpenCampaignAsync(app, row), TestContext.Current.CancellationToken);
+        return await StoreAsync(app, new Annotations(app, TimeProvider.System, Alike), await InOpenCampaignAsync(app, row));
+    }
+
+    /// <summary>Records the annotation given by the piece given; one of a span is the whole reading of its item, and the identifier answered is the one of the span.</summary>
+    public static async Task<AnnotationResult> StoreAsync(NpgsqlDataSource app, Annotations annotations, AnnotationRow row)
+    {
+        ArgumentNullException.ThrowIfNull(annotations);
+        ArgumentNullException.ThrowIfNull(row);
+        var token = TestContext.Current.CancellationToken;
+        if (row is not { Span: { } span, Corrects: null })
+        {
+            return await annotations.RecordAsync(row, token);
+        }
+
+        var read = await annotations.RecordReadingAsync(new SpanReading(HeaderOf(row), span.Clearance, [row]), token);
+        if (read.Id is not { } reading)
+        {
+            return read;
+        }
+
+        await using var transaction = await ContentTransaction.BeginAsync(app, ContentActor.Person(row.AuthorId), row.DomainId, token);
+        await using var spans = transaction.CreateCommand("SELECT id FROM content.annotation WHERE reading_id = @reading");
+        _ = spans.Parameters.AddWithValue("reading", reading);
+        return read with { Id = (long)(await spans.ExecuteScalarAsync(token))! };
+    }
+
+    /// <summary>The annotation given without its span and its label, as the reading of the item it is of.</summary>
+    public static AnnotationRow HeaderOf(AnnotationRow row)
+    {
+        ArgumentNullException.ThrowIfNull(row);
+        return row with { Span = null, Categories = null, Principal = null, PrincipalDerived = null, AxisValues = null };
+    }
+
+    /// <summary>Records, as its author and whether or not the item is in their queue, the reading of the item by the one span of the limits given, and answers the identifier of the span.</summary>
+    public static async Task<long> RecordSpanAsync(NpgsqlDataSource app, int domainId, long author, long item, (int Start, int End) limits)
+    {
+        var token = TestContext.Current.CancellationToken;
+        await SeededCampaigns.CoverAsync(app.ConnectionString, domainId);
+        await using var transaction = await ContentTransaction.BeginAsync(app, ContentActor.Person(author), domainId, token);
+        var span = await WriteSpanAsync(transaction, domainId, (author, item), limits);
+        await transaction.CommitAsync(token);
+        return span;
+    }
+
+    /// <summary>Writes, in the transaction of its author, what <see cref="RecordSpanAsync"/> records, with the events; nothing is recorded until the transaction commits.</summary>
+    public static async Task<long> WriteSpanAsync(ContentTransaction transaction, int domainId, (long Author, long Item) of, (int Start, int End) limits)
+    {
+        ArgumentNullException.ThrowIfNull(transaction);
+        var reading = (long)(await AnsweredAsync(transaction, InsertReading, ("domain", domainId), ("author", of.Author), ("item", of.Item)))!;
+        _ = await AnsweredAsync(transaction, EventOfReading, ("author", of.Author), ("reading", reading));
+        var span = (long)(await AnsweredAsync(
+            transaction,
+            InsertSpan,
+            ("domain", domainId), ("author", of.Author), ("item", of.Item), ("start", limits.Start), ("end", limits.End), ("category", "zqx-cat-a"), ("reading", reading)))!;
+        _ = await AnsweredAsync(transaction, Event, ("author", of.Author), ("annotation", span));
+        return span;
     }
 
     /// <summary>The annotation given as marked in a form of the campaign open now, or of none when none is.</summary>
@@ -95,5 +162,16 @@ internal static class SeededAnnotations
         await using var transaction = await ContentTransaction.BeginAsync(app, ContentActor.Person(row.AuthorId), row.DomainId, token);
         await using var open = transaction.CreateCommand("SELECT " + OpenCampaign);
         return row with { Campaign = await open.ExecuteScalarAsync(token) as long? };
+    }
+
+    private static async Task<object?> AnsweredAsync(ContentTransaction transaction, string statement, params (string Name, object Value)[] parameters)
+    {
+        await using var command = transaction.CreateCommand(statement);
+        foreach (var (name, value) in parameters)
+        {
+            _ = command.Parameters.AddWithValue(name, value);
+        }
+
+        return await command.ExecuteScalarAsync(TestContext.Current.CancellationToken);
     }
 }

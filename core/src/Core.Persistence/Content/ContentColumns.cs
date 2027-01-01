@@ -66,6 +66,9 @@ public static class ContentColumns
     /// <summary>The table of the spans that supported an annotation: identifiers and limits, never a word of the material.</summary>
     public static string AnnotationSupport => "annotation_support";
 
+    /// <summary>The table of the readings of an item by its spans, written once each: who read which item and when, never a word of the material.</summary>
+    public static string SpanReading => "span_reading";
+
     /// <summary>The table of the assignments, which says who annotates which item: identifiers and moments, never a state nor a word of the material.</summary>
     public static string Assignment => "assignment";
 
@@ -428,6 +431,7 @@ public static class ContentColumns
         new(Annotation, "scope_items_read", ClearKind.Epoch),
         new(Annotation, "support_whole", ClearKind.Flag),
         new(Annotation, "campaign_id", ClearKind.Identifier),
+        new(Annotation, "reading_id", ClearKind.Identifier),
         new(Campaign, "id", ClearKind.Identifier),
         new(Campaign, "domain_id", ClearKind.Domain),
         new(Campaign, "taxonomy_version", ClearKind.Motive),
@@ -526,6 +530,15 @@ public static class ContentColumns
         new(AnnotationSupport, "span_end", ClearKind.Epoch),
         new(AnnotationSupport, "span_unit", ClearKind.Status),
         new(AnnotationSupport, "stale_at", ClearKind.Moment),
+        new(SpanReading, "id", ClearKind.Identifier),
+        new(SpanReading, "domain_id", ClearKind.Domain),
+        new(SpanReading, "author_id", ClearKind.Identifier),
+        new(SpanReading, "item_id", ClearKind.Identifier),
+        new(SpanReading, "campaign_id", ClearKind.Identifier),
+        new(SpanReading, "taxonomy_version", ClearKind.Motive),
+        new(SpanReading, "undecided_reason", ClearKind.Motive),
+        new(SpanReading, "recorded_at", ClearKind.Moment),
+        new(SpanReading, "stale_at", ClearKind.Moment),
         new(Assignment, "id", ClearKind.Identifier),
         new(Assignment, "domain_id", ClearKind.Domain),
         new(Assignment, "person_id", ClearKind.Identifier),

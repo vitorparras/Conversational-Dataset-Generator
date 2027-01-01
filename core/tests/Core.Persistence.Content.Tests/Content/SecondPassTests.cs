@@ -1,6 +1,8 @@
 using System.Data;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Writing;
 using Core.Persistence.Tests.Fixtures;
+using Npgsql;
 
 namespace Core.Persistence.Tests.Content;
 
@@ -17,10 +19,6 @@ public sealed class SecondPassTests
         "INSERT INTO content.annotation (domain_id, author_id, taxonomy_version, target_kind, item_id, outcome, categories, principal, principal_derived, axis_values, provenance, "
         + "scope_first_item, scope_last_item, scope_neighbour_read, scope_items_read, support_whole, campaign_id) "
         + "VALUES (1, @author, '" + SeededAnnotations.Version + "', 'item', @item, 'decided', 'zqx-cat-a', 'zqx-cat-a', false, 'zqx-eixo/alto', 'created', @item, @item, false, 1, true, " + SeededAnnotations.OpenCampaign + ")";
-
-    private static readonly string PassOnSpan = Pass
-        .Replace("item_id, outcome", "item_id, span_start, span_end, span_unit, outcome", StringComparison.Ordinal)
-        .Replace("'item', @item", "'span', @item, 0, 3, 'code-point'", StringComparison.Ordinal);
 
     private const string ItsEvent =
         "INSERT INTO public.custody_event (actor_person_id, item_kind, item_id, step, reason) "
@@ -51,9 +49,8 @@ public sealed class SecondPassTests
         var (author, item) = (await world.PersonAsync("zqx-active"), await ItemAsync(world));
 
         await using var first = await ContentTransaction.BeginAsync(world.DataSource, ContentActor.Person(author), 1, IsolationLevel.Serializable, Token);
-        await ExecuteAsync(first, PassOnSpan, ("author", author), ("item", item));
-        await ExecuteAsync(first, ItsEvent, ("author", author));
-        var later = OnSpanAsync(world, author, item, (0, 3));
+        _ = await SeededAnnotations.WriteSpanAsync(first, 1, (author, item), (0, 3));
+        var later = AgainAfterAConflictAsync(() => OnSpanAsync(world, author, item, (0, 3)));
         await Contention.UntilSomeoneWaitsAsync(world, writing: later);
         await first.CommitAsync(Token);
         await later;
@@ -105,11 +102,22 @@ public sealed class SecondPassTests
         return item;
     }
 
+    // The queue gives the item back to nobody who read it, so the passes are written as the application writes them, past it.
     private static async Task OnSpanAsync(ContentWorld world, long author, long item, (int Start, int End) span)
     {
-        var clearance = Assert.NotNull(await new Annotations(world.DataSource, TimeProvider.System, SeededAnnotations.Alike).ClearanceOfAsync(author, 1, item, Token));
-        var row = SeededAnnotations.Row(1, author, item) with { Span = new AnnotationSpan(span.Start, span.End, clearance) };
-        Assert.Equal(AnnotationOutcome.Recorded, (await SeededAnnotations.TryRecordAsync(world.DataSource, row)).Outcome);
+        _ = await SeededAnnotations.RecordSpanAsync(world.DataSource, 1, author, item, span);
+    }
+
+    private static async Task AgainAfterAConflictAsync(Func<Task> record)
+    {
+        try
+        {
+            await record();
+        }
+        catch (PostgresException conflicted) when (WriteRefusals.Conflicts(conflicted))
+        {
+            await record();
+        }
     }
 
     private static async Task<string?> MarksAsync(ContentWorld world) => (string?)await world.AsSuperuserInDomainAsync(1, Marks);

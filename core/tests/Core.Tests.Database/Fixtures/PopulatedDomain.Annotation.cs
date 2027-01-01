@@ -19,13 +19,15 @@ internal static partial class PopulatedDomain
         SELECT {{d}}, p, {{b}}+i.item, 3, {{at}} - interval '19 days', {{b}}+c, i.place, i.passage, repeat('a', 64) FROM generate_series(1, 2) c, generate_series(1, 2) p, (VALUES (1,
           1, 1), (11, 2, 1), (4, 3, 1), (14, 4, 1), (1, 5, 2)) i (item, place, passage)
         UNION ALL SELECT {{d}}, 5, {{b}}+24, 3, {{at}} - interval '19 days', {{b}}+2, 1, 1, repeat('a', 64);
+        INSERT INTO content.span_reading (domain_id, author_id, item_id, campaign_id, taxonomy_version, recorded_at, stale_at)
+        VALUES ({{d}}, 1, {{b}}+1, {{b}}+2, 'v3', {{at}} - interval '10 days', {{at}});
         INSERT INTO content.annotation (domain_id, author_id, taxonomy_version, target_kind, item_id, batch_id, span_start, span_end, span_unit, outcome, categories, principal,
           principal_derived, axis_values, provenance, suggestion_version, corrects, not_independent, recorded_at, scope_first_item, scope_last_item, scope_neighbour_read,
-          scope_items_read, support_whole, campaign_id)
+          scope_items_read, support_whole, campaign_id, reading_id)
         SELECT {{d}}, n.author, 'v3', n.kind, {{b}}+n.item, {{b}}+n.batch, CASE n.kind WHEN 'span' THEN 0 END, CASE n.kind WHEN 'span' THEN 2 END, CASE n.kind WHEN 'span' THEN
           'code-point' END, 'decided', n.category, n.category, false, 'zqx-eixo/zqx-v', 'created', NULL, {{b}}+n.corrects, n.corrects IS NOT NULL, {{at}} - interval '10 days' + n.id
           * interval '1 minute',
-          CASE WHEN n.kind <> 'batch' THEN {{b}}+1 END, CASE WHEN n.kind <> 'batch' THEN {{b}}+11 END, CASE WHEN n.kind <> 'batch' THEN true END, 2, n.kind = 'span', {{b}}+n.campaign
+          CASE WHEN n.kind <> 'batch' THEN {{b}}+1 END, CASE WHEN n.kind <> 'batch' THEN {{b}}+11 END, CASE WHEN n.kind <> 'batch' THEN true END, 2, n.kind = 'span', {{b}}+n.campaign, CASE n.kind WHEN 'span' THEN {{b}}+1 END
         FROM (VALUES (1, 1, 'item', 1, NULL, 'zqx-a', NULL, 2), (2, 2, 'item', 1, NULL, 'zqx-b', NULL, 2), (3, 1, 'item', 4, NULL, 'zqx-a', NULL, 2), (4, 2, 'item', 4, NULL, 'zqx-b',
           NULL, 2), (5, 1, 'span', 1, NULL, 'zqx-a', NULL, 2),
           (6, 1, 'batch', NULL, 1, 'zqx-a', NULL, 2), (7, 1, 'item', 4, NULL, 'zqx-b', 3, 2), (8, 1, 'item', 1, NULL, 'zqx-a', NULL, 1), (9, 2, 'item', 1, NULL, 'zqx-b', NULL, 1)) n

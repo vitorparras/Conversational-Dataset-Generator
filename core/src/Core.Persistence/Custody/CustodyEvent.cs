@@ -560,6 +560,10 @@ public sealed record CustodyEvent
     internal static CustodyEvent AnnotationRecorded(long personId, long annotationId) =>
         new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.Annotation, annotationId), CustodyStep.AnnotationRecorded, CustodyReason.AdministrativeAct);
 
+    /// <summary>The event of a reading of an item by its spans, by the person who read: the item is the reading, and neither how many spans nor what they say goes in the event.</summary>
+    internal static CustodyEvent ReadingRecorded(long personId, long readingId) =>
+        new(CustodyAuthor.Person(personId), new CustodyItem(CustodyItemKind.SpanReading, readingId), CustodyStep.ReadingRecorded, CustodyReason.AdministrativeAct);
+
     /// <summary>The event of the assignment of items to a person, one for the whole act: by the person who opened the campaign or who assigned the item.</summary>
     /// <param name="author">Who assigned.</param>
     /// <param name="about">The item assigned, or the campaign whose draw assigned them.</param>

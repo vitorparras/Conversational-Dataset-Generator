@@ -33,13 +33,14 @@ public sealed class RestoredBatchConferTests(RestoredBatchSource source) : IClas
         RestoredExportConferTests.AssertRefused(table, refused);
     }
 
-    // The row is one more, and every event keeps its own, so only the conference of the rows sees it.
+    // The row is one more, and every event keeps its own, so only the conference of the rows sees it. The last is of an item of the open batch.
     [DatabaseTheory]
     [InlineData(Configuration, """{"id":99}""")]
     [InlineData(Batch, """{"id":99}""")]
     [InlineData(Report, """{"id":99}""")]
     [InlineData(Shift, """{"id":99,"domain_id":2}""")]
     [InlineData(Item, """{"id":99,"code":"ZZZZZZZZZZZZZZZZ"}""")]
+    [InlineData(Item, """{"id":99,"code":"ZZZZZZZZZZZZZZZZ","batch_id":3}""")]
     public async Task RowWithoutItsEventIsRefusedNamingTheTable(string table, string change)
     {
         var refused = await RestoredExportConferTests.LoadedAsync(source.World, copy =>

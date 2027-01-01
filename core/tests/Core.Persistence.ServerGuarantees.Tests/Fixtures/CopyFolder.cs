@@ -79,12 +79,13 @@ internal sealed class CopyFolder : IDisposable
     private static async Task<string> OwnerRowsAsync(FidelityWorld source, string table) =>
         Assert.Single(await source.OwnerColumnAsync(AllRows(Keys.GetValueOrDefault(table, "id"), table)));
 
+    // In the scope of the system, as the copy of the product reads: outside it the items of a batch not accepted are hidden, and their rows of the list would name no item.
     private static async Task<string> ContentRowsAsync(FidelityWorld source, string table)
     {
         var all = new JsonArray();
         foreach (var domain in new[] { 1, 2 })
         {
-            var part = (string)(await source.InDomainAsync(domain, AllRows("id", table)))!;
+            var part = (string)(await FidelityWorld.InSystemScopeAsync(source.DataSource, domain, AllRows("id", table)))!;
             foreach (var row in JsonNode.Parse(part)!.AsArray())
             {
                 all.Add(row!.DeepClone());

@@ -60,7 +60,7 @@ CREATE OR REPLACE FUNCTION public.restore_told_rows() RETURNS TABLE (item_kind t
     )
 $told$;
 
--- The last round, with no domain declared, is the one of the rows that have none, and comes also in an installation without domains.
+-- The last round, with no domain declared, is the one of the rows that have none, and comes also in an installation without domains. The scope of the system shows the items of every batch.
 CREATE OR REPLACE FUNCTION public.restore_rows_unconferred() RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $confer$
 DECLARE
     declared integer;
@@ -68,9 +68,11 @@ DECLARE
     refused text;
     previous_actor text := pg_catalog.current_setting('app.actor', true);
     previous_domain text := pg_catalog.current_setting('app.domain', true);
+    previous_scope text := pg_catalog.current_setting('app.content_scope', true);
 BEGIN
     PERFORM public.restore_require_open();
     PERFORM pg_catalog.set_config('app.actor', 'system:copy', true);
+    PERFORM pg_catalog.set_config('app.content_scope', 'system', true);
     FOR declared IN SELECT d.id FROM public.domain d UNION ALL SELECT NULL ORDER BY 1 LOOP
         PERFORM pg_catalog.set_config('app.domain', coalesce(declared::text, ''), true);
         SELECT (array_agg(s.relation ORDER BY s.place) FILTER (WHERE e.sequence IS NULL))[1], told || coalesce(array_agg(e.sequence) FILTER (WHERE e.sequence IS NOT NULL), '{}')
@@ -86,6 +88,7 @@ BEGIN
     END IF;
     PERFORM pg_catalog.set_config('app.actor', coalesce(previous_actor, ''), true);
     PERFORM pg_catalog.set_config('app.domain', coalesce(previous_domain, ''), true);
+    PERFORM pg_catalog.set_config('app.content_scope', coalesce(previous_scope, ''), true);
     RETURN refused;
 END
 $confer$;

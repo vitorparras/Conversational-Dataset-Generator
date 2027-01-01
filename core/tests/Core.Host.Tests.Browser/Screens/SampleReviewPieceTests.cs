@@ -10,7 +10,7 @@ namespace Core.Host.Tests.Browser.Screens;
 /// The pieces of the review by sample (issue 610) in a real Chromium, at the addresses the host of the test gives them: no item is skipped, since only the next one offers the mark;
 /// the approval is absent until every item is reviewed; the keyboard alone goes through the whole sample, reaches the rejection of an item and comes back, and offers the approval only at
 /// the end; the text of an item is beside the item and nowhere else, and never in the rejection; and the pages have no violation of WCAG 2.1 A and AA in the light and in the dark and fit the
-/// width of a phone and of 1280 px.
+/// width of a phone and of 1280 px, the marks of an item also at 320 px and at the zoom of 200%.
 /// </summary>
 [Trait("Category", "Browser")]
 public sealed class SampleReviewPieceTests(BrowserFixture browser, SampleReviewHostFixture review) : IClassFixture<SampleReviewHostFixture>

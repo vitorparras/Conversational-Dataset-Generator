@@ -74,7 +74,7 @@ public sealed class DataCopyTests
         var tip = JsonNode.Parse(lines[^1])!;
         var stored = Assert.Single(await copied.World.OwnerColumnAsync("SELECT sequence || ':' || encode(digest, 'hex') FROM public.custody_event ORDER BY sequence DESC LIMIT 1"));
 
-        Assert.Equal(4, lines.Length);
+        Assert.Equal(8, lines.Length);
         Assert.Equal(stored, $"{(long)tip["sequence"]!}:{((string)tip["digest"]!)[2..]}");
     }
 

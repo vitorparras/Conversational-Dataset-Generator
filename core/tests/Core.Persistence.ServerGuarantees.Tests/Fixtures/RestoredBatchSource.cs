@@ -96,7 +96,7 @@ public sealed class RestoredBatchSource : IAsyncLifetime
 
         var batches = new IngestionBatches(World.DataSource, TestConditions.Known);
         var interrupted = Assert.NotNull((await batches.OpenAsync(new BatchOpening(2, Annotator), Token)).BatchId);
-        var rejected = await batches.RejectAsync(new BatchClosing(2, interrupted, CustodyAuthor.System), BatchMotives.SubmissionInterrupted, Token);
+        var rejected = await batches.RejectAsync(new BatchClosing(2, interrupted, CustodyAuthor.System) { Submitter = Annotator }, BatchMotives.SubmissionInterrupted, Token);
         Assert.Equal(BatchOutcome.Rejected, rejected.Outcome);
     }
 

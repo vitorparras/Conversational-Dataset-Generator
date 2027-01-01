@@ -50,8 +50,8 @@ internal static class TaxonomyCoherence
     private const string IdForm = "^[a-z0-9][a-z0-9._-]{0,63}$";
 
     /// <summary>A lowercase ASCII letter or digit first, then up to 63 of those or '.', '_' and '-'.</summary>
-    private static bool HasIdForm(string id) =>
-        id.Length is > 0 and <= 64 && IsLetterOrDigit(id[0]) && id.All(one => IsLetterOrDigit(one) || one is '.' or '_' or '-');
+    internal static bool HasIdForm(string? id) =>
+        id is { Length: > 0 and <= 64 } && IsLetterOrDigit(id[0]) && id.All(one => IsLetterOrDigit(one) || one is '.' or '_' or '-');
 
     private static bool IsLetterOrDigit(char one) => char.IsAsciiLetterLower(one) || char.IsAsciiDigit(one);
 

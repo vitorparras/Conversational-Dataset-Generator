@@ -54,6 +54,12 @@ public static class AnnotationCheck
         return new AnnotationVerdict(new AnnotationLabel(categories, principal, request.Tie, values, null), null);
     }
 
+    /// <summary>The first category sent that the version does not have, to be named to who sent it; none when no such category has the form of an identifier, since it may then be any text.</summary>
+    /// <param name="version">The taxonomy in force for the domain of the session.</param>
+    /// <param name="request">What who annotates sent.</param>
+    public static string? UnknownCategory(Taxonomy version, AnnotationRequest request) =>
+        request.Categories.FirstOrDefault(category => TaxonomyCoherence.HasIdForm(category) && version.Categories.All(known => known.Id != category));
+
     private static AnnotationVerdict Refused(AnnotationDefect defect) => new(null, defect);
 
     private static AnnotationDefect? CategoryDefect(List<string> order, IReadOnlyList<string> categories)

@@ -81,6 +81,30 @@ public sealed class AnnotationCheckTests
         Assert.All(requests, request => Assert.Null(AnnotationCheck.Judge(Version, request).Label));
     }
 
+    [Fact]
+    public void FirstCategoryTheVersionDoesNotHaveIsNamed()
+    {
+        var unknown = AnnotationCheck.UnknownCategory(Version, new AnnotationRequest { Categories = ["zqx-cat-a", "zqx-cat-y", "zqx-cat-z"] });
+
+        Assert.Equal("zqx-cat-y", unknown);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData(null)]
+    [InlineData("zqx cat")]
+    [InlineData("ZQX-cat")]
+    [InlineData("-zqx-cat")]
+    [InlineData("zqx-cat\n")]
+    [InlineData("zqx-çat")]
+    [InlineData("zqx-cat-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")]
+    public void UnknownCategoryThatIsNoIdentifierIsNotNamed(string? sent)
+    {
+        var request = new AnnotationRequest { Item = 1, Categories = [sent!], Principals = [sent!], Axes = High };
+
+        Assert.Equal((AnnotationDefect.UnknownCategory, null), (AnnotationCheck.Judge(Version, request).Defect, AnnotationCheck.UnknownCategory(Version, request)));
+    }
+
     private static TaxonomyCategory Category(string id, string key) => new(id, "rótulo " + id, "definição " + id, [], [], key);
 
     // The lists joined by commas, so that the tuple compares them by content.

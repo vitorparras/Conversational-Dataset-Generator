@@ -59,17 +59,24 @@ internal static class MarkingEndpoint
         var answer = await MarkingRecording.RecordAsync(new MarkingParts(store, queue, reading, desk.Forms, loaded.Taxonomy), target, asked, context.RequestAborted);
         if (answer.Defect is { } defect)
         {
-            return Refused(defect);
+            return defect == AnnotationDefect.UnknownCategory ? Refused(defect, ReasonOfUnknown(domain.Name, AnnotationCheck.UnknownCategory(loaded.Taxonomy, asked))) : Refused(defect);
         }
 
         return answer.Result is { } result ? Answer(result, answer.Row) : TextNotOpened();
     }
 
-    private static IResult Refused(AnnotationDefect defect) =>
+    private static IResult Refused(AnnotationDefect defect) => Refused(defect, ReasonOf(defect));
+
+    private static IResult Refused(AnnotationDefect defect, string reason) =>
         Results.Problem(
-            ReasonOf(defect),
+            reason,
             statusCode: StatusCodes.Status422UnprocessableEntity,
             extensions: new Dictionary<string, object?> { [Defect] = defect.ToString() });
+
+    // It never says whether another domain has the category: that would tell its taxonomy to who has no access to it.
+    private static string ReasonOfUnknown(string domain, string? category) => category is null
+        ? $"uma categoria enviada não está na taxonomia em vigor do domínio '{domain}' e não tem a forma de um identificador; nada foi gravado"
+        : $"a categoria '{category}' não está na taxonomia em vigor do domínio '{domain}'; nada foi gravado";
 
     private static string ReasonOf(AnnotationDefect defect) => defect switch
     {

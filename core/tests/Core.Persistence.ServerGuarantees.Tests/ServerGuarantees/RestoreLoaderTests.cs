@@ -183,7 +183,7 @@ public sealed class RestoreLoaderTests
 
         var result = await LoadAsync(destination, copy, new RestoreTip(sequence, digest));
 
-        Assert.Equal((RestoreOutcome.CopyRefused, "a exportação não pôde ser conferida com os eventos da cadeia (PostgresException)"), (result.Outcome, result.Detail));
+        Assert.Equal((RestoreOutcome.CopyRefused, "as linhas não puderam ser conferidas com os eventos da cadeia (PostgresException)"), (result.Outcome, result.Detail));
         await AssertNothingRestoredAsync(destination);
     }
 

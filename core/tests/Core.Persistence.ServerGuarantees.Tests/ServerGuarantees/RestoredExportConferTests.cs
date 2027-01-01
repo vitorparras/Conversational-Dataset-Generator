@@ -147,7 +147,7 @@ public sealed class RestoredExportConferTests(RestoredExportSource source) : ICl
     }
 
     // The whole detail is compared, so nothing of the row is in it.
-    private static void AssertRefused(string table, (RestoreResult Result, string Window) refused)
+    internal static void AssertRefused(string table, (RestoreResult Result, string Window) refused)
     {
         Assert.Equal((RestoreOutcome.RowsRefused, $"a tabela {table} não confere com os eventos da cadeia"), (refused.Result.Outcome, refused.Result.Detail));
         Assert.Equal("closed:false,opened:-|0", refused.Window);
@@ -156,7 +156,7 @@ public sealed class RestoredExportConferTests(RestoredExportSource source) : ICl
     private Task<(RestoreResult Result, string Window)> LoadedAsync(Action<CopyFolder> change) => LoadedAsync(source.World, change);
 
     // Loads the copy of the database, changed, into a new one, and answers with the window and how many restores the chain records.
-    private static async Task<(RestoreResult Result, string Window)> LoadedAsync(FidelityWorld world, Action<CopyFolder> change)
+    internal static async Task<(RestoreResult Result, string Window)> LoadedAsync(FidelityWorld world, Action<CopyFolder> change)
     {
         using var copy = await CopyFolder.OfAsync(world);
         var (sequence, digest) = await CopyFolder.TipOfAsync(world);

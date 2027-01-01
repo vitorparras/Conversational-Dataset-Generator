@@ -4,6 +4,7 @@ using Core.Persistence.Content.Criteria;
 using Core.Persistence.Content.Exporting;
 using Core.Persistence.Content.Glossary;
 using Core.Persistence.Content.Reading;
+using Core.Persistence.Content.Reversal;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Content.Writing;
 using Core.Persistence.Custody.Chain;
@@ -66,6 +67,9 @@ internal sealed class FidelityWorld : IAsyncDisposable
 
     /// <summary>The doubts about a term, sealed with the custody of the world.</summary>
     public GlossaryDoubts Doubts => new(DataSource, custody.Content, TimeProvider.System);
+
+    /// <summary>The requests to reverse a marker and the decisions on them, sealed with the custody of the world.</summary>
+    public ReversalRequests ReversalRequests => new(DataSource, custody.Content, TimeProvider.System);
 
     /// <summary>The requests to export, sealed with the custody of the world.</summary>
     public ExportRequests ExportRequests => new(DataSource, custody.Content, TimeProvider.System);

@@ -96,13 +96,13 @@ public sealed class RestoreLoader
     {
         try
         {
-            return await ScalarAsync("SELECT public.restore_export_unconferred()", cancellationToken).ConfigureAwait(false) is string table
+            return await ScalarAsync("SELECT coalesce(public.restore_export_unconferred(), public.restore_reversal_unconferred())", cancellationToken).ConfigureAwait(false) is string table
                 ? new RestoreResult(RestoreOutcome.RowsRefused, $"a tabela {table} não confere com os eventos da cadeia")
                 : null;
         }
         catch (NpgsqlException failure)
         {
-            return new RestoreResult(RestoreOutcome.CopyRefused, $"a exportação não pôde ser conferida com os eventos da cadeia ({failure.GetType().Name})");
+            return new RestoreResult(RestoreOutcome.CopyRefused, $"as linhas não puderam ser conferidas com os eventos da cadeia ({failure.GetType().Name})");
         }
     }
 

@@ -18,4 +18,6 @@
   (run 50116939949).
   Mutantes equivalentes: em `GlossaryDoubts.ReadOpenAsync` e `GlossaryEntries.ReadAsync`, o bloco
   vazio no `catch` que devolve `null` no fim do método, porque o método então devolve o valor
-  padrão, que também é `null`
+  padrão, que também é `null`;
+  em `ExampleTurn.TakeAsync`, o valor lido de cada linha, `true` por `false`, porque quem espera a
+  vez ignora o resultado

@@ -8,11 +8,12 @@ A sanitização faz duas coisas que parecem opostas: tira o que a política mand
 nada além disso. A dificuldade é que remover ruído e remover sinal se parecem no código e não se
 parecem no resultado.
 
-Garante que o texto que segue adiante não contém o que deveria ter saído, nem partido por caractere
-invisível ou separador incomum — partir não é esconder
-([requisito 004](../requisitos/004-sanitizacao-sem-residuo.md)). Sai o que identifica sem carregar
-relação analítica, e sai credencial ou segredo sempre; o que fica e o que vai para pseudônimo é a
-política que decide, não este módulo — ver [privacidade](../privacidade/).
+Garante que o texto que segue adiante não contém as formas que ele procura, nem partidas por
+caractere invisível ou separador incomum — partir não é esconder
+([requisito 004](../requisitos/004-sanitizacao-sem-residuo.md)). O que sai, o que fica e o que vai
+para pseudônimo é a política que decide, não este módulo — ver [privacidade](../privacidade/). Ela
+manda tirar também credencial, segredo e endereço postal, que ele
+[não tira sozinho](#credencial-segredo-e-endereço-postal).
 
 Garante, no mesmo passo, que as marcas linguísticas do original ficam: gíria, erro de grafia, caixa
 alta, pontuação expressiva, emoji, mistura de línguas
@@ -32,6 +33,28 @@ razão é prática: quando um passo corrige codificação e de passagem uniformi
 saber qual dos dois efeitos produziu uma diferença inesperada no texto.
 
 A ordem entre passos importa e é declarada. Reordená-los é mudança de comportamento, não arrumação.
+
+## Credencial, segredo e endereço postal
+
+A política manda remover os três, e a retirada depende de pessoas
+([0126](../decisoes/0126-o-que-a-sanitizacao-tira-sozinha.md)). O limite do reconhecimento está na
+[validação](../pesquisa/010-validacao.md#o-que-não-foi-validado).
+
+| O quê | O que o sistema faz sozinho | O que depende de pessoas |
+|---|---|---|
+| Credencial e segredo | Nada os procura | Tudo |
+| CEP | Sai como `[documento]`, pela regra do número de oito algarismos ou mais | O que não tiver essa forma |
+| Nome de rua | Se o reconhecimento o achar como nome, vira marcador, com volta pelo mapa; se o achar sem o ler como nome próprio, sai como `[dado]` | O que ele não achar |
+| Número da casa e complemento | Nada os procura | Tudo |
+
+O CEP está em `IdentifierLimitTests`; o destino do lugar achado, em `DestinationPolicyTests`. Parte
+de uma credencial pode sair por coincidir com outra forma, ou virar marcador por parecer nome: não
+é reconhecimento, e o resto fica.
+
+**Quem revisa o lote** reprova o lote inteiro ao achar um deles na amostra
+([035](../requisitos/035-revisao-do-lote-por-amostra.md)). **Quem anota** relata a frase. Confirmado
+pela Curadoria, o relato troca o trecho por um marcador no texto pseudonimizado e não guarda o valor
+no mapa; o original cifrado continua a tê-lo.
 
 ## O endereço eletrônico que fica
 

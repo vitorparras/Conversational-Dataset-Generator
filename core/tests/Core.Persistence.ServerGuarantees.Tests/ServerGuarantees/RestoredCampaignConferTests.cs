@@ -136,7 +136,7 @@ public sealed class RestoredCampaignConferTests(RestoredCampaignSource source) :
         return await File.ReadAllTextAsync(Path.Combine(directory!.FullName, model), TestContext.Current.CancellationToken);
     }
 
-    private static void Change(CopyFolder copy, string table, int first, int count, string change) => copy.Rewrite(table, rows =>
+    internal static void Change(CopyFolder copy, string table, int first, int count, string change) => copy.Rewrite(table, rows =>
     {
         foreach (var row in rows.Skip(first).Take(count))
         {

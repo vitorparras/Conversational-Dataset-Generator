@@ -34,10 +34,18 @@ O `restore-load <pasta> <sequência> <digest>` faz o 1, o 2, o 3 e o 5 em banco 
 credencial da aplicação, sem a chave mestra; sequência e digest são o topo do `copy-data`. Sai com
 0 só se tudo fechou, grava o evento `restored` e, se algo recusar, diz qual versão, tabela ou evento
 divergiu, sem valor algum. Confere também com os eventos da cadeia o pedido, a decisão, a produção
-fechada, a liberação e a entrega da exportação; o pedido, a autorização e a revelação da reversão; e
-a campanha, a atribuição, a anotação, a divergência, a resolução, a medição, o parecer e o exemplo
-retirado.
-Banco recusado se refaz com `migrate`. Os passos 4, 6 e 7 são seus.
+fechada, a liberação e a entrega da exportação; o pedido, a autorização e a revelação da reversão; a
+campanha, a atribuição, a anotação, a divergência, a resolução, a medição, o parecer e o exemplo
+retirado; e a mudança de configuração, o lote, o relato de dado pessoal, o deslocamento das datas e
+o esvaziamento de item. Banco recusado se refaz com `migrate`. Os passos 4, 6 e 7 são seus.
+
+### Quando a recusa é em `content.date_shift`
+
+Uma linha de `content.date_shift` sem o evento date_shift_drawn do domínio não vem de uso normal: o
+sorteio das datas grava os dois juntos. O `restore-load` a recusa com `a tabela content.date_shift
+não confere com os eventos da cadeia`, e copiar de novo não resolve, porque o evento também falta na
+origem. Conserve a cópia e a origem, não refaça a instalação de onde a cópia saiu e siga
+[009](009-incidente-cadeia-quebrada.md), que começa por congelar e separa as causas.
 
 ## O que nunca se faz
 

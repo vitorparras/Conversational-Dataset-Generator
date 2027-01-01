@@ -86,9 +86,9 @@ public sealed class AnnotationCheckTests
     [InlineData("ZQX texto livre")]
     public void FirstIdentifierTheVersionDoesNotHaveIsNamed(string before)
     {
-        var unknown = AnnotationCheck.UnknownCategory(Version, new AnnotationRequest { Categories = [before, "zqx-cat-y", "zqx-cat-z"] });
+        var reason = AnnotationCheck.UnknownCategoryReason(Version, "zqx-dominio", new AnnotationRequest { Categories = [before, "zqx-cat-y", "zqx-cat-z"] });
 
-        Assert.Equal("zqx-cat-y", unknown);
+        Assert.Equal("a categoria 'zqx-cat-y' não está na taxonomia em vigor do domínio 'zqx-dominio'; nada foi gravado", reason);
     }
 
     [Theory]
@@ -104,7 +104,10 @@ public sealed class AnnotationCheckTests
     {
         var request = new AnnotationRequest { Item = 1, Categories = [sent!], Principals = [sent!], Axes = High };
 
-        Assert.Equal((AnnotationDefect.UnknownCategory, null), (AnnotationCheck.Judge(Version, request).Defect, AnnotationCheck.UnknownCategory(Version, request)));
+        var (defect, reason) = (AnnotationCheck.Judge(Version, request).Defect, AnnotationCheck.UnknownCategoryReason(Version, "zqx-dominio", request));
+
+        Assert.Equal(AnnotationDefect.UnknownCategory, defect);
+        Assert.Equal("uma categoria enviada não está na taxonomia em vigor do domínio 'zqx-dominio' e não tem a forma de um identificador; nada foi gravado", reason);
     }
 
     private static TaxonomyCategory Category(string id, string key) => new(id, "rótulo " + id, "definição " + id, [], [], key);

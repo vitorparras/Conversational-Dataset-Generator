@@ -52,7 +52,7 @@ internal sealed partial class DomainReads : IAsyncDisposable
         return found;
     }
 
-    /// <summary>What each reading answers with the domain declared, none for null, asked as every actor for the keys of each of the two domains, as the application and as the owner of the tables.</summary>
+    /// <summary>What each reading answers with the domain declared, none for null, asked as every actor for the keys of each of the two domains, as the application and as the owner of the tables; the rows in one order, since not every reading gives them one.</summary>
     public async Task<IReadOnlyDictionary<string, string>> AnswersAsync(int? declared, IReadOnlyList<IReadOnlyDictionary<string, Asking>> askings)
     {
         var answers = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -61,7 +61,7 @@ internal sealed partial class DomainReads : IAsyncDisposable
             await using var connection = await Sql.OpenAsync(role);
             foreach (var (name, asking) in askings.SelectMany(each => each).SelectMany(found => Actors.Select(actor => (found.Key, found.Value with { Actor = actor }))))
             {
-                answers.Add($"{connection.UserName} {name} {asking.Domain} {asking.Actor}", string.Join('\n', await AnswerAsync(connection, name, declared, asking)));
+                answers.Add($"{connection.UserName} {name} {asking.Domain} {asking.Actor}", string.Join('\n', (await AnswerAsync(connection, name, declared, asking)).Order(StringComparer.Ordinal)));
             }
         }
 

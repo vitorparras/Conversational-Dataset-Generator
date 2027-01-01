@@ -20,10 +20,15 @@ public sealed class RestoreTimeTests(ITestOutputHelper output)
         + "ALTER TABLE content.annotation ENABLE TRIGGER USER; "
         + "INSERT INTO public.custody_event (actor_person_id, item_kind, item_id, step, reason) SELECT n.author_id, 'annotation', n.id, 'annotation_recorded', 'administrative_act' FROM content.annotation n";
 
-    private const string WithoutTheRows =
-        "CREATE OR REPLACE FUNCTION public.restore_rows_unconferred() RETURNS text LANGUAGE sql SECURITY DEFINER SET search_path = pg_catalog AS 'SELECT NULL::text'";
+    // The conference is the one of the restore, and only its time is kept, so one restore tells both.
+    private const string TimeTheRows =
+        "ALTER FUNCTION public.restore_rows_unconferred() RENAME TO restore_rows_timed; "
+        + "CREATE TABLE public.zqx_time (milliseconds bigint NOT NULL); "
+        + "GRANT SELECT ON public.zqx_time TO PUBLIC; "
+        + "CREATE FUNCTION public.restore_rows_unconferred() RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path = pg_catalog AS $timed$ "
+        + "DECLARE began timestamptz := clock_timestamp(); refused text := public.restore_rows_timed(); "
+        + "BEGIN INSERT INTO public.zqx_time VALUES (1000 * extract(epoch FROM clock_timestamp() - began)); RETURN refused; END $timed$";
 
-    // The first restore only warms the server and the loader up, so that neither of the two compared pays for it.
     [DatabaseTheory]
     [InlineData(500)]
     [InlineData(1500)]
@@ -32,14 +37,17 @@ public sealed class RestoreTimeTests(ITestOutputHelper output)
         await using var world = await AnnotatedAsync(items);
         using var copy = await CopyFolder.OfAsync(world);
         var (sequence, digest) = await CopyFolder.TipOfAsync(world);
-        var tip = new RestoreTip(sequence, digest);
-        _ = await TimedAsync(copy, tip, WithoutTheRows);
+        await using var destination = await FidelityWorld.CreateAsync(seeded: false);
+        await destination.RunAsSuperuserAsync(TimeTheRows);
+        var watch = Stopwatch.StartNew();
 
-        var unconferred = await TimedAsync(copy, tip, WithoutTheRows);
-        var conferred = await TimedAsync(copy, tip, "SELECT 1");
+        var result = await new RestoreLoader(destination.DataSource, new GuaranteeVerifier(destination.DataSource), TimeProvider.System)
+            .LoadAsync(RestoreCopy.Open(copy.Path), new RestoreTip(sequence, digest), TestContext.Current.CancellationToken);
 
-        output.WriteLine($"{items} items, {copy.RowCount} rows, {sequence} events: {conferred.Milliseconds} ms conferring the rows, {unconferred.Milliseconds} ms without it");
-        Assert.Equal((RestoreOutcome.Restored, RestoreOutcome.Restored), (conferred.Outcome, unconferred.Outcome));
+        var whole = watch.ElapsedMilliseconds;
+        var conferring = Assert.Single(await destination.OwnerColumnAsync("SELECT milliseconds::text FROM public.zqx_time"));
+        output.WriteLine($"{items} items, {copy.RowCount} rows, {sequence} events: {whole} ms the whole restore, {conferring} ms of it conferring the rows");
+        Assert.Equal(RestoreOutcome.Restored, result.Outcome);
     }
 
     private static async Task<FidelityWorld> AnnotatedAsync(int items)
@@ -51,17 +59,5 @@ public sealed class RestoreTimeTests(ITestOutputHelper output)
         await world.AssignAsync(1);
         await world.RunAsSuperuserAsync(Annotate);
         return world;
-    }
-
-    private static async Task<(RestoreOutcome Outcome, long Milliseconds)> TimedAsync(CopyFolder copy, RestoreTip tip, string before)
-    {
-        await using var destination = await FidelityWorld.CreateAsync(seeded: false);
-        await destination.RunAsSuperuserAsync(before);
-        var watch = Stopwatch.StartNew();
-
-        var result = await new RestoreLoader(destination.DataSource, new GuaranteeVerifier(destination.DataSource), TimeProvider.System)
-            .LoadAsync(RestoreCopy.Open(copy.Path), tip, TestContext.Current.CancellationToken);
-
-        return (result.Outcome, watch.ElapsedMilliseconds);
     }
 }

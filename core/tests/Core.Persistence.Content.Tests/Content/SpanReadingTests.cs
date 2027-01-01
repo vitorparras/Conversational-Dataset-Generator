@@ -139,6 +139,7 @@ public sealed class SpanReadingTests
     [DatabaseTheory]
     [InlineData("UPDATE content.span_reading SET undecided_reason = 'contexto-insuficiente'")]
     [InlineData("UPDATE content.span_reading SET stale_at = now(), item_id = item_id + 1")]
+    [InlineData("UPDATE content.span_reading SET stale_at = now(); UPDATE content.span_reading SET stale_at = now()")]
     [InlineData("DELETE FROM content.span_reading")]
     [InlineData("TRUNCATE content.span_reading CASCADE")]
     public async Task ReadingRecordedIsNotChanged(string statement)
@@ -147,8 +148,9 @@ public sealed class SpanReadingTests
         var item = await AssignedAsync(world);
         _ = await RecordAsync(world, await ReadingAsync(world, item));
 
-        _ = await Assert.ThrowsAsync<PostgresException>(() => world.Content.AsSuperuserInDomainAsync(1, statement));
+        var refused = await Assert.ThrowsAsync<PostgresException>(() => world.Content.AsSuperuserInDomainAsync(1, statement));
 
+        Assert.Equal(("CE006", "span_reading"), (refused.SqlState, refused.TableName));
         Assert.Equal($"{world.First}|{item}|-|f|nenhum", await ReadingsAsync(world));
     }
 

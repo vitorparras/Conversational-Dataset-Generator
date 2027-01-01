@@ -130,6 +130,20 @@ public sealed class CampaignAssignmentTests
         Assert.Equal([ready.Comments[0]], await MineAsync(ready, ready.World.Second));
     }
 
+    [DatabaseFact]
+    public async Task ItemReadWithNoSpanMarkedIsNotNewToWhoReadIt()
+    {
+        await using var ready = await CampaignCase.CreateAsync();
+        var first = await ready.OpenedAsync();
+        await ReadWithNoSpanAsync(ready, ready.Comments[0]);
+        Assert.Equal(CampaignOutcome.Done, await ready.CloseAsync(first.Id));
+
+        Assert.Equal(CampaignOutcome.Done, (await ready.OpenAsync(ready.Declared with { PairPercent = 0 })).Outcome);
+
+        Assert.Equal("2,1", await ready.World.Content.InDomainAsync(1, "SELECT string_agg(pairable::text, ',' ORDER BY id) FROM content.campaign"));
+        Assert.Equal([ready.Comments[0]], await MineAsync(ready, ready.World.Second));
+    }
+
     private static async Task<IReadOnlyDictionary<long, string>> CodesAsync(CampaignCase ready, long campaign)
     {
         var listed = Assert.IsType<string>(await ready.World.Content.InDomainAsync(ContentActor.Person(ready.World.Curator), 1, Codes, ("campaign", campaign)));
@@ -138,6 +152,15 @@ public sealed class CampaignAssignmentTests
 
     private static async Task<IReadOnlyList<long>> MineAsync(CampaignCase ready, long person) =>
         [.. (await ready.World.MineAsync(person)).Split(',').Select(item => long.Parse(item, CultureInfo.InvariantCulture))];
+
+    private static async Task ReadWithNoSpanAsync(CampaignCase ready, long item)
+    {
+        var source = ready.World.Content.DataSource;
+        var annotations = new Annotations(source, TimeProvider.System, SeededAnnotations.Alike);
+        var clearance = Assert.NotNull(await annotations.ClearanceOfAsync(ready.World.First, 1, item, Token));
+        var header = SeededAnnotations.HeaderOf(await SeededAnnotations.InOpenCampaignAsync(source, SeededAnnotations.Row(1, ready.World.First, item)));
+        Assert.Equal(AnnotationOutcome.Recorded, (await annotations.RecordReadingAsync(new SpanReading(header, clearance, []), Token)).Outcome);
+    }
 
     private static async Task AnnotateASpanAsync(CampaignCase ready, long item)
     {

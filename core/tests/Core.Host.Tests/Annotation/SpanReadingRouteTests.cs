@@ -77,6 +77,20 @@ public sealed class SpanReadingRouteTests
     }
 
     [DatabaseFact]
+    public async Task AnotherReadingWithTheSameFormIsNotAnsweredAsTheFirst()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var (item, load) = await OpenedAsync(world);
+        var first = await PostAsync(world, item, load, Span(world, 0, 6, world.Taxonomy.First));
+
+        var relabelled = await PostAsync(world, item, load, Span(world, 0, 6, world.Taxonomy.Last));
+        var moved = await PostAsync(world, item, load, Span(world, 7, 15, world.Taxonomy.First));
+
+        Assert.Equal((HttpStatusCode.Created, HttpStatusCode.NotFound, HttpStatusCode.NotFound), (first.Status, relabelled.Status, moved.Status));
+        Assert.Equal([$"{IdOf(first.Body)}|0|6|{world.Taxonomy.First}"], await world.ReadAsync(Spans));
+    }
+
+    [DatabaseFact]
     public async Task OneSpanRefusedRefusesTheWholeReading()
     {
         await using var world = await MarkingWorld.CreateAsync();

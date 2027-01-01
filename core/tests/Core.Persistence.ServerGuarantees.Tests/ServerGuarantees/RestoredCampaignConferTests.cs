@@ -64,6 +64,7 @@ public sealed class RestoredCampaignConferTests(RestoredCampaignSource source) :
     // The assignments of one act leave together, since one event tells them all.
     [DatabaseTheory]
     [InlineData(Assignment, 4, 3)]
+    [InlineData(Assignment, 9, 1)]
     [InlineData(Annotation, 4, 1)]
     [InlineData(Divergence, 1, 1)]
     [InlineData(Resolution, 0, 1)]

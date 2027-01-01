@@ -96,6 +96,22 @@ public sealed class ExportScreensRenderTests
         Assert.Equal(Contract, page.QuerySelector<IHtmlInputElement>($"#{ReleaseAsked.ContractField}")!.Value);
     }
 
+    [Fact]
+    public async Task RequestThatCameTooSoonSaysHowLongToWaitAndKeepsWhatWasTyped()
+    {
+        var page = await ScreenPattern.DocumentAsync(
+            typeof(ReleaseRequestScreen),
+            new Dictionary<string, object?> { [nameof(ReleaseRequestScreen.View)] = View(Standing), [nameof(ReleaseRequestScreen.Asked)] = Typed, [nameof(ReleaseRequestScreen.Wait)] = 42 });
+
+        var notice = Assert.Single(page.QuerySelectorAll(".notice"));
+        Assert.EndsWith(
+            "Você pediu uma exportação há 18 segundos. Tente de novo em 42 segundos. O pedido anterior conta mesmo se a página dele não chegou a abrir.", TextOf(notice), StringComparison.Ordinal);
+        Assert.Equal("status", notice.GetAttribute("role"));
+        Assert.Equal((Recipient, Contract), (ValueOf(page, ReleaseAsked.RecipientField), ValueOf(page, ReleaseAsked.ContractField)));
+        Assert.Equal(Strict, page.QuerySelector<IHtmlInputElement>($"[name={ReleaseAsked.ConditionField}]:checked")!.Value);
+        Assert.Empty(page.QuerySelectorAll(".field__error"));
+    }
+
     [Theory]
     [InlineData(ReleaseAsked.Longest, 0)]
     [InlineData(ReleaseAsked.Longest + 1, 2)]

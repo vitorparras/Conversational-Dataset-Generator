@@ -44,16 +44,18 @@ public sealed class ItemReadingsTests
              await readings.CountAsync(ContentActor.Person(curator), 1, [item, other], item, TestContext.Current.CancellationToken)));
     }
 
-    [DatabaseFact]
+    [DatabaseTheory]
+    [InlineData("UPDATE public.domain_grant SET revoked_at = now() WHERE domain_id = 1 AND person_id = ")]
+    [InlineData("UPDATE public.person SET active = false WHERE id = ")]
     [Trait("Category", "Database")]
-    public async Task WhoHoldsNoGrantHasNoCountAndNotACountOfZero()
+    public async Task WhoLostTheDomainHasNoCountAndNotACountOfZero(string losing)
     {
         await using var world = await ContentWorld.CreateAsync();
         var reader = await world.PersonAsync("zqx-active");
         var item = await world.Writer.AddPseudonymizedItemAsync(1, ItemTexts.PseudonymizedItem("bruto zqx", "sanitizado zqx", "pseudonimizado zqx"), TestContext.Current.CancellationToken);
         var readings = new ItemReadings(world.DataSource);
         var before = await readings.CountAsync(ContentActor.Person(reader), 1, item, TestContext.Current.CancellationToken);
-        await world.Database.RunAsOwnerAsync(string.Create(CultureInfo.InvariantCulture, $"UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = {reader} AND domain_id = 1"));
+        await world.Database.RunAsOwnerAsync(string.Create(CultureInfo.InvariantCulture, $"{losing}{reader}"));
 
         var ofTheItem = await readings.CountAsync(ContentActor.Person(reader), 1, item, TestContext.Current.CancellationToken);
         var ofTheMaterial = await readings.CountAsync(ContentActor.Person(reader), 1, [item], item, TestContext.Current.CancellationToken);

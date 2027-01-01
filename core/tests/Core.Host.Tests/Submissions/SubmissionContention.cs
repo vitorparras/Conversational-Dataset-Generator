@@ -39,7 +39,7 @@ internal static class SubmissionContention
         return await writing;
     }
 
-    /// <summary>Holds the chain from its readers, sends, and acts once the sending waits on it, which for a page that counts the readings is past the gate and at the count.</summary>
+    /// <summary>Holds the chain from its readers, sends, and acts once the sending waits on it, which for a page that counts the readings is past the gate and before the count.</summary>
     /// <param name="world">The world whose chain is held.</param>
     /// <param name="send">The sending under test.</param>
     /// <param name="act">What happens before the count; it writes nothing in the chain.</param>

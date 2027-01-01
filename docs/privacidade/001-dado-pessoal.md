@@ -17,7 +17,8 @@ número de documento, endereço, telefone, endereço eletrônico, conta bancári
 de aparelho — e da data escrita, mesmo que só o mês e o ano, como "3/24"
 ([0101](../decisoes/0101-data-escrita-vira-marcador.md)). E é o destino de credencial e segredo,
 sempre, mesmo quando pareçam identificador: pseudonimizar uma senha a tornaria recuperável pelo mapa
-de reversão, e o acervo viraria um arquivo de senhas.
+de reversão, e o acervo viraria um arquivo de senhas. Este parágrafo diz o destino; o que o sistema
+tira sozinho está em [quem impõe](#quem-impõe).
 
 **Pseudonimizado** é o que vira identificador opaco, com a correspondência guardada no mapa de
 reversão cifrado da [decisão 0003](../decisoes/0003-cifra-em-repouso.md). É o destino do que a
@@ -59,3 +60,9 @@ Por isso a camada falha de um modo conhecido: **o detector não encontra tudo**,
 marcou segue adiante como conteúdo comum. Há três defesas: a revisão humana do lote, a auditoria de
 resíduo que bloqueia a saída, e o relato de quem anota — a única que alcança o resíduo **dentro** do
 acervo ([0026](../decisoes/0026-relato-de-dado-pessoal.md)).
+
+**Credencial, segredo e endereço postal o sistema não tira sozinho**
+([0126](../decisoes/0126-o-que-a-sanitizacao-tira-sozinha.md)). Nada procura credencial nem segredo,
+e do endereço ele alcança só
+[uma parte](../arquitetura/006-modulo-sanitizacao.md#credencial-segredo-e-endereço-postal). A
+auditoria de resíduo não cobre a diferença: o resto depende de quem revisa o lote e de quem anota.

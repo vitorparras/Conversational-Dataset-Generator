@@ -48,8 +48,8 @@ BEGIN
         RETURN NEW;
     END IF;
 
-    -- A reading without a campaign is the column's to refuse.
-    IF NEW.campaign_id IS NULL THEN
+    -- A reading without a domain is the row policy's to refuse.
+    IF NEW.domain_id IS NULL THEN
         RETURN NEW;
     END IF;
 

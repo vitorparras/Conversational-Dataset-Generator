@@ -22,14 +22,14 @@ public static partial class ContentQueries
 
     /// <summary>
     /// The digest of the set of the campaign: when it closed, each item with the digest of its text as it is kept, sealed, the annotations, the resolutions and the last measurement. A key wrapped again
-    /// leaves the text as it is, so it changes nothing here. A resolution that chose a reading that did not decide is marked: an opinion of before decision 0123 counted it otherwise. Read by the system.
+    /// leaves the text as it is, so it changes nothing here. A resolution that chose a reading that did not decide is marked, since an opinion may have counted it as resolved; one of an item emptied is not, since no opinion counts it. Read by the system.
     /// </summary>
     internal const string ReadSetDigest =
         "SELECT pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(pg_catalog.concat_ws(E'\\n', c.id, COALESCE(EXTRACT(epoch FROM c.closed_at)::text, ''), "
         + "COALESCE((SELECT pg_catalog.string_agg(i.item_id || ':' || COALESCE(pg_catalog.encode(pg_catalog.sha256(pg_catalog.convert_to(t.pseudonymized_text::text, 'UTF8')), 'hex'), ''), ',' ORDER BY i.item_id) "
         + "FROM content.campaign_item i LEFT JOIN content.item_text t ON t.id = i.item_id WHERE i.campaign_id = c.id), ''), "
         + "COALESCE((SELECT pg_catalog.string_agg(n.id::text, ',' ORDER BY n.id) FROM content.annotation n WHERE n.campaign_id = c.id), ''), "
-        + "COALESCE((SELECT pg_catalog.string_agg(r.id || CASE a.outcome WHEN 'undecided' THEN ':undecided' ELSE '' END, ',' ORDER BY r.id) "
+        + "COALESCE((SELECT pg_catalog.string_agg(r.id || CASE WHEN a.outcome = 'undecided' AND NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = d.item_id) THEN ':undecided' ELSE '' END, ',' ORDER BY r.id) "
         + "FROM content.resolution r JOIN content.divergence d ON d.id = r.divergence_id LEFT JOIN content.annotation a ON a.id = r.chosen_annotation_id WHERE d.campaign_id = c.id), ''), "
         + "COALESCE((SELECT pg_catalog.max(m.id)::text FROM content.measurement m WHERE m.campaign_id = c.id), '')), 'UTF8')), 'hex') FROM content.campaign c WHERE c.id = @campaign";
 

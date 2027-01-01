@@ -17,7 +17,7 @@ namespace Core.Persistence.Tests.Campaigning;
 [Trait("Category", "Database")]
 public sealed class ReadinessOpinionsTests
 {
-    /// <summary>Gives the opinion kept the digest that was written before decision 0123, which knew the resolutions only by their number.</summary>
+    /// <summary>Gives the opinion kept a digest that knows the resolutions only by their number, as an opinion that counted every one chosen as resolved has it.</summary>
     private const string DigestOfBefore =
         """
         UPDATE content.readiness_opinion o SET set_digest = (
@@ -221,11 +221,12 @@ public sealed class ReadinessOpinionsTests
         Assert.Equal(0L, await ready.World.Content.AsSuperuserInDomainAsync(1, "SELECT (SELECT count(*) FROM content.readiness_opinion) + (SELECT count(*) FROM content.published_count)"));
     }
 
-    /// <summary>An opinion that holds the digest of before decision 0123, as the ones given until then do, is of another set only where that decision changed a count.</summary>
+    /// <summary>An opinion whose digest knows the resolutions only by their number is of another set only where the item whose resolution chose a reading that did not decide still counts.</summary>
     [DatabaseTheory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task OnlyTheOpinionOfACampaignWithAnUndecidedChosenIsOutdatedByTheNewCount(bool choosesTheUndecided)
+    [InlineData(true, false, true)]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, false)]
+    public async Task OnlyTheOpinionOfACampaignWithAnUndecidedChosenIsOutdatedByTheNewCount(bool choosesTheUndecided, bool isEmptied, bool isOutdated)
     {
         await using var ready = await MeasurementCase.CreateAsync();
         var campaign = (await ready.OpenAsync()).Id;
@@ -233,10 +234,15 @@ public sealed class ReadinessOpinionsTests
         await ready.DivergeAsync(1);
         await ready.ResolveAsync(1);
         await ready.HalfDecidedAsync(2, choosesTheUndecided);
+        if (isEmptied)
+        {
+            await ready.EmptyAsync(2);
+        }
+
         Assert.Equal(OpinionOutcome.Done, await ready.IssueAsync(campaign));
         Assert.Equal(1, await ready.World.Content.AsSuperuserAsync("ALTER TABLE content.readiness_opinion DISABLE TRIGGER ALL; " + DigestOfBefore));
 
-        Assert.Equal(!choosesTheUndecided, (await ready.OpinionsAsync(ready.Evaluator)).IsCurrent);
+        Assert.Equal(!isOutdated, (await ready.OpinionsAsync(ready.Evaluator)).IsCurrent);
 
         Assert.Equal(OpinionOutcome.Done, await ready.IssueAsync(campaign));
         Assert.True((await ready.OpinionsAsync(ready.Evaluator)).IsCurrent);

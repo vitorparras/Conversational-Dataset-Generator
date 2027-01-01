@@ -23,10 +23,10 @@ public static partial class ContentQueries
         + "LEFT JOIN content.export_run u ON u.id = coalesce(v.run_id, (SELECT pg_catalog.max(l.id) FROM content.export_run l WHERE l.request_id = r.id))"
         + KeptByTheFilter + " ORDER BY r.id DESC LIMIT @size OFFSET @skip";
 
-    /// <summary>What the chain keeps of a request of the domain declared, in its order, with the name of who did it: the asking, the decision, each production and the delivery.</summary>
+    /// <summary>What the chain keeps of a request of the domain declared, in its order, with the name of who did it: the asking, the decision, each production, each release of a finding and the delivery.</summary>
     internal const string ReadExportEvents =
         "SELECT e.step, p.name, e.occurred_at FROM content.export_request r JOIN public.custody_event e ON e.item_kind = 'export_request' AND e.item_id = r.id "
-        + "AND e.step IN ('export_requested', 'export_approved', 'export_refused', 'export_produced', 'export_blocked', 'export_delivered') "
+        + "AND e.step IN ('export_requested', 'export_approved', 'export_refused', 'export_produced', 'export_blocked', 'export_released', 'export_delivered') "
         + "LEFT JOIN public.person p ON p.id = e.actor_person_id WHERE r.id = @id ORDER BY e.sequence";
 
     /// <summary>How many requests of the domain declared the filter keeps; no row when it keeps none, as with no domain declared.</summary>

@@ -41,6 +41,25 @@ public sealed class ReleaseHistoryRouteTests
     }
 
     [DatabaseFact]
+    public async Task ReleaseOfAFindingIsToldBetweenTheTwoProductions()
+    {
+        await using var world = await ProductionWorld.SentAsync("zqx 000.000.000-01");
+        var inner = world.Release.Inner;
+        _ = await world.MakeAsync();
+        await world.ReleaseEveryFindingAsync();
+        _ = await world.SendAgainAsync();
+        _ = await world.MakeAsync();
+
+        var answer = await world.Release.AnswerAsync(HttpMethod.Get, HistoryOf(world.Request), inner.Curator);
+
+        ReleaseWorld.AssertStatus(HttpStatusCode.OK, answer);
+        Assert.Equal(
+            [("Produção parada", "Sistema"), ("Liberou um trecho", await NameOfAsync(inner, inner.Second)), ("Produção pronta", "Sistema")],
+            ScreenPattern.RowsOf(await new HtmlParser().ParseDocumentAsync(answer.Page, Token)).Skip(2).Select(row => (row[0], row[1])));
+        Assert.DoesNotContain("000.000", answer.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
     public async Task ReadingThatIsNotRecordedOpensNoReceiver()
     {
         await using var world = await ReleaseWorld.StartAsync();

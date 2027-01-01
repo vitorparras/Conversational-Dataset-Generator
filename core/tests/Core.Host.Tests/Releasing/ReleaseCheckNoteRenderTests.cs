@@ -155,6 +155,21 @@ public sealed class ReleaseCheckNoteRenderTests
         Assert.Equal(["Corrija os itens e peça de novo: este pedido não muda."], note.QuerySelectorAll("p").Select(TextOf));
     }
 
+    // What the check found may have been released since, and only the production tells.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task FindingOfARequestAlreadySentToBeProducedLeadsToTheProduction(bool isMade)
+    {
+        var run = isMade ? ReleaseCase.Delivered.Run : ReleaseCase.StoppedAt(ExportRunCheck.Residue);
+
+        var note = await NoteAsync(ReleaseCase.Stopped with { Standing = ExportRequestStanding.Approved, Run = run }, now: null);
+
+        Assert.Equal("A conferência achou itens", ScreenPattern.Read(note.QuerySelector(".mark")!));
+        Assert.Equal("Item 1240, forma de documento", TextOf(Assert.Single(note.QuerySelectorAll("li"))));
+        Assert.Equal(["A produção já começou: o que vale agora está nela."], note.QuerySelectorAll("p").Select(TextOf));
+    }
+
     [Fact]
     public async Task ItemEmptiedSinceIsSaidOnceWithoutItsNumberNorItsKind()
     {

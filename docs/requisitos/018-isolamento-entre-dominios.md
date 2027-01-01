@@ -32,10 +32,13 @@ falha se aparecer lote ou item de domínio não declarado, também com a credenc
 autorização da aplicação e falha se uma pessoa alcançar ou esvaziar material do domínio de outra.
 `PopulatedDomainsTests`, em
 `core/tests/Core.Persistence.Content.Tests/Content/PopulatedDomainsTests.cs`, povoa dois domínios
-com material, anotação e métrica e faz todas as leituras que o sistema expõe, com a credencial da
-aplicação e com a de dono da tabela: cada uma traz algo do próprio domínio, nada muda na resposta
-quando o outro domínio deixa de existir, e sem domínio declarado nenhuma devolve linha. Leitura nova
-entra sozinha, e a que não trouxer nada desse cenário derruba o teste.
+com material, anotação e métrica e faz todas as leituras de conteúdo que o sistema expõe, as de
+`ContentQueries` e as que o banco responde por função, com a credencial da aplicação e com a de dono
+da tabela: cada uma traz algo do próprio domínio, nada muda na resposta quando o outro domínio deixa
+de existir, e sem domínio declarado nenhuma traz dado de domínio. Leitura nova entra sozinha, e a
+que não trouxer nada desse cenário derruba o teste. O registro de eventos, descrito na
+[021](../arquitetura/021-telas-auditoria.md), fica fora dessa prova: as três funções dele respondem
+por qualquer domínio, sem conteúdo.
 
 ## O que não exige
 

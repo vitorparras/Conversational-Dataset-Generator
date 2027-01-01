@@ -5,7 +5,7 @@ using Core.Persistence.Tests.Fixtures;
 namespace Core.Persistence.Tests.Content;
 
 /// <summary>
-/// The isolation of two domains that both hold material, annotation and measure: every reading the system exposes brings something of its own domain, nothing of the other and nothing with no
+/// The isolation of two domains that both hold material, annotation and measure: every reading of content the system exposes brings something of its own domain, nothing of the other and nothing with no
 /// domain declared, as the application and as the owner of the tables, and the text of one does not open with the key of the other.
 /// </summary>
 [Trait("Category", "Database")]
@@ -22,7 +22,7 @@ public sealed class PopulatedDomainsTests
 
         var askings = await reads.AskingsAsync(domain);
 
-        Assert.Empty(DomainReads.Names.Except(askings.Keys, StringComparer.Ordinal));
+        Assert.Empty(reads.Names.Except(askings.Keys, StringComparer.Ordinal));
     }
 
     [DatabaseTheory]
@@ -51,6 +51,17 @@ public sealed class PopulatedDomainsTests
 
         Assert.NotEmpty(answers);
         Assert.Empty(answers.Where(answer => answer.Value.Length > 0));
+    }
+
+    [DatabaseFact]
+    public async Task NothingElseOutsideTheContentSaysTheDomainOfARow()
+    {
+        await using var database = await ScratchDatabase.MigratedAsync();
+
+        var outside = await database.FirstColumnAsOwnerAsync(
+            "SELECT c.relname::text FROM pg_class c JOIN pg_attribute a ON a.attrelid = c.oid WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r', 'p', 'v', 'm') AND a.attname = 'domain_id' ORDER BY 1");
+
+        Assert.Equal(["content_domain", "domain_grant", "item_condition"], outside);
     }
 
     [DatabaseTheory]

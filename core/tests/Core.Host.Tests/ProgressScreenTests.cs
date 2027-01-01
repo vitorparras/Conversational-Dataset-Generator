@@ -50,7 +50,7 @@ public sealed partial class ProgressScreenTests
         Assert.DoesNotContain("declarad", page, StringComparison.OrdinalIgnoreCase);
     }
 
-    // Decision 0123: how many they are, beside the decided, would give the others by subtraction.
+    // How many the undecided are, beside the decided, would give the others by subtraction.
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

@@ -29,7 +29,7 @@ public sealed class CampaignScreensPropertyTests
     [InlineData(10)]
     public void OnlyTheAnswersOfTheOpinionGiveASmallGroupBack(int limit) => Weighs(DrawnCampaign.Judged, limit, terms: 4);
 
-    /// <summary>The opinion of before decision 0123, which counted as resolved the item whose resolution chose a reading that did not decide, and the one of after it, which leaves it out, give no small group back side by side.</summary>
+    /// <summary>An opinion that counts as resolved the item whose resolution chose a reading that did not decide, and a later one that leaves it out, give no small group back side by side.</summary>
     [Theory]
     [Trait("Kind", "Property")]
     [InlineData(3)]

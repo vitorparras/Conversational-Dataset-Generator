@@ -31,7 +31,7 @@ internal readonly record struct Standing(bool OfTwo, int Stage, bool Undecided, 
 
     internal bool LeftOut => Decided && Reason > 0;
 
-    /// <summary>Whether an opinion of before decision 0123 counts it as resolved, and one of after it leaves it out: its resolution chose a reading that did not decide.</summary>
+    /// <summary>Whether an old opinion counts it as resolved, and a later one leaves it out: its resolution chose a reading that did not decide.</summary>
     internal bool OnceResolved => LeftOut && Diverged && Undecided;
 
     /// <summary>Every way an item may go over so many moments, whatever was drawn: what someone who only sees the screens has to allow for.</summary>

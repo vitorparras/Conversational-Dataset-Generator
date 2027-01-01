@@ -19,7 +19,7 @@ public sealed record ToldCampaign(long Decided, long Waiting, long Twice, long I
     /// <summary>The items whose divergence waits, which only the opinion counts, like the two after it; zero where none is told.</summary>
     public long Open { get; init; }
 
-    /// <summary>The items whose divergence was resolved by choosing a reading.</summary>
+    /// <summary>The items whose divergence was resolved by choosing a reading that decided, or any reading without <see cref="LeavesChosenOut"/>.</summary>
     public long Resolved { get; init; }
 
     /// <summary>The items left out for a reason, of the ones that still have their text.</summary>

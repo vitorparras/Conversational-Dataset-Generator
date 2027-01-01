@@ -224,7 +224,7 @@ public sealed class OpinionScreenRenderTests
         Assert.NotNull(page.QuerySelector("form"));
     }
 
-    // Decision 0123: an opinion may be outdated with nothing changed in the set.
+    // An opinion may be outdated with nothing changed in the set.
     [Theory]
     [InlineData(true, "emita outro.")]
     [InlineData(false, "a Avaliação pode emitir outro.")]

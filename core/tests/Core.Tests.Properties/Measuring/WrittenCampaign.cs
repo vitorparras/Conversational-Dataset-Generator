@@ -5,7 +5,7 @@ namespace Core.Tests.Properties.Measuring;
 /// <summary>A drawn campaign written as data, so that one found by a draw may be kept as a case of a test, and read back.</summary>
 internal static class WrittenCampaign
 {
-    /// <summary>When it closed, its visits, its items and how many opinions are of before decision 0123, if any, as the cases kept of a test have them.</summary>
+    /// <summary>When it closed, its visits, its items and how many opinions are old, if any, as the cases kept of a test have them.</summary>
     internal static string Of(DrawnCampaign campaign)
     {
         double[] moments = [.. campaign.Visits.Select(visit => visit.Moment).Distinct()];

@@ -36,8 +36,21 @@ credencial da aplicação, sem a chave mestra; sequência e digest são o topo d
 divergiu, sem valor algum. Confere também com os eventos da cadeia o pedido, a decisão, a produção
 fechada, a liberação e a entrega da exportação; o pedido, a autorização e a revelação da reversão; a
 campanha, a atribuição, a anotação, a divergência, a resolução, a medição, o parecer e o exemplo
-retirado; e a mudança de configuração, o lote, o relato de dado pessoal, o deslocamento das datas e
-o esvaziamento de item. Banco recusado se refaz com `migrate`. Os passos 4, 6 e 7 são seus.
+retirado; a mudança de configuração, o lote, o relato de dado pessoal, o deslocamento das datas e o
+esvaziamento de item; e o verbete, a dúvida e a decisão de critério. Banco recusado se refaz com
+`migrate`. Os passos 4, 6 e 7 são seus.
+
+### O que cada recusa quer dizer
+
+- **Versão diferente** (`a cópia: versão …; o banco: versão …`): a cópia saiu de outra versão do sistema. Não acusa
+  ninguém: carregue-a com a versão que a fez, ou copie de novo depois do `migrate` na origem.
+- **Linha que não confere com os eventos**: uma linha mudou, sobra ou falta, ou não tem o evento
+  dela. Conserve a cópia e a origem e siga [009](009-incidente-cadeia-quebrada.md), que separa as
+  causas.
+
+O verbete, a dúvida e a decisão de critério de antes de haver evento voltam conferidos só pela
+contagem e pelo último número. Uma linha antiga alterada, ou trocada por outra com a contagem igual,
+não é vista ([0122](../decisoes/0122-evento-de-verbete-duvida-e-criterio.md)).
 
 ### Quando a recusa é em `content.date_shift`
 

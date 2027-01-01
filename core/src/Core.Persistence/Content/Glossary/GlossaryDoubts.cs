@@ -89,23 +89,23 @@ public sealed class GlossaryDoubts
     {
         var values = Sealed(domainId, personId, doubt);
         var outcome = GlossaryDoubtOutcome.NotRaised;
-        var conflict = await ConflictRetry.RunAsync(OnceAsync, result => result is not null, plan, cancellationToken).ConfigureAwait(false);
-        return conflict is null ? outcome : GlossaryDoubtOutcome.NotRaised;
+        var recorded = await ConflictRetry.RunAsync(OnceAsync, result => result?.Outcome == CustodyOutcome.Conflict, plan, cancellationToken).ConfigureAwait(false);
+        return recorded is null or { Outcome: CustodyOutcome.Appended } ? outcome : GlossaryDoubtOutcome.NotRaised;
 
         async Task<CustodyResult?> OnceAsync()
         {
             try
             {
-                return await CustodyTransaction.RunAsync(
+                return await CustodyTransaction.AppendAfterAsync(
                     dataSource,
                     async scope =>
                     {
                         await ContentTransaction.DeclareInScopeAsync(scope, ContentActor.Person(personId), domainId, cancellationToken).ConfigureAwait(false);
                         // The transaction reads one snapshot, so the function that passes here is the one the row policy and the trigger of the table see at the insertion.
-                        outcome = await DomainFunction.IsAnnotationAsync(scope, personId, domainId, cancellationToken).ConfigureAwait(false)
+                        (outcome, var raised) = await DomainFunction.IsAnnotationAsync(scope, personId, domainId, cancellationToken).ConfigureAwait(false)
                             ? await RaisedInAsync(scope, doubt, values, cancellationToken).ConfigureAwait(false)
-                            : GlossaryDoubtOutcome.NotAnnotation;
-                        return null;
+                            : (GlossaryDoubtOutcome.NotAnnotation, null);
+                        return raised is { } id ? CustodyEvent.GlossaryDoubtRaised(personId, id) : null;
                     },
                     cancellationToken).ConfigureAwait(false);
             }
@@ -116,21 +116,19 @@ public sealed class GlossaryDoubts
         }
     }
 
-    private static async Task<GlossaryDoubtOutcome> RaisedInAsync(CustodyScope scope, NewGlossaryDoubt doubt, Bound[] values, CancellationToken cancellationToken)
+    private static async Task<(GlossaryDoubtOutcome Outcome, long? Id)> RaisedInAsync(CustodyScope scope, NewGlossaryDoubt doubt, Bound[] values, CancellationToken cancellationToken)
     {
         if (await ScalarAsync(scope, (ContentQueries.ReadAssignmentsInForce, values), cancellationToken).ConfigureAwait(false) is null)
         {
-            return GlossaryDoubtOutcome.ItemNotFound;
+            return (GlossaryDoubtOutcome.ItemNotFound, null);
         }
 
         if (await ScalarAsync(scope, (ContentQueries.ReadItemClearance, values), cancellationToken).ConfigureAwait(false) is not long current || current != doubt.Clearance)
         {
-            return GlossaryDoubtOutcome.TextChanged;
+            return (GlossaryDoubtOutcome.TextChanged, null);
         }
 
-        _ = await ScalarAsync(scope, (ContentQueries.InsertGlossaryDoubt, values), cancellationToken).ConfigureAwait(false);
-        await scope.CommitAsync(cancellationToken).ConfigureAwait(false);
-        return GlossaryDoubtOutcome.Raised;
+        return (GlossaryDoubtOutcome.Raised, (long)(await ScalarAsync(scope, (ContentQueries.InsertGlossaryDoubt, values), cancellationToken).ConfigureAwait(false))!);
     }
 
     private Bound[] Sealed(int domainId, long personId, NewGlossaryDoubt doubt)

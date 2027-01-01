@@ -268,8 +268,10 @@ public sealed class GlossaryEntriesTests
         world.InDomainAfterAsync(
             "SELECT set_config('app.actor', 'person:' || @acting, true)",
             1,
-            "INSERT INTO content.glossary_entry (domain_id, term, meaning, usage_context, example, common_meaning, distinction, dek_epoch, dek_wrapped, written_by) "
-            + "VALUES (1, '\\x01', '\\x01', '\\x01', '\\x01', CASE WHEN @common THEN '\\x01'::bytea END, CASE WHEN @distinction THEN '\\x01'::bytea END, 1, '\\x01', @author)",
+            "WITH written AS (INSERT INTO content.glossary_entry (domain_id, term, meaning, usage_context, example, common_meaning, distinction, dek_epoch, dek_wrapped, written_by) "
+            + "VALUES (1, '\\x01', '\\x01', '\\x01', '\\x01', CASE WHEN @common THEN '\\x01'::bytea END, CASE WHEN @distinction THEN '\\x01'::bytea END, 1, '\\x01', @author) RETURNING id) "
+            + "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason) "
+            + "SELECT @author, false, 'glossary_entry', w.id, 'glossary_entry_written', 'administrative_act' FROM written w",
             ("acting", actor), ("author", author), ("common", common), ("distinction", distinction));
 
     private static (string, string, string, string, string?, string?) Texts(GlossaryEntry entry) =>

@@ -295,4 +295,22 @@ public enum CustodyStep
 
     /// <summary>An export was delivered to who asked for it; the item is the request, and the reference the delivery, the production, the mark, the digests and the condition, never who receives it.</summary>
     ExportDelivered,
+
+    /// <summary>An entry of the glossary was written; the item is the entry, by its number, and nothing of its text.</summary>
+    GlossaryEntryWritten,
+
+    /// <summary>A doubt about a term was raised; the item is the doubt, by its number, and nothing of its text.</summary>
+    GlossaryDoubtRaised,
+
+    /// <summary>A question of criterion was decided; the item is the decision, by its number, and nothing of its text.</summary>
+    CriterionDecided,
+
+    /// <summary>The entries a domain had before each one had its event were counted; the item is the domain, and the reference how many and up to which number.</summary>
+    GlossaryEntryCounted,
+
+    /// <summary>The doubts a domain had before each one had its event were counted; the item is the domain, and the reference how many and up to which number.</summary>
+    GlossaryDoubtCounted,
+
+    /// <summary>The decisions of criterion a domain had before each one had its event were counted; the item is the domain, and the reference how many and up to which number.</summary>
+    CriterionDecisionCounted,
 }

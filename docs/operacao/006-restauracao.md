@@ -36,8 +36,29 @@ credencial da aplicação, sem a chave mestra; sequência e digest são o topo d
 divergiu, sem valor algum. Confere também com os eventos da cadeia o pedido, a decisão, a produção
 fechada, a liberação e a entrega da exportação; o pedido, a autorização e a revelação da reversão; a
 campanha, a atribuição, a anotação, a divergência, a resolução, a medição, o parecer e o exemplo
-retirado; e a mudança de configuração, o lote, o relato de dado pessoal, o deslocamento das datas e
-o esvaziamento de item. Banco recusado se refaz com `migrate`. Os passos 4, 6 e 7 são seus.
+retirado; a mudança de configuração, o lote, o relato de dado pessoal, o deslocamento das datas e o
+esvaziamento de item; e o verbete, a dúvida e a decisão de critério. Banco recusado se refaz com
+`migrate`. Os passos 4, 6 e 7 são seus.
+
+### O que cada recusa quer dizer
+
+- **Versão diferente** (`a cópia: versão …; o banco: versão …`): a cópia saiu de outra versão do
+  sistema. Não acusa ninguém: carregue-a com a versão que a fez, ou copie de novo depois do
+  `migrate` na origem.
+- **Linha que não confere com os eventos**: uma linha mudou, sobra ou falta, ou não tem o evento
+  dela. Conserve a cópia e a origem e siga [009](009-incidente-cadeia-quebrada.md), que separa as
+  causas.
+
+Cópia aceita não quer dizer tudo conferido. No verbete, na dúvida e na decisão de critério, e nas
+tabelas sem evento, a restauração não vê
+([0122](../decisoes/0122-evento-de-verbete-duvida-e-criterio.md)):
+
+- **Linha de antes de haver evento**: é conferida só pela contagem e pelo último número. Alterada,
+  ou trocada por outra com a contagem igual, não é vista.
+- **Conteúdo** trocado com o autor e o número iguais, como o sentido de um verbete.
+- **Resposta da dúvida**: qual verbete a respondeu, e o estado do verbete.
+- **Marcador, mapa de reversão, origem do lote e as duas de replicação**: a linha trocada, a mais ou
+  a menos que o banco aceite.
 
 ### Quando a recusa é em `content.date_shift`
 

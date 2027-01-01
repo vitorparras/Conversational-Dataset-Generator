@@ -31,6 +31,9 @@ internal static class CustodyNames
         [CustodyItemKind.ReadinessOpinion] = "readiness_opinion",
         [CustodyItemKind.LanguageService] = "language_service",
         [CustodyItemKind.ExportRequest] = "export_request",
+        [CustodyItemKind.GlossaryEntry] = "glossary_entry",
+        [CustodyItemKind.GlossaryDoubt] = "glossary_doubt",
+        [CustodyItemKind.CriterionDecision] = "criterion_decision",
     }.ToFrozenDictionary();
 
     private static readonly FrozenDictionary<CustodyStep, string> Steps = new Dictionary<CustodyStep, string>
@@ -128,6 +131,12 @@ internal static class CustodyNames
         [CustodyStep.TamperingRecorded] = "tampering_recorded",
         [CustodyStep.TamperingDecided] = "tampering_decided",
         [CustodyStep.ExportDelivered] = "export_delivered",
+        [CustodyStep.GlossaryEntryWritten] = "glossary_entry_written",
+        [CustodyStep.GlossaryDoubtRaised] = "glossary_doubt_raised",
+        [CustodyStep.CriterionDecided] = "criterion_decided",
+        [CustodyStep.GlossaryEntryCounted] = "glossary_entry_counted",
+        [CustodyStep.GlossaryDoubtCounted] = "glossary_doubt_counted",
+        [CustodyStep.CriterionDecisionCounted] = "criterion_decision_counted",
     }.ToFrozenDictionary();
 
     private static readonly FrozenDictionary<CustodyReason, string> Reasons = new Dictionary<CustodyReason, string>

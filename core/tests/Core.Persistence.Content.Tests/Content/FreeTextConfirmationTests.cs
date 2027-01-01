@@ -14,6 +14,7 @@ public sealed class FreeTextConfirmationTests
     [Theory]
     [InlineData(PostgresErrorCodes.UniqueViolation, "custody_event")]
     [InlineData(PostgresErrorCodes.SerializationFailure, null)]
+    [InlineData(PostgresErrorCodes.DeadlockDetected, null)]
     public async Task WritingThatMetAnotherWriterIsMadeAgain(string sqlState, string? table)
     {
         var made = 0;
@@ -54,7 +55,7 @@ public sealed class FreeTextConfirmationTests
 
         var broken = await Assert.ThrowsAsync<CustodyChainBrokenException>(() => FreeTextConfirmation.WritingAsync(RefusedAsync, Token));
 
-        Assert.Equal("A confirmação do texto não entrou na cadeia de custódia; nada foi gravado.", broken.Message);
+        Assert.Equal("O registro do texto não entrou na cadeia de custódia; nada foi gravado.", broken.Message);
         Assert.Equal(RetryPlan.ChainAttempts, made);
     }
 

@@ -15,7 +15,7 @@ internal static class EventsOfTheirOwn
         + "SignInRefused, KeyLossDeclared, RecoveryRehearsed, GuaranteesVerified, OwnerWindowOpened, OwnerWindowClosed, Restored, RestoreRehearsed, BatchOpened, BatchAccepted, "
         + "BatchRejected, BatchSampled, BatchReviewed, BatchSanitized, BatchPseudonymized, SanitizationRerun, ItemResanitized, ItemCleared, "
         + "ReversalRequested, ReversalRequestRefused, ReversalRequestRefusedByScope, ReversalAuthorized, ReversalAuthorizationRefused, ReversalDeclined, ReversalRevealed, ReversalDenied, "
-        + "ConfigurationSubmitted, ConfigurationDecided, ConfigurationInForce, ConfigurationNotApplied, DomainGranted, DomainGrantRevoked, PasswordResetIssued, AccessRefused, CustodianDeclared, MetricsRead, AnnotationRecorded, AssignmentMade, AssignmentRemoved, ReportRecorded, ReportRejected, TaxonomyChangeDeclared, CampaignOpened, CampaignClosed, CampaignRedistributed, CampaignLabelRead, DivergenceOpened, DivergenceResolved, MeasurementRecorded, ExampleWithheld, TaxonomyExamplesChecked, OpinionIssued, LanguageServiceRestart, DateShiftDrawn, ExportRequested, ExportDecided, ExportRunEnded, ExportReleased, TamperingRecorded, TamperingDecided or ExportDelivered.";
+        + "ConfigurationSubmitted, ConfigurationDecided, ConfigurationInForce, ConfigurationNotApplied, DomainGranted, DomainGrantRevoked, PasswordResetIssued, AccessRefused, CustodianDeclared, MetricsRead, AnnotationRecorded, AssignmentMade, AssignmentRemoved, ReportRecorded, ReportRejected, TaxonomyChangeDeclared, CampaignOpened, CampaignClosed, CampaignRedistributed, CampaignLabelRead, DivergenceOpened, DivergenceResolved, MeasurementRecorded, ExampleWithheld, TaxonomyExamplesChecked, OpinionIssued, LanguageServiceRestart, DateShiftDrawn, ExportRequested, ExportDecided, ExportRunEnded, ExportReleased, TamperingRecorded, TamperingDecided, ExportDelivered, GlossaryEntryWritten, GlossaryDoubtRaised or CriterionDecided.";
 
     // A property over one-byte constants: the span points at the assembly data, so nothing allocates, and no static initializer outlives a mutant.
     private static ReadOnlySpan<byte> Steps =>
@@ -42,6 +42,8 @@ internal static class EventsOfTheirOwn
         (byte)CustodyStep.LanguageServiceRestarted, (byte)CustodyStep.LanguageServiceNotRestarted, (byte)CustodyStep.DateShiftDrawn, (byte)CustodyStep.ExportRequested,
         (byte)CustodyStep.ExportApproved, (byte)CustodyStep.ExportRefused, (byte)CustodyStep.ExportProduced, (byte)CustodyStep.ExportBlocked, (byte)CustodyStep.ExportReleased,
         (byte)CustodyStep.TamperingRecorded, (byte)CustodyStep.TamperingDecided, (byte)CustodyStep.ExportDelivered,
+        (byte)CustodyStep.GlossaryEntryWritten, (byte)CustodyStep.GlossaryDoubtRaised, (byte)CustodyStep.CriterionDecided,
+        (byte)CustodyStep.GlossaryEntryCounted, (byte)CustodyStep.GlossaryDoubtCounted, (byte)CustodyStep.CriterionDecisionCounted,
     ];
 
     /// <summary>Whether the step has a factory of its own.</summary>

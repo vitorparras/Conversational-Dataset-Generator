@@ -229,6 +229,19 @@ public sealed class SmallGroupsTests
         Assert.Equal(OpinionCut.Most, OpinionCut.Of(opinion, [.. order.Select(at => told[at])], new SmallGroups(everyoneTwice: false, 3)));
     }
 
+    // The six left out are of the resolved of an opinion that counts them there; the others of these chose a reading that decided.
+    [Theory]
+    [InlineData(10, true)]
+    [InlineData(11, false)]
+    public void OpinionsAreWeighedEachByWhereItCountsTheChosenThatDidNotDecide(int resolved, bool givesBack)
+    {
+        var now = new ToldCampaign(60, 0, 60, 60);
+        var before = new CampaignScreen(now with { Told = CampaignNumbers.Resolved | CampaignNumbers.LeftOut, Resolved = resolved });
+        var last = new CampaignScreen(now with { Told = CampaignNumbers.LeftOut, LeftOut = 6, LeavesChosenOut = true });
+
+        Assert.Equal(givesBack, new SmallGroups(everyoneTwice: true, 5).GivenBackBy([before], last));
+    }
+
     // Of 100, 60 measured and 37 of one reading leave 3 nobody read. Without the total no sum gives them, so the decided, the waiting and the read twice stay; the rest are the 3 themselves.
     [Fact]
     public void WhatTheAgreementAndTheTotalGiveBackHidesOnlyTheTotalOfTheProgress()

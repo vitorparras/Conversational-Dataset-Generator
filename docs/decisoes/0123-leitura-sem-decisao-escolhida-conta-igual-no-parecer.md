@@ -23,8 +23,11 @@ divergência só é resolvida quando a leitura escolhida decidiu.**
 - O parecer já emitido de uma campanha com item desses passa a desatualizado, sem números, e a tela
   diz que o conjunto, ou a forma de contá-lo, mudou. O das outras campanhas continua valendo
   (`OnlyTheOpinionOfACampaignWithAnUndecidedChosenIsOutdatedByTheNewCount`).
-- As regras das contagens pequenas não mudam. O teste sorteado das telas passou a cobrir um parecer
-  da regra antiga seguido de um da nova
+- O parecer guarda por qual regra contou, e a regra das contagens pequenas compara os pareceres da
+  campanha sabendo disso (`OpinionsAreWeighedEachByWhereItCountsTheChosenThatDidNotDecide`). O
+  parecer sem essa marca é lido como da regra antiga
+  (`OpinionWithoutTheMarkIsWeighedAsOneThatCountsTheChosenThatDidNotDecideAsResolved`).
+- O teste sorteado das telas passou a cobrir um parecer da regra antiga seguido de um da nova
   (`OpinionsOfBeforeAndAfterTheUndecidedWereLeftOutGiveNoSmallGroupBack`).
 
 O arquivo do conjunto não muda, e o resto da 0121 continua valendo.

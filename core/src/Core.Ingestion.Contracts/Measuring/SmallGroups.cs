@@ -143,7 +143,7 @@ public sealed class SmallGroups
 
     private bool IsSmall(double value) => !IsZero(value) && Math.Abs(value) < Limit - Close;
 
-    private static ToldCampaign MomentOf(CampaignScreen screen) => screen.At with { Told = CampaignNumbers.None, Open = 0, Resolved = 0, LeftOut = 0, Highest = 0, Fallen = false };
+    private static ToldCampaign MomentOf(CampaignScreen screen) => screen.At with { Told = CampaignNumbers.None, Open = 0, Resolved = 0, LeftOut = 0, Highest = 0, Fallen = false, LeavesChosenOut = false };
 
     /// <summary>The rows reduced to one leading column each, and the counts left by the ones the rows before them already gave: the order of the ways changes neither.</summary>
     private static (double[][] Basis, double[] Left) Reduced(double[][] rows)

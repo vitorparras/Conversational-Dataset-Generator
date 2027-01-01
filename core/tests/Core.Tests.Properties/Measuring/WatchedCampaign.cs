@@ -132,11 +132,19 @@ internal sealed class WatchedCampaign(DrawnCampaign campaign, int limit)
             EveryoneTwice = campaign.EveryoneTwice,
             Limit = limit,
         };
-        static KeptOpinion Giving(CampaignStanding on) => new(CampaignOpinion.Judge(on), string.Empty, default);
+        var old = _opinions.Count < campaign.OldOpinions;
+        KeptOpinion Giving(CampaignStanding on) => new(old ? Unmarked(CampaignOpinion.Judge(on)) : CampaignOpinion.Judge(on), string.Empty, default);
         Read(moment, items, now => Giving(standing with { Told = now }));
         var told = _readings[^1].Told;
         var opinion = Giving(standing with { Told = told, ReadTwice = told.Shown(CampaignNumbers.Twice, told.Twice), Others = [.. Readings(), .. Shown().Select(one => one.Shown!), .. Opinions()] });
         _opinions.Add((moment, opinion));
+    }
+
+    /// <summary>An opinion as it was kept before it said where it counts the items whose resolution chose a reading that did not decide.</summary>
+    private static string Unmarked(string text)
+    {
+        var given = Readiness.Parse(text);
+        return (given with { Counts = given.Counts with { LeavesChosenOut = false } }).ToText();
     }
 
     private static StandingItem ItemOf(Standing item, int at, bool old) => new(at, item.OfTwo ? 2 : 1, Math.Min(item.Stage, 2))

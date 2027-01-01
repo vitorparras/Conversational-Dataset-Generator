@@ -35,6 +35,16 @@ public sealed class ToldCampaignTests
         Assert.Equal([progress, opinion], ToldCampaign.Read(ToldCampaign.Kept(progress, opinion)));
     }
 
+    // An opinion kept before the mark was has the numbers of one that counts them as resolved.
+    [Fact]
+    public void OpinionIsReadBackWithWhereItCountsTheChosenThatDidNotDecide()
+    {
+        var marked = First with { LeavesChosenOut = true };
+
+        Assert.Equal([66, 18, 73, 230, 2120, 7, 6, 5, 66, 18, 73, 230, 72, 7, 6, 5], ToldCampaign.Kept(marked, First));
+        Assert.Equal([marked, First], ToldCampaign.Read(ToldCampaign.Kept(marked, First)));
+    }
+
     // The totals of the readings one after the other, none where the reading hid it: only a total told below another told before it says that it fell, and every reading after goes on saying so.
     [Theory]
     [InlineData(new[] { 100 }, false)]

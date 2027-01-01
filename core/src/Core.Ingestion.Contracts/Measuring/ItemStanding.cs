@@ -6,8 +6,9 @@ namespace Core.Ingestion.Contracts.Measuring;
 /// <param name="Diverged">Whether the two readings diverge.</param>
 /// <param name="Repeated">Whether another occurrence of the same message stands for it.</param>
 /// <param name="Left">Whether the opinion leaves it out of the set once nothing is left to read or to resolve.</param>
+/// <param name="Chosen">Whether it is left out because its resolution chose a reading that did not decide, which an opinion may count as resolved.</param>
 /// <param name="Emptied">Whether its text is gone: the campaign counts it no more, and a measurement still does.</param>
-internal readonly record struct ItemStanding(ItemStage Stage, bool Undecided = false, bool Diverged = false, bool Repeated = false, bool Left = false, bool Emptied = false)
+internal readonly record struct ItemStanding(ItemStage Stage, bool Undecided = false, bool Diverged = false, bool Repeated = false, bool Left = false, bool Chosen = false, bool Emptied = false)
 {
     public bool IsDecided => Stage is ItemStage.Alone or ItemStage.Resolved || (Stage is ItemStage.Compared && !Diverged);
 
@@ -37,8 +38,9 @@ internal readonly record struct ItemStanding(ItemStage Stage, bool Undecided = f
             from diverged in either
             from repeated in either
             from left in diverged ? either : [undecided]
+            from chosen in undecided && diverged && left ? either : [false]
             select ((ItemStage[])[ItemStage.Unread, ItemStage.Waiting, ItemStage.Compared, .. diverged ? [ItemStage.Resolved] : Array.Empty<ItemStage>()])
-                .Select(stage => new ItemStanding(stage, undecided, diverged, repeated, left)).ToArray();
+                .Select(stage => new ItemStanding(stage, undecided, diverged, repeated, left, chosen)).ToArray();
         var alone = either.Where(_ => !everyoneTwice).Select(left => (ItemStanding[])[new(ItemStage.Unread), new(ItemStage.Alone, Left: left)]);
         return [.. pairs.Concat(alone).SelectMany(stages => Along(stages, moments)).SelectMany(way => fewer.Select(from => EmptiedFrom(way, from)).Prepend(way))];
     }

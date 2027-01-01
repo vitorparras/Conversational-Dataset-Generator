@@ -159,7 +159,10 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   telas somadas.
 - As contagens do parecer se comparam com as dos pareceres anteriores da campanha e com as do
   andamento. A de excluídos leva a de itens, porque as duas somam a campanha. A
-  [0092](../decisoes/0092-parecer-para-duas-funcoes.md) diz que somas elas não podem devolver.
+  [0092](../decisoes/0092-parecer-para-duas-funcoes.md) diz que somas elas não podem devolver. O
+  parecer guarda por qual regra contou o item da
+  [0123](../decisoes/0123-leitura-sem-decisao-escolhida-conta-igual-no-parecer.md), e a comparação
+  leva isso em conta.
 - O parecer é a condição de entrada da exportação: a X1, em
   [020](020-telas-exportacao-e-comparacao.md), mostra o parecer vigente.
 - O sorteio guarda a semente para que a atribuição seja recalculável (requisito 016).

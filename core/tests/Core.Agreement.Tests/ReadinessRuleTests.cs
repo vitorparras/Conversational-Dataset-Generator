@@ -157,6 +157,17 @@ public sealed class ReadinessRuleTests
         Assert.Equal("The text is of no opinion.", Assert.Throws<System.Text.Json.JsonException>(() => Readiness.Parse("null")).Message);
     }
 
+    [Fact]
+    public void OpinionSaysThatItLeavesTheChosenThatDidNotDecideOutAndOneWithoutTheMarkDoesNot()
+    {
+        const string Mark = "\"leaves_chosen_out\":true,";
+        var text = Opinion(Settled).ToText();
+
+        Assert.Contains(Mark, text, StringComparison.Ordinal);
+        Assert.True(Readiness.Parse(text).Counts.LeavesChosenOut);
+        Assert.False(Readiness.Parse(text.Replace(Mark, string.Empty, StringComparison.Ordinal)).Counts.LeavesChosenOut);
+    }
+
     private static Readiness Opinion(params ReadinessItem[] items) => ReadinessRule.Of(new ReadinessFacts(true, items, true));
 
     private static (bool Closed, bool Readings, bool Divergences, bool Reasons, bool Measured) Checks(Readiness opinion) =>

@@ -143,7 +143,7 @@ public sealed class SampleReviewPieceTests(BrowserFixture browser, SampleReviewH
         await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Name = RejectTitle, Level = 1 })).ToBeVisibleAsync();
         await Expect(tab.Page.Locator("main .status")).ToContainTextAsync($"item {item} da amostra");
         var kinds = await tab.Page.Locator("input[type=radio]").EvaluateAllAsync<string[]>("inputs => inputs.map(input => input.value)");
-        Assert.Equal(["contato", "documento", "endereco", "nome", "outro", "sensivel"], kinds.Order(StringComparer.Ordinal));
+        Assert.Equal(["contato", "credencial", "documento", "endereco", "nome", "outro", "sensivel"], kinds.Order(StringComparer.Ordinal));
         var stops = await StopsInMainAsync(tab.Page);
         Assert.Equal("reprovar-lote", stops[^3]);
         Assert.Equal("Voltar à amostra sem reprovar", stops[^2]);

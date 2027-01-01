@@ -106,9 +106,9 @@ public sealed class DataCopyTests
         var atTop = await copied.World.OwnerColumnAsync($"SELECT encode(digest, 'hex') FROM public.custody_event WHERE sequence = {seal.Events}");
         var lines = await File.ReadAllLinesAsync(Path.Combine(copied.Folder, "public.custody_event.jsonl"), TestContext.Current.CancellationToken);
 
-        Assert.Equal(["3:seal_recorded"], recorded);
+        Assert.Equal(["7:seal_recorded"], recorded);
         Assert.Equal([seal.Digest], atTop);
-        Assert.Equal((4L, 4), (seal.Events, lines.Length));
+        Assert.Equal((8L, 8), (seal.Events, lines.Length));
         Assert.Equal(seal.Events, (long)JsonNode.Parse(lines[^1])!["sequence"]!);
     }
 

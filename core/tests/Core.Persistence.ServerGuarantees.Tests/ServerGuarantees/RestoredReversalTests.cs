@@ -21,6 +21,7 @@ public sealed class RestoredReversalTests
         "INSERT INTO public.person (name, function_name) VALUES ('zqx-third', 'Anotação'); "
         + "INSERT INTO public.custody_event (actor_person_id, item_kind, item_id, step, reason) VALUES (1, 'person', 3, 'person_created', 'administrative_act'); "
         + "INSERT INTO content.date_shift (domain_id, shift, dek_epoch, dek_wrapped) VALUES (1, '\\x0102'::bytea, 1, '\\x0304'::bytea); "
+        + "INSERT INTO public.custody_event (actor_system, item_kind, item_id, step, reason) VALUES (true, 'domain', 1, 'date_shift_drawn', 'administrative_act'); "
         + "WITH r AS (INSERT INTO content.reversal_request (domain_id, item_id, marker, requested_by, requested_at, term_days, justification, dek_epoch, dek_wrapped) "
         + "VALUES (1, 1, 'PESSOA_48291307', 1, now() - interval '3 days', 30, '\\x05'::bytea, 1, '\\x06'::bytea) RETURNING id) "
         + "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason, reference) "

@@ -56,6 +56,9 @@ internal sealed class FidelityWorld : IAsyncDisposable
 
     public PersonRegistry Registry { get; }
 
+    /// <summary>Opens and seals with the custody of the world.</summary>
+    public ProtectedContent Content => custody.Content;
+
     /// <summary>The decisions of criterion, sealed with the custody of the world.</summary>
     public CriterionDecisions Criteria => new(DataSource, custody.Content);
 

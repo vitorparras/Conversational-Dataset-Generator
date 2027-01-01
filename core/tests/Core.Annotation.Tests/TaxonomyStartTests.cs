@@ -38,6 +38,12 @@ public sealed class TaxonomyStartTests : IDisposable
         { Rehearsal(DomainA).Replace("\"zqx-cat-b\"", "\"zqx-cat-a\"", StringComparison.Ordinal), "identificador de categoria repetido: 'zqx-cat-a'" },
     };
 
+    public static TheoryData<string, string> MalformedOrRepeated() => new()
+    {
+        { "{", "não é JSON" },
+        { Rehearsal(DomainA).Replace("\"zqx-cat-b\"", "\"zqx-cat-a\"", StringComparison.Ordinal), "identificador de categoria repetido: 'zqx-cat-a'" },
+    };
+
     public static TheoryData<string, string> UnknownKeys() => new()
     {
         { Rehearsal(DomainA).Replace("\"axes\":", "\"axis\": [], \"axes\":", StringComparison.Ordinal), "$.axis" },
@@ -223,15 +229,17 @@ public sealed class TaxonomyStartTests : IDisposable
         Assert.Empty(inForce.Of(1)!.Taxonomy.Axes);
     }
 
-    [Fact]
-    public async Task OneInvalidDomainKeepsEveryDomainDown()
+    [Theory]
+    [MemberData(nameof(MalformedOrRepeated))]
+    public async Task OneInvalidDomainKeepsEveryDomainDown(string content, string defect)
     {
-        Write(DomainB, "{");
+        Write(DomainB, content);
 
         var (result, inForce, recorded) = await RunAsync(DomainA, DomainB);
 
         Assert.Equal(CheckStatus.Failed, result.Status);
         Assert.Contains($"arquivo '{DomainB}.json'", result.Message, StringComparison.Ordinal);
+        Assert.Contains(defect, result.Message, StringComparison.Ordinal);
         Assert.Null(recorded);
         Assert.Null(inForce.Of(1));
         Assert.Null(inForce.Of(2));

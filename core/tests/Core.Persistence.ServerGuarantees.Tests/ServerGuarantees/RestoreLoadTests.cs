@@ -87,7 +87,7 @@ public sealed class RestoreLoadTests(RestoreSource source) : IClassFixture<Resto
                 + " || ',' || (SELECT count(*) FROM content.reversal_map)"));
     }
 
-    /// <summary>The load of a part of content and the close declare the copy and each domain for themselves, and give back the actor and the domain the transaction declared before them (#1313).</summary>
+    /// <summary>The load of a part of content and the close declare the copy and each domain for themselves, and give back the actor, the domain and the scope the transaction declared before them (#1313).</summary>
     [DatabaseFact]
     public async Task LoadAndCloseGiveBackTheActorAndTheDomainDeclaredBeforeThem()
     {
@@ -106,11 +106,26 @@ public sealed class RestoreLoadTests(RestoreSource source) : IClassFixture<Resto
         var closed = await destination.DeclaredAroundAsync("SELECT public.restore_close(true)::text", null);
 
         var batches = JsonNode.Parse(source.Copy["content.ingestion_batch"])!.AsArray().Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
-        Assert.Equal((batches, "person:7|9"), loaded);
-        Assert.Equal(("none", "person:7|9"), conferred);
-        Assert.Equal(("none", "person:7|9"), rows);
-        Assert.Equal((string.Empty, "person:7|9"), closed);
+        Assert.Equal((batches, "person:7|9|zqx-scope"), loaded);
+        Assert.Equal(("none", "person:7|9|zqx-scope"), conferred);
+
+        // The batches of this source have no events, so the conference stops inside the first domain, and still gives back what was declared.
+        Assert.Equal(("content.ingestion_batch", "person:7|9|zqx-scope"), rows);
+        Assert.Equal((string.Empty, "person:7|9|zqx-scope"), closed);
         Assert.Equal(["closed:true,opened:-"], await destination.Database.FirstColumnAsOwnerAsync(Window));
+    }
+
+    // Without the function it reads the rows by, the conference fails after declaring the copy and the scope of the system for itself.
+    [DatabaseFact]
+    public async Task ConferenceThatFailsLeavesWhatWasDeclaredBeforeIt()
+    {
+        await using var destination = await Destination.CreateAsync();
+        await destination.OpenAsync();
+        await destination.Database.RunAsOwnerAsync("ALTER FUNCTION public.restore_told_rows() RENAME TO zqx_told_rows");
+
+        var failed = await destination.DeclaredAroundAsync("SELECT public.restore_rows_unconferred()", null);
+
+        Assert.Equal((PostgresErrorCodes.UndefinedFunction, "person:7|9|zqx-scope"), failed);
     }
 
     [DatabaseFact]
@@ -426,15 +441,15 @@ public sealed class RestoreLoadTests(RestoreSource source) : IClassFixture<Resto
         }
 
         /// <summary>
-        /// Runs the call in a transaction that declared a person and the second domain before it, and answers what the call answered and the actor and the domain the transaction
-        /// holds after it.
+        /// Runs the call in a transaction that declared a person, a domain and a scope before it, and answers what the call answered, or the state of its failure, and what the
+        /// transaction holds declared after it.
         /// </summary>
         [SuppressMessage("Security", "CA2100", Justification = "The call is a literal of the calling test, never input.")]
         internal async Task<(string Answer, string Declared)> DeclaredAroundAsync(string call, string? rows)
         {
             await using var connection = await App.OpenConnectionAsync(TestContext.Current.CancellationToken);
             await using var transaction = await connection.BeginTransactionAsync(TestContext.Current.CancellationToken);
-            await using (var declare = new NpgsqlCommand("SELECT set_config('app.actor', 'person:7', true), set_config('app.domain', '9', true)", connection, transaction))
+            await using (var declare = new NpgsqlCommand("SELECT set_config('app.actor', 'person:7', true), set_config('app.domain', '9', true), set_config('app.content_scope', 'zqx-scope', true)", connection, transaction))
             {
                 _ = await declare.ExecuteScalarAsync(TestContext.Current.CancellationToken);
             }
@@ -445,8 +460,20 @@ public sealed class RestoreLoadTests(RestoreSource source) : IClassFixture<Resto
                 _ = command.Parameters.Add(new NpgsqlParameter("rows", NpgsqlDbType.Jsonb) { Value = rows });
             }
 
-            var answer = (string?)await command.ExecuteScalarAsync(TestContext.Current.CancellationToken) ?? string.Empty;
-            await using var after = new NpgsqlCommand("SELECT current_setting('app.actor', true) || '|' || current_setting('app.domain', true)", connection, transaction);
+            await transaction.SaveAsync("call", TestContext.Current.CancellationToken);
+            string answer;
+            try
+            {
+                answer = (string?)await command.ExecuteScalarAsync(TestContext.Current.CancellationToken) ?? string.Empty;
+            }
+            catch (PostgresException failure)
+            {
+                await transaction.RollbackAsync("call", TestContext.Current.CancellationToken);
+                answer = failure.SqlState;
+            }
+
+            const string Held = "SELECT current_setting('app.actor', true) || '|' || current_setting('app.domain', true) || '|' || current_setting('app.content_scope', true)";
+            await using var after = new NpgsqlCommand(Held, connection, transaction);
             var declared = (string)(await after.ExecuteScalarAsync(TestContext.Current.CancellationToken))!;
             await transaction.CommitAsync(TestContext.Current.CancellationToken);
             return (answer, declared);

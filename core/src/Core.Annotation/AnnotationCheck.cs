@@ -54,6 +54,18 @@ public static class AnnotationCheck
         return new AnnotationVerdict(new AnnotationLabel(categories, principal, request.Tie, values, null), null);
     }
 
+    /// <summary>
+    /// Why a category the version does not have is refused, to who sent it: names the domain and the first such category, or only the domain when none has the form of an identifier,
+    /// since it may then be any text. It never says whether another domain has the category: that would tell its taxonomy to who has no access to it.
+    /// </summary>
+    /// <param name="version">The taxonomy in force for the domain of the session.</param>
+    /// <param name="domain">The name of that domain.</param>
+    /// <param name="request">What who annotates sent.</param>
+    public static string UnknownCategoryReason(Taxonomy version, string domain, AnnotationRequest request) =>
+        request.Categories.FirstOrDefault(category => TaxonomyCoherence.HasIdForm(category) && version.Categories.All(known => known.Id != category)) is { } unknown
+            ? $"a categoria '{unknown}' não está na taxonomia em vigor do domínio '{domain}'; nada foi gravado"
+            : $"uma categoria enviada não está na taxonomia em vigor do domínio '{domain}' e não tem a forma de um identificador; nada foi gravado";
+
     private static AnnotationVerdict Refused(AnnotationDefect defect) => new(null, defect);
 
     private static AnnotationDefect? CategoryDefect(List<string> order, IReadOnlyList<string> categories)

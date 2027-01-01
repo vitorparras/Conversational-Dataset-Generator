@@ -24,11 +24,14 @@ public sealed class DeclaredDomainQueriesTests
     public async Task QueryAnswersInTheDomainDeclaredAndNothingWithNoneDeclared(string query)
     {
         await using var world = await ContentWorld.CreateAsync();
-        var (reader, item) = await ReadItemAsync(world);
+        var reader = await world.PersonAsync("zqx-active");
+        var item = await ReadItemAsync(world, reader, 1);
 
-        var answered = (await AnswersAsync(world, query, "1", reader, item), await AnswersAsync(world, query, NoDomain, reader, item));
+        var inTheDomain = await FirstAsync(world, new Asked(query, "1", reader, item));
+        var withNone = await FirstAsync(world, new Asked(query, NoDomain, reader, item));
 
-        Assert.Equal((true, false), answered);
+        Assert.NotNull(inTheDomain);
+        Assert.Null(withNone);
     }
 
     [DatabaseTheory]
@@ -37,53 +40,70 @@ public sealed class DeclaredDomainQueriesTests
     public async Task ReadingsOfAnItemOfAnotherDomainAreNotCounted(string query)
     {
         await using var world = await ContentWorld.CreateAsync();
-        var (reader, item) = await ReadItemAsync(world);
+        var reader = await world.PersonAsync("zqx-active");
+        var item = await ReadItemAsync(world, reader, 1);
+        _ = await ReadItemAsync(world, reader, 2);
 
-        var answered = (await AnswersAsync(world, query, "1", reader, item), await AnswersAsync(world, query, "2", reader, item));
+        var counted = (await FirstAsync(world, new Asked(query, "1", reader, item)), await FirstAsync(world, new Asked(query, "2", reader, item)));
 
-        Assert.Equal((true, false), answered);
+        Assert.Equal((1L, null), counted);
+    }
+
+    [DatabaseFact]
+    public async Task ReadingsOfAMaterialCountOnlyTheItemsOfTheDomainDeclared()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        var reader = await world.PersonAsync("zqx-active");
+        var elsewhere = await ReadItemAsync(world, reader, 1);
+        var own = await ReadItemAsync(world, reader, 2);
+
+        var counted = await FirstAsync(world, new Asked(nameof(ContentQueries.ReadMaterialReadings), "2", reader, own, elsewhere));
+
+        Assert.Equal(1L, counted);
     }
 
     [DatabaseFact]
     public async Task WhoAnnotatesOnlyInAnotherDomainIsNotListed()
     {
         await using var world = await ContentWorld.CreateAsync();
-        var (reader, item) = await ReadItemAsync(world);
-        await world.Database.RunAsOwnerAsync(string.Create(CultureInfo.InvariantCulture, $"UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = {reader} AND domain_id = 2"));
+        var annotator = await world.PersonAsync("zqx-active");
         var curator = await world.PersonAsync("zqx-curator");
+        await world.Database.RunAsOwnerAsync(string.Create(CultureInfo.InvariantCulture, $"UPDATE public.domain_grant SET revoked_at = now() WHERE person_id = {annotator} AND domain_id = 2"));
 
-        var answered = (
-            await AnswersAsync(world, nameof(ContentQueries.ReadAnnotators), "1", curator, item),
-            await AnswersAsync(world, nameof(ContentQueries.ReadAnnotators), "2", curator, item));
+        var listed = (
+            await FirstAsync(world, new Asked(nameof(ContentQueries.ReadAnnotators), "1", curator)),
+            await FirstAsync(world, new Asked(nameof(ContentQueries.ReadAnnotators), "2", curator)));
 
-        Assert.Equal((true, false), answered);
+        Assert.Equal((annotator, null), listed);
     }
 
-    /// <summary>An item of the first domain, opened once by the one person who annotates, who holds a grant in both domains.</summary>
-    private static async Task<(long Reader, long Item)> ReadItemAsync(ContentWorld world)
+    /// <summary>An item of the domain, opened once by the person.</summary>
+    private static async Task<long> ReadItemAsync(ContentWorld world, long reader, int domain)
     {
-        var reader = await world.PersonAsync("zqx-active");
-        var item = await world.Writer.AddPseudonymizedItemAsync(1, ItemTexts.PseudonymizedItem("bruto zqx", "sanitizado zqx", "pseudonimizado zqx"), Token);
-        var read = await world.Reader.ReadAsync(new ContentRead(ContentActor.Person(reader), ContentColumns.PseudonymizedText, 1, item), Token);
+        var item = await world.Writer.AddPseudonymizedItemAsync(domain, ItemTexts.PseudonymizedItem("bruto zqx", "sanitizado zqx", "pseudonimizado zqx"), Token);
+        var read = await world.Reader.ReadAsync(new ContentRead(ContentActor.Person(reader), ContentColumns.PseudonymizedText, domain, item), Token);
         Assert.Equal(ContentReadOutcome.Read, read.Outcome);
-        return (reader, item);
+        return item;
     }
 
-    private static async Task<bool> AnswersAsync(ContentWorld world, string query, string domain, long person, long item)
+    /// <summary>The first column of the first row, null when the query answers none.</summary>
+    private static async Task<long?> FirstAsync(ContentWorld world, Asked asked)
     {
         await using var connection = await world.DataSource.OpenConnectionAsync(Token);
         await using var transaction = await connection.BeginTransactionAsync(Token);
         await using var declaring = new NpgsqlCommand(ContentTransaction.Declare, connection, transaction);
-        _ = declaring.Parameters.AddWithValue("domain", domain);
-        _ = declaring.Parameters.AddWithValue("actor", string.Create(CultureInfo.InvariantCulture, $"person:{person}"));
+        _ = declaring.Parameters.AddWithValue("domain", asked.Domain);
+        _ = declaring.Parameters.AddWithValue("actor", string.Create(CultureInfo.InvariantCulture, $"person:{asked.Person}"));
         _ = await declaring.ExecuteNonQueryAsync(Token);
-        await using var command = new NpgsqlCommand(ContentQueries.All[query], connection, transaction);
+        await using var command = new NpgsqlCommand(ContentQueries.All[asked.Query], connection, transaction);
         _ = command.Parameters.AddWithValue("annotation", PersonFunctions.Annotation);
-        _ = command.Parameters.AddWithValue("person", person);
-        _ = command.Parameters.AddWithValue("id", item);
-        _ = command.Parameters.AddWithValue("target", item);
-        _ = command.Parameters.Add(new NpgsqlParameter("ids", AssignmentWriting.IdentifierArray) { Value = new[] { item } });
-        await using var reader = await command.ExecuteReaderAsync(Token);
-        return await reader.ReadAsync(Token);
+        _ = command.Parameters.AddWithValue("person", asked.Person);
+        _ = command.Parameters.AddWithValue("id", asked.Items.FirstOrDefault());
+        _ = command.Parameters.AddWithValue("target", asked.Items.FirstOrDefault());
+        _ = command.Parameters.Add(new NpgsqlParameter("ids", AssignmentWriting.IdentifierArray) { Value = asked.Items });
+        return (long?)await command.ExecuteScalarAsync(Token);
     }
+
+    /// <summary>A query asked with the domain declared, none for the empty one, by the person, for the items, of which the first is the target.</summary>
+    private sealed record Asked(string Query, string Domain, long Person, params long[] Items);
 }

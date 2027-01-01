@@ -167,7 +167,7 @@ public sealed class ExportReadingTests
         await JudgeAsync(ready, campaign);
 
         var counts = Readiness.Parse(Assert.Single((await ready.OpinionsAsync(ready.Evaluator)).Kept).Text).Counts;
-        var selection = await SelectedAsync(ready, campaign, new ExportFloors(1, 0, null));
+        var selection = await SelectedAsync(ready, campaign);
 
         Assert.Equal((2, 1), (counts.Settled, counts.Resolved));
         Assert.Equal([(Reason, 1)], counts.Excluded.Select(left => (left.Key, left.Value)));

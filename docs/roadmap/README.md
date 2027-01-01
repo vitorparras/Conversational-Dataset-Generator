@@ -40,8 +40,8 @@ que ainda não foi declarada concluída.
    sugestão e a tela onde o trabalho humano acontece.
 8. [Concordância](008-concordancia.md) (concluída) — mais de uma anotação sobre o mesmo item, a
    medida da divergência e a arbitragem que a resolve.
-9. [Exportação](009-exportacao.md) — dataset com o recorte declarado e as métricas recalculáveis
-   por quem o recebe.
+9. [Exportação](009-exportacao.md) (concluída) — dataset com o recorte declarado e as métricas
+   recalculáveis por quem o recebe.
 10. [Isolamento e máquina nova](010-isolamento-e-maquina-nova.md) — o isolamento exercido com dois domínios
     povoados e a subida ensaiada por quem nunca viu o projeto.
 

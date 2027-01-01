@@ -19,9 +19,9 @@ que estão nelas, e quem opera essa instalação, anota e audita.
 O [roadmap](docs/roadmap/README.md) tem dez fases. As fases 1 e 2 estão concluídas: o núcleo em
 .NET, o serviço de linguagem em Python, a cifra feita pela aplicação e a cadeia de custódia
 imutável. Ingestão, sanitização e pseudonimização (fases 3 a 5) estão no código. O controle de
-acesso, a anotação e a concordância (fases 6 a 8) estão concluídos. A exportação (fase 9) funciona
-do pedido à retirada única do arquivo, com a aprovação de uma segunda pessoa, mas a fase não está
-concluída. Os limites da exportação estão abaixo.
+acesso, a anotação, a concordância e a exportação (fases 6 a 9) estão concluídos. A exportação
+funciona do pedido à retirada única do arquivo, com a aprovação de uma segunda pessoa. Os limites
+da exportação estão abaixo.
 
 O que vale no `main` hoje:
 - O núcleo só serve por HTTPS, e a conexão dele com o banco é cifrada, com o certificado do

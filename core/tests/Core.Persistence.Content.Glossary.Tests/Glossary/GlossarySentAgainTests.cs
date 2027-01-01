@@ -1,3 +1,4 @@
+using Core.Persistence.Content;
 using Core.Persistence.Content.Glossary;
 using Core.Persistence.Tests.Content;
 using Core.Persistence.Tests.Fixtures;
@@ -33,6 +34,21 @@ public sealed class GlossarySentAgainTests
 
         Assert.Equal([GlossaryOutcome.Recorded, GlossaryOutcome.AlreadyRecorded], recordings.Select(recording => recording.Outcome).Order());
         Assert.Equal((1L, confirmations), (await world.AsSuperuserInDomainAsync(1, Count), await world.ScalarAsync(Confirmations)));
+    }
+
+    /// <summary>What was recorded is read only after the turn, or the second of two sent at once would miss the first.</summary>
+    [DatabaseFact]
+    public async Task NewEntryWaitsForTheTurnOfThePerson()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        await using var other = await ContentTransaction.BeginAsync(world.DataSource, ContentActor.Person(Curator), 1, Token);
+        await NewTextTurn.TakeAsync(other.AsCustodyScope(), 1, Curator, Token);
+
+        var recording = world.Glossary.RecordAsync(1, Curator, Entry, Token);
+        await Contention.UntilSomeoneWaitsAsync(world, writing: recording);
+        await other.CommitAsync(Token);
+
+        Assert.Equal((GlossaryOutcome.Recorded, 1L), ((await recording).Outcome, await world.AsSuperuserInDomainAsync(1, Count)));
     }
 
     [DatabaseFact]

@@ -44,7 +44,7 @@ public sealed partial class ReportRouteTests
         var sent = await SendAsync(world, items[0], typed, "lugar", $"{items[0]}:2");
 
         var form = FormOf(asked);
-        Assert.Equal(["nome", "lugar", "contexto", "contato", "outro"], Motives().Matches(form).Select(found => found.Groups[1].Value));
+        Assert.Equal(["nome", "lugar", "contexto", "contato", "credencial", "outro"], Motives().Matches(form).Select(found => found.Groups[1].Value));
         Assert.DoesNotMatch("<textarea|type=\"text\"|type=\"search\"", form);
         Assert.Equal((HttpStatusCode.BadRequest, ""), (typed.Status, afterTyped));
         Assert.Contains(ReportRegion.MotiveMissing, typed.Page, StringComparison.Ordinal);

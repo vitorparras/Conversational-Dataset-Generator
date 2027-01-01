@@ -18,6 +18,7 @@ public sealed class ReportMotiveCredentialStepTests
     {
         await using var database = await ScratchDatabase.CreateAsync();
         _ = await database.MigrateAsync([.. EmbeddedMigrations.Load().Where(step => step.Version < Listing.Version)]);
+        await database.ExecuteAsSuperuserAsync("ALTER TABLE content.personal_data_report DISABLE TRIGGER personal_data_report_needs_event");
         foreach (var motive in new[] { "name", "place", "context", "contact", "other" })
         {
             await ReportAsync(database, motive);
@@ -35,7 +36,7 @@ public sealed class ReportMotiveCredentialStepTests
         Assert.All([early, unlisted], refused => Assert.Equal((PostgresErrorCodes.CheckViolation, "personal_data_report_motive_listed"), (refused.SqlState, refused.ConstraintName)));
     }
 
-    /// <summary>A report of its own, with the references and the guards set aside: only the list of the table answers.</summary>
+    /// <summary>A report of its own, with the references set aside and the guard of its event off: only the list of the table answers.</summary>
     private static Task ReportAsync(ScratchDatabase database, string motive) => database.ExecuteAsSuperuserAsync(
         "BEGIN; SET LOCAL session_replication_role = replica; "
         + "INSERT INTO content.personal_data_report (domain_id, item_id, span_start, span_end, span_unit, clearance, motive, reported_by) "

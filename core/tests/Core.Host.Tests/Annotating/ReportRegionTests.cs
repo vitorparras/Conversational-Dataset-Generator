@@ -92,6 +92,7 @@ public sealed class ReportRegionTests
     [InlineData("lugar", ReportMotive.Place)]
     [InlineData("contexto", ReportMotive.Context)]
     [InlineData("contato", ReportMotive.Contact)]
+    [InlineData("credencial", ReportMotive.Credential)]
     [InlineData("outro", ReportMotive.Other)]
     [InlineData("Nome", null)]
     [InlineData("", null)]

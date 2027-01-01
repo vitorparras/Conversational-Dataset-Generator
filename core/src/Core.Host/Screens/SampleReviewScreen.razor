@@ -101,12 +101,12 @@ else
                             @if (item.Position == Next && item.Text is not null && !(WithoutText < item.Position))
                             {
                                 <form method="post" action="@($"{Action}/itens/{Number(item.Position)}/revisado")">
-                                    <Button Id="@($"revisado-{item.Position}")" Kind="Button.Look.Secondary">Revisado, sem dado pessoal</Button>
+                                    <Button Id="@($"revisado-{item.Position}")" Kind="Button.Look.Secondary">Revisado, nada disso achado</Button>
                                 </form>
                             }
                             @if (!item.Withheld && (item.Reviewed || item.Position == Next))
                             {
-                                <Button Id="@($"achado-{item.Position}")" Href="@($"{Action}/itens/{Number(item.Position)}/achado")" Kind="Button.Look.Secondary">Achei dado pessoal</Button>
+                                <Button Id="@($"achado-{item.Position}")" Href="@($"{Action}/itens/{Number(item.Position)}/achado")" Kind="Button.Look.Secondary">Achei dado pessoal, credencial ou segredo</Button>
                             }
                             @if (item.Position == RefusableWithoutText && (item.Reviewed || item.Position == Next))
                             {
@@ -130,7 +130,7 @@ else
 <details class="more">
     <summary>Como funciona</summary>
     <p>Leia cada item da amostra, na ordem, e marque-o como revisado. A amostra é a sorteada para o lote, com o tamanho que a instalação declara; ela não se escolhe, não se troca e não se pula.</p>
-    <p>Um dado pessoal em qualquer item reprova o lote inteiro.</p>
+    <p>Dado pessoal, credencial ou segredo em qualquer item reprova o lote inteiro.</p>
     <p>A aprovação fica registrada com a amostra, quem aprovou e quando.</p>
 </details>
 
@@ -153,7 +153,7 @@ else
         }
         else if (Complete)
         {
-            <p>Os @Number(Sample.Items.Count) itens foram revisados sem dado pessoal.</p>
+            <p>Os @Number(Sample.Items.Count) itens foram revisados, e nada disso foi achado.</p>
             <form method="post" action="@($"{Action}/aprovar")">
                 <Button Id="aprovar" Kind="Button.Look.Primary">Aprovar o lote @Number(Sample.Batch)</Button>
             </form>

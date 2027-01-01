@@ -57,7 +57,7 @@ public sealed class SampleReviewWithoutTextScreenTests
 
         Assert.Contains($"href=\"{Action}/itens/1/sem-pseudonimizado\"", page, StringComparison.Ordinal);
         Assert.Contains($"href=\"{Action}/itens/1/achado\"", page, StringComparison.Ordinal);
-        Assert.Contains("Achei dado pessoal", page, StringComparison.Ordinal);
+        Assert.Contains("Achei dado pessoal, credencial ou segredo", page, StringComparison.Ordinal);
     }
 
     [Fact]

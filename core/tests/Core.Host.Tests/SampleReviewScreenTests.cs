@@ -173,6 +173,7 @@ public sealed class SampleReviewScreenTests
         Assert.Contains("Aprovar o lote 7", offered, StringComparison.Ordinal);
         Assert.Contains("Lote aprovado por zqx-curadora em", recorded, StringComparison.Ordinal);
         Assert.Contains("com a amostra amostra-7-1 revisada", recorded, StringComparison.Ordinal);
+        Assert.Contains("itens foram revisados, e nada disso foi achado.", offered, StringComparison.Ordinal);
         Assert.DoesNotContain($"{Action}/aprovar", recorded, StringComparison.Ordinal);
     }
 
@@ -204,6 +205,7 @@ public sealed class SampleReviewScreenTests
     public void AKindTheScreenDoesNotKnowIsSaidByItsName()
     {
         Assert.Equal("Nome de pessoa", SampleTexts.FindingOf("nome"));
+        Assert.Equal("Credencial ou segredo: senha ou chave", SampleTexts.FindingOf("credencial"));
         Assert.Equal("Achado registrado: zqx", SampleTexts.FindingOf("zqx"));
     }
 

@@ -4,8 +4,8 @@ using Core.Persistence.Ingestion;
 namespace Core.Host.Screens;
 
 /// <summary>
-/// The words of the review by sample (#610): the version of the text an item shows and the kinds of personal data a finding names. A finding is recorded by its kind alone,
-/// never by the data found, so that the register of the review holds no personal data either.
+/// The words of the review by sample (#610): the version of the text an item shows and the kinds of personal data, credential or secret a finding names. A finding is recorded by its kind alone,
+/// never by what was found, so that the register of the review holds none of it either.
 /// </summary>
 internal static class SampleTexts
 {
@@ -16,10 +16,11 @@ internal static class SampleTexts
         new("contato", "Contato: telefone, e-mail ou perfil"),
         new("endereco", "Endereço ou localização de uma pessoa"),
         new("sensivel", "Dado sensível: saúde, religião, origem ou orientação"),
+        new("credencial", "Credencial ou segredo: senha ou chave"),
         new("outro", "Outro dado que identifica uma pessoa"),
     ];
 
-    /// <summary>The kinds of personal data a finding names, with the code the register keeps.</summary>
+    /// <summary>The kinds a finding names, with the code the register keeps.</summary>
     internal static IReadOnlyList<ChoiceGroup.Option> Findings => Kinds;
 
     /// <summary>Why an item of the sample shows no text: the review shows only the pseudonymized text, and an item without it is not marked as reviewed.</summary>

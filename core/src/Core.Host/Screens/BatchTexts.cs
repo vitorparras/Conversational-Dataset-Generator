@@ -44,7 +44,7 @@ internal static class BatchTexts
             "submission_interrupted",
             "Envio interrompido: a gravação parou no meio, e o lote guardava só parte do material. Nenhum item dele entrará no acervo. Envie o arquivo de novo."
         },
-        { "review_found_personal_data", "A revisão da amostra achou dado pessoal e reprovou o lote. Nenhum item dele entrará no acervo." },
+        { "review_found_personal_data", "A revisão da amostra achou dado pessoal, credencial ou segredo e reprovou o lote. Nenhum item dele entrará no acervo." },
         { "sample_item_not_pseudonymized", "A amostra tinha item sem texto pseudonimizado, e a revisão recusou o lote. O arquivo precisa ser reenviado." },
         {
             "sample_item_withheld",

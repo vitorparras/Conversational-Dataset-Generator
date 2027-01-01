@@ -15,6 +15,9 @@ public enum ReportMotive
     /// <summary>A way of reaching someone.</summary>
     Contact,
 
+    /// <summary>A credential or a secret, which is removed as personal data is.</summary>
+    Credential,
+
     /// <summary>Any other personal data.</summary>
     Other,
 }

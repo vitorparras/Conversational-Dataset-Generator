@@ -10,7 +10,7 @@ namespace Core.Host.Tests.Browser.Screens;
 /// The pieces of the review by sample (issue 610) in a real Chromium, at the addresses the host of the test gives them: no item is skipped, since only the next one offers the mark;
 /// the approval is absent until every item is reviewed; the keyboard alone goes through the whole sample, reaches the rejection of an item and comes back, and offers the approval only at
 /// the end; the text of an item is beside the item and nowhere else, and never in the rejection; and the pages have no violation of WCAG 2.1 A and AA in the light and in the dark and fit the
-/// width of a phone and of 1280 px.
+/// width of a phone and of 1280 px, the marks of an item also at 320 px and at the zoom of 200%.
 /// </summary>
 [Trait("Category", "Browser")]
 public sealed class SampleReviewPieceTests(BrowserFixture browser, SampleReviewHostFixture review) : IClassFixture<SampleReviewHostFixture>
@@ -19,8 +19,8 @@ public sealed class SampleReviewPieceTests(BrowserFixture browser, SampleReviewH
     private const string Reject = SampleReviewPieceCase.Reject;
     private const int Items = SampleReviewPieceCase.Items;
     private const int MostStops = 20;
-    private const string Mark = "Revisado, sem dado pessoal";
-    private const string Finding = "Achei dado pessoal";
+    private const string Mark = "Revisado, nada disso achado";
+    private const string Finding = "Achei dado pessoal, credencial ou segredo";
     private const string ReviewTitle = "Amostra do lote 41";
     private const string RejectTitle = "Reprovar o lote 41";
     private const string Material = "ZQX-texto-do-item";
@@ -143,7 +143,7 @@ public sealed class SampleReviewPieceTests(BrowserFixture browser, SampleReviewH
         await Expect(tab.Page.GetByRole(AriaRole.Heading, new() { Name = RejectTitle, Level = 1 })).ToBeVisibleAsync();
         await Expect(tab.Page.Locator("main .status")).ToContainTextAsync($"item {item} da amostra");
         var kinds = await tab.Page.Locator("input[type=radio]").EvaluateAllAsync<string[]>("inputs => inputs.map(input => input.value)");
-        Assert.Equal(["contato", "documento", "endereco", "nome", "outro", "sensivel"], kinds.Order(StringComparer.Ordinal));
+        Assert.Equal(["contato", "credencial", "documento", "endereco", "nome", "outro", "sensivel"], kinds.Order(StringComparer.Ordinal));
         var stops = await StopsInMainAsync(tab.Page);
         Assert.Equal("reprovar-lote", stops[^3]);
         Assert.Equal("Voltar à amostra sem reprovar", stops[^2]);
@@ -228,6 +228,8 @@ public sealed class SampleReviewPieceTests(BrowserFixture browser, SampleReviewH
     [Theory]
     [InlineData(Review + "?e=revisados-0", ReviewTitle, 390, 844)]
     [InlineData(Review + "?e=revisados-5", ReviewTitle, 390, 844)]
+    [InlineData(Review + "?e=revisados-0", ReviewTitle, 320, 568)]
+    [InlineData(Review + "?e=revisados-0", ReviewTitle, 640, 400)]
     [InlineData(Review + "?e=revisados-0", ReviewTitle, 1280, 800)]
     [InlineData(Review + "?e=revisados-5", ReviewTitle, 1280, 800)]
     [InlineData(Reject, RejectTitle, 390, 844)]

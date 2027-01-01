@@ -49,9 +49,16 @@ esvaziamento de item; e o verbete, a dúvida e a decisão de critério. Banco re
   dela. Conserve a cópia e a origem e siga [009](009-incidente-cadeia-quebrada.md), que separa as
   causas.
 
-O verbete, a dúvida e a decisão de critério de antes de haver evento voltam conferidos só pela
-contagem e pelo último número. Uma linha antiga alterada, ou trocada por outra com a contagem igual,
-não é vista ([0122](../decisoes/0122-evento-de-verbete-duvida-e-criterio.md)).
+Cópia aceita não quer dizer tudo conferido. No verbete, na dúvida e na decisão de critério, e nas
+tabelas sem evento, a restauração não vê
+([0122](../decisoes/0122-evento-de-verbete-duvida-e-criterio.md)):
+
+- **Linha de antes de haver evento**: é conferida só pela contagem e pelo último número. Alterada,
+  ou trocada por outra com a contagem igual, não é vista.
+- **Conteúdo** trocado com o autor e o número iguais, como o sentido de um verbete.
+- **Resposta da dúvida**: qual verbete a respondeu, e o estado do verbete.
+- **Marcador, mapa de reversão, origem do lote e as duas de replicação**: a linha trocada, a mais ou
+  a menos que o banco aceite.
 
 ### Quando a recusa é em `content.date_shift`
 

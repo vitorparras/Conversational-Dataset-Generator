@@ -37,6 +37,8 @@ evento. Há instalação com linhas das três gravadas antes desta decisão.
   contagem igual, não é vista. A linha antiga a mais ou a menos é.
 - Com a cadeia quebrada ou recusando, nenhum dos três é gravado.
 - O conteúdo trocado com o autor e o número iguais continua sem ser visto, como nas outras tabelas.
+- Não são vistos qual verbete respondeu a uma dúvida nem o estado do verbete.
+- Nas cinco tabelas sem evento, não é vista a linha trocada, a mais ou a menos que o banco aceite.
 
 ## O que reabre esta decisão
 

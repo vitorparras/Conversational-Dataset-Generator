@@ -14,7 +14,9 @@ internal sealed partial class DomainReads
     private const string Functions =
         """
         SELECT p.proname::text, coalesce(p.proargnames[1:p.pronargs], '{}') FROM pg_proc p
-        WHERE p.pronamespace = 'public'::regnamespace AND p.prokind = 'f' AND p.prorettype NOT IN ('trigger'::regtype, 'void'::regtype) AND has_function_privilege(p.oid, 'EXECUTE')
+        WHERE p.pronamespace = 'public'::regnamespace AND p.prokind = 'f' AND has_function_privilege(p.oid, 'EXECUTE')
+          -- No query can call a trigger or an event trigger, as the two of pgaudit are, and void brings nothing back: leaving them out hides no reading.
+          AND p.prorettype NOT IN ('trigger'::regtype, 'event_trigger'::regtype, 'void'::regtype)
           AND (p.prosecdef OR pg_get_functiondef(p.oid) ~ 'content\.') AND p.prosrc !~ 'PERFORM public\.restore_require_open\(\);'
           AND NOT (p.prorettype = 'boolean'::regtype AND (p.pronargs = 0 OR EXISTS (
               SELECT 1 FROM pg_depend d WHERE d.classid = 'pg_policy'::regclass AND d.refclassid = 'pg_proc'::regclass AND d.refobjid = p.oid) OR EXISTS (

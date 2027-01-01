@@ -23,8 +23,8 @@ credencial, segredo e endereço postal é declarada como dependente de pessoas.*
 alcança de cada um está na
 [arquitetura 006](../arquitetura/006-modulo-sanitizacao.md#credencial-segredo-e-endereço-postal).
 
-O destino não muda: os três continuam a ser removidos, sem volta pelo mapa. Esta decisão declara o
-limite e **não o aceita para dado real**.
+O destino que a política 001 dá aos três não muda aqui. Esta decisão declara o limite e **não o
+aceita para dado real**.
 
 ## Alternativas recusadas
 
@@ -42,8 +42,10 @@ O que piora: a política passa a ter uma parte que nenhum teste prova. A revisã
 relato só alcança o que alguém leu. Até lá, o trecho fica no texto de trabalho, e a auditoria da
 exportação também não tem regra para credencial, segredo nem número da casa.
 
-O nome de rua reconhecido vira marcador e tem volta pelo mapa, o que não cumpre o destino de
-remoção. A divergência fica declarada, e se resolve com a #1713.
+Fica declarada uma diferença sobre o nome de rua, que esta decisão não resolve. A política 001 manda
+remover o endereço. A [0056](0056-toponimo-vira-marcador.md) manda o nome próprio de lugar virar
+marcador, com o valor no mapa de reversão; a [0063](0063-tipo-separa-pessoa-de-lugar.md)
+a substituiu só no que separa pessoa de lugar. O código dá marcador ao nome de rua que reconhece.
 
 ## O que reabre esta decisão
 

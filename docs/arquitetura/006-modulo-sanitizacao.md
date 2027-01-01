@@ -54,7 +54,7 @@ de uma credencial pode sair por coincidir com outra forma, ou virar marcador por
 **Quem revisa o lote** reprova o lote inteiro ao achar um deles na amostra
 ([035](../requisitos/035-revisao-do-lote-por-amostra.md)). **Quem anota** relata a frase. Confirmado
 pela Curadoria, o relato troca o trecho por um marcador no texto pseudonimizado e não guarda o valor
-no mapa; o original cifrado continua a tê-lo.
+no mapa; o bruto e o sanitizado, cifrados, continuam a tê-lo.
 
 ## O endereço eletrônico que fica
 

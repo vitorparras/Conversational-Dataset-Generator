@@ -48,9 +48,11 @@ mesmo valor, generaliza-se até deixar de apontar, em vez de apagar.
 ## Quem impõe
 
 A aplicação, no mesmo passo em que atribui destino a cada trecho — ver
-[dado pessoal](001-dado-pessoal.md). Duas regras do que sai, porém, nenhum detector impõe:
-singularização por data, local e papel juntos, e citação longa de documento, são julgamento, e só a
-revisão humana do lote as alcança. É lacuna declarada, não garantia automática.
+[dado pessoal](001-dado-pessoal.md). Nem tudo o que sai, porém, tem detector. Credencial, segredo e
+parte do endereço postal o sistema não tira sozinho
+([0126](../decisoes/0126-o-que-a-sanitizacao-tira-sozinha.md)). Singularização por data, local e
+papel juntos, e citação longa de documento, são julgamento, e só a revisão humana do lote as
+alcança. É lacuna declarada, não garantia automática.
 
 ## O que esta política aceita
 

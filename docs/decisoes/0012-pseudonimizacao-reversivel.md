@@ -1,7 +1,6 @@
 # 0012 — Pseudonimização reversível, não anonimização
 
-> Decisão substituída por [0126](0126-o-que-a-sanitizacao-tira-sozinha.md) só quanto à credencial ser
-> removida pelo sistema. 2026-10-04.
+> Decisão substituída por 0126 (credencial removida pelo sistema). 2026-10-04.
 
 ## Contexto
 

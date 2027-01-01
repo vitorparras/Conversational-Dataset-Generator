@@ -25,12 +25,23 @@ internal static class ReleaseProductionEndpoint
     private static Task<IResult> ProduceAsync(HttpContext context, long id, [FromServices] ReleaseDesk? desk) => ReleaseScreensEndpoint.ActingAsync(context, desk, async (acting, act) =>
         (await acting.RequestAsync(act, id, context.RequestAborted))?.Handover is not null
             ? PageRedirect.Of(context, ScreenPaths.ReleaseOf(ScreenPaths.ReleaseDelivery, id))
-            : (await acting.Runs.AskAsync(act, id, context.RequestAborted)).Outcome switch
-            {
-                ExportRunAskOutcome.NotOfThisPerson => ScreenResult.NotFound(context),
-                ExportRunAskOutcome.ChainBroken => await PageAsync(context, acting, act, id, isChainBroken: true),
-                _ => PageRedirect.Of(context, ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduction, id))
-            });
+            : await HeldAsync(context, acting, act, id)
+                ?? (await acting.Runs.AskAsync(act, id, context.RequestAborted)).Outcome switch
+                {
+                    ExportRunAskOutcome.NotOfThisPerson => ScreenResult.NotFound(context),
+                    ExportRunAskOutcome.ChainBroken => await PageAsync(context, acting, act, id, isChainBroken: true),
+                    _ => PageRedirect.Of(context, ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduction, id))
+                });
+
+    // A production still open is only followed: with the wait in the address, the page would say to try again once it ends.
+    private static async Task<IResult?> HeldAsync(HttpContext context, ReleaseDesk desk, CampaignAct act, long id)
+    {
+        var production = ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduction, id);
+        var refused = Repetition.Refused(context, desk.Producing, production);
+        return refused is not null && await desk.Runs.LastAsync(act, id, context.RequestAborted) is { EndedAt: null }
+            ? PageRedirect.Of(context, production)
+            : refused;
+    }
 
     private static async Task<IResult> PageAsync(HttpContext context, ReleaseDesk desk, CampaignAct act, long id, bool isChainBroken = false)
     {
@@ -58,7 +69,8 @@ internal static class ReleaseProductionEndpoint
             [nameof(ReleaseProductionScreen.IsOwn)] = request.RequestedBy == act.PersonId,
             [nameof(ReleaseProductionScreen.IsChainBroken)] = (isChainBroken && !isTampered) || brokenAt is not null,
             [nameof(ReleaseProductionScreen.BrokenAt)] = brokenAt,
-            [nameof(ReleaseProductionScreen.IsTampered)] = isTampered
+            [nameof(ReleaseProductionScreen.IsTampered)] = isTampered,
+            [nameof(ReleaseProductionScreen.Wait)] = Repetition.WaitOf(context, desk.Producing)
         });
         page.StatusCode = isChainBroken ? StatusCodes.Status503ServiceUnavailable : StatusCodes.Status200OK;
         return page;

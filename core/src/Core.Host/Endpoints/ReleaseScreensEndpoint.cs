@@ -119,6 +119,12 @@ internal static class ReleaseScreensEndpoint
             return Showing(context, view, asked);
         }
 
+        // Who receives it is given back in the page: an address would keep it in the history.
+        if (Repetition.HeldFor(context, acting.Asking) is { } wait)
+        {
+            return Showing(context, view, asked, wait: wait);
+        }
+
         return (await acting.AskAsync(act, view, asked, context.RequestAborted))?.Outcome switch
         {
             CampaignOutcome.Done => PageRedirect.Of(context, $"{ScreenPaths.Releases}?{ReleaseListScreen.SentKey}"),
@@ -127,13 +133,14 @@ internal static class ReleaseScreensEndpoint
         };
     });
 
-    private static RazorComponentResult<ScreenFrame> Showing(HttpContext context, ReleaseView? view, ReleaseAsked? asked = null, int status = StatusCodes.Status200OK)
+    private static RazorComponentResult<ScreenFrame> Showing(HttpContext context, ReleaseView? view, ReleaseAsked? asked = null, int status = StatusCodes.Status200OK, int? wait = null)
     {
         var page = ScreenResult.Of(context, typeof(ReleaseRequestScreen), ReleaseRequestScreen.Title, new Dictionary<string, object?>(StringComparer.Ordinal)
         {
             [nameof(ReleaseRequestScreen.View)] = view,
             [nameof(ReleaseRequestScreen.Asked)] = asked,
-            [nameof(ReleaseRequestScreen.NotRecorded)] = status != StatusCodes.Status200OK
+            [nameof(ReleaseRequestScreen.NotRecorded)] = status != StatusCodes.Status200OK,
+            [nameof(ReleaseRequestScreen.Wait)] = wait
         });
         page.StatusCode = status;
         return page;

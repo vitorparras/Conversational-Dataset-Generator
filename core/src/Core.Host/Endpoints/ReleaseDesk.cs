@@ -48,6 +48,12 @@ internal sealed class ReleaseDesk
     /// <summary>What keeps the domain from exporting after a tampering, and the decision on it.</summary>
     internal TamperingRecords Tampering { get; }
 
+    /// <summary>Holds a session that asks for another export too soon.</summary>
+    internal RepetitionLimit Asking { get; } = new();
+
+    /// <summary>Holds a session that sends another export to be produced too soon, counted apart from the asking.</summary>
+    internal RepetitionLimit Producing { get; } = new();
+
     /// <summary>The productions of the exports.</summary>
     internal required ExportRuns Runs { get; init; }
 

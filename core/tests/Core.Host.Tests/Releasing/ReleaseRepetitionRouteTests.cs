@@ -55,13 +55,16 @@ public sealed class ReleaseRepetitionRouteTests
         var production = ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduction, world.Request);
 
         var first = await release.AnswerAsync(HttpMethod.Post, sending, curator, [], session);
+        var whileOpen = await release.AnswerAsync(HttpMethod.Post, sending, curator, [], session);
         _ = await world.MakeAsync(progress: release.Progress);
         var second = await release.AnswerAsync(HttpMethod.Post, sending, curator, [], session);
         var keptWithin = await release.Inner.ScalarAsync(Runs);
         var shown = await release.AnswerAsync(HttpMethod.Get, second.Location!, curator, session: session);
+        var another = await release.AnswerAsync(HttpMethod.Post, ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduce, world.Request + 1), curator, [], session);
         var other = await release.AnswerAsync(HttpMethod.Post, sending, curator, []);
 
-        Assert.Equal((production, production), (first.Location, other.Location));
+        Assert.Equal((production, production, production), (first.Location, whileOpen.Location, other.Location));
+        Assert.StartsWith($"{ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduction, world.Request + 1)}?{RepetitionNotice.Key}=", another.Location, StringComparison.Ordinal);
         Assert.StartsWith($"{production}?{RepetitionNotice.Key}=", second.Location, StringComparison.Ordinal);
         Assert.Equal(("1", "2"), (keptWithin, await release.Inner.ScalarAsync(Runs)));
         Assert.Contains("Você mandou produzir", shown.Page, StringComparison.Ordinal);

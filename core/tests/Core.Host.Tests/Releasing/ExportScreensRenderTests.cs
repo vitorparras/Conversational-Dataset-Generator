@@ -107,6 +107,7 @@ public sealed class ExportScreensRenderTests
         Assert.EndsWith(
             "Você pediu uma exportação há 18 segundos. Tente de novo em 42 segundos. O pedido anterior conta mesmo se a página dele não chegou a abrir.", TextOf(notice), StringComparison.Ordinal);
         Assert.Equal("status", notice.GetAttribute("role"));
+        Assert.Equal("O que você digitou continua na tela.", TextOf(page.QuerySelector("form + .field__hint")!));
         Assert.Equal((Recipient, Contract), (ValueOf(page, ReleaseAsked.RecipientField), ValueOf(page, ReleaseAsked.ContractField)));
         Assert.Equal(Strict, page.QuerySelector<IHtmlInputElement>($"[name={ReleaseAsked.ConditionField}]:checked")!.Value);
         Assert.Empty(page.QuerySelectorAll(".field__error"));

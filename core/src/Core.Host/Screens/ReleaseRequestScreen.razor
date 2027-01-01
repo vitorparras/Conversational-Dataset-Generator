@@ -103,6 +103,10 @@ else
                 <Button Href="@ScreenPaths.Releases" Kind="Button.Look.Quiet">Voltar</Button>
             </div>
         </form>
+        @if (Wait is not null)
+        {
+            <p class="field__hint">O que você digitou continua na tela.</p>
+        }
     }
     @if (View.IsMeasured)
     {

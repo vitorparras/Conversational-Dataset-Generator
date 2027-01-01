@@ -27,10 +27,11 @@ está procurando por ele, e chega à exportação com aparência de texto limpo.
 A prova é uma propriedade sobre texto gerado, e não uma lista de exemplos, e cobre as formas
 fechadas e a data escrita. `SanitizationResidueTests`, em
 `core/tests/Core.Ingestion.Tests/Sanitizing/SanitizationResidueTests.cs`, falha se número de
-documento, conta, placa, aparelho, telefone ou endereço eletrônico sobrar em alguma variação gerada,
-partido ou não por caractere invisível, se sanitizar outra vez mudar o texto, ou se mudar um texto
-em que nada havia a remover. `WrittenDateTests`, em
-`core/tests/Core.Tests.Properties/Sanitizing/WrittenDateTests.cs`, falha se a data escrita sobrar.
+documento, conta, placa, aparelho, telefone ou endereço eletrônico sobrar inteiro em alguma variação
+gerada, partido ou não por caractere invisível, se sanitizar outra vez mudar o texto, ou se mudar um
+texto em que nada havia a remover. `WrittenDateTests`, em
+`core/tests/Core.Tests.Properties/Sanitizing/WrittenDateTests.cs`, falha se a data escrita sobrar do
+passo que a troca, rodado sozinho.
 Endereço postal e credencial não estão entre as formas geradas: para eles esta prova não responde.
 
 ## O que não exige

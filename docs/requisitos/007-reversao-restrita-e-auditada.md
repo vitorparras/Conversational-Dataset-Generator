@@ -28,10 +28,12 @@ em seguida.
 
 A prova é um teste que percorre as leituras do inventário e falha se alguma devolver um dos nomes
 semeados a quem não tem reversão autorizada: `ReadSweepTests`, em
-`core/tests/Core.Host.Tests/Privacy/ReadSweepTests.cs`. Falha também se o servidor tiver leitura
-fora do inventário, `core/tests/Core.Host.Tests/Privacy/ReadInventory.cs`. A leitura que o
-inventário deixa de fora da varredura traz lá o motivo escrito, e para ela esta varredura não
-responde.
+`core/tests/Core.Host.Tests/Privacy/ReadSweepTests.cs`. Falha também se o servidor tiver
+endereço de leitura (GET) fora do inventário,
+`core/tests/Core.Host.Tests/Privacy/ReadInventory.cs`. A varredura não responde pela leitura
+que o inventário deixa de fora, com o motivo escrito, nem pela liberação de achado de exportação nem
+pela página de uma reexecução da sanitização, que ali só respondem 404, nem por texto novo que abra
+por POST.
 
 ## O que não exige
 

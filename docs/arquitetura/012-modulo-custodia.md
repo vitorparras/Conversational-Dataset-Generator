@@ -11,8 +11,9 @@ registro não foi mexido depois. Como o controle de acesso, não é etapa: é co
 Garante que todo evento relevante fica escrito — abertura e rejeição de lote, cada transformação
 aplicada, cada anotação, cada verbete, dúvida e decisão de critério, cada autorização pedida,
 concedida ou negada, o sorteio do deslocamento das datas de cada domínio, cada exportação, cada
-decifração do mapa de reversão. Garante que o registro é apenas acrescentado: a tabela é imutável por concessão e gatilho no banco, não por disciplina de
-quem escreve o código ([0002](../decisoes/0002-stack.md)).
+decifração do mapa de reversão. Garante que o registro é apenas acrescentado: a tabela é imutável
+por concessão e gatilho no banco, não por disciplina de quem escreve o código
+([0002](../decisoes/0002-stack.md)).
 
 Consome eventos dos outros módulos. Produz a cadeia de registros, e o resultado da verificação dela.
 O evento aponta para o item, o passo e o motivo — nunca para o conteúdo: nenhum registro deste

@@ -200,6 +200,7 @@ class CoreTestsByTraitTests(unittest.TestCase):
             "Zqx.Host.Tests",
             "Zqx.Host.Tests.New",
             "Zqx.New.Tests",
+            "Zqx.S",  # part of the name of another is not that other
             "Zqx.S.Tests",
         ]
         for name in names:
@@ -241,12 +242,23 @@ class CoreTestsByTraitTests(unittest.TestCase):
         self.project("Zqx.A.Tests", marked("Database"))
         self.project("Zqx.Host.Tests", marked("Database"))
 
-        for named in ("Zqx.Host.Tests Zqx.Gone.Tests", "Zqx.Gone.Tests Zqx.Host.Tests"):
-            with self.subTest(named=named):
-                code, output, calls = self.run_script("Database", "out", "exceto", named)
+        # "Zqx.Host" is gone too, though a project has it as part of its name
+        for gone in ("Zqx.Gone.Tests", "Zqx.Host"):
+            for named in (f"Zqx.Host.Tests {gone}", f"{gone} Zqx.Host.Tests"):
+                with self.subTest(named=named):
+                    code, output, calls = self.run_script("Database", "out", "exceto", named)
 
-                self.assertEqual((code, calls), (1, []))
-                self.assertIn("Zqx.Gone.Tests não tem teste marcado Category=Database", output)
+                    self.assertEqual((code, calls), (1, []))
+                    self.assertIn(f"{gone} não tem teste marcado Category=Database", output)
+
+    def test_a_leg_runs_every_project_named_for_it(self) -> None:
+        for name in ("Zqx.A.Tests", "Zqx.B.Tests", "Zqx.C.Tests"):
+            self.project(name, marked("Database"))
+
+        code, _, calls = self.run_script("Database", "out", "apenas", "Zqx.A.Tests Zqx.C.Tests")
+
+        self.assertEqual(code, 0)
+        self.assertEqual([tested(call) for call in calls], ["Zqx.A.Tests", "Zqx.C.Tests"])
 
     def test_a_leg_with_no_project_named_fails_before_any_run(self) -> None:
         self.project("Zqx.A.Tests", marked("Database"))

@@ -182,11 +182,12 @@ class BuildArtifactWorkflowTests(unittest.TestCase):
         self.assertEqual(picks, [("exceto", " ".join(own)), *(("apenas", name) for name in own)])
         leg = step(text, "core_tests_by_trait.sh")
         self.assertIn("if: matrix.pick env: ", leg)
-        self.assertIn(
+        # the end of the step: nothing after the script may swallow its exit code
+        run = (
             'run: bash tools/ci/core_tests_by_trait.sh Database ".verify-code/$RESULTS"'
-            ' "$PICK" "$PROJECT" ',
-            leg,
+            ' "$PICK" "$PROJECT" '
         )
+        self.assertTrue(leg.endswith(run), leg)
         for name in ("results", "pick", "project"):
             with self.subTest(name=name):
                 self.assertIn(f"{name.upper()}: ${{{{ matrix.{name} }}}} ", leg)

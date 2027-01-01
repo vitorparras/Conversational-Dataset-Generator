@@ -216,9 +216,9 @@ jobs:
           overwrite: true
           if-no-files-found: error
 
-  # The core tests in four legs side by side, over the build of `build`: without the database, with
-  # it (the longest project in a leg of its own), and the architecture suite. Each keeps its reports
-  # for `dotnet`, which measures the coverage.
+  # The core tests in five legs side by side, over the build of `build`: without the database, with
+  # it (the two longest projects in a leg of their own each), and the architecture suite. Each keeps
+  # its reports for `dotnet`, which measures the coverage.
   core_tests:
     name: Testes do núcleo (${{ matrix.part }})
     needs: [changes, build]

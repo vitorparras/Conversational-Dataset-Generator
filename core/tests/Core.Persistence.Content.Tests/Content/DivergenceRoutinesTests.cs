@@ -13,7 +13,9 @@ public sealed partial class DivergenceRoutinesTests
         "public.divergence_lower_first", // only which of the two readings comes first
         "public.event_item_sources", // names the table and reads no row of it
         "public.refuse_resolution_by_an_author", // a trigger
+        "public.restore_conferred_steps", // names the table and reads no row of it
         "public.restore_load", // writes the copy of the data
+        "public.restore_told_rows", // only for the conference of a restore, and the application may not run it
     ];
 
     [Fact]

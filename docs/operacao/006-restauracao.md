@@ -42,8 +42,9 @@ esvaziamento de item; e o verbete, a dúvida e a decisão de critério. Banco re
 
 ### O que cada recusa quer dizer
 
-- **Versão diferente** (`a cópia: versão …; o banco: versão …`): a cópia saiu de outra versão do sistema. Não acusa
-  ninguém: carregue-a com a versão que a fez, ou copie de novo depois do `migrate` na origem.
+- **Versão diferente** (`a cópia: versão …; o banco: versão …`): a cópia saiu de outra versão do
+  sistema. Não acusa ninguém: carregue-a com a versão que a fez, ou copie de novo depois do
+  `migrate` na origem.
 - **Linha que não confere com os eventos**: uma linha mudou, sobra ou falta, ou não tem o evento
   dela. Conserve a cópia e a origem e siga [009](009-incidente-cadeia-quebrada.md), que separa as
   causas.

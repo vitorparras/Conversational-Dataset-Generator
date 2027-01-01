@@ -19,9 +19,9 @@ public static partial class ContentQueries
     /// <summary>The items, among the ones given, with a message that appears in another item too; the first to have it is marked as the others are.</summary>
     internal const string ReadReplicatedItems = "SELECT DISTINCT m.item_id FROM content.replication_mark m WHERE m.item_id = ANY (@items::bigint[])";
 
-    /// <summary>Who annotates in the domain, by name.</summary>
+    /// <summary>Who annotates in the domain declared, by name; nobody with none declared.</summary>
     internal const string ReadAnnotators =
-        "SELECT p.id, p.name FROM public.person p WHERE public.function_in(p.id, @domain) IS NOT DISTINCT FROM @annotation ORDER BY p.name";
+        "SELECT p.id, p.name FROM public.person p WHERE public.function_in(p.id, (SELECT public.declared_domain())) = @annotation ORDER BY p.name";
 
     /// <summary>The campaign open in the domain declared, and whether it shows a suggestion; no row with none open.</summary>
     internal const string ReadOpenCampaign = "SELECT c.id, c.suggestion FROM content.campaign c WHERE c.closed_at IS NULL";

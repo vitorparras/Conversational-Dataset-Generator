@@ -125,7 +125,7 @@ internal static class MarkingScreensEndpoint
         var view = MarkingAsked.ViewOf(asked.Item ?? 0, outline, form);
         var shown = MarkingSupport.ShownIn(view).ToList();
         var mine = await desk.MineAmongAsync(asked.Reader, asked.Domain, shown, cancellationToken);
-        view = view with { Readings = await desk.ReadingsAsync(asked.Reader, asked.Domain, (all, view.Target), cancellationToken), ReadOnly = [.. shown.Except(mine)] };
+        view = view with { Readings = await desk.ReadingsAsync(asked.Reader, asked.Domain, (all, view.Target), cancellationToken) ?? 0, ReadOnly = [.. shown.Except(mine)] };
         return (asked with { Material = WholeMaterialRule.Admits(view.Form, view.Total) ? view.BatchId : null }, new Page(view, null, all) { WholeAlone = reached.WholeAlone });
     }
 
@@ -205,14 +205,15 @@ internal static class MarkingScreensEndpoint
     });
 
     // What reads the texts asked by a post, after the ones of the person on the material that came before: of two posts of the same page at once, the second finds the readings of the first.
+    // Without a count the person lost the grant since the gate: the opening refuses it, and nothing says the page was sent again.
     private static Task<IResult> ReadingAsync(HttpContext context, MarkingSources sources, ServedForm target, IFormCollection form, Page shown, Func<Page, Task<IResult>> read)
     {
         return sources.Opened is { } opened ? opened.ReadingAsync(target.Reader, shown.View.BatchId, StepAsync) : StepAsync();
         async Task<IResult> StepAsync()
         {
             var readings = await sources.Desk!.ReadingsAsync(target.Reader, target.Domain, (shown.Items, shown.View.Target), context.RequestAborted);
-            var current = shown with { View = shown.View with { Readings = readings } };
-            return IsOfThisPage(form, current) ? await read(current) : Repeated(context, current);
+            var current = shown with { View = shown.View with { Readings = readings ?? shown.View.Readings } };
+            return readings is null || IsOfThisPage(form, current) ? await read(current) : Repeated(context, current);
         }
     }
 
@@ -325,7 +326,7 @@ internal static class MarkingScreensEndpoint
             ContentReadOutcome.NotFound => ScreenResult.NotFound(context),
             ContentReadOutcome.Read => Shown(context, shown with
             {
-                View = view with { Readings = await desk.ReadingsAsync(reader, domain, (shown.Items, view.Target), context.RequestAborted) },
+                View = view with { Readings = await desk.ReadingsAsync(reader, domain, (shown.Items, view.Target), context.RequestAborted) ?? view.Readings },
                 Texts = texts,
                 Term = read.Term
             }),

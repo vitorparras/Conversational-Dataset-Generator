@@ -64,7 +64,7 @@ internal sealed class ItemDesk
         var sender = origin is null ? null : (await registry.NamesOfAsync([origin.SubmittedBy], cancellationToken).ConfigureAwait(false)).GetValueOrDefault(origin.SubmittedBy, Removed);
         var record = entry.Condition == CollectionCondition.Emptied ? await emptied.ReadAsync(actor, domainId, itemId, cancellationToken).ConfigureAwait(false) : null;
         var read = await readings.CountAsync(actor, domainId, itemId, cancellationToken).ConfigureAwait(false);
-        return new ItemFacts(entry, origin?.SubmittedAt, sender, record, read);
+        return new ItemFacts(entry, origin?.SubmittedAt, sender, record, read ?? 0) { WithoutGrant = read is null };
     }
 
     /// <summary>
@@ -106,5 +106,9 @@ internal sealed class ItemDesk
     /// The facts of an item: its line of the stock, when its submission came and who sent it, the record of its emptying, when it was emptied, and how many times the person who
     /// asks opened its text.
     /// </summary>
-    internal sealed record ItemFacts(CollectionEntry Entry, DateTimeOffset? SubmittedAt, string? SubmittedBy, EmptiedItem? Emptied, long Readings);
+    internal sealed record ItemFacts(CollectionEntry Entry, DateTimeOffset? SubmittedAt, string? SubmittedBy, EmptiedItem? Emptied, long Readings)
+    {
+        /// <summary>Whether the person lost the grant since the gate, and the readings are then no count of theirs: the opening of the text refuses it.</summary>
+        public bool WithoutGrant { get; init; }
+    }
 }

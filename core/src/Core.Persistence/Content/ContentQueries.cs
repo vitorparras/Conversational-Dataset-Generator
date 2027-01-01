@@ -178,16 +178,18 @@ public static partial class ContentQueries
 
     /// <summary>
     /// How many times the person opened the pseudonymized texts of the items given since they last recorded the target, as the chain recorded it, so that an item that comes back counts as one never
-    /// read; no row when none, as every reading query.
+    /// read; no row when none, as every reading query, and the items of another domain are not counted.
     /// </summary>
     internal const string ReadMaterialReadings =
-        "SELECT count(*) FROM public.custody_event WHERE item_kind = 'item_text' AND item_id = ANY(@ids) AND step = 'pseudonymized_text_read' AND actor_person_id = @person "
-        + "AND occurred_at > COALESCE((SELECT pg_catalog.max(n.recorded_at) FROM content.annotation n WHERE n.author_id = @person AND n.item_id = @target AND n.target_kind = 'item'), '-infinity') "
+        "SELECT count(*) FROM public.custody_event e WHERE e.item_kind = 'item_text' AND e.item_id = ANY(@ids) AND e.step = 'pseudonymized_text_read' AND e.actor_person_id = @person "
+        + "AND EXISTS (SELECT 1 FROM content.item_listing l WHERE l.item_id = e.item_id) "
+        + "AND e.occurred_at > COALESCE((SELECT pg_catalog.max(n.recorded_at) FROM content.annotation n WHERE n.author_id = @person AND n.item_id = @target AND n.target_kind = 'item'), '-infinity') "
         + "HAVING count(*) > 0";
 
-    /// <summary>How many readings of the pseudonymized text of the item the person made, counted in the chain by the index of the item and the step; no row when none, as every reading query.</summary>
+    /// <summary>How many readings of the pseudonymized text of the item the person made, counted in the chain by the index of the item and the step; no row when none, as every reading query, nor when the item is of another domain.</summary>
     internal const string ReadItemReadings =
-        "SELECT count(*) FROM public.custody_event WHERE item_kind = 'item_text' AND item_id = @id AND step = 'pseudonymized_text_read' AND actor_person_id = @person HAVING count(*) > 0";
+        "SELECT count(*) FROM public.custody_event WHERE item_kind = 'item_text' AND item_id = @id AND step = 'pseudonymized_text_read' AND actor_person_id = @person "
+        + "AND EXISTS (SELECT 1 FROM content.item_listing l WHERE l.item_id = @id) HAVING count(*) > 0";
 
     /// <summary>
     /// When, by whom, why and for which protocol an item of the domain was emptied, none when it was not:

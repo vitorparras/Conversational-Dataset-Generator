@@ -122,6 +122,7 @@ internal static class DivergenceScreensEndpoint
     }
 
     // The posts of the person on the material go one at a time: of two of the same page at once, the second finds the readings of the first, answers 409 and reads nothing.
+    // Without a count the person lost the grant since the gate: the opening refuses it.
     private static Task<IResult> ReadingAsync(HttpContext context, Reached reached, IFormCollection form, OpenedForms? opened)
     {
         return opened is null ? StepAsync() : opened.ReadingAsync(reached.Of.Reader, reached.Outline.BatchId, StepAsync);
@@ -129,7 +130,7 @@ internal static class DivergenceScreensEndpoint
         {
             var current = await CountedAsync(context, reached);
             var page = new Page(BlockIn(form, reached));
-            var seen = long.TryParse(form[MaterialText.SeenKey], NumberStyles.None, CultureInfo.InvariantCulture, out var readings) && readings == current.Readings;
+            var seen = current.Readings is null || (long.TryParse(form[MaterialText.SeenKey], NumberStyles.None, CultureInfo.InvariantCulture, out var readings) && readings == current.Readings);
             return seen ? await OpenedAsync(context, current, page) : Shown(context, current, page with { Repeated = true }, StatusCodes.Status409Conflict);
         }
     }
@@ -180,7 +181,7 @@ internal static class DivergenceScreensEndpoint
             [nameof(DivergenceScreen.Read)] = reached.Read,
             [nameof(DivergenceScreen.Parts)] = reached.Outline.Parts,
             [nameof(DivergenceScreen.InForce)] = reached.Desk.InForce(reached.Of.Domain),
-            [nameof(DivergenceScreen.Readings)] = reached.Readings,
+            [nameof(DivergenceScreen.Readings)] = reached.Readings ?? 0,
             [nameof(DivergenceScreen.Block)] = page.Block,
             [nameof(DivergenceScreen.Texts)] = page.Texts,
             [nameof(DivergenceScreen.Term)] = page.Term,
@@ -196,7 +197,7 @@ internal static class DivergenceScreensEndpoint
     // The divergence the person reached, the outline of the material of its item and how many times they opened its texts.
     private sealed record Reached(DivergenceDesk Desk, (int Domain, long Reader, long Divergence) Of, BlindDivergence Read, MaterialOutline Outline)
     {
-        public long Readings { get; init; }
+        public long? Readings { get; init; }
     }
 
     // What one answer shows beside it: the block, the texts a post opened, and the form given back.

@@ -60,8 +60,8 @@ internal sealed class ReadingDesk
         return mine;
     }
 
-    /// <summary>How many times the person opened the texts of the items given since they last recorded the target, which a page posts back so that a post sent again reads nothing.</summary>
-    internal Task<long> ReadingsAsync(long reader, int domainId, (IReadOnlyList<long> Items, long Target) asked, CancellationToken cancellationToken) =>
+    /// <summary>How many times the person opened the texts of the items given since they last recorded the target, which a page posts back so that a post sent again reads nothing; null without the grant.</summary>
+    internal Task<long?> ReadingsAsync(long reader, int domainId, (IReadOnlyList<long> Items, long Target) asked, CancellationToken cancellationToken) =>
         new ItemReadings(source).CountAsync(ContentActor.Person(reader), domainId, asked.Items, asked.Target, cancellationToken);
 
     /// <summary>

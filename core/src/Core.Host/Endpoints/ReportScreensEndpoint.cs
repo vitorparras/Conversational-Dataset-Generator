@@ -78,7 +78,7 @@ internal static class ReportScreensEndpoint
 
         var form = await RequestReader.FormAsync(context);
         var seen = long.TryParse(form?[ItemScreen.SeenKey], NumberStyles.None, CultureInfo.InvariantCulture, out var counted) ? counted : -1;
-        if (seen != found.Facts.Readings)
+        if (!found.Facts.WithoutGrant && seen != found.Facts.Readings)
         {
             return Shown(context, found with { Repeated = true });
         }

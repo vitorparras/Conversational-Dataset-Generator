@@ -36,7 +36,7 @@ public sealed class GlossarySentAgainTests
         Assert.Equal((1L, confirmations), (await world.AsSuperuserInDomainAsync(1, Count), await world.ScalarAsync(Confirmations)));
     }
 
-    /// <summary>What was recorded is read only after the turn, or the second of two sent at once would miss the first.</summary>
+    /// <summary>A new entry is not recorded while the same person has the turn, which is what keeps two sent at once from being two.</summary>
     [DatabaseFact]
     public async Task NewEntryWaitsForTheTurnOfThePerson()
     {

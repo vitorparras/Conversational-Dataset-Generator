@@ -74,6 +74,7 @@ else
         _ when Stretch.IsReplaced => "o texto deste item mudou enquanto o relato era gravado, e nada foi relatado. Volte: a produção diz se é preciso fazer outro pedido.",
         (true, _) => "a cadeia de custódia não aceitou o registro, e nada foi aberto, liberado nem relatado; tente de novo em instantes.",
         (_, true) => "este trecho não pôde ser aberto, e nada foi liberado. Antes de qualquer produção, espera-se a decisão da Curadoria sobre a adulteração.",
+        _ when Stretch.IsUnapproved => "este trecho não pôde ser aberto, e nada foi liberado. A aprovação não vale agora: veja no pedido o que fazer. Com o parecer desatualizado, é preciso parecer e pedido novos.",
         _ => "este trecho não pôde ser aberto, e nada foi liberado. Quem fez o pedido manda produzir de novo; se repetir, fale com a Administração técnica."
     };
 

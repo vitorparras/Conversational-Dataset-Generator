@@ -107,6 +107,19 @@ public sealed class ReleaseFindingRenderTests
     }
 
     [Fact]
+    public async Task StretchUnderAnApprovalThatDoesNotHoldSendsNobodyToProduceAgain()
+    {
+        var page = await RenderAsync(InItem, new ReleaseStretch(null) { IsUnapproved = true });
+
+        Assert.EndsWith(
+            "este trecho não pôde ser aberto, e nada foi liberado. A aprovação não vale agora: veja no pedido o que fazer. Com o parecer desatualizado, é preciso parecer e pedido novos.",
+            ScreenPattern.Read(Assert.Single(page.QuerySelectorAll(".notice"))),
+            StringComparison.Ordinal);
+        Assert.Null(page.QuerySelector("form"));
+        ScreenPattern.SentencesAreShort(page.DocumentElement.OuterHtml);
+    }
+
+    [Fact]
     public async Task MissingReasonIsSaidAtItsField()
     {
         var page = await RenderAsync(InItem, new ReleaseStretch(Written), isMissing: true);

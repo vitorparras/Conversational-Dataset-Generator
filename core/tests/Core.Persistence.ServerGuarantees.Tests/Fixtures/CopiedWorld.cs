@@ -54,6 +54,7 @@ internal sealed class CopiedWorld : IAsyncDisposable
             await seed(world);
         }
 
+        await SeededEvents.TellAsync(world);
         var item = await world.Writer.AddItemTextAsync(1, ItemTexts.Of(Marker, "texto sanitizado sintetico zqx"), TestContext.Current.CancellationToken);
         _ = await world.Writer.AddReversalMapAsync(1, item, "mapa sintetico zqx", TestContext.Current.CancellationToken);
         if (openBatch)

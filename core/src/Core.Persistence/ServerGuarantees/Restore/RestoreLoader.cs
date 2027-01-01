@@ -96,7 +96,7 @@ public sealed class RestoreLoader
     {
         try
         {
-            return await ScalarAsync("SELECT coalesce(public.restore_export_unconferred(), public.restore_reversal_unconferred())", cancellationToken).ConfigureAwait(false) is string table
+            return await ScalarAsync("SELECT coalesce(public.restore_export_unconferred(), public.restore_rows_unconferred())", cancellationToken).ConfigureAwait(false) is string table
                 ? new RestoreResult(RestoreOutcome.RowsRefused, $"a tabela {table} não confere com os eventos da cadeia")
                 : null;
         }

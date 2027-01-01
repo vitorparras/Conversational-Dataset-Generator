@@ -42,6 +42,7 @@ internal sealed class CopyFolder : IDisposable
     {
         var copy = new CopyFolder(System.IO.Path.Combine(System.IO.Path.GetTempPath(), "zqx-copy-" + Guid.NewGuid().ToString("N", CultureInfo.InvariantCulture)));
         _ = Directory.CreateDirectory(copy.Path);
+        await SeededEvents.TellAsync(source);
         foreach (var table in Tables)
         {
             var rows = table.StartsWith("content.", StringComparison.Ordinal) ? await ContentRowsAsync(source, table) : await OwnerRowsAsync(source, table);

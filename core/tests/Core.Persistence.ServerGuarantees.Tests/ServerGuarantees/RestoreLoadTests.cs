@@ -102,13 +102,13 @@ public sealed class RestoreLoadTests(RestoreSource source) : IClassFixture<Resto
 
         var loaded = await destination.DeclaredAroundAsync("SELECT public.restore_load('content.ingestion_batch', @rows)::text", source.Copy["content.ingestion_batch"]);
         var conferred = await destination.DeclaredAroundAsync("SELECT coalesce(public.restore_export_unconferred(), 'none')", null);
-        var reversed = await destination.DeclaredAroundAsync("SELECT coalesce(public.restore_reversal_unconferred(), 'none')", null);
+        var rows = await destination.DeclaredAroundAsync("SELECT coalesce(public.restore_rows_unconferred(), 'none')", null);
         var closed = await destination.DeclaredAroundAsync("SELECT public.restore_close(true)::text", null);
 
         var batches = JsonNode.Parse(source.Copy["content.ingestion_batch"])!.AsArray().Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
         Assert.Equal((batches, "person:7|9"), loaded);
         Assert.Equal(("none", "person:7|9"), conferred);
-        Assert.Equal(("none", "person:7|9"), reversed);
+        Assert.Equal(("none", "person:7|9"), rows);
         Assert.Equal((string.Empty, "person:7|9"), closed);
         Assert.Equal(["closed:true,opened:-"], await destination.Database.FirstColumnAsOwnerAsync(Window));
     }
@@ -180,7 +180,7 @@ public sealed class RestoreLoadTests(RestoreSource source) : IClassFixture<Resto
 
         await destination.RefusedAsync("restore_open");
         await destination.RefusedAsync("restore_export_unconferred");
-        await destination.RefusedAsync("restore_reversal_unconferred");
+        await destination.RefusedAsync("restore_rows_unconferred");
         await destination.RefusedAsync("restore_close", approved);
         await destination.RefusedAsync("restore_load", "public.domain", "[]");
         await destination.RefusedAsync("restore_events", "[]");
@@ -197,7 +197,7 @@ public sealed class RestoreLoadTests(RestoreSource source) : IClassFixture<Resto
         await destination.RefusedAsync("restore_load", "public.domain", source.Copy["public.domain"]);
         await destination.RefusedAsync("restore_events", source.Copy["public.custody_event"]);
         await destination.RefusedAsync("restore_export_unconferred");
-        await destination.RefusedAsync("restore_reversal_unconferred");
+        await destination.RefusedAsync("restore_rows_unconferred");
         await destination.RefusedAsync("restore_close", true);
         await destination.OpenAsync();
         await destination.RefusedAsync("restore_open");

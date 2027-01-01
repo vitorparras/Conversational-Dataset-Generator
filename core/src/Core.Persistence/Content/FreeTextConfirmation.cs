@@ -7,7 +7,7 @@ namespace Core.Persistence.Content;
 
 /// <summary>
 /// The event of who curates confirming that a text is not personal data, added in the transaction that writes the text, so that neither exists without the other. Another writer at the same
-/// link of the chain is a passing conflict, and the whole writing is tried again.
+/// link of the chain is a passing conflict, and the whole writing is tried again, whichever event goes with it.
 /// </summary>
 internal static class FreeTextConfirmation
 {
@@ -25,7 +25,7 @@ internal static class FreeTextConfirmation
         where T : struct
     {
         return await ConflictRetry.RunAsync(OnceAsync, written => written is null, Conflicts, cancellationToken).ConfigureAwait(false)
-            ?? throw new CustodyChainBrokenException("A confirmação do texto não entrou na cadeia de custódia; nada foi gravado.");
+            ?? throw new CustodyChainBrokenException("O registro do texto não entrou na cadeia de custódia; nada foi gravado.");
 
         async Task<T?> OnceAsync()
         {

@@ -2,6 +2,7 @@ using Core.Persistence.Content.Reading;
 using Core.Persistence.Content.Sealing;
 using Core.Persistence.Custody;
 using Core.Persistence.Custody.Chain;
+using Core.Persistence.Custody.Chain.Append;
 using Core.Persistence.Domains;
 using Core.Platform.Keys;
 using Npgsql;
@@ -139,7 +140,8 @@ public sealed class CriterionDecisions
 
     private async Task InsertAsync(CustodyScope scope, (int Domain, long Person) by, CriterionDraft draft, CancellationToken cancellationToken)
     {
-        _ = await ScalarAsync(scope, (ContentQueries.InsertCriterionDecision, Sealed(by.Domain, by.Person, draft)), cancellationToken).ConfigureAwait(false);
+        var decided = await ScalarAsync(scope, (ContentQueries.InsertCriterionDecision, Sealed(by.Domain, by.Person, draft)), cancellationToken).ConfigureAwait(false);
+        _ = await CustodyAppend.AppendOrRefuseAsync(scope, CustodyEvent.CriterionDecided(by.Person, (long)decided!), cancellationToken).ConfigureAwait(false);
         if (draft.Confirmed)
         {
             await FreeTextConfirmation.AppendAsync(scope, by.Domain, by.Person, cancellationToken).ConfigureAwait(false);

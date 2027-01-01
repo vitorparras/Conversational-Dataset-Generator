@@ -182,7 +182,7 @@ public sealed class GlossaryDoubtsTests : IClassFixture<RerunDatabase>
         var item = await ItemAsync(rerun);
         var person = await rerun.AnnotatorAsync();
 
-        var raised = await CustodyTransaction.RunAsync(
+        var raised = await CustodyTransaction.AppendAfterAsync(
             rerun.Application,
             async scope =>
             {
@@ -192,13 +192,12 @@ public sealed class GlossaryDoubtsTests : IClassFixture<RerunDatabase>
                 Assert.NotNull(await clearance.ExecuteScalarAsync(Token));
                 await rerun.EmptyAsync(item);
                 await using var insert = scope.CreateCommand(
-                    "INSERT INTO content.glossary_doubt (domain_id, item_id, term, dek_epoch, dek_wrapped, raised_by) VALUES (@domain, @item, '\\x01', 1, '\\x01', @person)");
+                    "INSERT INTO content.glossary_doubt (domain_id, item_id, term, dek_epoch, dek_wrapped, raised_by) VALUES (@domain, @item, '\\x01', 1, '\\x01', @person) "
+                    + "RETURNING currval('content.glossary_doubt_id_seq')");
                 _ = insert.Parameters.AddWithValue("domain", rerun.DomainId);
                 _ = insert.Parameters.AddWithValue("item", item);
                 _ = insert.Parameters.AddWithValue("person", person);
-                _ = await insert.ExecuteNonQueryAsync(Token);
-                await scope.CommitAsync(Token);
-                return null;
+                return CustodyEvent.GlossaryDoubtRaised(person, (long)(await insert.ExecuteScalarAsync(Token))!);
             },
             Token);
 

@@ -124,7 +124,7 @@ public sealed class RestoredCampaignConferTests(RestoredCampaignSource source) :
         Assert.Contains("**Resta** o conteúdo trocado com o autor e o número iguais", await ThreatModelAsync(), StringComparison.Ordinal);
     }
 
-    private static async Task<string> ThreatModelAsync()
+    internal static async Task<string> ThreatModelAsync()
     {
         var model = Path.Combine("docs", "arquitetura", "023-modelo-de-ameaca.md");
         var directory = new DirectoryInfo(AppContext.BaseDirectory);

@@ -93,8 +93,10 @@ public sealed class CriterionSentAgainTests
         _ = await world.InDomainAfterAsync(
             $"SELECT set_config('app.actor', 'person:{Curator}', true)",
             1,
-            "INSERT INTO content.criterion_decision (domain_id, question, decision, rationale, dek_epoch, dek_wrapped, decided_by) "
-            + $"VALUES (1, '\\x01', '\\x01', '\\x01', 1, '\\x01', {Curator})");
+            "WITH written AS (INSERT INTO content.criterion_decision (domain_id, question, decision, rationale, dek_epoch, dek_wrapped, decided_by) "
+            + $"VALUES (1, '\\x01', '\\x01', '\\x01', 1, '\\x01', {Curator}) RETURNING id) "
+            + "INSERT INTO public.custody_event (actor_person_id, actor_system, item_kind, item_id, step, reason) "
+            + $"SELECT {Curator}, false, 'criterion_decision', w.id, 'criterion_decided', 'administrative_act' FROM written w");
 
         await RecordedAsync(world, Taken);
 

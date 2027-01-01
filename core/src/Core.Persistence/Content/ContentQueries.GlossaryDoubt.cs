@@ -3,9 +3,10 @@ namespace Core.Persistence.Content;
 /// <summary>The statements of the doubts about a term, whose word is stored and read sealed.</summary>
 public static partial class ContentQueries
 {
-    /// <summary>Raises a doubt in the name of the person, open and dated by the database.</summary>
+    /// <summary>Raises a doubt in the name of the person, open and dated by the database, and answers its number by the sequence, since who raises a doubt does not read it back.</summary>
     internal const string InsertGlossaryDoubt =
-        "INSERT INTO content.glossary_doubt (domain_id, item_id, term, dek_epoch, dek_wrapped, raised_by) VALUES (@domain, @item, @term, @epoch, @wrapped, @person)";
+        "INSERT INTO content.glossary_doubt (domain_id, item_id, term, dek_epoch, dek_wrapped, raised_by) VALUES (@domain, @item, @term, @epoch, @wrapped, @person) "
+        + "RETURNING currval('content.glossary_doubt_id_seq')";
 
     /// <summary>The doubts of the domain declared that no entry answered, but for one refused, and whose term did not go with the text, the newest first.</summary>
     internal const string ReadOpenGlossaryDoubts =

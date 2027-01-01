@@ -68,8 +68,10 @@ pulados não executou teste, e reprova. A perna sem banco testa a solução sem 
 serviço real (trait `Category=RealService`), sem os de banco (`Category=Database`) e sem o
 `Core.Tests.Architecture`; `tools/ci/core_tests_by_trait.sh` roda, projeto a projeto, os que têm
 teste de uma dessas duas marcas: com banco, cada projeto tem de executar teste; com o serviço real,
-basta um. Os de banco se dividem em duas pernas, `apenas` o `Core.Host.Tests` e todos `exceto` ele
-([decisão 0097](../decisoes/0097-core-host-com-banco-em-perna-propria.md)). Na perna sem banco,
+basta um. Os de banco se dividem em três pernas: `apenas` o `Core.Host.Tests`, `apenas` o
+`Core.Persistence.ServerGuarantees.Tests` e todos `exceto` os dois (decisões
+[0097](../decisoes/0097-core-host-com-banco-em-perna-propria.md) e
+[0124](../decisoes/0124-server-guarantees-com-banco-em-perna-propria.md)). Na perna sem banco,
 `tools/ci/core_test_reports.sh` confere que cada projeto de teste de `core/Core.slnx`, fora o que
 diz `<IsTestProject>false</IsTestProject>`, deixou relatório; por isso, projeto só com testes de
 banco reprova ali. A escolha por marca lê o texto: teste marcado `Category=Database` ou
@@ -84,7 +86,7 @@ A perna da arquitetura verifica também o formato com `dotnet format` em três p
 `core/Core.slnx` (espaço, estilo e analisadores, estes fora de `core/tests`, pela
 [0076](../decisoes/0076-analisadores-nos-testes-ao-fim-da-fase.md)): qualquer mudança que o
 `.editorconfig` exija reprova. O
-job "Testes do núcleo" roda as quatro pernas em paralelo sobre o pacote do job `build`; ao lado
+job "Testes do núcleo" roda as cinco pernas em paralelo sobre o pacote do job `build`; ao lado
 delas, o job `tools` roda os testes com o serviço real, o lint das ferramentas e
 `tools/ci/tools_tests.py`, e o `dotnet` mede a cobertura com os relatórios de todos e reprova se
 um falhou. Um push no main que reprova abre uma issue com o rótulo `bug`,

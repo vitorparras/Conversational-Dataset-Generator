@@ -237,11 +237,15 @@ jobs:
           - part: com banco
             results: core-database
             pick: exceto
-            project: Core.Host.Tests
+            project: Core.Host.Tests Core.Persistence.ServerGuarantees.Tests
           - part: com banco, Core.Host
             results: core-database-host
             pick: apenas
             project: Core.Host.Tests
+          - part: com banco, Core.Persistence.ServerGuarantees
+            results: core-database-server-guarantees
+            pick: apenas
+            project: Core.Persistence.ServerGuarantees.Tests
           - part: arquitetura
             results: architecture
     steps:

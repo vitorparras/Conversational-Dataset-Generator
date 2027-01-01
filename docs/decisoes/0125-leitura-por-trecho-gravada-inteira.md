@@ -20,6 +20,9 @@ iguais, e comparar duas leituras exige saber que as duas acabaram.
 - A leitura tem evento próprio na cadeia, e cada trecho tem o dele. Tudo entra na mesma transação:
   um trecho recusado, ou o texto mudado, recusa a leitura inteira.
 - Trechos podem se sobrepor. Recusam-se só dois com os mesmos limites.
+- **Uma leitura tem até 500 trechos**; com 501, é recusada inteira. Cada trecho é um evento, a
+  cadeia grava um por vez, e uma leitura sem limite faria todas as outras gravações esperarem por
+  ela. O número é folga sobre o uso esperado, não medida de desempenho.
 - O que tira o item da fila é a leitura, não o trecho. Se o texto muda, a leitura fica marcada como
   desatualizada, e o item volta a quem o leu.
 
@@ -38,11 +41,11 @@ iguais, e comparar duas leituras exige saber que as duas acabaram.
 - **Piora:** a rota JSON troca o campo de um trecho por uma lista, e quem envia o antigo é recusado.
 - O trecho gravado antes desta decisão fica sem leitura, e o item dele continua na fila de quem o
   marcou.
-- Uma leitura tem até 500 trechos, porque cada um é um evento e a cadeia espera por todos.
+- **Piora:** quem marcou mais de 500 trechos precisa tirar alguns antes de gravar.
 - Corrigir uma leitura válida ainda não existe: gravado, o item sai da fila. Nada no banco impede
   uma segunda leitura da mesma pessoa.
 
 ## O que reabre esta decisão
 
-Haver anotação por trecho fora da sequência rotulada, ou a pessoa precisar corrigir uma leitura que
-continua válida.
+Haver anotação por trecho fora da sequência rotulada, a pessoa precisar corrigir uma leitura que
+continua válida, ou um item real precisar de mais de 500 trechos.

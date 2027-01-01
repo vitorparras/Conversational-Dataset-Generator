@@ -74,8 +74,12 @@ public sealed class SpanReadingCheckTests
     [Theory]
     [InlineData(500, null)]
     [InlineData(501, AnnotationDefect.TooManySpans)]
-    public void ReadingHoldsABoundedNumberOfSpans(int count, AnnotationDefect? defect) =>
-        Assert.Equal(defect, SpanReadingCheck.Judge(Version, Of([.. Enumerable.Range(0, count).Select(start => Span(start, start + 1))])).Defect);
+    public void ReadingHoldsABoundedNumberOfSpansAndOneMoreRefusesThemAll(int count, AnnotationDefect? defect)
+    {
+        var verdict = SpanReadingCheck.Judge(Version, Of([.. Enumerable.Range(0, count).Select(start => Span(start, start + 1))]));
+
+        Assert.Equal((defect, defect is null ? (int?)count : null), (verdict.Defect, verdict.Labels?.Count));
+    }
 
     [Fact]
     public void UnknownCategoryOfASpanIsNamed()

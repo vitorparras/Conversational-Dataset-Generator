@@ -108,7 +108,9 @@ public sealed class RestoreLoadTests(RestoreSource source) : IClassFixture<Resto
         var batches = JsonNode.Parse(source.Copy["content.ingestion_batch"])!.AsArray().Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
         Assert.Equal((batches, "person:7|9"), loaded);
         Assert.Equal(("none", "person:7|9"), conferred);
-        Assert.Equal(("none", "person:7|9"), rows);
+
+        // The batches of this source have no events, so the conference stops inside the first domain, and still gives back what was declared.
+        Assert.Equal(("content.ingestion_batch", "person:7|9"), rows);
         Assert.Equal((string.Empty, "person:7|9"), closed);
         Assert.Equal(["closed:true,opened:-"], await destination.Database.FirstColumnAsOwnerAsync(Window));
     }

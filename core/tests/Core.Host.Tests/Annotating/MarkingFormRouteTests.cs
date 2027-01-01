@@ -267,7 +267,6 @@ public sealed partial class MarkingFormRouteTests
         await using var world = await MarkingWorld.CreateAsync();
         var opening = OpeningOf(await world.ScreenAsync(world.Item));
         await world.BringIntoForceAsync(RehearsalFolders.Second);
-        await SeededAssignments.EveryoneAsync(world.Submissions.Database, SubmissionWorld.Domain);
         world.Restart();
 
         var refused = await world.ScreenAsync(world.Item, Marked(opening, ["zqx-cat-b"], "zqx-cat-b"));

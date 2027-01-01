@@ -55,6 +55,7 @@ public sealed class SecondDomainRouteTests
         await SeededGrants.RevokeAsync(database, SubmissionWorld.Person, SubmissionWorld.NameOf(SubmissionWorld.Domain));
         await SeededGrants.GrantAsync(database, SubmissionWorld.Person, Domain, "Anotação");
         await SeededAssignments.EveryoneAsync(database, SubmissionWorld.OtherDomain);
+        world.EnterAgain();
         return world;
     }
 

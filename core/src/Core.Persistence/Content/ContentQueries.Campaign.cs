@@ -10,11 +10,12 @@ public static partial class ContentQueries
         + "AND NOT EXISTS (SELECT 1 FROM content.item_emptied e WHERE e.item_id = l.item_id)";
 
     /// <summary>
-    /// Who, among the people given, has read each of the items given: whoever annotated it or a span of it, in any campaign or in a trial. Read by the system, since an annotation of another is
+    /// Who, among the people given, has read each of the items given: whoever annotated it or read it by its spans, in any campaign or in a trial. Read by the system, since an annotation of another is
     /// hidden from a person.
     /// </summary>
     internal const string ReadItemReaders =
-        "SELECT DISTINCT n.item_id, n.author_id FROM content.annotation n WHERE n.item_id = ANY (@items::bigint[]) AND n.author_id = ANY (@people::bigint[])";
+        "SELECT DISTINCT n.item_id, n.author_id FROM content.annotation n WHERE n.item_id = ANY (@items::bigint[]) AND n.author_id = ANY (@people::bigint[]) "
+        + "UNION SELECT g.item_id, g.author_id FROM content.span_reading g WHERE g.item_id = ANY (@items::bigint[]) AND g.author_id = ANY (@people::bigint[])";
 
     /// <summary>The items, among the ones given, with a message that appears in another item too; the first to have it is marked as the others are.</summary>
     internal const string ReadReplicatedItems = "SELECT DISTINCT m.item_id FROM content.replication_mark m WHERE m.item_id = ANY (@items::bigint[])";

@@ -18,8 +18,8 @@ public sealed class RestoreLoader
     /// <summary>
     /// The tables in the order they come back: the keys and their revocations, the people, their grants and the custodians, sign-in attempts and changes of configuration, the chain, then the content
     /// (the batches first, the versions of the sanitization before the texts, the list, clearances and maps after texts, emptied after both), the markers (each held before the items that hold it), the rerun
-    /// (each request before its items), the shift of the dates, the reversal (each request before its authorizations, each authorization before its revelation), the versions of the taxonomy, and the annotations
-    /// after the versions they name (each correction after what it corrects, by the order of the identifiers), then the marks of the stale ones, the spans of their support,
+    /// (each request before its items), the shift of the dates, the reversal (each request before its authorizations, each authorization before its revelation), the versions of the taxonomy, the readings by spans, and the annotations
+    /// after the versions and the readings they name (each correction after what it corrects, by the order of the identifiers), then the marks of the stale ones, the spans of their support,
     /// the decisions of criterion and the entries of the glossary (each after the one it replaces, by the order of the identifiers), the reports of personal data,
     /// the doubts after the entries that answered them, and the divergences after the annotations they are between, each before its resolution, and the requests to export before the decisions on them, the productions of them and the deliveries of those.
     /// </summary>
@@ -32,7 +32,7 @@ public sealed class RestoreLoader
         .Append("content.marker_in_use").Append("content.item_marker").Append("content.sanitization_rerun").Append("content.sanitization_rerun_item")
         .Append("content.date_shift").Append("content.reversal_request").Append("content.reversal_authorization").Append("content.reversal_revelation")
         .Append("content.taxonomy_version").Append("content.campaign").Append("content.campaign_person").Append("content.campaign_item")
-        .Append("content.annotation").Append("content.annotation_stale").Append("content.measurement").Append("content.published_count").Append("content.readiness_opinion").Append("content.annotation_support").Append("content.assignment")
+        .Append("content.span_reading").Append("content.annotation").Append("content.annotation_stale").Append("content.measurement").Append("content.published_count").Append("content.readiness_opinion").Append("content.annotation_support").Append("content.assignment")
         .Append("content.criterion_decision").Append("content.glossary_entry").Append("content.personal_data_report")
         .Append("content.glossary_doubt").Append("content.divergence").Append("content.resolution").Append("content.example_withheld").Append("content.export_request").Append("content.export_decision").Append("content.export_run").Append("content.export_finding").Append("content.export_delivery");
 

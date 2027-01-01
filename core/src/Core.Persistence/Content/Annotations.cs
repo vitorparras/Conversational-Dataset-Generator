@@ -72,10 +72,22 @@ public sealed class Annotations
     public Task<AnnotationResult> RecordAsync(AnnotationRow row, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(row);
-        return ConflictRetry.RunAsync(() => OnceAsync(row, cancellationToken), result => result.Refusal?.Outcome == CustodyOutcome.Conflict, plan, cancellationToken);
+        return RetriedAsync(row, reading: null, cancellationToken);
     }
 
-    private async Task<AnnotationResult> OnceAsync(AnnotationRow row, CancellationToken cancellationToken)
+    /// <summary>Writes the reading of an item by its spans with its event, and each span with its own, all or none, or says why it wrote nothing; the identifier answered is the one of the reading.</summary>
+    /// <param name="reading">The reading, already judged against the version in force.</param>
+    /// <param name="cancellationToken">Cancels the writing.</param>
+    public Task<AnnotationResult> RecordReadingAsync(SpanReading reading, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(reading);
+        return RetriedAsync(reading.Header, reading, cancellationToken);
+    }
+
+    private Task<AnnotationResult> RetriedAsync(AnnotationRow row, SpanReading? reading, CancellationToken cancellationToken) =>
+        ConflictRetry.RunAsync(() => OnceAsync(row, reading, cancellationToken), result => result.Refusal?.Outcome == CustodyOutcome.Conflict, plan, cancellationToken);
+
+    private async Task<AnnotationResult> OnceAsync(AnnotationRow row, SpanReading? reading, CancellationToken cancellationToken)
     {
         long id = 0;
         var unwritten = AnnotationOutcome.TextChanged;
@@ -95,6 +107,13 @@ public sealed class Annotations
                 {
                     unwritten = AnnotationOutcome.ItemNotFound;
                     return null;
+                }
+
+                if (reading is not null)
+                {
+                    (var read, refused) = await SpanReadings.WrittenAsync(scope, reading, cancellationToken).ConfigureAwait(false);
+                    id = read ?? 0;
+                    return read is null || refused is not null ? null : CustodyEvent.ReadingRecorded(row.AuthorId, id);
                 }
 
                 if (await WrittenAsync(scope, row, cancellationToken).ConfigureAwait(false) is not { } written)
@@ -143,7 +162,7 @@ public sealed class Annotations
     }
 
     /// <summary>The annotation and each span of its support; none when a text changed since it was shown, and then nothing of them is kept.</summary>
-    private static async Task<long?> WrittenAsync(CustodyScope scope, AnnotationRow row, CancellationToken cancellationToken)
+    internal static async Task<long?> WrittenAsync(CustodyScope scope, AnnotationRow row, CancellationToken cancellationToken)
     {
         if (await ScalarAsync(scope, (ContentQueries.InsertAnnotation, Values(row)), cancellationToken).ConfigureAwait(false) is not long written)
         {
@@ -196,7 +215,7 @@ public sealed class Annotations
         new("unit", NpgsqlDbType.Text, row.Span is null ? null : OffsetUnit.CodePoint), new("clearance", NpgsqlDbType.Bigint, row.Span?.Clearance),
         new("first", NpgsqlDbType.Bigint, row.Scope.FirstItem), new("last", NpgsqlDbType.Bigint, row.Scope.LastItem), new("neighbour", NpgsqlDbType.Boolean, row.Scope.NeighbourRead),
         new("read", NpgsqlDbType.Integer, row.Scope.ItemsRead), new("whole", NpgsqlDbType.Boolean, row.Support is null),
-        new("campaign", NpgsqlDbType.Bigint, row.Campaign),
+        new("campaign", NpgsqlDbType.Bigint, row.Campaign), new("reading", NpgsqlDbType.Bigint, row.Reading),
     ];
 
     private static Bound[] Values(int domainId, long annotation, IReadOnlyList<AnnotationSupport> spans) =>

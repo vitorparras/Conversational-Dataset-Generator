@@ -157,8 +157,8 @@ public sealed class ExportReadingTests
     {
         await using var ready = await CreateAsync();
         var campaign = (await ready.OpenAsync()).Id;
-        await SpannedAsync(ready, 0);
         await ReadAllAsync(ready);
+        _ = await SeededAnnotations.RecordSpanAsync(ready.World.Content.DataSource, 1, ready.World.First, ready.Items[0], (0, 3));
         await JudgeAsync(ready, campaign);
         Assert.Equal(0, (await SelectedAsync(ready, campaign)).StaleSpans);
 
@@ -341,14 +341,6 @@ public sealed class ExportReadingTests
             AxisValues = null,
             UndecidedReason = "contexto-insuficiente",
         };
-        Assert.Equal(AnnotationOutcome.Recorded, (await CampaignCase.RecordAsync(ready.World, row)).Outcome);
-    }
-
-    private static async Task SpannedAsync(MeasurementCase ready, int item)
-    {
-        var clearance = Assert.NotNull(await new Annotations(ready.World.Content.DataSource, TimeProvider.System, SeededAnnotations.Alike)
-            .ClearanceOfAsync(ready.World.First, 1, ready.Items[item], Token));
-        var row = SeededAnnotations.Row(1, ready.World.First, ready.Items[item]) with { Span = new AnnotationSpan(0, 3, clearance) };
         Assert.Equal(AnnotationOutcome.Recorded, (await CampaignCase.RecordAsync(ready.World, row)).Outcome);
     }
 

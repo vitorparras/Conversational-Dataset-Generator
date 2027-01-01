@@ -88,7 +88,8 @@ internal sealed class CampaignCase : IAsyncDisposable
 
     /// <summary>Records the annotation given, in the campaign open if there is one, by the piece of production alone.</summary>
     internal static async Task<AnnotationResult> RecordAsync(AssignmentWorld world, AnnotationRow row) =>
-        await new Annotations(world.Content.DataSource, TimeProvider.System, Compare).RecordAsync(await SeededAnnotations.InOpenCampaignAsync(world.Content.DataSource, row), Token);
+        await SeededAnnotations.StoreAsync(
+            world.Content.DataSource, new Annotations(world.Content.DataSource, TimeProvider.System, Compare), await SeededAnnotations.InOpenCampaignAsync(world.Content.DataSource, row));
 
     /// <summary>Moves every annotation back in time, which only the superuser can with the guards of the table set aside.</summary>
     internal static Task AgeAsync(AssignmentWorld world, TimeSpan by) => world.Content.AsSuperuserAsync(

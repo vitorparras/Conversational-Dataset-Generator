@@ -12,6 +12,8 @@ public sealed class RestoredStaleMarksTests
         "SELECT string_agg(concat_ws(':', a.id, a.item_id, coalesce((SELECT s.marked_at::text FROM content.annotation_stale s WHERE s.annotation_id = a.id), 'em dia')), ',' ORDER BY a.id) "
         + "FROM content.annotation a WHERE a.target_kind = 'span'";
 
+    private const string Readings = "SELECT string_agg(concat_ws(':', id, item_id, coalesce(stale_at::text, 'em dia')), ',' ORDER BY id) FROM content.span_reading";
+
     private const string Supports =
         "SELECT string_agg(concat_ws(':', annotation_id, item_id, span_start, span_end, coalesce(stale_at::text, 'em dia')), ',' ORDER BY id) FROM content.annotation_support";
 
@@ -32,6 +34,10 @@ public sealed class RestoredStaleMarksTests
         Assert.Equal([false, true], source.Split(',').Select(annotation => annotation.EndsWith(":em dia", StringComparison.Ordinal)));
         _ = Assert.Single(lines);
         Assert.Equal(source, (string?)await FidelityWorld.InSystemScopeAsync(restored.App, 1, Marks));
+        var readings = (string?)await FidelityWorld.InSystemScopeAsync(copied.World.DataSource, 1, Readings);
+        Assert.NotNull(readings);
+        Assert.Equal([false, true], readings.Split(',').Select(reading => reading.EndsWith(":em dia", StringComparison.Ordinal)));
+        Assert.Equal(readings, (string?)await FidelityWorld.InSystemScopeAsync(restored.App, 1, Readings));
     }
 
     [DatabaseFact]
@@ -65,11 +71,10 @@ public sealed class RestoredStaleMarksTests
         var annotations = new Annotations(world.DataSource, TimeProvider.System, SeededAnnotations.Alike);
         foreach (var item in items)
         {
-            var span = new AnnotationSpan(0, 5, Assert.NotNull(await annotations.ClearanceOfAsync(author, 1, item, Token)));
-            var ofSpan = await SeededAnnotations.TryRecordAsync(world.DataSource, SeededAnnotations.Row(1, author, item) with { Span = span });
-            var support = AnnotationSupport.LinesOf([new AnnotationSupport(item, 1, 0, 5, span.Clearance)]);
+            var support = AnnotationSupport.LinesOf([new AnnotationSupport(item, 1, 0, 5, Assert.NotNull(await annotations.ClearanceOfAsync(author, 1, item, Token)))]);
             var supported = await SeededAnnotations.TryRecordAsync(world.DataSource, SeededAnnotations.Row(1, author, item) with { Support = support });
-            Assert.Equal((AnnotationOutcome.Recorded, AnnotationOutcome.Recorded), (ofSpan.Outcome, supported.Outcome));
+            Assert.Equal(AnnotationOutcome.Recorded, supported.Outcome);
+            _ = await SeededAnnotations.RecordSpanAsync(world.DataSource, 1, author, item, (0, 5));
         }
 
         await world.MakeCuratorAsync();

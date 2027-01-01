@@ -43,12 +43,14 @@ public static partial class ContentQueries
 
     /// <summary>
     /// The items in the queue of the person, once each: the ones they never recorded in the last campaign, what comes back to them once the interval of the campaign <c>c</c> has passed since they
-    /// did, and one recorded while their draft <c>d</c> of the whole material stands on it. A draft of the whole begun before the item was due holds its return for as
-    /// long as it stands, or the item would open for more than the whole again under the eyes of the person.
+    /// did, and one recorded while their draft <c>d</c> of the whole material stands on it. A reading by spans counts as a recording until its text changes, and then
+    /// the item comes back as never recorded. A draft of the whole begun before the item was due holds its return for as long as it stands, or the item would open for more than the whole again under the eyes of the person.
     /// </summary>
     internal const string ReadMyQueue =
         "SELECT a.item_id, a.person_id, a.made_at, a.position, a.passage, r.times, c.closed_at FROM content.assignment a JOIN content.campaign c ON c.id = a.campaign_id "
-        + "CROSS JOIN LATERAL (SELECT pg_catalog.count(*) AS times, pg_catalog.min(n.recorded_at) + pg_catalog.make_interval(days => c.repeat_days) AS due FROM content.annotation n WHERE " + OfAssignment + "AND n.corrects IS NULL) r "
+        + "CROSS JOIN LATERAL (SELECT pg_catalog.count(*) AS times, pg_catalog.min(m.recorded_at) + pg_catalog.make_interval(days => c.repeat_days) AS due FROM ("
+        + "SELECT n.recorded_at FROM content.annotation n WHERE " + OfAssignment + "AND n.corrects IS NULL UNION ALL SELECT g.recorded_at FROM content.span_reading g "
+        + "WHERE g.campaign_id = a.campaign_id AND g.item_id = a.item_id AND g.author_id = a.person_id AND g.stale_at IS NULL) m) r "
         + "LEFT JOIN content.annotation_draft d ON d.person_id = a.person_id AND d.item_id = a.item_id AND d.whole AND " + DraftStands + " "
         + "CROSS JOIN LATERAL (SELECT (r.times = 1 AND r.due <= pg_catalog.now() AND (d.saved_at IS NULL OR d.begun_at >= r.due) AND EXISTS (SELECT 1 FROM content.assignment s "
         + "WHERE s.campaign_id = a.campaign_id AND s.person_id = a.person_id AND s.item_id = a.item_id AND s.passage = 2 AND s.removed_at IS NULL)) IS TRUE AS back) b "

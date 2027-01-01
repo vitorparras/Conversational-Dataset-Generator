@@ -20,6 +20,10 @@ public sealed class ReleaseObstaclesTests
     }
 
     [Fact]
+    public void OutdatedOpinionSaysThatTheSetOrHowItIsCountedChanged() =>
+        Assert.StartsWith("O conjunto, ou a forma de contá-lo, mudou depois dele.", ReleaseObstacles.Of(new ExportRefusal(ExportRefusalKind.OutdatedOpinion), ReleaseCase.View(ReleaseCase.Standing)).Detail, StringComparison.Ordinal);
+
+    [Fact]
     public void RefusalNobodyWroteWordsForIsNotShownAsAnother() =>
         Assert.Throws<ArgumentOutOfRangeException>(() => ReleaseObstacles.Of(new ExportRefusal((ExportRefusalKind)99), ReleaseCase.View(ReleaseCase.Standing)));
 

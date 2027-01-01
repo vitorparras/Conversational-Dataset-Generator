@@ -18,7 +18,7 @@ internal static class ReleaseObstacles
     internal static ReleaseObstacle Of(ExportRefusal refusal, ReleaseView view) => refusal.Kind switch
     {
         ExportRefusalKind.WithoutOpinion => OfOpinion("Sem parecer", "A campanha não tem parecer.", "A Avaliação pode emitir.", view),
-        ExportRefusalKind.OutdatedOpinion => OfOpinion("Parecer desatualizado", "O conjunto mudou depois dele.", "A Avaliação pode emitir outro.", view),
+        ExportRefusalKind.OutdatedOpinion => OfOpinion("Parecer desatualizado", "O conjunto, ou a forma de contá-lo, mudou depois dele.", "A Avaliação pode emitir outro.", view),
         ExportRefusalKind.NotReady when refusal.Measured > 0 =>
             OfOpinion("Item à espera", $"{ItemsOf(refusal)} sem todas as leituras, em divergência ou fora sem motivo registrado.", "O parecer mostra quais.", view),
         ExportRefusalKind.NotReady => OfOpinion("Parecer não está pronto", "Falta uma conferência.", "O parecer mostra qual.", view),

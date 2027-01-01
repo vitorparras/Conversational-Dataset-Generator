@@ -107,6 +107,15 @@ public sealed class ReleaseFindingRenderTests
     }
 
     [Fact]
+    public async Task TamperToDecideComesBeforeTheApprovalThatDoesNotHold()
+    {
+        var page = await RenderAsync(InItem, new ReleaseStretch(null) { IsUnapproved = true }, isTampered: true);
+
+        Assert.Contains("espera-se a decisão da Curadoria sobre a adulteração", page.Body!.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("parecer e pedido novos", page.Body.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task StretchUnderAnApprovalThatDoesNotHoldSendsNobodyToProduceAgain()
     {
         var page = await RenderAsync(InItem, new ReleaseStretch(null) { IsUnapproved = true });

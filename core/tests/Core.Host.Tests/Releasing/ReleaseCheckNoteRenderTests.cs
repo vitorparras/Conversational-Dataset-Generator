@@ -157,11 +157,17 @@ public sealed class ReleaseCheckNoteRenderTests
 
     // What the check found may have been released since, and only the production tells.
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task FindingOfARequestAlreadySentToBeProducedLeadsToTheProduction(bool isMade)
+    [InlineData("aberta")]
+    [InlineData("parada")]
+    [InlineData("pronta")]
+    public async Task FindingOfARequestAlreadySentToBeProducedLeadsToTheProduction(string production)
     {
-        var run = isMade ? ReleaseCase.Delivered.Run : ReleaseCase.StoppedAt(ExportRunCheck.Residue);
+        var run = production switch
+        {
+            "aberta" => ReleaseCase.OpenRun,
+            "parada" => ReleaseCase.StoppedAt(ExportRunCheck.Residue),
+            _ => ReleaseCase.Delivered.Run
+        };
 
         var note = await NoteAsync(ReleaseCase.Stopped with { Standing = ExportRequestStanding.Approved, Run = run }, now: null);
 

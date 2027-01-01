@@ -25,6 +25,8 @@ public sealed partial class MarkingFormRouteTests
 
     private const string MissingPrincipal = "Escolha a principal, ou o empate entre as marcadas.";
 
+    private const string OutOfTheTaxonomy = "o que chegou não cabe na taxonomia em vigor";
+
     private const string Expired = "O formulário venceu e este envio não gravou nada.";
 
     private static readonly string[] Three = ["zqx-cat-a", "zqx-cat-a1", "zqx-cat-b"];
@@ -89,7 +91,7 @@ public sealed partial class MarkingFormRouteTests
             (Marked(opening, ["zqx-cat-a"], "zqx-cat-b"), "A principal precisa ser uma das categorias marcadas."),
             (Marked(opening, ["zqx-cat-a"], MarkingForm.Tie), "O empate pede pelo menos duas categorias marcadas."),
             (Marked(opening, ["zqx-cat-a"], "zqx-cat-a", axis: null), "Escolha um valor para Eixo ZQX."),
-            (Marked(opening, ["zqx-cat-z"], "zqx-cat-z"), "o que chegou não cabe na taxonomia em vigor"),
+            (Marked(opening, ["zqx-cat-z"], "zqx-cat-z"), OutOfTheTaxonomy),
         ];
 
         foreach (var (sent, said) in cases)
@@ -241,6 +243,40 @@ public sealed partial class MarkingFormRouteTests
         Assert.Equal(["zqx-cat-b", "zqx-cat-b", "alto"], CheckedIn(refused.Page));
         Assert.Equal(HttpStatusCode.SeeOther, sent.Status);
         Assert.Single(await world.ReadAsync(Rows));
+    }
+
+    [DatabaseFact]
+    public async Task CategoryOfTheNeighbourIsRefusedOnTheScreenAndNotRecorded()
+    {
+        await using var world = await MarkingWorld.CreateAsync(withTheNeighbour: true);
+        var neighbour = world.CategoriesOfTheNeighbour.Except(world.Taxonomy.Categories, StringComparer.Ordinal).First();
+        var opening = OpeningOf(await world.ScreenAsync(world.Item));
+
+        var refused = await world.ScreenAsync(world.Item, Marked(opening, [neighbour], neighbour));
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
+        Assert.Contains(OutOfTheTaxonomy, refused.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain(neighbour, refused.Page, StringComparison.Ordinal);
+        Assert.Empty(await world.ReadAsync(Rows));
+    }
+
+    // A taxonomy comes into force only at a start, which loses the openings: the page of before is told it expired, not that its marks are out of the taxonomy.
+    [DatabaseFact]
+    public async Task PageOpenedBeforeAnotherTaxonomyCameIntoForceIsToldItExpired()
+    {
+        await using var world = await MarkingWorld.CreateAsync();
+        var opening = OpeningOf(await world.ScreenAsync(world.Item));
+        await world.BringIntoForceAsync(RehearsalFolders.Second);
+        await SeededAssignments.EveryoneAsync(world.Submissions.Database, SubmissionWorld.Domain);
+        world.Restart();
+
+        var refused = await world.ScreenAsync(world.Item, Marked(opening, ["zqx-cat-b"], "zqx-cat-b"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, refused.Status);
+        Assert.Contains(Expired, refused.Page, StringComparison.Ordinal);
+        Assert.DoesNotContain(OutOfTheTaxonomy, refused.Page, StringComparison.Ordinal);
+        Assert.Empty(CheckedIn(refused.Page));
+        Assert.Empty(await world.ReadAsync(Rows));
     }
 
     [DatabaseFact]

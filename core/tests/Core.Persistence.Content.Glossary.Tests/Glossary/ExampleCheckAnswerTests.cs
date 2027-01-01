@@ -44,4 +44,15 @@ public sealed class ExampleCheckAnswerTests
         Assert.Null(await ExampleCheck.BackInUseAsync(world.DataSource, 1, Newer, Token));
         Assert.Null(await ExampleCheck.BackInUseAsync(world.DataSource, 1, "zqx-nunca-gravada", Token));
     }
+
+    [DatabaseFact]
+    public async Task VersionThatComesBackIsRecordedOnceWithTheLastItemLookedIn()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+
+        var isRecorded = await ExampleCheck.RecordBackInUseAsync(world.DataSource, 1, new VersionBackInUse(7, 12, true), Token);
+
+        Assert.True(isRecorded);
+        Assert.Equal("versao/7/item/12", await world.ScalarAsync("SELECT string_agg(reference, ',') FROM public.custody_event WHERE step = 'taxonomy_examples_checked'"));
+    }
 }

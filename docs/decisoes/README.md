@@ -26,7 +26,7 @@ deliberada e justificada.
 | [0009](0009-licenca-do-software-e-dos-dados.md) | Licença do software e licença dos dados | Substituída por 0069 na versão da licença |
 | [0010](0010-tecnologia-da-interface.md) | A tecnologia da interface | Substituída por 0112 na lista do que a camada de cliente faz |
 | [0011](0011-protocolo-com-o-servico-de-linguagem.md) | O protocolo com o serviço de linguagem | Substituída por 0018 na resposta, por 0041 na distribuição e por 0043 na autenticação |
-| [0012](0012-pseudonimizacao-reversivel.md) | Pseudonimização reversível, não anonimização | Decisão vigente |
+| [0012](0012-pseudonimizacao-reversivel.md) | Pseudonimização reversível, não anonimização | Substituída por 0126 quanto à credencial ser removida pelo sistema |
 | [0013](0013-chave-de-cifra-por-dominio.md) | Chave de cifra por domínio | Decisão vigente |
 | [0014](0014-custodia-da-chave-mestra.md) | Custódia e recuperação da chave mestra | Decisão vigente |
 | [0015](0015-versionamento-e-compatibilidade.md) | Versionamento e compatibilidade | Decisão vigente |
@@ -138,6 +138,7 @@ deliberada e justificada.
 | [0121](0121-leitura-sem-decisao-escolhida-pela-arbitragem.md) | A arbitragem que escolhe a leitura sem decisão deixa o item não decidível no conjunto | Decisão vigente |
 | [0122](0122-evento-de-verbete-duvida-e-criterio.md) | Verbete, dúvida e decisão de critério têm evento na cadeia | Decisão vigente |
 | [0124](0124-server-guarantees-com-banco-em-perna-propria.md) | Os testes de `Core.Persistence.ServerGuarantees` com banco rodam numa perna própria | Decisão vigente |
+| [0126](0126-o-que-a-sanitizacao-tira-sozinha.md) | Credencial, segredo e endereço postal dependem de quem revisa e de quem anota | Decisão vigente |
 
 ## Formato
 

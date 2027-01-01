@@ -30,9 +30,10 @@ linguagem ser de texto ainda não sanitizado ([fronteiras](002-fronteiras.md)). 
 seguintes aplicam esses destinos; não os escolhem.
 
 **Sanitização.** Sai o artefato de formato, e sai o que a política manda remover: o que identifica
-sem carregar relação analítica, e credencial ou segredo. Fica o registro linguístico, que é o objeto
-de estudo. O texto bruto continua existindo, cifrado, e é contra ele que se confere depois o que a
-sanitização fez.
+sem carregar relação analítica. Credencial, segredo e endereço postal dependem de quem revisa e de
+quem anota ([0126](../decisoes/0126-o-que-a-sanitizacao-tira-sozinha.md)). Fica o registro
+linguístico, que é o objeto de estudo. O texto bruto continua existindo, cifrado, e é contra ele
+que se confere depois o que a sanitização fez.
 
 **Pseudonimização.** O que resta apontando para pessoas é trocado por marcadores estáveis, e a
 correspondência vai para o mapa de reversão, cifrado com chave e finalidade próprias. Estável é a

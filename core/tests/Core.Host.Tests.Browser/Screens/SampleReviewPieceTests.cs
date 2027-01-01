@@ -19,8 +19,8 @@ public sealed class SampleReviewPieceTests(BrowserFixture browser, SampleReviewH
     private const string Reject = SampleReviewPieceCase.Reject;
     private const int Items = SampleReviewPieceCase.Items;
     private const int MostStops = 20;
-    private const string Mark = "Revisado, sem dado pessoal";
-    private const string Finding = "Achei dado pessoal";
+    private const string Mark = "Revisado, nada disso achado";
+    private const string Finding = "Achei dado pessoal, credencial ou segredo";
     private const string ReviewTitle = "Amostra do lote 41";
     private const string RejectTitle = "Reprovar o lote 41";
     private const string Material = "ZQX-texto-do-item";
@@ -228,6 +228,8 @@ public sealed class SampleReviewPieceTests(BrowserFixture browser, SampleReviewH
     [Theory]
     [InlineData(Review + "?e=revisados-0", ReviewTitle, 390, 844)]
     [InlineData(Review + "?e=revisados-5", ReviewTitle, 390, 844)]
+    [InlineData(Review + "?e=revisados-0", ReviewTitle, 320, 568)]
+    [InlineData(Review + "?e=revisados-0", ReviewTitle, 640, 400)]
     [InlineData(Review + "?e=revisados-0", ReviewTitle, 1280, 800)]
     [InlineData(Review + "?e=revisados-5", ReviewTitle, 1280, 800)]
     [InlineData(Reject, RejectTitle, 390, 844)]

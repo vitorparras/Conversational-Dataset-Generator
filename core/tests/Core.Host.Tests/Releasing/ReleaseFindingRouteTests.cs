@@ -40,7 +40,10 @@ public sealed class ReleaseFindingRouteTests
         Assert.Contains(Written, opened.Page, StringComparison.Ordinal);
         Assert.DoesNotContain("zqx " + Written, opened.Page, StringComparison.Ordinal);
         Assert.Equal((string.Empty, $"{second}:{await release.Inner.ScalarAsync("SELECT item_id::text FROM content.export_finding")}"), (before, read));
-        Assert.All([sent, again], answer => Assert.Equal((HttpStatusCode.SeeOther, ProductionOf(world)), (answer.Status, answer.Location)));
+        Assert.Equal((HttpStatusCode.SeeOther, $"{ProductionOf(world)}?{ReleaseProductionScreen.ReleasedMark}"), (sent.Status, sent.Location));
+        Assert.Equal((HttpStatusCode.SeeOther, ProductionOf(world)), (again.Status, again.Location));
+        Assert.Contains("trecho liberado.", (await release.AnswerAsync(HttpMethod.Get, sent.Location!, second)).Page, StringComparison.Ordinal);
+        Assert.DoesNotContain("trecho liberado.", emptied.Page, StringComparison.Ordinal);
         Assert.Equal("blocked:10,ready:made", await world.StatesAsync());
         AssertNotLogged(world);
     }
@@ -135,6 +138,27 @@ public sealed class ReleaseFindingRouteTests
         });
         ReleaseWorld.AssertStatus(HttpStatusCode.SeeOther, back);
         Assert.Equal(("0", "1", string.Empty), (held, await release.Inner.ScalarAsync(Released), await release.Inner.ScalarAsync(ReadBySomeone)));
+    }
+
+    [DatabaseFact]
+    public async Task OpinionThatNoLongerHoldsAsksForAnotherAndReleasesNothing()
+    {
+        await using var world = await StoppedInTheSheetAsync("zqx " + Written);
+        var (release, second) = (world.Release, world.Release.Inner.Second);
+        var route = ScreenPaths.ReleaseFindingOf(world.Request, await FindingAsync(world, "ficha.md"));
+        await release.EmptyOneAsync();
+
+        var opened = await release.AnswerAsync(HttpMethod.Get, route, second);
+        var sent = await SendAsync(release, route, second, nameof(ExportReleaseReason.Amount));
+
+        Assert.All([opened, sent], answer =>
+        {
+            ReleaseWorld.AssertStatus(HttpStatusCode.ServiceUnavailable, answer);
+            Assert.Contains("é preciso parecer e pedido novos", answer.Page, StringComparison.Ordinal);
+            Assert.DoesNotContain("produzir de novo", answer.Page, StringComparison.Ordinal);
+            Assert.DoesNotContain(Written, answer.Page, StringComparison.Ordinal);
+        });
+        Assert.Equal("0", await release.Inner.ScalarAsync(Released));
     }
 
     [DatabaseFact]

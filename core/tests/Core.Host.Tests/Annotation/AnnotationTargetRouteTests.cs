@@ -26,6 +26,9 @@ public sealed class AnnotationTargetRouteTests
 
     private const string Scope = "SELECT concat_ws('|', scope_first_item, scope_last_item, scope_neighbour_read::text, scope_items_read) FROM content.annotation";
 
+    // The label goes inside each span, and beside them only what says nothing.
+    private const string NoLabel = "{\"tie\":false}";
+
     private const string Readings = "SELECT count(*)::text FROM public.custody_event WHERE step = 'pseudonymized_text_read' AND actor_person_id IS NOT NULL";
 
     [DatabaseTheory]
@@ -98,7 +101,7 @@ public sealed class AnnotationTargetRouteTests
 
         foreach (var load in new[] { before, without })
         {
-            Assert.Equal((HttpStatusCode.UnprocessableEntity, "TextChanged"), Refusal(await world.PostTargetAsync(SpanOf(item, (0, 3)), LabelOf(world), load)));
+            Assert.Equal((HttpStatusCode.UnprocessableEntity, "TextChanged"), Refusal(await world.PostTargetAsync(SpanOf(world, item, (0, 3)), NoLabel, load)));
         }
 
         Assert.Empty(await world.ReadAsync(Targets));
@@ -170,7 +173,7 @@ public sealed class AnnotationTargetRouteTests
     public async Task TargetThatIsNotExactlyOneIsRefused(string rehearsal)
     {
         await using var world = await MarkingWorld.CreateAsync(rehearsal);
-        string[] targets = ["\"item\":null", "\"item\":1,\"conversation\":1", "\"conversation\":1,\"span\":{\"start\":0,\"end\":3}"];
+        string[] targets = ["\"item\":null", "\"item\":1,\"conversation\":1", "\"conversation\":1,\"spans\":[{\"start\":0,\"end\":3}]"];
 
         foreach (var target in targets)
         {
@@ -181,10 +184,11 @@ public sealed class AnnotationTargetRouteTests
     private static async Task<(HttpStatusCode Status, JsonElement Body)> PostSpanAsync(MarkingWorld world, long item, (int Start, int End) span)
     {
         var (_, form) = await world.OpenAsync(item);
-        return await world.PostTargetAsync(SpanOf(item, span), LabelOf(world), LoadOf(form));
+        return await world.PostTargetAsync(SpanOf(world, item, span), NoLabel, LoadOf(form));
     }
 
-    private static string SpanOf(long item, (int Start, int End) span) => $"\"item\":{item},\"span\":{{\"start\":{span.Start},\"end\":{span.End}}}";
+    private static string SpanOf(MarkingWorld world, long item, (int Start, int End) span) =>
+        $"\"item\":{item},\"spans\":[{{\"start\":{span.Start},\"end\":{span.End},{LabelOf(world)[1..]}]";
 
     private static string LabelOf(MarkingWorld world) => world.Taxonomy.Label(world.Taxonomy.First);
 

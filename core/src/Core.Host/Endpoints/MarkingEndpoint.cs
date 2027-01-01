@@ -9,10 +9,10 @@ using Microsoft.AspNetCore.Mvc;
 namespace Core.Host.Endpoints;
 
 /// <summary>
-/// The route that records the annotation of an item, of a span of it or of a conversation, of the annotation function only. The domain, the author and the version of the taxonomy come from the session
+/// The route that records the annotation of an item, of its spans or of a conversation, of the annotation function only. The domain, the author and the version of the taxonomy come from the session
 /// and the start, never from the request; the core judges the label against the version in force and names the defect, and the database holds the same rules for any other way.
 /// The label comes with the load of its form, and the core derives its provenance from what that load served; a load it does not know refuses the label.
-/// A span comes in the indexes of the browser and is measured here on the text of the item, read and recorded as any reading, and is refused when the text changed since the form.
+/// The spans of an item come together, which may be none, in the indexes of the browser; they are measured here on its text, read and recorded as any reading, and one refused refuses all.
 /// </summary>
 internal static class MarkingEndpoint
 {
@@ -26,7 +26,7 @@ internal static class MarkingEndpoint
         _ = endpoints.MapPost(Route, RecordAsync).WithMetadata(Access)
             .WithName("RecordAnnotation")
             .WithTags("Anotação")
-            .WithSummary("Grava a anotação de um item, de um trecho dele ou de uma conversa, no domínio da sessão, sob a versão da taxonomia em vigor e com o conjunto por apoio.")
+            .WithSummary("Grava a anotação de um item, dos trechos dele ou de uma conversa, no domínio da sessão, sob a versão da taxonomia em vigor e com o conjunto por apoio.")
             .Produces<RecordedMarking>(StatusCodes.Status201Created)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)
@@ -62,7 +62,7 @@ internal static class MarkingEndpoint
             return defect == AnnotationDefect.UnknownCategory ? Refused(defect, AnnotationCheck.UnknownCategoryReason(loaded.Taxonomy, domain.Name, asked)) : Refused(defect);
         }
 
-        return answer.Result is { } result ? Answer(result, answer.Row) : TextNotOpened();
+        return answer.Result is { } result ? Answer(result, answer) : TextNotOpened();
     }
 
     private static IResult Refused(AnnotationDefect defect) => Refused(defect, ReasonOf(defect));
@@ -76,26 +76,31 @@ internal static class MarkingEndpoint
     private static string ReasonOf(AnnotationDefect defect) => defect switch
     {
         AnnotationDefect.LoadRefused => "a ficha do formulário não vale para esta pessoa e este alvo, ou venceu; abra o formulário de novo, nada foi gravado",
-        AnnotationDefect.TargetUnclear => "a anotação recai sobre um item, um trecho de um item ou uma conversa, e só um deles; nada foi gravado",
+        AnnotationDefect.TargetUnclear => "a anotação recai sobre um item, os trechos de um item ou uma conversa, e só um deles; nada foi gravado",
         AnnotationDefect.SpanNotAdmitted => "a forma deste item não admite anotação de trecho; nada foi gravado",
         AnnotationDefect.SpanOutside or AnnotationDefect.SpanInverted or AnnotationDefect.SpanInsidePair =>
             "os limites do trecho não marcam um pedaço inteiro do texto; selecione de novo, nada foi gravado",
         AnnotationDefect.SupportNotAdmitted => "o apoio se marca só na tela de anotação; tire o campo support e a anotação grava o conjunto por apoio, nada foi gravado",
-        AnnotationDefect.SpanMissing => "sequência rotulada se anota por trecho; envie o campo span, nada foi gravado",
+        AnnotationDefect.SpanMissing => "sequência rotulada se anota por trecho; envie o campo spans, vazio se não há trecho a marcar; nada foi gravado",
+        AnnotationDefect.SpanRepeated => "dois trechos têm os mesmos limites; envie um só com todas as categorias dele, nada foi gravado",
+        AnnotationDefect.SpanCorrected => "a leitura por trecho não corrige outra anotação; tire o campo corrects, nada foi gravado",
+        AnnotationDefect.LabelOutsideSpans => "categoria, principal, empate e eixo vão dentro de cada trecho; nada foi gravado",
+        AnnotationDefect.TooManySpans => $"a leitura de um item tem no máximo {SpanReadingCheck.MostSpans} trechos; nada foi gravado",
         AnnotationDefect.TextChanged => "o texto do item mudou depois que o formulário foi aberto; abra o formulário de novo, nada foi gravado",
         _ => "a anotação não cabe na taxonomia em vigor; nada foi gravado",
     };
 
     private static IResult TextNotOpened() =>
-        Results.Problem("o texto do item não pôde ser aberto para conferir o trecho; nada foi gravado", statusCode: StatusCodes.Status503ServiceUnavailable);
+        Results.Problem("o texto do item não pôde ser aberto para conferir os trechos; nada foi gravado", statusCode: StatusCodes.Status503ServiceUnavailable);
 
     // A target not assigned to the person answers as one that does not exist.
     private static IResult TargetNotFound() =>
         Results.Problem("o item ou a conversa não existe no domínio da sessão; nada foi gravado", statusCode: StatusCodes.Status404NotFound);
 
-    private static IResult Answer(AnnotationResult result, AnnotationRow? row) => result.Outcome switch
+    private static IResult Answer(AnnotationResult result, MarkingAnswer answer) => result.Outcome switch
     {
-        AnnotationOutcome.Recorded when row is not null => Results.Created((string?)null, new RecordedMarking(result.Id!.Value, row.TaxonomyVersion, row.Principal, row.PrincipalDerived)),
+        AnnotationOutcome.Recorded when answer.Row is { } row =>
+            Results.Created((string?)null, new RecordedMarking(result.Id!.Value, row.TaxonomyVersion, row.Principal, row.PrincipalDerived, answer.Spans)),
         AnnotationOutcome.ItemNotFound => TargetNotFound(),
         AnnotationOutcome.TextChanged => Refused(AnnotationDefect.TextChanged),
         AnnotationOutcome.SpanRequired => Refused(AnnotationDefect.SpanMissing),

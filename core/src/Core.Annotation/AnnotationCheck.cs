@@ -7,12 +7,13 @@ namespace Core.Annotation;
 /// </summary>
 public static class AnnotationCheck
 {
-    /// <summary>What is wrong with the target: exactly one of an item and a conversation, and a span only of an item; none when it is right.</summary>
+    /// <summary>What is wrong with the target: exactly one of an item and a conversation, and spans, none of them null, only of an item; none when it is right.</summary>
     /// <param name="request">What who annotates sent.</param>
     public static AnnotationDefect? TargetDefect(AnnotationRequest request)
     {
         var one = request.Item is null != request.Conversation is null;
-        return one && (request.Span is null || request.Item is not null) ? null : AnnotationDefect.TargetUnclear;
+        var placed = request.Spans is null || (request.Item is not null && request.Spans.All(span => span is not null));
+        return one && placed ? null : AnnotationDefect.TargetUnclear;
     }
 
     /// <summary>The label to write, or the first defect found.</summary>
@@ -62,7 +63,7 @@ public static class AnnotationCheck
     /// <param name="domain">The name of that domain.</param>
     /// <param name="request">What who annotates sent.</param>
     public static string UnknownCategoryReason(Taxonomy version, string domain, AnnotationRequest request) =>
-        request.Categories.FirstOrDefault(category => TaxonomyCoherence.HasIdForm(category) && version.Categories.All(known => known.Id != category)) is { } unknown
+        request.Categories.Concat((request.Spans ?? []).SelectMany(span => span.Categories)).FirstOrDefault(category => TaxonomyCoherence.HasIdForm(category) && version.Categories.All(known => known.Id != category)) is { } unknown
             ? $"a categoria '{unknown}' não está na taxonomia em vigor do domínio '{domain}'; nada foi gravado"
             : $"uma categoria enviada não está na taxonomia em vigor do domínio '{domain}' e não tem a forma de um identificador; nada foi gravado";
 

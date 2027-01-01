@@ -96,6 +96,18 @@ public sealed class CuratedRowEventTests
     }
 
     [DatabaseFact]
+    public async Task EntryThatTheServerEndsForADeadlockIsRecordedOnce()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        await ReversalReveals.RefuseTheFirstInTheChainAsync(world, "glossary_entry_written", 1, PostgresErrorCodes.DeadlockDetected);
+
+        var written = await world.Glossary.RecordAsync(1, Curator, new(Term, "zqx-sentido", "zqx-contexto", "zqx-exemplo"), Token);
+
+        Assert.Equal(GlossaryOutcome.Recorded, written.Outcome);
+        Assert.Equal((1L, 1L, 2L), (await world.AsSuperuserInDomainAsync(1, Kept), await ReversalReveals.CountOfStepAsync(world, "glossary_entry_written"), await world.ScalarAsync(ReversalReveals.AttemptsInTheChain)));
+    }
+
+    [DatabaseFact]
     public async Task DoubtWhoseEventTheChainNeverTakesIsNotRaised()
     {
         await using var world = await ContentWorld.CreateAsync();

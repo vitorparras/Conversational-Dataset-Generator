@@ -52,16 +52,16 @@ internal sealed partial class DomainReads : IAsyncDisposable
         return found;
     }
 
-    /// <summary>What each reading answers with the domain declared, none for null, asked for the keys of each of the two domains, as the application and as the owner of the tables.</summary>
+    /// <summary>What each reading answers with the domain declared, none for null, asked as every actor for the keys of each of the two domains, as the application and as the owner of the tables.</summary>
     public async Task<IReadOnlyDictionary<string, string>> AnswersAsync(int? declared, IReadOnlyList<IReadOnlyDictionary<string, Asking>> askings)
     {
         var answers = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var role in new[] { database.AppConnectionString, database.OwnerConnectionString })
         {
             await using var connection = await Sql.OpenAsync(role);
-            foreach (var (name, asking) in askings.SelectMany(each => each))
+            foreach (var (name, asking) in askings.SelectMany(each => each).SelectMany(found => Actors.Select(actor => (found.Key, found.Value with { Actor = actor }))))
             {
-                answers.Add($"{connection.UserName} {name} {asking.Domain}", string.Join('\n', await AnswerAsync(connection, name, declared, asking)));
+                answers.Add($"{connection.UserName} {name} {asking.Domain} {asking.Actor}", string.Join('\n', await AnswerAsync(connection, name, declared, asking)));
             }
         }
 

@@ -36,7 +36,7 @@ internal static partial class PopulatedDomain
           recorded_at, accommodated_into, position, said_at, author_marker, code FROM content.item_text WHERE domain_id = {{d}};
         INSERT INTO content.item_emptied (domain_id, item_id) VALUES ({{d}}, {{b}}+5);
         INSERT INTO content.item_cleared (domain_id, item_id, version) SELECT domain_id, id, sanitization_version FROM content.item_text WHERE domain_id = {{d}} AND
-          sanitization_version IS NOT NULL;
+          sanitization_version IS NOT NULL AND id <> {{b}}+12;
         INSERT INTO content.reversal_map (domain_id, item_id, batch_id, entries, dek_epoch, dek_wrapped) SELECT domain_id, id, batch_id, '\x01', 1, '\x02' FROM content.item_text
           WHERE domain_id = {{d}} AND emptied_at IS NULL;
         INSERT INTO content.marker_in_use (domain_id, marker, kind, batch_id) SELECT domain_id, author_marker, 'person', batch_id FROM content.item_text WHERE domain_id = {{d}} AND

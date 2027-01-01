@@ -64,6 +64,9 @@ internal sealed class MarkingWorld : IAsyncDisposable
     /// <summary>The rehearsal taxonomy the last start loaded.</summary>
     internal RehearsalTaxonomy Taxonomy { get; private set; } = null!;
 
+    /// <summary>The categories of the domain that is not the one of the session, which the start loaded when the world was asked for the neighbour.</summary>
+    internal IEnumerable<string> CategoriesOfTheNeighbour => kept.Of(SubmissionWorld.OtherDomain)!.Taxonomy.Categories.Select(category => category.Id);
+
     internal long Item { get; }
 
     internal long OtherItem { get; }
@@ -91,7 +94,7 @@ internal sealed class MarkingWorld : IAsyncDisposable
     private SessionedHost Host => host ?? throw new InvalidOperationException("The world serves only once its host started.");
 
     [SuppressMessage("Reliability", "CA2000", Justification = "The world takes the submissions and the host it is given and lets go of them with itself.")]
-    internal static async Task<MarkingWorld> CreateAsync(string rehearsal = RehearsalFolders.First)
+    internal static async Task<MarkingWorld> CreateAsync(string rehearsal = RehearsalFolders.First, bool withTheNeighbour = false)
     {
         var submissions = await SubmissionWorld.CreateAsync(labels: ReversalScreensWorld.Labels);
         var database = submissions.Database;
@@ -112,10 +115,14 @@ internal sealed class MarkingWorld : IAsyncDisposable
             items.Add(Assert.NotNull(written.ItemId));
         }
 
-        await SeededAssignments.EveryoneAsync(database, SubmissionWorld.OtherDomain);
+        if (!withTheNeighbour)
+        {
+            await SeededAssignments.EveryoneAsync(database, SubmissionWorld.OtherDomain);
+        }
+
         await SeededGrants.RevokeAsync(database, SubmissionWorld.Person, SubmissionWorld.NameOf(SubmissionWorld.OtherDomain));
         var world = new MarkingWorld(submissions, (items[0], items[1]));
-        await world.BringIntoForceAsync(rehearsal);
+        await world.BringIntoForceAsync(rehearsal, withTheNeighbour ? [SubmissionWorld.Domain, SubmissionWorld.OtherDomain] : [SubmissionWorld.Domain]);
         await SeededAssignments.EveryoneAsync(database, SubmissionWorld.Domain);
         world.host = await SessionedHost.StartAsync(
             services => services
@@ -146,32 +153,21 @@ internal sealed class MarkingWorld : IAsyncDisposable
     }
 
     /// <summary>Loads and records the rehearsal taxonomy of the folder given, as the check of a start does, after which it is the one in force.</summary>
-    internal async Task BringIntoForceAsync(string rehearsal)
-    {
-        Taxonomy = new RehearsalTaxonomy(rehearsal);
-        var started = await StartAsync(Taxonomy.Folder);
-        Assert.True(started.Status == CheckStatus.Passed, started.Message);
-        await SeededCampaigns.CoverAsync(submissions.Database.AppConnectionString, SubmissionWorld.Domain);
-    }
-
-    /// <summary>Brings the first rehearsal taxonomy into force in both domains, each under the file of its own name, as the start of one installation does.</summary>
-    /// <returns>The categories of the domain that is not the one of the session.</returns>
-    internal async Task<IReadOnlyList<string>> BringBothIntoForceAsync()
-    {
-        int[] both = [SubmissionWorld.Domain, SubmissionWorld.OtherDomain];
-        Taxonomy = new RehearsalTaxonomy(RehearsalFolders.First);
-        var started = await StartAsync(Taxonomy.Folder, both);
-        Assert.True(started.Status == CheckStatus.Passed, started.Message);
-        foreach (var domain in both)
-        {
-            await SeededCampaigns.CoverAsync(submissions.Database.AppConnectionString, domain);
-        }
-
-        return [.. kept.Of(SubmissionWorld.OtherDomain)!.Taxonomy.Categories.Select(category => category.Id)];
-    }
+    internal Task BringIntoForceAsync(string rehearsal) => BringIntoForceAsync(rehearsal, [SubmissionWorld.Domain]);
 
     /// <summary>The check of the start over the folder given, which loads, compares and records the taxonomy of the domain of the session; the campaign open is closed first, since it holds the version.</summary>
     internal Task<CheckResult> StartAsync(string folder) => StartAsync(folder, [SubmissionWorld.Domain]);
+
+    private async Task BringIntoForceAsync(string rehearsal, int[] domains)
+    {
+        Taxonomy = new RehearsalTaxonomy(rehearsal);
+        var started = await StartAsync(Taxonomy.Folder, domains);
+        Assert.True(started.Status == CheckStatus.Passed, started.Message);
+        foreach (var domain in domains)
+        {
+            await SeededCampaigns.CoverAsync(submissions.Database.AppConnectionString, domain);
+        }
+    }
 
     private async Task<CheckResult> StartAsync(string folder, int[] domains)
     {

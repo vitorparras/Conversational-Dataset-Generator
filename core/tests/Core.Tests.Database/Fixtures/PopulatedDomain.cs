@@ -8,7 +8,7 @@ namespace Core.Persistence.Tests.Fixtures;
 /// </summary>
 internal static partial class PopulatedDomain
 {
-    /// <summary>The domain with no content, which the same people may open: what a reading answers there, it did not take from a row.</summary>
+    /// <summary>The domain with no content, which the same people may open but one of the two who annotate: what a reading answers there, it did not take from a row of the other two.</summary>
     public const int Empty = 3;
 
     /// <summary>The names the last digits of the identifiers go through, each row in another state.</summary>
@@ -19,7 +19,8 @@ internal static partial class PopulatedDomain
         INSERT INTO public.domain (name) VALUES ('zqx-domain-a'), ('zqx-domain-b'), ('zqx-domain-c');
         INSERT INTO public.person (name, function_name) VALUES ('zqx-p1', 'Anotação'), ('zqx-p2', 'Anotação'), ('zqx-p3', 'Curadoria do acervo'), ('zqx-p4', 'Arbitragem'), ('zqx-p5', 'Anotação');
         INSERT INTO public.domain_grant (person_id, domain_id, expires_at, purpose, term_reference, function_name)
-        SELECT p.id, d.id, now() + interval '30 days', 'zqx', 'zqx-termo/1', p.function_name FROM public.person p CROSS JOIN public.domain d;
+        SELECT p.id, d.id, now() + interval '30 days', 'zqx', 'zqx-termo/1', p.function_name FROM public.person p CROSS JOIN public.domain d
+        WHERE d.id <> 3 OR p.id <> 2;
         UPDATE public.domain_grant SET revoked_at = now(), revoked_by = 'zqx' WHERE person_id = 5;
         """;
 

@@ -16,7 +16,6 @@ internal sealed partial class DomainReads
         {
             ["domain"] = Text(asking.Domain),
             ["after"] = Text(after),
-            ["upto"] = Text(after + 99),
             ["person"] = Text(asking.Turn < PopulatedDomain.Turns ? asking.Turn : 1),
             ["people"] = "{1,2}",
             ["asker"] = "1",
@@ -34,6 +33,7 @@ internal sealed partial class DomainReads
             ["mine"] = "false",
             ["lifetime"] = "30 days",
             ["newest"] = "2",
+            ["upto"] = "2",
             ["skip"] = "0",
         };
         SetAll(values, Text(after + asking.Turn), "id", "item", "batch", "campaign", "divergence", "request", "entry", "rerun", "target", "replaces");

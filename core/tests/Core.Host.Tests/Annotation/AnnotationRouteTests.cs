@@ -93,8 +93,8 @@ public sealed class AnnotationRouteTests
     [DatabaseFact]
     public async Task LabelOfTheNeighbourIsRefusedInTheSameInstallation()
     {
-        await using var world = await MarkingWorld.CreateAsync();
-        var category = (await world.BringBothIntoForceAsync()).Except(world.Taxonomy.Categories, StringComparer.Ordinal).First();
+        await using var world = await MarkingWorld.CreateAsync(withTheNeighbour: true);
+        var category = world.CategoriesOfTheNeighbour.Except(world.Taxonomy.Categories, StringComparer.Ordinal).First();
 
         var (status, body) = await world.PostAsync(world.Item, world.Taxonomy.Label(category));
 

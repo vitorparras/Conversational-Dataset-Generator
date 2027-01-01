@@ -1,6 +1,8 @@
 # 0097 — Os testes de `Core.Host` com banco rodam numa perna própria
 
 > Decisão vigente. 2026-12-23. Exceção à régua congelada da [0065](0065-portao-rapido-e-regua-noturna.md).
+> Substituída pela [0124](0124-server-guarantees-com-banco-em-perna-propria.md) quanto ao número de
+> pernas dos testes com banco e ao que a perna dos outros projetos deixa de fora.
 
 ## Contexto
 

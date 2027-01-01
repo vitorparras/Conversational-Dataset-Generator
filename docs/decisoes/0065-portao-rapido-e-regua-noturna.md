@@ -4,7 +4,8 @@
 > mutação no pull request e a [0007](0007-garantia-de-qualidade.md) quanto ao bloqueio pela mutação.
 > Substituída pela [0073](0073-prova-da-regua-deixa-de-rodar.md) quanto à prova da régua, pela
 > [0095](0095-argumento-fora-da-regua-e-partes-pelo-tempo.md) quanto ao que a mutação deixa de
-> rodar e pela [0097](0097-core-host-com-banco-em-perna-propria.md) quanto à perna dos testes com
+> rodar e pela [0097](0097-core-host-com-banco-em-perna-propria.md) e pela
+> [0124](0124-server-guarantees-com-banco-em-perna-propria.md) quanto às pernas dos testes com
 > banco.
 
 ## Contexto

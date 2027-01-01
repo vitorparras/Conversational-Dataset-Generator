@@ -64,6 +64,7 @@ public sealed class RestoredSpanReadingSource : IAsyncLifetime
         await using var transaction = await ContentTransaction.BeginAsync(world.DataSource, ContentActor.Person(Annotator), 1, Token);
         foreach (var statement in new[] { SpanOfBefore, ItsEvent })
         {
+            // nosemgrep: sql-concatenation-csharp runs the two constants of this class, never input.
             await using var command = transaction.CreateCommand(statement);
             _ = command.Parameters.AddWithValue("author", Annotator);
             _ = command.Parameters.AddWithValue("item", item);

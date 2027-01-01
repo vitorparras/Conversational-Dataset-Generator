@@ -49,6 +49,16 @@ public sealed class GlossaryArgumentGuardTests
     }
 
     [Fact]
+    public async Task VersionMissingIsRefusedByName()
+    {
+        using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");
+
+        var refused = await Assert.ThrowsAsync<ArgumentNullException>(() => ExampleCheck.RecordBackInUseAsync(dataSource, 1, null!, TestContext.Current.CancellationToken));
+
+        Assert.Equal("back", refused.ParamName);
+    }
+
+    [Fact]
     public async Task DoubtWithoutATermIsRefusedByName()
     {
         using var dataSource = NpgsqlDataSource.Create("Host=127.0.0.1;Port=1;Username=u;Password=p;Database=d");

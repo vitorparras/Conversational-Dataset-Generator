@@ -125,6 +125,23 @@ public sealed class ExampleWithholdingTests
         Assert.Equal($"1:{SeededAnnotations.Version}:zqx-cat-a", await world.InDomainAsync(1, Rows));
     }
 
+    /// <summary>The withholding waits for the check that has the turn, and sees the entry written meanwhile.</summary>
+    [DatabaseFact]
+    public async Task EntryWrittenBeforeTheTurnOfTheWithholdingIsWithheld()
+    {
+        await using var world = await ContentWorld.CreateAsync();
+        await using var other = await ContentTransaction.BeginAsync(world.DataSource, ContentActor.Of(SystemWork.GlossaryCheck), 1, Token);
+        await ExampleTurn.TakeAsync(other.AsCustodyScope(), 1, Token);
+
+        var withholding = WithholdAsync(world, taxonomy: null, "exemplo zqx um");
+        await Contention.UntilSomeoneWaitsAsync(world, writing: withholding);
+        Assert.Equal(GlossaryOutcome.Recorded, (await world.Glossary.RecordAsync(1, Curator, new GlossaryDraft("termo", "sentido", "contexto", "exemplo zqx um"), Token)).Outcome);
+        await other.CommitAsync(Token);
+        await withholding;
+
+        Assert.EndsWith(":1", Assert.IsType<string>(await world.InDomainAsync(1, Rows)), StringComparison.Ordinal);
+    }
+
     [DatabaseFact]
     public async Task ConflictWithAnotherWriterOfTheChainIsTriedAgain()
     {

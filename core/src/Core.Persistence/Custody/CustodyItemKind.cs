@@ -74,4 +74,13 @@ public enum CustodyItemKind
 
     /// <summary>A request to export the set of a campaign, by its identifier: what its asking is about.</summary>
     ExportRequest,
+
+    /// <summary>An entry of the glossary, by its identifier: what its writing is about.</summary>
+    GlossaryEntry,
+
+    /// <summary>A doubt about a term, by its identifier: what its raising is about.</summary>
+    GlossaryDoubt,
+
+    /// <summary>A decision of criterion, by its identifier: what its making is about.</summary>
+    CriterionDecision,
 }

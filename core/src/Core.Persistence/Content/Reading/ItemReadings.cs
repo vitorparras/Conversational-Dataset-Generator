@@ -5,7 +5,7 @@ namespace Core.Persistence.Content.Reading;
 
 /// <summary>
 /// Counts the readings of the pseudonymized text of an item a person made, as the chain recorded them, so that a page can tell a reading asked again from the one it showed.
-/// It reads only the chain, never the table of the texts.
+/// It reads the chain and the list of the items of the domain, never the table of the texts.
 /// </summary>
 public sealed class ItemReadings
 {

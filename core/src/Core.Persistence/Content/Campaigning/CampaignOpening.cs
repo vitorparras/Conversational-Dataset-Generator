@@ -31,7 +31,7 @@ internal sealed record CampaignOpening(CustodyScope Scope, CampaignDrawing Drawi
         var annotators = await RowsAsync(
             Scope,
             ContentQueries.ReadAnnotators,
-            [Domain, new("annotation", NpgsqlDbType.Text, PersonFunctions.Annotation)],
+            [new("annotation", NpgsqlDbType.Text, PersonFunctions.Annotation)],
             row => new CampaignPerson(row.GetInt64(0), row.GetString(1)),
             cancellationToken).ConfigureAwait(false);
         var people = PeopleOf(declared);

@@ -63,6 +63,19 @@ public sealed class RestoredBatchConferTests(RestoredBatchSource source) : IClas
         RestoredExportConferTests.AssertRefused(table, refused);
     }
 
+    // Every row that names the item leaves with it, so that no foreign key refuses the copy before the conference.
+    [DatabaseFact]
+    public async Task EmptiedItemLeftOutOfTheCopyIsRefusedNamingTheTable()
+    {
+        var refused = await RestoredExportConferTests.LoadedAsync(source.World, copy =>
+        {
+            copy.Rewrite(Item, rows => rows.Skip(1));
+            Assert.All(CopyFolder.Tables, table => copy.Rewrite(table, rows => rows.Where(row => !table.StartsWith("content.", StringComparison.Ordinal) || (long?)row["item_id"] != 1)));
+        });
+
+        RestoredExportConferTests.AssertRefused(Item, refused);
+    }
+
     [DatabaseTheory]
     [InlineData(Batch, 2, """{"state":"open","closed_at":null}""")]
     [InlineData(Batch, 2, """{"reviewed_by":null,"reviewed_at":null}""")]

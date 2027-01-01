@@ -271,6 +271,21 @@ public sealed class ReleaseProductionRenderTests
     }
 
     [Fact]
+    public async Task ReleaseJustMadeIsSaidBeforeWhatStillStopsTheProduction()
+    {
+        var given = Producing(StoppedAt(ExportRunCheck.Residue), kept: new KeptFindings([InItem with { IsReleased = true }, OutsideThem], true), isOwn: false);
+        var before = await PageAsync(given);
+        given[nameof(ReleaseProductionScreen.Released)] = true;
+
+        var page = await PageAsync(given);
+
+        var notices = page.QuerySelectorAll(".notice");
+        Assert.Equal(["status", "alert"], notices.Select(notice => notice.GetAttribute("role")));
+        Assert.EndsWith("trecho liberado.", notices[0].TextContent.Trim(), StringComparison.Ordinal);
+        Assert.DoesNotContain("trecho liberado.", before.Body!.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task FindingUnderAnApprovalThatDoesNotHoldIsListedWithOneGuidanceAndNoWayToReleaseIt()
     {
         foreach (var lost in Lost.Keys)
@@ -518,6 +533,18 @@ public sealed class ReleaseProductionRenderTests
         Assert.EndsWith(
             "Você mandou produzir há 18 segundos. Tente de novo em 42 segundos. O pedido anterior conta mesmo se a página dele não chegou a abrir.", notices[0].TextContent.TrimEnd(), StringComparison.Ordinal);
         Assert.NotNull(page.GetElementById("produzir"));
+    }
+
+    // With no button to produce, there is nothing to try again.
+    [Theory]
+    [InlineData("produzida")]
+    [InlineData("parou-aprovacao-reinicio")]
+    public async Task ProductionThatIsNotOfferedAgainSaysNoWait(string slug)
+    {
+        var page = await PageAsync(new Dictionary<string, object?>(Productions[slug]) { [nameof(ReleaseProductionScreen.Wait)] = 42 });
+
+        Assert.Null(page.GetElementById("produzir"));
+        Assert.DoesNotContain("Tente de novo em", page.Body!.TextContent, StringComparison.Ordinal);
     }
 
     [Fact]

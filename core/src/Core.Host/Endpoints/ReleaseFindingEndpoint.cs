@@ -50,6 +50,7 @@ internal static class ReleaseFindingEndpoint
 
         return (await step.Desk.Releases.ReleaseAsync(step.Act, id, finding, chosen, context.RequestAborted)).Outcome switch
         {
+            CampaignOutcome.Done => PageRedirect.Of(context, $"{ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduction, id)}?{ReleaseProductionScreen.ReleasedMark}"),
             CampaignOutcome.NotApprover or CampaignOutcome.NotCuration => ScreenResult.NotFound(context),
             CampaignOutcome.NotRecorded => await PageAsync(step, new ReleaseStretch(null, IsNotRecorded: true), StatusCodes.Status503ServiceUnavailable),
             _ => ToTheProduction(context, id)

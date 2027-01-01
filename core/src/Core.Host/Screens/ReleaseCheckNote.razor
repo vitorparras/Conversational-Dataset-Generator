@@ -39,6 +39,11 @@
         <StateMark Kind="StateMark.Tone.Bad">Não pôde ser conferido</StateMark>
         <p>@(Deciding ? "Cabe recusar; quem pediu faz outro pedido." : "Peça de novo. Se repetir, fale com a Administração técnica.")</p>
         break;
+    case ExportCheckOutcome.Blocked when Request.Run is not null:
+        <StateMark>A conferência achou itens</StateMark>
+        <ReleaseFindings Findings="Request.Findings" />
+        <p>A produção já começou: o que vale agora está nela.</p>
+        break;
     default:
         <StateMark Kind="StateMark.Tone.Bad">A produção vai barrar</StateMark>
         <ReleaseFindings Findings="Request.Findings" />

@@ -107,7 +107,7 @@ internal sealed class ReleaseDesk
     {
         if (await MeasuredAsync(act.DomainId, asked, cancellationToken).ConfigureAwait(false) is not { } view || !new ReleaseDecision(asked, view).Holds)
         {
-            return new ReleaseStretch(null);
+            return new ReleaseStretch(null) { IsUnapproved = true };
         }
 
         var ask = new ReleaseAsk(act.DomainId, asked.Campaign, new ExportRequest(asked.Condition, asked.LeavesOut), view.Selection)

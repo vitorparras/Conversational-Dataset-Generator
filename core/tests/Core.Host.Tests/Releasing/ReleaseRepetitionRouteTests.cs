@@ -64,10 +64,31 @@ public sealed class ReleaseRepetitionRouteTests
         var other = await release.AnswerAsync(HttpMethod.Post, sending, curator, []);
 
         Assert.Equal((production, production, production), (first.Location, whileOpen.Location, other.Location));
-        Assert.StartsWith($"{ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduction, world.Request + 1)}?{RepetitionNotice.Key}=", another.Location, StringComparison.Ordinal);
+        ReleaseWorld.AssertStatus(HttpStatusCode.NotFound, another);
         Assert.StartsWith($"{production}?{RepetitionNotice.Key}=", second.Location, StringComparison.Ordinal);
         Assert.Equal(("1", "2"), (keptWithin, await release.Inner.ScalarAsync(Runs)));
         Assert.Contains("Você mandou produzir", shown.Page, StringComparison.Ordinal);
+    }
+
+    [DatabaseFact]
+    public async Task SendingARequestThatIsNotOfThePersonTakesNoWindowAndAnswersAsOneThatIsNotThere()
+    {
+        await using var world = await ProductionWorld.ApprovedAsync();
+        var release = world.Release;
+        var own = ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduce, world.Request);
+        var unknown = ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduce, world.Request + 1);
+        var (second, curator) = (release.Enter(release.Inner.Second), release.Enter(release.Inner.Curator));
+
+        var ofAnother = await release.AnswerAsync(HttpMethod.Post, own, release.Inner.Second, [], second);
+        var ofNobody = await release.AnswerAsync(HttpMethod.Post, unknown, release.Inner.Second, [], second);
+        var mistaken = await release.AnswerAsync(HttpMethod.Post, unknown, release.Inner.Curator, [], curator);
+        var keptBefore = await release.Inner.ScalarAsync(Runs);
+        var sent = await release.AnswerAsync(HttpMethod.Post, own, release.Inner.Curator, [], curator);
+
+        Assert.All([ofAnother, ofNobody, mistaken], answer => ReleaseWorld.AssertStatus(HttpStatusCode.NotFound, answer));
+        Assert.Equal((MainOf(ofNobody.Page), ofNobody.Location), (MainOf(ofAnother.Page), ofAnother.Location));
+        Assert.Equal(ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduction, world.Request), sent.Location);
+        Assert.Equal(("0", "1"), (keptBefore, await release.Inner.ScalarAsync(Runs)));
     }
 
     [DatabaseFact]
@@ -87,4 +108,6 @@ public sealed class ReleaseRepetitionRouteTests
         Assert.Equal(ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduction, request), sent.Location);
         Assert.Equal("1", await world.Inner.ScalarAsync(Runs));
     }
+
+    private static string MainOf(string page) => new HtmlParser().ParseDocument(page).QuerySelector("main")!.InnerHtml;
 }

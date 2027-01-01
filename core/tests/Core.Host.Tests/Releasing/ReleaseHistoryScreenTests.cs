@@ -29,7 +29,7 @@ public sealed class ReleaseHistoryScreenTests
 
         Assert.Equal(
             [
-                ("Pediu", "zqx-pessoa-a"), ("Aprovou", "zqx-pessoa-b"), ("Produção parada", "Sistema"),
+                ("Pediu", "zqx-pessoa-a"), ("Aprovou", "zqx-pessoa-b"), ("Produção parada", "Sistema"), ("Liberou um trecho", "zqx-pessoa-b"),
                 ("Produção pronta", "Sistema"), ("Retirou o arquivo", "zqx-pessoa-a")
             ],
             rows.Select(row => (row[0], row[1])));

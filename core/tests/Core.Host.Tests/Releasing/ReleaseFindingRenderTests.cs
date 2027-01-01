@@ -107,6 +107,28 @@ public sealed class ReleaseFindingRenderTests
     }
 
     [Fact]
+    public async Task TamperToDecideComesBeforeTheApprovalThatDoesNotHold()
+    {
+        var page = await RenderAsync(InItem, new ReleaseStretch(null) { IsUnapproved = true }, isTampered: true);
+
+        Assert.Contains("espera-se a decisão da Curadoria sobre a adulteração", page.Body!.TextContent, StringComparison.Ordinal);
+        Assert.DoesNotContain("parecer e pedido novos", page.Body.TextContent, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task StretchUnderAnApprovalThatDoesNotHoldSendsNobodyToProduceAgain()
+    {
+        var page = await RenderAsync(InItem, new ReleaseStretch(null) { IsUnapproved = true });
+
+        Assert.EndsWith(
+            "este trecho não pôde ser aberto, e nada foi liberado. A aprovação não vale agora: veja no pedido o que fazer. Com o parecer desatualizado, é preciso parecer e pedido novos.",
+            ScreenPattern.Read(Assert.Single(page.QuerySelectorAll(".notice"))),
+            StringComparison.Ordinal);
+        Assert.Null(page.QuerySelector("form"));
+        ScreenPattern.SentencesAreShort(page.DocumentElement.OuterHtml);
+    }
+
+    [Fact]
     public async Task MissingReasonIsSaidAtItsField()
     {
         var page = await RenderAsync(InItem, new ReleaseStretch(Written), isMissing: true);

@@ -6,7 +6,11 @@
 <h1>@TitleOf(Request.Id)</h1>
 <p id="producao-andamento" class="status" role="status" data-live>@Said</p>
 <div id="producao" data-follow="@(IsOpen && !IsPutOff && !IsChainBroken)">
-    <RepetitionNotice Done="mandou produzir" Seconds="@(IsOpen ? null : Wait)" />
+    <RepetitionNotice Done="mandou produzir" Seconds="@(IsToProduce ? Wait : null)" />
+    @if (Released)
+    {
+        <Notice Kind="Notice.Tone.Success">trecho liberado.</Notice>
+    }
     @if (IsChainBroken)
     {
         <Notice Kind="Notice.Tone.Error">a cadeia não confere@(BrokenAt is { } broken ? string.Create(CultureInfo.InvariantCulture, $" a partir do evento {broken}") : ""). Nada sai deste domínio. Fale com a Administração técnica.</Notice>
@@ -67,7 +71,7 @@
         {
             <Button Id="entrega" Href="@ScreenPaths.ReleaseOf(ScreenPaths.ReleaseDelivery, Request.Id)" Kind="@(IsToTake ? Button.Look.Primary : Button.Look.Secondary)">@(IsToTake ? "Retirar o arquivo" : "Ver a entrega")</Button>
         }
-        else if (!IsTampered && !IsOpen && IsOwn && IsStanding)
+        else if (IsToProduce)
         {
             <form method="post" action="@ScreenPaths.ReleaseOf(ScreenPaths.ReleaseProduce, Request.Id)" data-wait="produzir-espera">
                 <Button Id="produzir" Kind="Button.Look.Primary">@(Run is null ? "Produzir" : "Produzir de novo")</Button>
@@ -79,6 +83,9 @@
 </div>
 
 @code {
+    /// <summary>The mark in the address that says a finding was just released.</summary>
+    internal const string ReleasedMark = "trecho-liberado";
+
     /// <summary>The request, held against what it would take now unless its production is open.</summary>
     [Parameter, EditorRequired]
     public ReleaseDecision Decision { get; set; } = null!;
@@ -111,13 +118,19 @@
     [Parameter]
     public bool IsTampered { get; set; }
 
-    /// <summary>The seconds to wait before producing again; none when the sending was not refused for coming too soon. Nothing is said of it while a production is open.</summary>
+    /// <summary>The seconds to wait before producing again; none when the sending was not refused for coming too soon. Nothing is said of it when producing is not offered.</summary>
     [Parameter]
     public int? Wait { get; set; }
+
+    /// <summary>Whether the address says that a finding was just released.</summary>
+    [Parameter]
+    public bool Released { get; set; }
 
     private AskedExport Request => Decision.Request;
 
     private bool IsOpen => Run is { EndedAt: null };
+
+    private bool IsToProduce => Request.Handover is null && Run?.Content is null && !IsTampered && !IsOpen && IsOwn && IsStanding;
 
     private bool IsToTake => IsOwn && Request.Handover is null && Request.Standing == ExportRequestStanding.Approved;
 

@@ -8,7 +8,7 @@ namespace Core.Persistence.Tests.Content;
 public sealed class ChangedReadingTests(RerunDatabase database) : IClassFixture<RerunDatabase>
 {
     private const string Readings =
-        "SELECT pg_catalog.string_agg(pg_catalog.concat_ws('|', r.stale_at IS NOT NULL, (SELECT pg_catalog.count(*) FROM content.annotation a WHERE a.reading_id = r.id)), ',' ORDER BY r.id) FROM content.span_reading r";
+        "SELECT coalesce(pg_catalog.string_agg(pg_catalog.concat_ws('|', r.stale_at IS NOT NULL, (SELECT pg_catalog.count(*) FROM content.annotation a WHERE a.reading_id = r.id)), ',' ORDER BY r.id), 'nenhuma') FROM content.span_reading r";
 
     private const string Spans = "SELECT pg_catalog.count(*)::text FROM content.annotation";
 
@@ -27,7 +27,7 @@ public sealed class ChangedReadingTests(RerunDatabase database) : IClassFixture<
         var refused = await RecordAsync(rerun, reading);
 
         Assert.Equal((AnnotationOutcome.TextChanged, null), (refused.Outcome, refused.Id));
-        Assert.Equal((null, "0"), (await AnnotatedSpanTests.AsPersonAsync(rerun, author, Readings), await AnnotatedSpanTests.AsPersonAsync(rerun, author, Spans)));
+        Assert.Equal(("nenhuma", "0"), (await AnnotatedSpanTests.AsPersonAsync(rerun, author, Readings), await AnnotatedSpanTests.AsPersonAsync(rerun, author, Spans)));
     }
 
     // The first span is measured on the text as it is, and the second on the one before: the first is not kept alone.
@@ -43,7 +43,7 @@ public sealed class ChangedReadingTests(RerunDatabase database) : IClassFixture<
         var refused = await RecordAsync(rerun, now with { Spans = [now.Spans[0], before.Spans[1]] });
 
         Assert.Equal((AnnotationOutcome.TextChanged, null), (refused.Outcome, refused.Id));
-        Assert.Equal((null, "0"), (await AnnotatedSpanTests.AsPersonAsync(rerun, author, Readings), await AnnotatedSpanTests.AsPersonAsync(rerun, author, Spans)));
+        Assert.Equal(("nenhuma", "0"), (await AnnotatedSpanTests.AsPersonAsync(rerun, author, Readings), await AnnotatedSpanTests.AsPersonAsync(rerun, author, Spans)));
     }
 
     [DatabaseFact]

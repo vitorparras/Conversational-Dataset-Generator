@@ -23,8 +23,8 @@ public sealed class CustodySpanReadingListTests(CustodyDatabase database) : ICla
 
     [DatabaseTheory]
     [InlineData("NULL, true, 'span_reading', 1, 'reading_recorded', 'administrative_act', NULL, NULL", "custody_event_span_reading_shape")]
-    [InlineData("@person, false, 'annotation', 1, 'reading_recorded', 'administrative_act', NULL, NULL", "custody_event_span_reading_shape")]
-    [InlineData("@person, false, 'span_reading', 1, 'annotation_recorded', 'administrative_act', NULL, NULL", "custody_event_span_reading_shape")]
+    [InlineData("@person, false, 'annotation', 1, 'reading_recorded', 'administrative_act', NULL, NULL", "custody_event_annotation_shape")]
+    [InlineData("@person, false, 'span_reading', 1, 'annotation_recorded', 'administrative_act', NULL, NULL", "custody_event_annotation_shape")]
     [InlineData("@person, false, 'span_reading', 1, 'reading_recorded', 'content_read', NULL, NULL", "custody_event_span_reading_shape")]
     [InlineData("@person, false, 'span_reading', 1, 'reading_recorded', 'administrative_act', NULL, 'zqx'", "custody_event_emptying_shape")]
     public async Task AnotherShapeIsRefused(string values, string constraint)

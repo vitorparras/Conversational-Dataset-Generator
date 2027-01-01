@@ -21,7 +21,7 @@ public static partial class ContentQueries
     /// <summary>Writes the reading of an item by its spans, only while the clearance of the text read is the one of the item; otherwise no row.</summary>
     internal const string InsertSpanReading =
         "INSERT INTO content.span_reading (domain_id, author_id, item_id, campaign_id, taxonomy_version, undecided_reason) SELECT @domain, @author, @item, @campaign, @version, @reason "
-        + "WHERE EXISTS (SELECT 1 FROM content.item_cleared c WHERE c.id = @clearance AND c.item_id = @item) RETURNING id";
+        + "WHERE @clearance::bigint IS NULL OR EXISTS (SELECT 1 FROM content.item_cleared c WHERE c.id = @clearance AND c.item_id = @item) RETURNING id";
 
     /// <summary>
     /// Writes the spans of the support of an annotation, in the order given and in the transaction that writes it, which read before that the clearance the limits of each were measured under is

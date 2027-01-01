@@ -48,6 +48,11 @@ BEGIN
         RETURN NEW;
     END IF;
 
+    -- A reading without a campaign is the column's to refuse.
+    IF NEW.campaign_id IS NULL THEN
+        RETURN NEW;
+    END IF;
+
     PERFORM 1 FROM content.campaign c WHERE c.id = NEW.campaign_id AND c.closed_at IS NULL FOR SHARE;
     IF NOT FOUND THEN
         RAISE EXCEPTION 'a reading is recorded while its campaign is open'

@@ -158,7 +158,12 @@ public sealed class ExportReadingTests
         await using var ready = await CreateAsync();
         var campaign = (await ready.OpenAsync()).Id;
         await ReadAllAsync(ready);
-        _ = await SeededAnnotations.RecordSpanAsync(ready.World.Content.DataSource, 1, ready.World.First, ready.Items[0], (0, 3));
+        await using (var spanned = await ContentTransaction.BeginAsync(ready.World.Content.DataSource, ContentActor.Person(ready.World.First), 1, Token))
+        {
+            _ = await SeededAnnotations.WriteSpanAsync(spanned, 1, (ready.World.First, ready.Items[0]), (0, 3));
+            await spanned.CommitAsync(Token);
+        }
+
         await JudgeAsync(ready, campaign);
         Assert.Equal(0, (await SelectedAsync(ready, campaign)).StaleSpans);
 

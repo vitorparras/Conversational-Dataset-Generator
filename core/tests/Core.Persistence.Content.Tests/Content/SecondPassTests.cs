@@ -1,5 +1,6 @@
 using System.Data;
 using Core.Persistence.Content;
+using Core.Persistence.Content.Writing;
 using Core.Persistence.Tests.Fixtures;
 using Npgsql;
 
@@ -113,7 +114,7 @@ public sealed class SecondPassTests
         {
             await record();
         }
-        catch (PostgresException conflicted) when (conflicted.SqlState == PostgresErrorCodes.SerializationFailure)
+        catch (PostgresException conflicted) when (WriteRefusals.Conflicts(conflicted))
         {
             await record();
         }

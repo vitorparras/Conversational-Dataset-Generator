@@ -63,9 +63,9 @@ public sealed partial class MarkerScopeTests
         {
             string[] names = [.. words.Select(word => $"ZQX{word}").Distinct(StringComparer.Ordinal)];
             var conversation = new DrawnConversation([.. names.Select(name => new DrawnMessage(name, []))]);
-            var installation = new Installation(met: 1);
 
-            var (here, there) = (NumbersOf(installation.Pseudonymize(conversation)), NumbersOf(installation.Pseudonymize(conversation)));
+            // Each domain starts with no marker in use, so that a number calculated from the name would come out the same in both.
+            var (here, there) = (NumbersOf(new Installation(met: 0).Pseudonymize(conversation)), NumbersOf(new Installation(met: 0).Pseudonymize(conversation)));
 
             Assert.InRange(Independence(here, there), -Limit, Limit);
         });

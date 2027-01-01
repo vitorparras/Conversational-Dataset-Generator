@@ -37,6 +37,7 @@ public sealed class RestoredSpanReadingSource : IAsyncLifetime
                 1, ItemTexts.PseudonymizedItem($"texto bruto {word} zqx", $"texto sanitizado {word} zqx", $"texto pseudonimizado {word} zqx"), Token));
         }
 
+        await world.RunAsOwnerAsync(SeededGrants.FollowingTheRegistry);
         await world.AssignAsync(1);
         await WriteBeforeAsync(world, items[0]);
         Assert.Equal(MigrationOutcome.Applied, (await world.MigrateAsync(EmbeddedMigrations.Load())).Outcome);

@@ -17,6 +17,19 @@ namespace Core.Persistence.Tests.Campaigning;
 [Trait("Category", "Database")]
 public sealed class ReadinessOpinionsTests
 {
+    /// <summary>Gives the opinion kept a digest that knows the resolutions only by their number, as an opinion that counted every one chosen as resolved has it.</summary>
+    private const string DigestOfBefore =
+        """
+        UPDATE content.readiness_opinion o SET set_digest = (
+          SELECT encode(sha256(convert_to(concat_ws(E'\n', c.id, COALESCE(EXTRACT(epoch FROM c.closed_at)::text, ''),
+            COALESCE((SELECT string_agg(i.item_id || ':' || COALESCE(encode(sha256(convert_to(t.pseudonymized_text::text, 'UTF8')), 'hex'), ''), ',' ORDER BY i.item_id)
+              FROM content.campaign_item i LEFT JOIN content.item_text t ON t.id = i.item_id WHERE i.campaign_id = c.id), ''),
+            COALESCE((SELECT string_agg(n.id::text, ',' ORDER BY n.id) FROM content.annotation n WHERE n.campaign_id = c.id), ''),
+            COALESCE((SELECT string_agg(r.id::text, ',' ORDER BY r.id) FROM content.resolution r JOIN content.divergence d ON d.id = r.divergence_id WHERE d.campaign_id = c.id), ''),
+            COALESCE((SELECT max(m.id)::text FROM content.measurement m WHERE m.campaign_id = c.id), '')), 'UTF8')), 'hex')
+          FROM content.campaign c WHERE c.id = o.campaign_id)
+        """;
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     [DatabaseFact]
@@ -206,6 +219,33 @@ public sealed class ReadinessOpinionsTests
         Assert.Equal(10L, await ready.World.Content.ScalarAsync(ReversalReveals.AttemptsInTheChain));
         Assert.Equal(0L, await ReversalReveals.CountOfStepAsync(ready.World.Content, "opinion_issued"));
         Assert.Equal(0L, await ready.World.Content.AsSuperuserInDomainAsync(1, "SELECT (SELECT count(*) FROM content.readiness_opinion) + (SELECT count(*) FROM content.published_count)"));
+    }
+
+    /// <summary>An opinion whose digest knows the resolutions only by their number is of another set only where the item whose resolution chose a reading that did not decide still counts.</summary>
+    [DatabaseTheory]
+    [InlineData(true, false, true)]
+    [InlineData(false, false, false)]
+    [InlineData(true, true, false)]
+    public async Task OnlyTheOpinionOfACampaignWithAnUndecidedChosenIsOutdatedByTheNewCount(bool choosesTheUndecided, bool isEmptied, bool isOutdated)
+    {
+        await using var ready = await MeasurementCase.CreateAsync();
+        var campaign = (await ready.OpenAsync()).Id;
+        await ready.AgreeAsync(0);
+        await ready.DivergeAsync(1);
+        await ready.ResolveAsync(1);
+        await ready.HalfDecidedAsync(2, choosesTheUndecided);
+        if (isEmptied)
+        {
+            await ready.EmptyAsync(2);
+        }
+
+        Assert.Equal(OpinionOutcome.Done, await ready.IssueAsync(campaign));
+        Assert.Equal(1, await ready.World.Content.AsSuperuserAsync("ALTER TABLE content.readiness_opinion DISABLE TRIGGER ALL; " + DigestOfBefore));
+
+        Assert.Equal(!isOutdated, (await ready.OpinionsAsync(ready.Evaluator)).IsCurrent);
+
+        Assert.Equal(OpinionOutcome.Done, await ready.IssueAsync(campaign));
+        Assert.True((await ready.OpinionsAsync(ready.Evaluator)).IsCurrent);
     }
 
     [DatabaseFact]

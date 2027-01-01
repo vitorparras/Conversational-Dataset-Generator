@@ -1,4 +1,5 @@
 using System.Globalization;
+using Core.Agreement;
 using Core.Export;
 using Core.Host.Releasing;
 using Core.Ingestion.Contracts.Sanitizing;
@@ -139,8 +140,8 @@ public sealed class ExportReadingTests
         await using var ready = await CreateAsync();
         var campaign = (await ready.OpenAsync()).Id;
         await ready.AgreeAsync(0, 1, 2);
-        await UndecidedAsync(ready, 3, ready.World.First);
-        await UndecidedAsync(ready, 3, ready.World.Second);
+        await ready.UndecidedAsync(3, ready.World.First);
+        await ready.UndecidedAsync(3, ready.World.Second);
         await JudgeAsync(ready, campaign);
 
         var selection = await SelectedAsync(ready, campaign, new ExportFloors(3, 0, null));
@@ -150,6 +151,30 @@ public sealed class ExportReadingTests
 
         // Its readings leave apart, so its condition is weighed as the one of any other.
         Assert.Equal([new(ExportItem.Stricter, 4)], (await SelectedAsync(ready, campaign, request: Loosest)).LeftOut);
+    }
+
+    /// <summary>The item whose resolution chose a reading that did not decide is undecidable for the reason of that reading, and the one whose resolution chose a decision is resolved.</summary>
+    [DatabaseFact]
+    public async Task OpinionAndFileCountTheSameUndecided()
+    {
+        const string Reason = "reason:" + MeasurementCase.Undecided;
+        await using var ready = await CreateAsync();
+        var campaign = (await ready.OpenAsync()).Id;
+        await ready.AgreeAsync(0, 1);
+        await ready.DivergeAsync(2);
+        await ResolveAsync(ready, MeasurementCase.CategoryB);
+        await ready.HalfDecidedAsync(3, choosesTheUndecided: true);
+        await JudgeAsync(ready, campaign);
+
+        var counts = Readiness.Parse(Assert.Single((await ready.OpinionsAsync(ready.Evaluator)).Kept).Text).Counts;
+        var selection = await SelectedAsync(ready, campaign);
+
+        Assert.Equal((2, 1), (counts.Settled, counts.Resolved));
+        Assert.Equal([(Reason, 1)], counts.Excluded.Select(left => (left.Key, left.Value)));
+        Assert.Empty(selection.Refusals);
+        Assert.Equal([new(Reason, 1)], selection.LeftOut);
+        Assert.Equal(await CodesAsync(ready, 3), selection.Undecidable);
+        Assert.Equal((await CodesAsync(ready, 0, 1, 2)).Order(StringComparer.Ordinal), selection.Items);
     }
 
     [DatabaseFact]
@@ -329,19 +354,6 @@ public sealed class ExportReadingTests
         var resolved = await divergences.ResolveAsync(new DivergenceResolution(1, ready.World.Arbiter, open.Id, ResolutionMotive.Other) { ChosenReading = place }, Token);
 
         Assert.Equal(ResolutionOutcome.Resolved, resolved.Outcome);
-    }
-
-    private static async Task UndecidedAsync(MeasurementCase ready, int item, long person)
-    {
-        var row = SeededAnnotations.Row(1, person, ready.Items[item]) with
-        {
-            Categories = null,
-            Principal = null,
-            PrincipalDerived = null,
-            AxisValues = null,
-            UndecidedReason = "contexto-insuficiente",
-        };
-        Assert.Equal(AnnotationOutcome.Recorded, (await CampaignCase.RecordAsync(ready.World, row)).Outcome);
     }
 
     private static async Task SpannedAsync(MeasurementCase ready, int item)

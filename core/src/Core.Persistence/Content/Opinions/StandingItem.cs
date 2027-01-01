@@ -12,12 +12,12 @@ public sealed record StandingItem(long Id, int Asked, int Readers)
     /// <summary>Whether its readings diverged.</summary>
     public bool Diverged { get; init; }
 
-    /// <summary>Whether the resolution chose a reading; none while there is no resolution.</summary>
+    /// <summary>Whether the resolution chose a reading that decided; none while there is no resolution.</summary>
     public bool? Chosen { get; init; }
 
     /// <summary>Whether any of its readings decided.</summary>
     public bool Decided { get; init; }
 
-    /// <summary>The identifiers of the reasons for not deciding, of the resolution when there is one and of the readings when not, each once.</summary>
+    /// <summary>The identifiers of the reasons for not deciding, of the resolution or of the reading it chose when there is one and of the readings when not, each once.</summary>
     public IReadOnlyList<string> Reasons { get; init; } = [];
 }

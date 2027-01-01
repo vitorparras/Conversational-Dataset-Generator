@@ -24,6 +24,7 @@ public sealed record CampaignScreen(ToldCampaign At, MeasuredCounts? Measured = 
 
     private IEnumerable<(Func<ItemStanding, bool> Counts, long Told)> OfTheCampaign()
     {
+        bool IsLeftOut(ItemStanding item) => item.IsLeftOut && (At.LeavesChosenOut || !item.Chosen);
         (Func<ItemStanding, bool> Counts, long Told, CampaignNumbers Number)[] all =
         [
             (item => item.IsDecided, At.Decided, CampaignNumbers.Decided),
@@ -33,9 +34,9 @@ public sealed record CampaignScreen(ToldCampaign At, MeasuredCounts? Measured = 
             (_ => true, At.Items, CampaignNumbers.Items),
             (item => item.IsWaiting || item.Stage is ItemStage.Unread, At.Waiting + At.Rest - At.Open, CampaignNumbers.Missing),
             (item => item.IsOpen, At.Open, CampaignNumbers.Open),
-            (item => item is { Stage: ItemStage.Resolved, Left: false }, At.Resolved, CampaignNumbers.Resolved),
-            (item => !item.IsLeftOut, At.Items - At.LeftOut, CampaignNumbers.Kept),
-            (item => item.IsLeftOut, At.LeftOut, CampaignNumbers.LeftOut),
+            (item => item.Stage is ItemStage.Resolved && !IsLeftOut(item), At.Resolved, CampaignNumbers.Resolved),
+            (item => !IsLeftOut(item), At.Items - At.LeftOut, CampaignNumbers.Kept),
+            (IsLeftOut, At.LeftOut, CampaignNumbers.LeftOut),
         ];
         return all.Where(number => At.Told.HasFlag(number.Number)).Select(number => ((Func<ItemStanding, bool>)(item => !item.Emptied && number.Counts(item)), number.Told));
     }

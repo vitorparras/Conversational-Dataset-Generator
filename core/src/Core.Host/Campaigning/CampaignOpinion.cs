@@ -74,6 +74,7 @@ internal static class CampaignOpinion
             Open = counts.Open,
             Resolved = counts.Resolved,
             LeftOut = counts.Excluded.Where(left => IsWeighed(left.Key)).Sum(left => left.Value),
+            LeavesChosenOut = counts.LeavesChosenOut,
         };
     }
 

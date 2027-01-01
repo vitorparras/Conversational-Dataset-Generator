@@ -63,7 +63,7 @@ public sealed class CampaignToldTests
         Assert.Equal([new ToldCampaign(2, 0, 2, 4, Everything)], beside.Others);
     }
 
-    // The opinion publishes the progress and goes last; a measurement made after it keeps what the two told.
+    // The opinion publishes the progress and goes last; a measurement made after it keeps what the two told, and by which rule the opinion counted.
     [DatabaseFact]
     public async Task MeasurementKeepsWhatTheOpinionBeforeItTold()
     {
@@ -75,8 +75,8 @@ public sealed class CampaignToldTests
         _ = await ready.MeasureAsync(campaign.Id);
 
         var others = Assert.Single(await ready.KeptAsync(campaign.Id)).Beside!.Others;
-        Assert.Equal([new ToldCampaign(2, 0, 2, 4)], others.Select(one => one with { Told = CampaignNumbers.None }).Distinct());
-        Assert.Equal(2, others.Count);
+        var counted = new ToldCampaign(2, 0, 2, 4);
+        Assert.Equal([counted, counted with { LeavesChosenOut = true }], others.Select(one => one with { Told = CampaignNumbers.None }));
         Assert.True(others[^1].Told.HasFlag(CampaignNumbers.Open));
     }
 

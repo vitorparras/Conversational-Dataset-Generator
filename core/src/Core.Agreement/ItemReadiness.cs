@@ -15,7 +15,7 @@ public enum ItemReadiness
     /// <summary>Its divergence waits for the arbitration.</summary>
     Open,
 
-    /// <summary>Its divergence was resolved by choosing a reading.</summary>
+    /// <summary>Its divergence was resolved by choosing a reading that decided.</summary>
     Resolved,
 
     /// <summary>It is left out of the set.</summary>

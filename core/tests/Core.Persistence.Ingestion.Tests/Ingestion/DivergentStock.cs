@@ -68,6 +68,19 @@ internal sealed class DivergentStock : IAsyncDisposable
         Assert.Equal(ResolutionOutcome.Resolved, (await new Divergences(World.DataSource, TimeProvider.System).ResolveAsync(resolution, Token)).Outcome);
     }
 
+    /// <summary>Resolves the divergence of the item by the reading that did not decide.</summary>
+    internal async Task ResolveByTheUndecidedAsync(long item)
+    {
+        var divergences = new Divergences(World.DataSource, TimeProvider.System);
+        var divergence = (long)(await World.InDomainAsync(IngestionWorld.Domain, "SELECT id FROM content.divergence WHERE item_id = @item", ("item", item)))!;
+        var shown = Assert.IsType<BlindDivergence>(await divergences.ReadAsync(IngestionWorld.Domain, divergence, people.Arbiter, Token));
+        var resolution = new DivergenceResolution(IngestionWorld.Domain, people.Arbiter, divergence, ResolutionMotive.OtherDoesNotFit)
+        {
+            ChosenReading = shown.Readings.Index().Single(reading => reading.Item.UndecidedReason is not null).Index + 1,
+        };
+        Assert.Equal(ResolutionOutcome.Resolved, (await divergences.ResolveAsync(resolution, Token)).Outcome);
+    }
+
     /// <summary>Closes the campaign and opens another, with every item assigned to the same two people, or to two who never read any of them.</summary>
     internal async Task NextCampaignAsync(bool otherPeople)
     {

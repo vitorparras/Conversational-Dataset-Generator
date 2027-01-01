@@ -28,7 +28,7 @@ public enum CampaignNumbers
     /// <summary>The items whose divergence waits.</summary>
     Open = 64,
 
-    /// <summary>The items whose divergence was resolved by choosing a reading.</summary>
+    /// <summary>The items whose divergence was resolved by choosing a reading that decided.</summary>
     Resolved = 128,
 
     /// <summary>The items of the set, without the ones left out.</summary>

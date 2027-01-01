@@ -19,6 +19,9 @@ public sealed record ReadinessCounts
     /// <summary>The items left out, by the code of the reason.</summary>
     public IReadOnlyDictionary<string, int> Excluded { get; init; } = new Dictionary<string, int>();
 
+    /// <summary>Whether the items whose resolution chose a reading that did not decide are among the ones left out; in an opinion kept before this was, they are among the resolved.</summary>
+    public bool LeavesChosenOut { get; init; }
+
     /// <summary>Whether the progress told the same of what was still to read or to resolve, so that the two side by side differ in nothing.</summary>
     public bool PendingToldAlike { get; init; }
 
@@ -48,6 +51,7 @@ public sealed record ReadinessCounts
             Open = In(ItemReadiness.Open),
             Resolved = In(ItemReadiness.Resolved),
             Excluded = items.Where(item => item.State is ItemReadiness.Excluded).CountBy(item => item.Reason ?? Unstated).OrderBy(reason => reason.Key, StringComparer.Ordinal).ToDictionary(),
+            LeavesChosenOut = true,
             ReadTwice = facts.ReadTwice,
             Twice = items.Count(item => item is { IsEmptied: false, Readers: > 1 }),
         };

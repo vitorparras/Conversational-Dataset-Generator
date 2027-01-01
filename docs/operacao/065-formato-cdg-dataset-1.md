@@ -117,9 +117,9 @@ A arbitragem também pode escolher uma leitura que não decidiu. Aí **nao_decid
 **leitura_escolhida** traz a pessoa, mas o item é não decidível no conjunto
 ([0121](../decisoes/0121-leitura-sem-decisao-escolhida-pela-arbitragem.md)): está em **fora.jsonl**,
 e o motivo está no **motivo_de_nao_decidir** da leitura escolhida, ali mesmo. Para saber se um item
-ficou sem categoria, veja se ele está em **fora.jsonl**. O parecer e o andamento da ferramenta
-contam esse item como divergência resolvida (#1682), então o manifesto pode contar mais não
-decidíveis que eles.
+ficou sem categoria, veja se ele está em **fora.jsonl**. O parecer da ferramenta conta esse
+item como o manifesto
+([0123](../decisoes/0123-leitura-sem-decisao-escolhida-conta-igual-no-parecer.md)).
 
 ## A campanha e o sorteio
 

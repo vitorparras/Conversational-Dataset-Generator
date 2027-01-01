@@ -13,14 +13,20 @@ public sealed record ToldCampaign(long Decided, long Waiting, long Twice, long I
     // Kept with what was told, it says that the places of the divergences, which the progress never counts, hold the largest total told and whether it fell.
     private const int AfterATotal = 1024;
 
+    // Kept with what was told too: an opinion kept before this was is read without it.
+    private const int ChosenOut = 2048;
+
     /// <summary>The items whose divergence waits, which only the opinion counts, like the two after it; zero where none is told.</summary>
     public long Open { get; init; }
 
-    /// <summary>The items whose divergence was resolved by choosing a reading.</summary>
+    /// <summary>The items whose divergence was resolved by choosing a reading that decided, or any reading without <see cref="LeavesChosenOut"/>.</summary>
     public long Resolved { get; init; }
 
     /// <summary>The items left out for a reason, of the ones that still have their text.</summary>
     public long LeftOut { get; init; }
+
+    /// <summary>Whether the items whose resolution chose a reading that did not decide are among the ones left out; without it, they are among the resolved.</summary>
+    public bool LeavesChosenOut { get; init; }
 
     /// <summary>The largest total the progress told before this reading, on the screens or not any more; zero with none.</summary>
     public long Highest { get; init; }
@@ -34,12 +40,14 @@ public sealed record ToldCampaign(long Decided, long Waiting, long Twice, long I
     /// <summary>The rest of the items: the ones nobody read, and the divergences still open.</summary>
     public long Rest => Items - Decided - Waiting;
 
+    private long Marked => (long)Told | (LeavesChosenOut ? ChosenOut : 0L);
+
     /// <summary>The campaigns kept one after the other in whole numbers, as <see cref="Kept"/> writes them.</summary>
     /// <param name="kept">Eight numbers for each.</param>
     public static IReadOnlyList<ToldCampaign> Read(IReadOnlyList<int> kept)
     {
         ArgumentNullException.ThrowIfNull(kept);
-        return [.. kept.Chunk(Width).Select(one => (After: (one[4] & AfterATotal) != 0, Told: new ToldCampaign(one[0], one[1], one[2], one[3], (CampaignNumbers)(one[4] & ~AfterATotal)), Kept: one))
+        return [.. kept.Chunk(Width).Select(one => (After: (one[4] & AfterATotal) != 0, Told: new ToldCampaign(one[0], one[1], one[2], one[3], (CampaignNumbers)(one[4] & ~(AfterATotal | ChosenOut))) { LeavesChosenOut = (one[4] & ChosenOut) != 0 }, Kept: one))
             .Select(one => one.After ? one.Told with { Highest = one.Kept[5], Fallen = one.Kept[6] != 0 } : one.Told with { Open = one.Kept[5], Resolved = one.Kept[6], LeftOut = one.Kept[7] })];
     }
 
@@ -49,7 +57,7 @@ public sealed record ToldCampaign(long Decided, long Waiting, long Twice, long I
     {
         ArgumentNullException.ThrowIfNull(campaigns);
         return [.. campaigns.SelectMany(one => (long[])[one.Decided, one.Waiting, one.Twice, one.Items, .. one.Highest == 0
-            ? (long[])[(long)one.Told, one.Open, one.Resolved, one.LeftOut]
+            ? (long[])[one.Marked, one.Open, one.Resolved, one.LeftOut]
             : [(long)one.Told | AfterATotal, one.Highest, Convert.ToInt64(one.Fallen), 0]]).Select(number => checked((int)number))];
     }
 

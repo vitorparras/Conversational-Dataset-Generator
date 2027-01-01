@@ -24,7 +24,9 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   porcentagem dele. A proporção declarada na abertura não aparece: com ela, a conta diria quantos
   itens da dupla ninguém leu
   ([0098](../decisoes/0098-item-esvaziado-e-proporcao-no-andamento.md)). Sem campanha, diz que não
-  há.
+  há. Os decididos por todos incluem os não decidíveis, e a tela diz isso sem dizer quantos são: um
+  número só deles daria o dos outros por subtração
+  ([0123](../decisoes/0123-leitura-sem-decisao-escolhida-conta-igual-no-parecer.md)).
 - O andamento não mostra itens por condição, do domínio nem de um lote, porque somados às outras
   telas devolviam poucos itens
   ([0106](../decisoes/0106-esvaziados-fora-do-parecer-e-do-andamento.md)). Exemplo, numa campanha
@@ -139,6 +141,12 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
 - A Avaliação chega ao parecer pelo menu, e a Curadoria, pela campanha; cada uma recebe o que a
   [0092](../decisoes/0092-parecer-para-duas-funcoes.md) diz. Mudou uma leitura, uma resolução, um
   esvaziamento ou a medição, ele aparece como desatualizado, sem número, até ser emitido outro.
+- O item em que a arbitragem escolheu a leitura que não decidiu conta entre os excluídos, com o
+  motivo dela, e não entre as divergências resolvidas
+  ([0123](../decisoes/0123-leitura-sem-decisao-escolhida-conta-igual-no-parecer.md)). O parecer emitido
+  antes dessa regra, em campanha com item desses, também aparece como desatualizado. Só a última
+  campanha do domínio recebe parecer: numa anterior, ele fica assim, e a exportação dela, travada
+  sem conserto.
 - Emitir o parecer publica antes o andamento, que já conta com as respostas que ele vai dar; o
   parecer sai por último e esconde o que ainda devolver poucos itens. Some primeiro o total do
   conjunto com as divergências resolvidas, também quando devolveriam poucos itens com o total da
@@ -151,7 +159,10 @@ a métrica é sem texto (requisito 029) e consultá-la fica registrado como aces
   telas somadas.
 - As contagens do parecer se comparam com as dos pareceres anteriores da campanha e com as do
   andamento. A de excluídos leva a de itens, porque as duas somam a campanha. A
-  [0092](../decisoes/0092-parecer-para-duas-funcoes.md) diz que somas elas não podem devolver.
+  [0092](../decisoes/0092-parecer-para-duas-funcoes.md) diz que somas elas não podem devolver. O
+  parecer guarda por qual regra contou o item da
+  [0123](../decisoes/0123-leitura-sem-decisao-escolhida-conta-igual-no-parecer.md), e a comparação
+  leva isso em conta.
 - O parecer é a condição de entrada da exportação: a X1, em
   [020](020-telas-exportacao-e-comparacao.md), mostra o parecer vigente.
 - O sorteio guarda a semente para que a atribuição seja recalculável (requisito 016).

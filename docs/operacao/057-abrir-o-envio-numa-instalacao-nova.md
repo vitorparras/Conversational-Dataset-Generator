@@ -52,6 +52,22 @@ Um lote sintético, com o texto já sanitizado, à espera da revisão da amostra
 Não o rejeite antes do passo 2: a rejeição apaga o que o ensaio abriria. Repetir o comando grava
 outro lote; depois de um deles ser aceito, a repetição é recusada como arquivo já recebido.
 
+## Se a instalação já teve campanha
+
+O parecer emitido antes da [0123](../decisoes/0123-leitura-sem-decisao-escolhida-conta-igual-no-parecer.md)
+contava como resolvido o item cuja leitura escolhida não decidiu. Antes do primeiro dado real,
+confira que nenhuma campanha com parecer dessa regra segue para uso real. Em cada domínio, com a
+versão nova do núcleo no ar:
+
+1. A Avaliação abre `/parecer`. Se ele diz "Desatualizado", emite outro.
+2. A Curadoria abre `/exportacoes/nova` e, em `/exportacoes`, cada pedido ainda não entregue. Se a
+   tela diz que o parecer está desatualizado e que já há uma campanha mais nova, aquela campanha não
+   sai mais: nada dela segue para uso real, e o conjunto vem da campanha mais nova, depois de
+   encerrada e com parecer.
+
+"Desatualizado" também aparece quando o conjunto mudou por outro motivo, e o que se faz é o mesmo.
+Campanha que não mostra nenhum dos dois avisos não precisa de nada.
+
 ## Ver o lote nas telas
 
 O lote do passo 1 já aparece nas telas da curadoria, antes dos passos 2 a 6. Vê-lo pede a

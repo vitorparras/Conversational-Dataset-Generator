@@ -224,6 +224,17 @@ public sealed class OpinionScreenRenderTests
         Assert.NotNull(page.QuerySelector("form"));
     }
 
+    // An opinion may be outdated with nothing changed in the set.
+    [Theory]
+    [InlineData(true, "emita outro.")]
+    [InlineData(false, "a Avaliação pode emitir outro.")]
+    public async Task OutdatedOpinionSaysThatTheSetOrHowItIsCountedChanged(bool byTheEvaluation, string next)
+    {
+        var page = await PageAsync(View(byTheEvaluation, Settled(1, 40), current: false));
+
+        Assert.EndsWith($"O conjunto, ou a forma de contá-lo, mudou depois do parecer: {next}", Assert.Single(page.QuerySelectorAll(".notice")).TextContent.TrimEnd(), StringComparison.Ordinal);
+    }
+
     [Fact]
     public async Task OpinionKeptBeforeItSaidWhereTheCampaignWasShowsItsNumbers()
     {

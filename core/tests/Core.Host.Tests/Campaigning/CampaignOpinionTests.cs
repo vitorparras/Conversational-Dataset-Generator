@@ -60,6 +60,17 @@ public sealed class CampaignOpinionTests
         Assert.Equal([60], CampaignOpinion.Telling([OpinionCase.OfBefore, after], OpinionCase.Limit).Select(screen => screen.At.Decided));
     }
 
+    [Fact]
+    public void OpinionWithoutTheMarkIsWeighedAsOneThatCountsTheChosenThatDidNotDecideAsResolved()
+    {
+        var text = CampaignOpinion.Judge(Of(20));
+        var unmarked = text.Replace("\"leaves_chosen_out\":true,", string.Empty, StringComparison.Ordinal);
+        KeptOpinion[] given = [.. new[] { unmarked, text }.Select(one => new KeptOpinion(one, new string('a', 64), DateTimeOffset.UnixEpoch))];
+
+        Assert.NotEqual(text, unmarked);
+        Assert.Equal([false, true], CampaignOpinion.Telling(given, OpinionCase.Limit).Select(screen => screen.At.LeavesChosenOut));
+    }
+
     private static CampaignStanding Of(int settled) => new(Closed: true, [.. OpinionCase.Settled(1, settled)], Measured: true)
     {
         Limit = OpinionCase.Limit,

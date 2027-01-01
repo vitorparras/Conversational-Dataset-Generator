@@ -102,7 +102,9 @@ na versão que a função alcança ([006](../privacidade/006-acesso.md)).
   outra decisão, fechado, em divergência, resolvido ou não decidível. A regra é uma só para os dois
   e para a página do item (K2), e nenhuma delas diz quem anotou, quantas pessoas nem o quê.
 - Em divergência, resolvido e não decidível valem pela última campanha em que o item entrou. Não
-  decidível é o que a arbitragem declarou assim, ou o que ninguém que leu conseguiu decidir.
+  decidível é o que a arbitragem declarou assim, o que ela resolveu por uma leitura que não decidiu
+  ([0123](../decisoes/0123-leitura-sem-decisao-escolhida-conta-igual-no-parecer.md)), ou o que ninguém que
+  leu conseguiu decidir.
 - O item esvaziado não entra nos filtros em divergência, resolvido e não decidível: a linha dele
   segue sem anotação, aguarda outra decisão ou fechado, e a página dele não mostra a situação. É a
   mesma regra da fila da arbitragem e do andamento da campanha.

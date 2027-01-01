@@ -37,6 +37,22 @@ public sealed class RestoredReversalConferTests(RestoredReversalSource source) :
         RestoredExportConferTests.AssertRefused(table, refused);
     }
 
+    // The row is one more, and every event keeps its own, so only the conference of the rows sees it.
+    [DatabaseTheory]
+    [InlineData(Request, """{"id":99}""")]
+    [InlineData(Authorization, """{"id":99,"request_id":2}""")]
+    [InlineData(Revelation, """{"id":99,"authorization_id":2}""")]
+    public async Task RowWithoutItsEventIsRefusedNamingTheTable(string table, string change)
+    {
+        var refused = await RestoredExportConferTests.LoadedAsync(source.World, copy =>
+        {
+            copy.Rewrite(table, rows => rows.Prepend(rows[0].DeepClone()));
+            Change(copy, table, 0, change);
+        });
+
+        RestoredExportConferTests.AssertRefused(table, refused);
+    }
+
     [DatabaseTheory]
     [InlineData(Request, 1)]
     [InlineData(Authorization, 1)]

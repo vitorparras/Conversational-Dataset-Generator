@@ -70,6 +70,7 @@ public sealed class PersonalDataReportsTests
     [InlineData(ReportMotive.Place)]
     [InlineData(ReportMotive.Context)]
     [InlineData(ReportMotive.Contact)]
+    [InlineData(ReportMotive.Credential)]
     [InlineData(ReportMotive.Other)]
     public async Task EveryMotiveOfTheListIsKeptAndReadBack(ReportMotive motive)
     {

@@ -9,6 +9,7 @@ internal static class ReportNames
         ReportMotive.Place => "place",
         ReportMotive.Context => "context",
         ReportMotive.Contact => "contact",
+        ReportMotive.Credential => "credential",
         ReportMotive.Other => "other",
         _ => throw new ArgumentOutOfRangeException(nameof(motive), motive, message: null),
     };

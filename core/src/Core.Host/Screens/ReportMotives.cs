@@ -14,6 +14,7 @@ internal static class ReportMotives
         ReportMotive.Place => "Lugar descrito",
         ReportMotive.Context => "Identifica pelo contexto",
         ReportMotive.Contact => "Contato (telefone, e-mail)",
+        ReportMotive.Credential => "Credencial ou segredo (senha, chave)",
         ReportMotive.Other => "Outro dado pessoal",
         _ => throw new ArgumentOutOfRangeException(nameof(motive), motive, "The motive has no words on the screens."),
     };
@@ -28,6 +29,7 @@ internal static class ReportMotives
         ReportMotive.Place => "lugar",
         ReportMotive.Context => "contexto",
         ReportMotive.Contact => "contato",
+        ReportMotive.Credential => "credencial",
         ReportMotive.Other => "outro",
         _ => throw new ArgumentOutOfRangeException(nameof(motive), motive, "The motive has no value on the screens."),
     };

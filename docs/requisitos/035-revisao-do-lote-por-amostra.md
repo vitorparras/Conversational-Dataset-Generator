@@ -2,8 +2,8 @@
 
 > Norma vigente. 2026-10-07.
 
-**Antes de um lote ser aprovado, uma pessoa revisa uma amostra dele. Qualquer dado pessoal
-encontrado reprova o lote inteiro.**
+**Antes de um lote ser aprovado, uma pessoa revisa uma amostra dele. Qualquer dado pessoal,
+credencial ou segredo encontrado reprova o lote inteiro.**
 
 ## Por que existe
 
@@ -26,8 +26,8 @@ falhou naquele material, e nada garante que falhou só ali.
 **CA-1** — *Dado* um lote aguardando aprovação, *quando* a revisão for feita, *então* ela cobre uma
 amostra de tamanho declarado na configuração da instalação, sorteada sem que quem revisa a escolha.
 
-**CA-2** — *Dado* que a revisão encontrou dado pessoal não tratado, *quando* for registrada,
-*então* o lote inteiro é reprovado, e nenhum item dele entra no acervo.
+**CA-2** — *Dado* que a revisão encontrou dado pessoal, credencial ou segredo não tratado, *quando*
+for registrada, *então* o lote inteiro é reprovado, e nenhum item dele entra no acervo.
 
 **CA-3** — *Dado* um lote reprovado, *quando* a reprovação for registrada, *então* a cadeia guarda
 quem revisou, o que foi encontrado e quando — e o registro permanece ainda que o lote nunca entre.
